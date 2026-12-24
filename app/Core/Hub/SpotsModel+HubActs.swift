@@ -50,7 +50,7 @@ extension SpotsModel {
     }
 
     func lightChange(of id: String) {
-        guard isHubOpen, let index = visible.firstIndex(where: { $0.id == id }), let card = placements.first(where: { $0.index == index }) else { return }
+        guard isHubOpen, let card = placement(of: id) else { return }
         hub.session.flash.flash(card)
     }
 

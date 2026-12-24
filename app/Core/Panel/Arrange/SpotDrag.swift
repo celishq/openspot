@@ -20,7 +20,7 @@ public struct SpotDrag: Equatable, Sendable {
     private let choices: [SpotSize]
 
     public init(id: String, origin: Origin = .panel, index: Int, placements: [SpotPlacement], panel: PanelLayout, choices: [SpotSize]) {
-        let placement = placements.first { $0.index == index } ?? SpotPlacement(index: index, row: 0, column: 0, size: .small)
+        let placement = placements.at(index) ?? SpotPlacement(index: index, row: 0, column: 0, size: .small)
         self.init(id: id, origin: origin, placement: placement, size: placement.size, placements: placements, panel: panel, choices: choices)
     }
 
@@ -64,7 +64,7 @@ public struct SpotDrag: Equatable, Sendable {
         next.cell = cell ?? home
         guard let cell = next.cell, cell != home else {
             next.layout = homeLayout
-            next.placement = homeLayout.first { $0.index == index }
+            next.placement = homeLayout.at(index)
             return next
         }
         guard !isGuest else {
@@ -78,7 +78,7 @@ public struct SpotDrag: Equatable, Sendable {
         let size = panel.size(of: start, at: cell, among: homeLayout.filter { $0.index != index }, choices: choices)
         guard let layout = panel.moved(index, to: cell, size: size, in: homeLayout) else { return nil }
         next.layout = layout
-        next.placement = layout.first { $0.index == index }
+        next.placement = layout.at(index)
         return next
     }
 

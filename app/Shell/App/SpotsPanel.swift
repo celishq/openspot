@@ -71,11 +71,11 @@ final class SpotsPanel: NSPanel, ClickWindow {
         let window = screens.count < 2 ? nil : SpotFrontWindow.frame(of: app)
         apply(panelFrame.unreach(frame: frame))
         apply(panelFrame.place(window: window, frame: frame, screens: screens, pointer: NSEvent.mouseLocation))
-        takeRoom(on: screens)
+        takeRoomBelow(on: screens)
     }
 
-    func takeRoom(on screens: [ScreenPlace.Screen] = ScreenPlace.Screen.all) {
-        apply(panelFrame.open(frame: frame, screens: screens))
+    func takeRoomBelow(on screens: [ScreenPlace.Screen] = ScreenPlace.Screen.all) {
+        apply(panelFrame.reachDown(frame: frame, screens: screens))
         model?.take(roomBelow: panelFrame.roomBelow)
     }
 
@@ -213,7 +213,7 @@ final class SpotsPanel: NSPanel, ClickWindow {
     func resetPlace() {
         keep(nil)
         apply(panelFrame.resetPlace(frame: frame, screens: ScreenPlace.Screen.all, pointer: NSEvent.mouseLocation))
-        takeRoom()
+        takeRoomBelow()
     }
 
     private static let keptKey = "panelTop"

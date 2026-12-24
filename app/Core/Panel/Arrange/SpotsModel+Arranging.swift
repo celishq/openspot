@@ -99,11 +99,6 @@ extension SpotsModel {
         moveSpot(entry.id, to: PanelCell(row: here.row + dy, column: here.column + dx))
     }
 
-    func placement(of id: String) -> SpotPlacement? {
-        guard let index = visible.firstIndex(where: { $0.id == id }) else { return nil }
-        return placements.first { $0.index == index }
-    }
-
     public func moveSpot(_ id: String, to cell: PanelCell) {
         let spots = cards.filter(\.isOnPanel)
         let own = cardPlaces(of: spots).own

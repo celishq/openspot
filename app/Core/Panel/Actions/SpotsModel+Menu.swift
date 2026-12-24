@@ -72,7 +72,7 @@ extension SpotsModel {
     public var menuCard: CGRect? {
         if isChipMenu { return AttachmentLayout.anchor }
         if isHubOpen, let row = hub.session.menuRow { return row }
-        guard openSheetID == nil, let placement = placements.first(where: { $0.index == selection.card }) else { return nil }
+        guard openSheetID == nil, let placement = selectedPlacement else { return nil }
         let origin = panelOrigin(scrollOffset: menuScroll)
         let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
         let width = SpotTokens.width(columns: placement.size.columns) * MotionTokens.focusedScale

@@ -111,50 +111,9 @@ extension SpotsModel {
         if !isArranging { missedSearch.landed(query, found: visible.contains { !answersBelow.contains($0.spot.id) }) }
     }
 
-    private func takeVisible(_ next: [Entry]) {
-        holdsRows = false
-        let isFixed = content.isFixed
-        if isPanelFixed != isFixed { isPanelFixed = isFixed }
-        if isFixed, let placed = gesture?.placed {
-            let shown = Set(visible.map(\.id))
-            let isWhole = drag?.isGuest != true || next.allSatisfy { shown.contains($0.id) || leftOut.contains($0.id) }
-            if isWhole, placed.panel == panel, next.filter({ shown.contains($0.id) }) == visible {
-                lay(placed.layout)
-                return
-            }
-            if drag?.isGuest != true { dropGesture() }
-        }
-        let places = isFixed ? cardPlaces(of: next) : nil
-        ownPlacements = isArranging ? nil : places?.own
-        let laid = places?.shown ?? panel.list(next.map(searchSize))
-        let shown = laid.map { next[$0.index] }
-        if shown != visible { visible = shown }
-        if let places {
-            let placed = Set(places.own.map { next[$0.index].id })
-            let left = Set(next.map(\.id)).subtracting(placed)
-            if left != leftOut { leftOut = left }
-            runs.take(panel: placed)
-            countOffPanelSpots(placed: placed)
-        }
-        let placed = withArrivals(laid.enumerated().map { $0.element.reindexed($0.offset) })
-        guard isFixed, let moved = drag?.among(placed) else { return lay(placed) }
-        gesture = .move(moved)
-        lay(moved.layout)
-    }
-
-    private func withArrivals(_ placements: [SpotPlacement]) -> [SpotPlacement] {
-        let arrivals = isHubOpen ? hub.session.arrivals : []
-        guard !arrivals.isEmpty else { return placements }
-        return panel.room(for: arrivals.map { PanelSpot(size: $0.placement.size, cell: $0.placement.cell) }, among: placements).others
-    }
-
     func searchSize(of entry: Entry) -> SpotSize {
         if entry.role == .answer, entry.size != .strip { return entry.size }
         return entry.item == nil && entry.size.rows == 2 ? SpotSize(columns: panel.columns, rows: 2) : panel.row
-    }
-
-    private func lay(_ next: [SpotPlacement]) {
-        if next != placements { placements = next } else { takePlacements() }
     }
 
     func mayMove(_ id: String) -> Bool {

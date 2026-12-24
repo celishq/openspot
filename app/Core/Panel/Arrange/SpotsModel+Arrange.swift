@@ -78,13 +78,4 @@ extension SpotsModel {
     func isOffPanel(_ entry: Entry) -> Bool {
         arranges(entry) && !placedCards().contains { $0.id == entry.id }
     }
-
-    func cardPlaces(of spots: [Entry]) -> CardPlaces {
-        CardPlaces(of: spots.map { $0.panelSpot(in: panel) }, in: panel, isArranging: isArranging)
-    }
-
-    func placedCards() -> [Entry] {
-        let spots = cards.filter(\.isOnPanel)
-        return cardPlaces(of: spots).own.map { spots[$0.index] }
-    }
 }

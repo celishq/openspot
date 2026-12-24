@@ -109,7 +109,7 @@ struct SpotPanelView: View {
     }
 
     private func landing(of drag: SpotDrag?, in placements: [SpotPlacement]) -> some View {
-        let placement = drag?.placement ?? placements.first { $0.index == model.selection.card }
+        let placement = drag?.placement ?? placements.at(model.selection.card)
         return SpotSurfaceShape(rect: placement?.rect ?? .zero, radius: SurfaceEdge(card: placement?.size ?? .small).radius)
             .fill(SpotTheme.ink.opacity(SpotTheme.fill))
             .spotShown(drag?.placement != nil)

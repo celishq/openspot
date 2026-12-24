@@ -87,7 +87,7 @@ public struct PanelLayout: Equatable, Sendable {
     }
 
     public func neighbour(of index: Int, in placements: [SpotPlacement], dx: Int, dy: Int) -> Int? {
-        guard let here = placements.first(where: { $0.index == index }) else { return nil }
+        guard let here = placements.at(index) else { return nil }
         let isVertical = dy != 0
         let ahead = placements.filter { spot in
             if isVertical {
@@ -113,7 +113,7 @@ public struct PanelLayout: Equatable, Sendable {
     }
 
     public func wrapped(of index: Int, in placements: [SpotPlacement], dx: Int, dy: Int) -> Int? {
-        guard let here = placements.first(where: { $0.index == index }) else { return nil }
+        guard let here = placements.at(index) else { return nil }
         let isVertical = dy != 0
         let lane = placements.filter { spot in
             isVertical

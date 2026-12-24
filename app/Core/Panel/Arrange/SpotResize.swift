@@ -8,7 +8,7 @@ public struct SpotResize: Equatable, Sendable {
 
     public init(id: String, index: Int, placements: [SpotPlacement], choices: [SpotSize], panel: PanelLayout) {
         self.index = index
-        let placement = placements.first { $0.index == index } ?? SpotPlacement(index: index, row: 0, column: 0, size: .small)
+        let placement = placements.at(index) ?? SpotPlacement(index: index, row: 0, column: 0, size: .small)
         self.panel = panel
         var layouts = [placement.size: placements]
         for size in choices where size != placement.size {
@@ -16,7 +16,7 @@ public struct SpotResize: Equatable, Sendable {
             layouts[size] = places
         }
         self.layouts = layouts
-        let rects = layouts.compactMapValues { $0.first { $0.index == index }?.rect }
+        let rects = layouts.compactMapValues { $0.at(index)?.rect }
         choice = SizeChoice(id: id, start: placement.size, rects: rects, order: choices)
     }
 
@@ -38,7 +38,7 @@ public struct SpotResize: Equatable, Sendable {
     }
 
     public func placement(of size: SpotSize) -> SpotPlacement? {
-        layout(of: size).first { $0.index == index }
+        layout(of: size).at(index)
     }
 
     public func corner(movedBy translation: CGSize) -> CGPoint {

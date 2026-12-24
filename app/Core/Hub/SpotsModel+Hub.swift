@@ -390,7 +390,7 @@ extension SpotsModel {
         HubMeter.meter?.pageLoads += 1
         guard isHubOpen else { return }
         guard let item = hub.pickedItem else { return }
-        let card = placements.first { visible.indices.contains($0.index) && visible[$0.index].id == item.id }
+        let card = placement(of: item.id)
         let next = card.map { PanelSelection.card($0.index) } ?? (item.panel == .off ? .nothing : selection)
         if next != selection { selection = next }
         let page = hub.settingsPage

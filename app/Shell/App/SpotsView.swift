@@ -215,7 +215,7 @@ private struct PanelSelectionFollow: ViewModifier {
 
     private func show() {
         let placements = model.placements
-        guard model.openSheetID == nil, model.drag == nil, let spot = placements.first(where: { $0.index == model.selection.card }) else { return }
+        guard model.openSheetID == nil, model.drag == nil, let spot = placements.at(model.selection.card) else { return }
         let top = model.panelTop + spot.rect.minY
         let window = ScrollWindow(
             top: model.fieldRect.maxY + SpotTokens.scrollFadeLength,
