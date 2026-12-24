@@ -85,6 +85,19 @@ final class HubDragTests: PanelCase {
         XCTAssertNil(model.drag)
     }
 
+    func testACardIsPointedAtAsSoonAsItLandsSoItsHandleShowsBeforeThePointerMoves() async throws {
+        try await openHub()
+        let cell = try freeCell
+        model.dragItem("wide", to: point(at: cell))
+        XCTAssertNil(model.pointedCard)
+
+        model.dropItem(at: point(at: cell))
+
+        XCTAssertEqual(model.pointedCard, "wide")
+        model.resizeSpot("wide", by: CGSize(width: -SpotTokens.cell, height: 0))
+        XCTAssertEqual(model.resize?.id, "wide")
+    }
+
     func testATileLiftsTheCardItShowsFromItsOwnPlaceAtItsOwnSizeAndGrowsToItsSizeOverThePanel() async throws {
         try await openHub()
         model.show(layout: .grid)
