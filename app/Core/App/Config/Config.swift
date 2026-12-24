@@ -74,6 +74,7 @@ public struct Config: Equatable, Sendable {
             if case .boolean(true)? = table["default"] { defaultStore = store } else { stores.append(store) }
         }
         for (old, new) in Self.merged { merge(old, into: new) }
+        moveHiddenPlaces()
         search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
         actionOrder = ActionOrder(document: document, faults: &faults)
         kept.tables += document.tables.filter { !known.contains($0.name) }
@@ -131,6 +132,17 @@ public struct Config: Equatable, Sendable {
         }
         setup.unread = kept.tables.filter { Setup.tables.contains($0.name) }
         kept.tables.removeAll { Setup.tables.contains($0.name) }
+    }
+
+    static let oldMenuBar = "tray"
+
+    private mutating func moveHiddenPlaces() {
+        for place in SpotPlace.allCases where place.onlyHides {
+            for setting in settings where setting.key == place.key && setting.value == "false" && arrangement.chosen(place, of: setting.spot) == nil {
+                arrangement.set(place, isOn: false, of: setting.spot)
+            }
+            settings.removeAll { $0.key == place.key }
+        }
     }
 
     private static let merged = ["clipboard-history": "clipboard"]
@@ -335,6 +347,7 @@ public struct Config: Equatable, Sendable {
             choice.size = SpotSize(name: name)
             if choice.size == nil { faults.append("config.toml: \(id) cannot use the size \(name).") }
         }
+        if case .boolean(let isOn)? = table[Self.oldMenuBar] { choice.isInMenuBar = isOn }
         for (key, field) in SpotChoices.switches {
             if case .boolean(let isOn)? = table[key] { choice[keyPath: field] = isOn }
         }
@@ -375,7 +388,7 @@ public struct Config: Equatable, Sendable {
         case nil: break
         default: faults.append("config.toml: \(id) commands takes a word for each command, such as commands = { snooze = \"sz\" }, or \"\" to remove it.")
         }
-        for key in table.keys.sorted() where !ReservedSetting.choiceKeys.union(["id", "size", "window", "letter", "key", "side", "places", "commands", "desktop"]).contains(key) {
+        for key in table.keys.sorted() where !ReservedSetting.choiceKeys.union(["id", "size", Self.oldMenuBar, "window", "letter", "key", "side", "places", "commands", "desktop"]).contains(key) {
             faults.append("config.toml: \(key) is not a setting of a spot.")
         }
         return choice

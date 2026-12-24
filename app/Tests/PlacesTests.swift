@@ -76,7 +76,7 @@ final class PlacesTests: PanelCase {
         let isOn = { try XCTUnwrap(try self.entry("feeds").spot.rows).rows(in: self.model.config, secrets: [:]).first { $0.key == "menu" }?.value }
         XCTAssertEqual(try isOn(), "true")
 
-        _ = try model.files.config.change { $0.set(setting: "menu", of: "feeds", to: "false") }
+        _ = try model.files.config.change { $0.arrangement.set(.menu, isOn: false, of: "feeds") }
         await model.reload()
 
         XCTAssertEqual(try isOn(), "false")

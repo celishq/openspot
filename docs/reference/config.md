@@ -46,7 +46,9 @@ commands = { note = "n" }
 | `places`       | The row and the column of its card for each width of the panel, such as `{ 4 = "0 2" }`. |
 | `search`       | Whether the search finds the spot and its items.                                        |
 | `search-items` | Whether the search finds its items.                                                     |
-| `tray`         | Whether it shows in the menu bar.                                                       |
+| `menubar`      | Whether it shows in the menu bar.                                                       |
+| `attachment`   | `false` keeps what it reads out of the search field.                                    |
+| `menu`         | `false` keeps its actions out of context menus.                                         |
 | `desktop`      | Its card on the desktop, such as `{ on = true, front = true, size = "wide" }`: whether it shows, whether it's in front of your windows, and its size when it differs from the panel. Openspot adds its `place` when you move it. |
 | `key`          | The key that presses it while the panel is open.                                        |
 | `commands`     | The new name of each slash command. An empty name, `""`, removes the command.           |

@@ -55,7 +55,7 @@ final class AttachmentSourceTests: AttachmentCase {
     func testAHiddenSourceGivesNoChipAndRunsNothingUntilItIsShown() async throws {
         let config = ConfigFile(url: folder.appendingPathComponent("config/config.toml"))
         try FileManager.default.createDirectory(at: config.url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try config.change { $0.set(setting: "attachment", of: "tab", to: "false"); $0.set(setting: "attachment", of: "copy", to: "false") }
+        try config.change { $0.arrangement.set(.attachment, isOn: false, of: "tab"); $0.arrangement.set(.attachment, isOn: false, of: "copy") }
         try taker(takes: "'text', 'url'")
         try pickSource("tab", runs: "true")
         try source("copy", adds: "text=hola")
@@ -70,7 +70,7 @@ final class AttachmentSourceTests: AttachmentCase {
         model.panelWillHide()
         model.panelDidHide()
 
-        try config.change { $0.set(setting: "attachment", of: "tab", to: nil); $0.set(setting: "attachment", of: "copy", to: nil) }
+        try config.change { $0.arrangement.set(.attachment, isOn: true, of: "tab"); $0.arrangement.set(.attachment, isOn: true, of: "copy") }
         await open()
 
         try await wait("both chips") { self.chips.count == 2 }

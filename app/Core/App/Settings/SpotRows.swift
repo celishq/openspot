@@ -50,7 +50,7 @@ public struct SpotRows: Equatable, Sendable {
                 )
         }
         let keptRows = kept(in: config).map { row($0.key, Manifest.Setting(id: $0.key).title, $0.value, ["true", "false"].contains($0.value) ? .toggle : .text, Self.valueIcon) }
-        let placeRows = tiles.map { place in row(place.key, place.title, String(isShown(in: place, config)), .toggle, place.icon) }
+        let placeRows = tiles.map { place in row(place.key, place.title, String(config.arrangement.isOn(place, of: spot, over: defaults) == true), .toggle, place.icon) }
         let panelRows = config.arrangement.key(of: spot, over: defaults).map { key in
             [SettingRow(spot: spot, name: name, key: ReservedSetting.panelShortcut, title: "Open in the panel", value: key.text, kind: .key, section: nil, icon: self.keys.first { $0.act == .open }?.icon ?? Self.valueIcon, default: defaults.key(of: spot)?.text)]
         } ?? []
@@ -75,13 +75,5 @@ public struct SpotRows: Equatable, Sendable {
         if field.parameter.type.isList { return .list }
         if field.parameter.type.kind == .file { return .file }
         return field.parameter.type.kind == .bool ? .toggle : .field
-    }
-
-    private func isShown(in place: SpotPlace, _ config: Config) -> Bool {
-        switch place {
-        case .attachment: !config.hidesAttachment(of: spot)
-        case .menu: !config.hidesMenu(of: spot)
-        default: config.arrangement.isOn(place, of: spot, over: defaults) == true
-        }
     }
 }

@@ -141,7 +141,7 @@ final class SpotRowsTests: XCTestCase {
         XCTAssertEqual(try rows(of: "tab").first { $0.key == "attachment" }.map { [$0.title, $0.value, $0.kind.rawValue, $0.icon] }, ["Show beside the search field", "true", "toggle", "paperclip"])
         XCTAssertNil(try rows(of: "notes").first { $0.key == "attachment" })
 
-        try file.set(setting: "attachment", of: "tab", to: "false")
+        try file.change { $0.arrangement.set(.attachment, isOn: false, of: "tab") }
 
         XCTAssertEqual(try rows(of: "tab").first { $0.key == "attachment" }?.value, "false")
     }

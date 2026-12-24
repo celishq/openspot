@@ -74,6 +74,7 @@ public enum SettingCall: NounCall {
         if spot == ReservedSetting.appSpot, AppSetting(rawValue: key)?.isKey == true { return .appKey(name: key, key: nil) }
         if key == ReservedSetting.panelShortcut { return .panelShortcut(spot: spot, key: nil) }
         if key == ReservedSetting.alias { return .alias(spot: spot, word: nil) }
+        if let place = SpotPlace(rawValue: key), place.onlyHides { return .place(spot: spot, place: place, isOn: true) }
         return GlobalKey.Act(setting: key).map { .key(spot: spot, act: $0, key: nil) }
     }
 
@@ -132,12 +133,13 @@ public enum SettingCall: NounCall {
         if let place = SpotPlace(rawValue: key), place.hasTile, [.manifest, .card, .items].contains(place.source) {
             return on("changes \(place.change)") { .place(spot: spot, place: place, isOn: $0) }
         }
+        if let place = SpotPlace(rawValue: key), place.onlyHides {
+            guard let flag else { return CallFault.refused("`\(key)` takes `true` or `false`, such as `openspot setting set --spot \(spot) \(key) false`.") }
+            return SettingCall.place(spot: spot, place: place, isOn: flag)
+        }
         switch key {
         case ReservedSetting.desktopFront:
             return on("changes \(SpotPlace.desktop.change)") { .desktopFront(spot: spot, isOn: $0) }
-        case SpotPlace.attachment.key where value != nil, SpotPlace.menu.key where value != nil:
-            guard let flag else { return CallFault.refused("`\(key)` takes `true` or `false`, such as `openspot setting set --spot \(spot) \(key) false`.") }
-            return SettingCall.set(spot: spot, key: key, value: flag ? nil : ReservedSetting.hiddenAttachment)
         case ReservedSetting.panelShortcut:
             return changing(.panelShortcut(spot: spot, key: value), "sets a key of the panel")
         case ReservedSetting.alias:
@@ -155,6 +157,8 @@ public enum SettingCall: NounCall {
         return switch self {
         case .get(let spot, _) where other(spot): CallRule(use: .spots, used: "read a setting of another spot")
         case .list(let spot?, _) where !other(spot): CallRule()
+        case .place(let spot, let place, _) where place.onlyHides && !other(spot): rule
+        case .place(let spot, let place, _) where place.onlyHides && other(spot): CallRule(use: .spots, used: "changed a setting of another spot", inShow: rule.inShow)
         case .set(let spot, _, _) where other(spot), .change(let spot, _) where other(spot): CallRule(use: .spots, used: "changed a setting of another spot", inShow: rule.inShow)
         case .place(_, let place, _): CallRule(use: .app, used: "changed \(place.change)")
         case .desktopFront: CallRule(use: .app, used: "changed \(SpotPlace.desktop.change)")

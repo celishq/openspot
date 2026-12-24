@@ -76,8 +76,9 @@ public struct ScanResult: Equatable, Sendable {
 
     public mutating func addSettings(in config: ConfigFile, read: Config? = nil, defaults: SpotChoices = SpotChoices()) {
         let read = read ?? config.read()
+        let hides = { (place: SpotPlace, spot: Spot) in read.arrangement.chosen(place, of: spot.id) == false }
         files = files.map { SpotFile(id: $0.id, spots: $0.spots.map { spot in
-            spot.taking(actions: read.actions).takingRows(defaults: defaults.only(spot.id)).withIcon(read.setting(ReservedSetting.icon, of: spot.id)).hidingAttachment(read.hidesAttachment(of: spot.id)).hidingMenu(read.hidesMenu(of: spot.id)).turning(read.setting(ReservedSetting.enabled, of: spot.id))
+            spot.taking(actions: read.actions).takingRows(defaults: defaults.only(spot.id)).withIcon(read.setting(ReservedSetting.icon, of: spot.id)).hidingAttachment(hides(.attachment, spot)).hidingMenu(hides(.menu, spot)).turning(read.setting(ReservedSetting.enabled, of: spot.id))
         }) }
     }
 }

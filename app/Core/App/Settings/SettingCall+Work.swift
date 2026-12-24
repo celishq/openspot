@@ -17,6 +17,7 @@ extension SettingCall {
                 }
                 if key == ReservedSetting.panelShortcut { return config.arrangement.key(of: spot).map { $0.text + "\n" } ?? "" }
                 if key == ReservedSetting.alias { return config.search.alias(of: spot).map { $0.word + "\n" } ?? "" }
+                if let isOn = SpotPlace(rawValue: key).flatMap({ config.arrangement.chosen($0, of: spot) }) { return "\(isOn)\n" }
                 if let secret = try secrets.read()[spot]?[key] { return (own == spot ? secret : FieldValues.hidden) + "\n" }
                 return config.setting(key, of: spot).map { $0 + "\n" } ?? ""
             }
@@ -59,7 +60,7 @@ extension SettingCall {
             }
         case .place(let spot, let place, let isOn):
             CommandAnswer.work {
-                if isOn, try places.spots.scan().scripts.first(where: { $0.id == spot })?.offers(place) == false {
+                if isOn, !place.onlyHides, try places.spots.scan().scripts.first(where: { $0.id == spot })?.offers(place) == false {
                     let cause = switch place.source {
                     case .manifest: "does not name \"\(place.word)\" in its places"
                     case .card: "has no card"
