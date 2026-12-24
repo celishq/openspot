@@ -88,6 +88,8 @@ These keys go at the top of the file, before the first table. Only `main` is req
 - `"attachment"` lets the spot [put what people work on in the field](../connect/a-source.md). With `"attachment"` alone, it
   has no card. Your spot runs when the panel opens, to put a value there.
 
+People can also put the card of any spot that has one on their desktop. No key of `spot.toml` does that.
+
 People can take the spot out of each place in Settings, and choose whether its sheet shows in the panel or in a float.
 [Places](../../SPOTS.md#places) shows every place.
 
@@ -154,7 +156,7 @@ use needs. This table gives all that each use opens:
 
 | Use           | Lets your spot | Calls it opens | macOS asks for | Also |
 | ------------- | -------------- | -------------- | -------------- | ---- |
-| `app`         | Quit or update Openspot, and change its theme, setup, keys or menu bar. | `app quit`, `app restart`, `state backup`, `state restore`, `update check`, `update install`, `theme new`, `theme duplicate`, `theme rename`, `theme delete`, `theme open`, `theme reload`, `theme use`, `setup list`, `setup use`, `setup new`, `setup rename`, `setup delete`, `setup clean`, `setup share`, `panel open`, `panel close`, `panel reset`, `panel type`, `panel key`, `panel press`, `alias list`, `alias add`, `alias remove`, and `setting set` of `menubar`, `open`, `float`, `alias`, `key.<action>` or of the spot `openspot` | Nothing | |
+| `app`         | Quit or update Openspot, and change its theme, setup, keys or menu bar. | `app quit`, `app restart`, `state backup`, `state restore`, `update check`, `update install`, `theme new`, `theme duplicate`, `theme rename`, `theme delete`, `theme open`, `theme reload`, `theme use`, `setup list`, `setup use`, `setup new`, `setup rename`, `setup delete`, `setup clean`, `setup share`, `panel open`, `panel close`, `panel reset`, `panel type`, `panel key`, `panel press`, `alias list`, `alias add`, `alias remove`, and `setting set` of `menubar`, `desktop`, `open`, `float`, `alias`, `key.<action>` or of the spot `openspot` | Nothing | |
 | `spots`       | Add, remove, change and run other spots, and read their logs, timelines and settings. | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot build`, `spot test`, `spot run`, `spot stop`, `spot log`, `spot publish`, `author add`, `author remove`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store proposed`, `store releases`, `store approve`, `store reject`, `store remove`, `setting list`, `setting remove`, `setting get`, `set` or `change` of another spot, `action add`, `remove` or `list` of another spot, and `timeline list` of another spot or of every spot | Nothing | |
 | `screen`      | Take a screenshot. | `screen sources`, `screen shot` | Screen Recording for `screen shot` | |
 | `record`      | Record the screen, and all that `screen` opens. | `screen record start`, `screen record stop`, `screen record status` | Screen Recording; Camera, Microphone or Input Monitoring when a recording takes the camera, the microphone or the keys and clicks | |
@@ -481,6 +483,7 @@ Words after `actions`, with commas between them, choose the cards, such as `["ac
 | ------------------------- | ----------------------------------------------------------- |
 | `mine`, `core`, `builtin` | On people's own spots, the ones that come with Openspot, or the app's own. |
 | `on-panel`, `off-panel`   | Only on a spot that is on the panel, or off it.             |
+| `on-desktop`, `off-desktop` | Only on a spot whose card is on the desktop, or could be.  |
 | `running`                 | Only while the spot has a program running in the background. |
 | `search`                  | Only when people type in the menu.                          |
 
@@ -576,5 +579,5 @@ A dot in the name of an action puts it in a submenu, so `[actions."star.week"]` 
 | ------------------------------------------------------------------------- | ---------- |
 | `show`, `press`, `search`, `every`, `schedule`, `drag`, `command`         | Every name |
 | `openspot`, `data`, and each word that starts with `openspot.`            | Every name |
-| `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`, `search-items`, `panel`, `panel-shortcut`, `tray`, `enabled`, `alias`, `files`, any `key.<action>`, and each of Openspot's own settings but its theme, such as `slow` | A setting |
+| `icon`, `menubar`, `desktop`, `attachment`, `menu`, `open`, `float`, `search`, `search-items`, `panel`, `panel-shortcut`, `tray`, `enabled`, `alias`, `files`, any `key.<action>`, and each of Openspot's own settings but its theme, such as `slow` | A setting |
 | `clock`, `timer`                                                          | A binding. `[on]` skips its events as unknown keys. |

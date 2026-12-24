@@ -222,6 +222,8 @@ extension SpotsModel {
         switch condition {
         case .offPanel: isOffPanel(entry)
         case .onPanel: isOnPanel(entry)
+        case .offDesktop: entry.spot.offers(.desktop) && !runs.desktop.contains(entry.id)
+        case .onDesktop: runs.desktop.contains(entry.id)
         case .running: runs.hasJob(entry.id)
         }
     }

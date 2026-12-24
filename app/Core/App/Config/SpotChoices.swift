@@ -8,6 +8,7 @@ public struct SpotChoices: Equatable, Sendable {
         public var isInSearch: Bool?
         public var areItemsInSearch: Bool?
         public var isInMenuBar: Bool?
+        public var isOnDesktop: Bool?
         public var key: ActionKey?
         public var cells: [Int: PanelCell]?
         public var commands: [String: String]?
@@ -81,6 +82,10 @@ public struct SpotChoices: Equatable, Sendable {
         Set(choices.filter { $0.isInMenuBar == true }.map(\.id))
     }
 
+    public var desktop: Set<String> {
+        Set(choices.filter { $0.isOnDesktop == true }.map(\.id))
+    }
+
     func only(_ id: String) -> SpotChoices {
         SpotChoices(choices: choice(of: id).map { [$0] } ?? [])
     }
@@ -103,6 +108,7 @@ public struct SpotChoices: Equatable, Sendable {
             guard choice.id == old else { return choice }
             var renamed = Choice(id: new, size: choice.size, isOnPanel: choice.isOnPanel, isInSearch: choice.isInSearch, isInMenuBar: choice.isInMenuBar, key: choice.key)
             renamed.areItemsInSearch = choice.areItemsInSearch
+            renamed.isOnDesktop = choice.isOnDesktop
             renamed.cells = choice.cells
             renamed.commands = choice.commands
             return renamed
@@ -157,6 +163,7 @@ public struct SpotChoices: Equatable, Sendable {
     private static func key(of place: SpotPlace) -> WritableKeyPath<Choice, Bool?>? {
         switch place {
         case .panel: \.isOnPanel
+        case .desktop: \.isOnDesktop
         case .search: \.isInSearch
         case .searchItems: \.areItemsInSearch
         case .menuBar: \.isInMenuBar
@@ -165,7 +172,7 @@ public struct SpotChoices: Equatable, Sendable {
     }
 
     static var switches: [(key: String, field: WritableKeyPath<Choice, Bool?>)] {
-        [("panel", \.isOnPanel), ("search", \.isInSearch), ("search-items", \.areItemsInSearch), ("tray", \.isInMenuBar)]
+        [("panel", \.isOnPanel), ("search", \.isInSearch), ("search-items", \.areItemsInSearch), ("tray", \.isInMenuBar), ("desktop", \.isOnDesktop)]
     }
 
     private mutating func change(_ id: String, _ work: (inout Choice) -> Void) {

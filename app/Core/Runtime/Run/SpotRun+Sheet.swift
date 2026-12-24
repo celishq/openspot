@@ -108,6 +108,11 @@ extension SpotRun {
         link.settle()
     }
 
+    func leftDesktop() {
+        stopUnwantedShow()
+        link.settle()
+    }
+
     func dropParked() {
         guard isParked else { return }
         isParked = false

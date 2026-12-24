@@ -5,6 +5,7 @@ extension OpenspotApp: PanelRoom {
     func layOut(_ layout: Theme.Layout) {
         SpotLoadedTheme.shared.lay(layout)
         panel?.layOut()
+        desktop.layOut()
     }
 
     func widen() {

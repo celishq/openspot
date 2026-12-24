@@ -14,7 +14,7 @@ main = "actions.js"
 title = "Card actions"
 icon = "ellipsis.circle"
 detail = "Act on any card"
-uses = { spots = "Changes and removes your spots, and removes yours from the Store." }
+uses = { app = "Puts a card on your desktop.", spots = "Changes and removes your spots, and removes yours from the Store." }
 
 [scripts.actions.bindings]
 icon = { spot = "openspot/icon" }
@@ -51,6 +51,16 @@ offers = ["actions off-panel, away"]
 title = "Remove from Panel"
 close = false
 offers = ["actions on-panel, away"]
+
+[scripts.actions.actions.desktop]
+title = "Put on Desktop"
+close = false
+offers = ["actions off-desktop, away"]
+
+[scripts.actions.actions.leave]
+title = "Remove from Desktop"
+close = false
+offers = ["actions on-desktop, away"]
 
 [scripts.actions.actions.delete]
 title = "Move to Trash"

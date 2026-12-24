@@ -5,6 +5,7 @@ extension Spot {
         guard self.host == nil else { return false }
         switch place.source {
         case .manifest: return place == .search ? self.joinsSearch || self.isFound : self.places.contains(place)
+        case .card: return self.hasCard
         case .items: return self.showsRowsInSearch
         case .uses: return self.isAttachmentSource
         case .offers: return !self.isBuiltIn && !(header.takingActions.isEmpty && self.offeredActions.isEmpty)

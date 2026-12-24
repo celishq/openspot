@@ -2,6 +2,7 @@ import Foundation
 
 public enum SpotPlace: String, CaseIterable, Sendable {
     case panel = "panel"
+    case desktop
     case search
     case searchItems = "search-items"
     case attachment
@@ -11,6 +12,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
 
     public enum Source: Sendable {
         case manifest
+        case card
         case uses
         case items
         case offers
@@ -28,6 +30,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     public var source: Source {
         switch self {
         case .panel, .search, .menuBar: .manifest
+        case .desktop: .card
         case .searchItems: .items
         case .attachment: .uses
         case .menu: .offers
@@ -59,6 +62,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     public var name: String {
         switch self {
         case .panel: "Panel"
+        case .desktop: "Desktop"
         case .search: "Spot in Search"
         case .searchItems: "Items in Search"
         case .attachment: "Search Field"
@@ -71,6 +75,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     var title: String {
         switch self {
         case .panel: "Show on the panel"
+        case .desktop: "Show on the desktop"
         case .search: "Show in the search"
         case .searchItems: "Show its items in the search"
         case .attachment: "Show beside the search field"
@@ -83,6 +88,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     var change: String {
         switch self {
         case .panel: "the panel"
+        case .desktop: "the desktop"
         case .search, .searchItems: "the search"
         case .attachment: "the search field"
         case .menu: "context menus"
@@ -94,6 +100,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     var icon: String {
         switch self {
         case .panel: "square.grid.2x2"
+        case .desktop: "menubar.dock.rectangle"
         case .search: "magnifyingglass"
         case .searchItems: "list.bullet"
         case .attachment: "paperclip"
@@ -105,6 +112,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
 
     public var info: String? {
         switch self {
+        case .desktop: "The card sits on your desktop, behind your windows. To see it, show the desktop."
         case .searchItems: "Search lists what the spot holds, such as each saved link. You still find the spot by its name."
         case .attachment: "When you open the panel, what this spot reads appears in the search field. Press Tab to pass it to a spot."
         case .menu: "Press ⌘K on a link, a text or a file, and the spot’s actions show in its menu."

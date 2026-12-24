@@ -47,6 +47,7 @@ commands = { note = "n" }
 | `search`       | Whether the search finds the spot and its items.                                        |
 | `search-items` | Whether the search finds its items.                                                     |
 | `tray`         | Whether it shows in the menu bar.                                                       |
+| `desktop`      | Whether its card shows on the desktop.                                                  |
 | `key`          | The key that presses it while the panel is open.                                        |
 | `commands`     | The new name of each slash command. An empty name, `""`, removes the command.           |
 

@@ -128,7 +128,7 @@ public enum SettingCall: NounCall {
         case .login, .autoUpdate, .link, .slow, nil: break
         }
         if let toggle = app?.toggle { return on(toggle.act) { .turn(toggle, isOn: $0) } }
-        if let place = SpotPlace(rawValue: key), place.hasTile, [.manifest, .items].contains(place.source) {
+        if let place = SpotPlace(rawValue: key), place.hasTile, [.manifest, .card, .items].contains(place.source) {
             return on("changes \(place.change)") { .place(spot: spot, place: place, isOn: $0) }
         }
         switch key {

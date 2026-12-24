@@ -41,6 +41,7 @@ public final class SpotsModel {
         didSet {
             entryPlaces = Dictionary(entries.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
             takeCards()
+            takeDesktop()
             spotListIsStale = true
             askAnswers()
             showVisible()
@@ -225,6 +226,7 @@ public final class SpotsModel {
     public private(set) var cardsPlay = false
     @ObservationIgnored var panelSeen: Date?
     @ObservationIgnored var usedCards: Set<String> = []
+    @ObservationIgnored var desktopCards: [DesktopCard] = []
 
     private func takeCardsPlay() {
         let next = isShown && mode == .panel
@@ -533,7 +535,7 @@ public final class SpotsModel {
             spot.triggers.runsAlone && spot.host == nil && !spot.isBuiltIn && !folder.isCore(spot) && !allowed.contains { $0.holds(spot.id) }
         }
         let live = scan.live
-        runs.take(live, menuBar: live.offering(.menuBar, config.arrangement.menuBar), stamps: stamps, unreviewed: Set(unreviewed.map(\.id)), off: Set(scan.spots.filter(\.isOff).map(\.id)))
+        runs.take(live, menuBar: live.offering(.menuBar, config.arrangement.menuBar), desktop: live.offering(.desktop, config.arrangement.desktop), stamps: stamps, unreviewed: Set(unreviewed.map(\.id)), off: Set(scan.spots.filter(\.isOff).map(\.id)))
         lastScan = scan
         loaded = (load.stamp, hosted, allowed)
         let others = ids.map { ids in { (stamps: [String: FileStamp]) in stamps.filter { !ids.contains($0.key) } } }
@@ -546,6 +548,7 @@ public final class SpotsModel {
         scanned = live.spots
         if panelSeen == nil { seePanel() }
         if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }
+        takeDesktop()
         settingsBook.refresh()
     }
 

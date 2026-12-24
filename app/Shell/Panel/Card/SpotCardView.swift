@@ -9,13 +9,14 @@ struct SpotCardView: View, @MainActor Equatable {
     let takesDrag: Bool
     let isDropTarget: Bool
     let model: SpotsModel
+    var place = ViewPlace.card
     var isInSearch = false
     var onTap: (() -> Void)?
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.entry == rhs.entry && lhs.size == rhs.size && lhs.index == rhs.index && lhs.isPressed == rhs.isPressed
             && lhs.takesDrag == rhs.takesDrag && lhs.isDropTarget == rhs.isDropTarget
-            && lhs.isInSearch == rhs.isInSearch && lhs.model === rhs.model
+            && lhs.isInSearch == rhs.isInSearch && lhs.place == rhs.place && lhs.model === rhs.model
     }
 
     private var shape: SpotRoundShape {
@@ -42,7 +43,7 @@ struct SpotCardView: View, @MainActor Equatable {
     private var card: some View {
         ZStack(alignment: .topLeading) { content }
             .environment(\.spotIsOnSolid, isSolid)
-            .environment(\.spotViewPlace, SpotViewPlace(model: model))
+            .environment(\.spotViewPlace, SpotViewPlace(model: model, place: place))
             .environment(\.spotViewDates, entry.spot.viewDates)
             .frame(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows), alignment: .topLeading)
             .background(shape.fill(SpotTheme.accent).opacity(dropFill))

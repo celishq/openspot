@@ -14,6 +14,10 @@ extension OpenspotApp: AppWindows {
         windows.land(id)
     }
 
+    func showDesktop(_ cards: [DesktopCard]) {
+        desktop.show(cards)
+    }
+
     func openStore(file: URL) {
         Task { _ = await model.showStore(source: file.path) }
     }

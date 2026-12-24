@@ -55,6 +55,7 @@ public enum SpotTokens {
     public static let formFieldGap: CGFloat = 12
     public static let formTextHeight: CGFloat = 120
     public static let halo: CGFloat = 90
+    public static let desktopMargin: CGFloat = 20
     public static let pinRuleRoom: CGFloat = 9
     public static let windowColumns = 16
     public static let editorInset: CGFloat = 5

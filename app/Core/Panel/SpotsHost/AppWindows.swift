@@ -5,6 +5,7 @@ public protocol AppWindows: AnyObject {
     func float(_ entry: SpotsModel.Entry, followsDrag: Bool)
     func hang(_ entry: SpotsModel.Entry)
     func land(_ id: String)
+    func showDesktop(_ cards: [DesktopCard])
     func openStore(file: URL)
     func alert(_ ask: AccessGrant)
     func showAccessDrag(into access: MacAccess?)
@@ -19,6 +20,8 @@ extension AppWindows {
     public func hang(_ entry: SpotsModel.Entry) {
         float(entry, followsDrag: false)
     }
+
+    public func showDesktop(_ cards: [DesktopCard]) {}
 
     public func openStore(file: URL) {}
 
