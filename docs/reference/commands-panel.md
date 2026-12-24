@@ -200,7 +200,8 @@ The ones off the panel come first. Each has `panel=true` or `panel=false`.
 
 `openspot panel top <id> [--select]`
 
-The other spots move along after it, and the ones that no longer fit go off the panel. `--select` also clears the search
+The other spots move along after it, and the panel grows by a row when they need one, up to 28 rows. The ones past
+that go off the panel. `--select` also clears the search
 and selects its card.
 
 </details>

@@ -32,6 +32,7 @@ public final class HubBook {
     public internal(set) var shownColumns = HubColumns()
     public internal(set) var isListShown = true
     public internal(set) var canvas = HubCanvas()
+    @ObservationIgnored var panelRows = SpotTokens.rows
     @ObservationIgnored public private(set) var listStart = HubListStart.top
     public private(set) var listGoes = 0
     @ObservationIgnored var listOffset: CGFloat?

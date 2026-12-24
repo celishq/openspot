@@ -68,6 +68,19 @@ final class SpotDragTests: XCTestCase {
         XCTAssertEqual(back.layout, start)
     }
 
+    func testACardGoesUnderTheLastRowOfAFullPanelAndNoFurther() throws {
+        let rows = PanelLayout()
+        let start = rows.place((0..<7).map { PanelSpot(size: .strip, cell: PanelCell(row: $0, column: 0)) })
+        let drag = SpotDrag(id: "a", index: 0, placements: start, panel: rows, choices: SpotSize.all)
+        let step = SpotTokens.cell + SpotTokens.rowGap
+
+        XCTAssertTrue(drag.holds(movedBy: CGSize(width: 0, height: 7 * step)))
+        XCTAssertFalse(drag.holds(movedBy: CGSize(width: 0, height: 9 * step)))
+        let moved = try XCTUnwrap(drag.moved(to: drag.cell(movedBy: CGSize(width: 0, height: 7 * step))))
+        XCTAssertEqual(moved.placement?.row, 7)
+        XCTAssertEqual(moved.layout.count, 7)
+    }
+
     func testAPointOnThePanelOrJustPastItHoldsTheDropAndAFarOneDoesNot() {
         let start = placements([PanelSpot(size: .small, cell: PanelCell(row: 6, column: 0))])
         let drag = SpotDrag(id: "a", index: 0, placements: start, panel: panel, choices: SpotSize.all)

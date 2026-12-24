@@ -42,6 +42,10 @@ public struct SpotDrag: Equatable, Sendable {
         self.choices = choices
     }
 
+    var open: PanelLayout {
+        panel.opened(around: homeLayout, for: start)
+    }
+
     public var isGuest: Bool {
         home == nil
     }
@@ -56,7 +60,7 @@ public struct SpotDrag: Equatable, Sendable {
 
     public func cell(movedBy translation: CGSize) -> PanelCell {
         let rect = homeRect
-        return panel.cell(near: CGPoint(x: rect.minX + translation.width, y: rect.minY + translation.height), for: .small)
+        return open.cell(near: CGPoint(x: rect.minX + translation.width, y: rect.minY + translation.height), for: .small)
     }
 
     public func moved(to cell: PanelCell?) -> SpotDrag? {
@@ -96,6 +100,6 @@ public struct SpotDrag: Equatable, Sendable {
     public func holds(movedBy translation: CGSize) -> Bool {
         let rect = homeRect
         let centre = CGPoint(x: rect.midX + translation.width, y: rect.midY + translation.height)
-        return CGRect(x: 0, y: 0, width: panel.width, height: panel.height).insetBy(dx: -SpotTokens.cell / 2, dy: -SpotTokens.cell / 2).contains(centre)
+        return CGRect(x: 0, y: 0, width: open.width, height: open.height).insetBy(dx: -SpotTokens.cell / 2, dy: -SpotTokens.cell / 2).contains(centre)
     }
 }

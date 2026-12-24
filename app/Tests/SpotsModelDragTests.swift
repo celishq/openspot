@@ -247,16 +247,16 @@ final class SpotsModelDragTests: PanelCase {
         XCTAssertEqual(order, ["b", "c", "d"])
     }
 
-    func testThePanelHoldsSevenRowsAndASpotWithNoRoomIsLeftForSearch() async throws {
+    func testThePanelHoldsEachSpotPastSevenRows() async throws {
         model.closeHub(givesPanel: true)
         for index in 0..<26 {
             try "#!/bin/sh\n".writeScript(to: spots.spotFile("x\(index)"))
         }
         try await model.reloadOnPanel()
 
-        XCTAssertLessThan(model.visible.count, 30)
-        XCTAssertEqual(model.placements.map(\.row).max(), SpotTokens.rows - 1)
-        XCTAssertLessThan(model.panel.freeCells(around: model.placements).count, 2)
+        XCTAssertEqual(model.visible.count, 30)
+        XCTAssertGreaterThan(model.placements.map(\.row).max() ?? 0, SpotTokens.rows - 1)
+        XCTAssertTrue(model.leftOut.isEmpty)
         XCTAssertEqual(model.placements.indices.map { $0 }, model.placements.map(\.index))
     }
 
@@ -495,7 +495,7 @@ final class SpotsModelDragTests: PanelCase {
 
     private func fillThePanel() async throws {
         model.closeHub(givesPanel: true)
-        for index in 0..<26 {
+        for index in 0..<120 {
             try "#!/bin/sh\n".writeScript(to: spots.spotFile("x\(index)"))
         }
         try await model.reloadOnPanel()
@@ -565,7 +565,7 @@ final class SpotsModelDragTests: PanelCase {
 
     func testTheFreeCellsAreKeptForTheSlotsToDraw() {
         XCTAssertFalse(model.freeCells.isEmpty)
-        XCTAssertEqual(model.freeCells, model.panel.freeCells(around: model.placements))
+        XCTAssertEqual(model.freeCells, model.openPanel.freeCells(around: model.placements))
     }
 
     func testAPanelThatHidesEndsTheResize() {

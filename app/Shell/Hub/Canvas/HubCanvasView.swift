@@ -8,7 +8,7 @@ struct HubCanvasView: View {
         let hub = model.hub
         let canvas = hub.canvas
         let content = canvas.content
-        let panel = SpotTokens.hubPanelSize
+        let panel = canvas.panel
         let scale = hub.scale
         ScrollView(Self.axes(of: canvas)) {
             Color.clear
@@ -17,6 +17,7 @@ struct HubCanvasView: View {
                     SpotsView(model: model, drawsMenu: false)
                         .animation(nil) { $0.spotShown(!model.isPanelOverHub) }
                         .disabled(model.isPanelOverHub)
+                        .frame(height: panel.height + 2 * SpotTokens.halo, alignment: .top)
                         .frame(width: panel.width, height: panel.height)
                         .overlay { HubPanelPlaceholder(model: model) }
                         .animation(SpotMotion.zoom) { $0.scaleEffect(scale, anchor: .topLeading) }

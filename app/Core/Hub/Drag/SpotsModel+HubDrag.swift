@@ -81,8 +81,8 @@ extension SpotsModel {
         guard let carry else { return nil }
         let origin = panelOrigin(scrollOffset: panelScroll)
         let inPanel = CGPoint(x: point.x - origin.x, y: point.y - origin.y)
-        let bounds = CGRect(x: 0, y: 0, width: panel.width, height: panel.height)
+        let bounds = CGRect(x: 0, y: 0, width: drag.open.width, height: drag.open.height)
         guard bounds.contains(inPanel) else { return nil }
-        return panel.cell(near: carry.corner(at: inPanel), for: drag.start)
+        return drag.open.cell(near: carry.corner(at: inPanel), for: drag.start)
     }
 }

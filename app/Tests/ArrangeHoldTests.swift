@@ -141,18 +141,17 @@ final class ArrangeHoldTests: PanelCase {
         XCTAssertEqual(model.selectedEntry?.id, "c")
     }
 
-    func testPanelTopOnAFullPanelMovesTheLastSpotsOffIt() async throws {
+    func testPanelTopOnAFullPanelOpensARowAndKeepsEachSpot() async throws {
         try await spots((0..<40).map { "s\($0)" }, off: ["z"])
         takeCalls()
-        let full = model.visible.map(\.id)
+        let before = Set(model.visible.map(\.id))
+        XCTAssertEqual(before.count, 40)
 
         let topped = try await call(["panel", "top", "z"])
 
         XCTAssertEqual(topped.code, 0, topped.errors)
         XCTAssertEqual(reading.first, "z")
-        let gone = full.filter { !self.model.visible.map(\.id).contains($0) }
-        XCTAssertFalse(gone.isEmpty)
-        XCTAssertTrue(topped.output.hasPrefix("Z is at the top of the panel. Moved "), topped.output)
-        XCTAssertTrue(gone.allSatisfy { topped.output.contains($0.capitalized) }, topped.output)
+        XCTAssertEqual(Set(model.visible.map(\.id)), before.union(["z"]))
+        XCTAssertEqual(topped.output, "Z is at the top of the panel.\n")
     }
 }
