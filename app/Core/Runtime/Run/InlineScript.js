@@ -100,7 +100,7 @@ openspot.env = function env(call, spec, bindings, settings, mac) {
     : notify(value, options), notify)
   env.emit = async (event, values) => { await run(["emit", event, ...pairs(values)]) }
   env.open = async (target, { reveal } = {}) => {
-    const isSpot = !/^[/~]|:/.test(target)
+    const isSpot = !/^[/~.]|:/.test(target)
     await run(isSpot ? ["spot", "open", target] : ["open", target, ...(reveal ? ["--reveal"] : [])])
   }
   env.words = (id, words, detail, { parent, class: style } = {}) => [{ text: id, parent, class: style, value: words }, { text: `${id}-detail`, parent, class: "font-detail text-secondary", value: detail }]

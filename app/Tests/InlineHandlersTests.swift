@@ -150,6 +150,25 @@ final class InlineHandlersTests: SpotRunsCase {
         }
     }
 
+    func testEnvOpenTakesADotPathForAFileAndABareWordForASpot() async throws {
+        let tools = folder.appendingPathComponent("tools")
+        let bare = SpotRuns(environment: TestEnvironment.values.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new })
+        defer { bare.quit() }
+        try "#!/bin/sh\nprintf '%s|' \"$@\" >&2\nexit 2\n".writeScript(to: tools.appendingPathComponent("openspot"))
+        try inline("opener", toml: "[actions.go]\noutputs.file = 'text'\noutputs.spot = 'text'", """
+        const said = (call) => call.catch((error) => error.message)
+        export default {
+          async go(input, env) {
+            return { file: await said(env.open("./My List.xml", { reveal: true })), spot: await said(env.open("timer")) }
+          },
+        }
+        """)
+
+        let text = try await bare.answer(of: try spot("opener"), "go", limit: 60)
+
+        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "file", value: "open|./My List.xml|--reveal|"), .init(key: "spot", value: "spot|open|timer|")], text)
+    }
+
     func testEnvWordsGroupAndItemGiveTheBlocksOfTheirComposition() async throws {
         try inline("composer", toml: "[actions.go]", """
         export default {

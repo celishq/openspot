@@ -54,7 +54,7 @@ final class SpotLevelTests: XCTestCase {
     func testASpotThatNamesThePagesItOpensSendsOnlyThere() throws {
         let toml = "[uses.browser]\n\"mail.google.com\" = \"Opens Gmail.\"\n"
         XCTAssertEqual(try reach(toml).sends, .sites(["mail.google.com"]))
-        XCTAssertEqual(try reach(toml + channels).line(runsByItself: true), "Can read the messages of the channels you pick and send what it reads to mail.google.com, also when you aren't using it.")
+        XCTAssertEqual(try reach(toml + channels).line(runsByItself: true), "Can read the messages of the channels you pick and open links to mail.google.com, which can carry what it reads, also when you aren't using it.")
         let naming = try spot("naming", toml)
         XCTAssertNil(naming.pageRefusal("https://mail.google.com/mail/vf-1"))
         for other in ["https://evil.example/mail.google.com", "https://mail.google.com@evil.example/", "https://evil.example\\@mail.google.com/", "file:///etc/hosts", "mail.google.com"] {
@@ -101,7 +101,7 @@ final class SpotLevelTests: XCTestCase {
 
     func testEachLevelSaysWhatItMeansInOneLine() throws {
         XCTAssertEqual(try reach("").line(runsByItself: false), "Sees only what you give it, and can open links.")
-        XCTAssertEqual(try reach("[uses.open]\n\"github.com\" = \"Opens.\"").line(runsByItself: false), "Sees only what you give it. It can send that to github.com.")
+        XCTAssertEqual(try reach("[uses.open]\n\"github.com\" = \"Opens.\"").line(runsByItself: false), "Sees only what you give it. It can open links to github.com, which can carry that.")
         XCTAssertEqual(try reach("uses = { calendar = '', open = '' }").line(runsByItself: false), "Can read your calendars and open links, which can carry what it reads, only when you use it.")
         XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\nuses = { clipboard-read = '' }").line(runsByItself: false), "Can read /tmp/openspot-taxes and your clipboard, only when you use it. It can't send what it reads.")
         XCTAssertEqual(try reach("uses = { network = '' }").line(runsByItself: false), "Sees only what you give it. It can send that over the internet, and open links.")

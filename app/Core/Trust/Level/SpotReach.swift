@@ -50,7 +50,7 @@ public struct SpotReach: Equatable, Sendable {
             network: network,
             readsChannels: spot.takesChannels,
             opensLinks: spot.listed[.open] == nil,
-            way: reached != .nowhere ? .network : uses.contains(.paste) && links == .nowhere ? .types : links == .anySite && !uses.contains(.paste) ? .links : .network
+            way: reached != .nowhere ? .network : uses.contains(.paste) && links == .nowhere ? .types : links != .nowhere && !uses.contains(.paste) ? .links : .network
         )
     }
 
@@ -87,7 +87,7 @@ public struct SpotReach: Equatable, Sendable {
     public func line(runsByItself: Bool) -> String {
         let when = runsByItself ? "also when you aren't using it" : "only when you use it"
         return switch level {
-        case .seesWhatYouGive where sends == .nowhere || way == .links: "Sees only what you give it" + (opensLinks ? ", and can open links." : ".")
+        case .seesWhatYouGive where sends == .nowhere || way == .links && sends == .anySite: "Sees only what you give it" + (opensLinks ? ", and can open links." : ".")
         case .seesWhatYouGive: "Sees only what you give it. It can \(sending("that"))" + (opensLinks ? ", and open links." : ".")
         case .staysOnYourMac: "Can read \(Self.listed(read)), \(when). It can't send what it reads."
         case .sharesYourData: "Can read \(Self.listed(read)) and \(sending("what it reads")), \(when)."
@@ -97,7 +97,7 @@ public struct SpotReach: Equatable, Sendable {
 
     private func sending(_ data: String) -> String {
         if way == .types { return "type \(data) into other apps" }
-        if way == .links { return "open links, which can carry \(data)" }
+        if way == .links { return "open links" + (sendSites.map { " to \(Self.listed($0))" } ?? "") + ", which can carry \(data)" }
         return "send \(data) " + (sendSites.map { "to \(Self.listed($0))" } ?? "over the internet")
     }
 
