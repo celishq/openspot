@@ -17,8 +17,8 @@ final class ActionsSpotTests: BuiltInCase {
         XCTAssertEqual(titles { $0.conditions == [.onPanel] }, ["Remove from Panel"])
         XCTAssertEqual(titles { $0.conditions == [.offDesktop] }, ["Put on Desktop"])
         XCTAssertEqual(titles { $0.conditions == [.onDesktop] }, ["Remove from Desktop"])
-        XCTAssertEqual(titles { $0.conditions == [.behind] }, ["Move to Front"])
-        XCTAssertEqual(titles { $0.conditions == [.inFront] }, ["Move to Back"])
+        XCTAssertEqual(titles { $0.conditions == [.desktopBack] }, ["Move to Front"])
+        XCTAssertEqual(titles { $0.conditions == [.desktopFront] }, ["Move to Back"])
         XCTAssertEqual(titles { $0.conditions == [.running] }, ["Stop"])
         XCTAssertEqual(titles { $0.isSearchOnly }, ["Change Icon", "Draw…", "Choose File…", "Reset Icon", "Remove from Store"])
         XCTAssertEqual(titles { $0.section == .use }, ["Stop"])
@@ -52,6 +52,20 @@ final class ActionsSpotTests: BuiltInCase {
 
         let opened = await app.opened
         XCTAssertEqual(opened, ["off weather"])
+    }
+
+    func testTheDesktopActionsPutTheCardThereMoveItAndTakeItOff() async throws {
+        let actions = try spot("actions")
+        try script("weather", "title = 'Weather'")
+        var seen: [String] = []
+
+        for act in ["desktop", "front", "back", "leave"] {
+            try await actions.perform(act, input: "input.openspot.item=weather\n", timeout: 60)
+            let choice = file.read().arrangement.desktop(of: "weather")
+            seen.append("\(act) \(choice.isOn == true) \(choice.isInFront)")
+        }
+
+        XCTAssertEqual(seen, ["desktop true false", "front true true", "back true false", "leave false false"])
     }
 
     func testChangeIconHandsEachChoiceToTheIconSpotAndResetShowsOnlyOnACardWithItsOwnIcon() async throws {

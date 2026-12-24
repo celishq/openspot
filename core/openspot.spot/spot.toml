@@ -60,12 +60,12 @@ offers = ["actions off-desktop, away"]
 [scripts.actions.actions.front]
 title = "Move to Front"
 close = false
-offers = ["actions behind, away"]
+offers = ["actions desktop-back, away"]
 
 [scripts.actions.actions.back]
 title = "Move to Back"
 close = false
-offers = ["actions in-front, away"]
+offers = ["actions desktop-front, away"]
 
 [scripts.actions.actions.leave]
 title = "Remove from Desktop"
@@ -169,7 +169,7 @@ schedule = ["0 12 * * *"]
 
 [scripts.backup.settings]
 auto = { type = "choice", title = "Back up automatically", icon = "clock.arrow.circlepath", options = ["Never", "Daily", "Weekly"], default = "Never" }
-folder = { type = "file", title = "Folder", icon = "folder", description = "The folder that keeps your backups" }
+folder = { type = "file", takes = ["folder"], title = "Folder", icon = "folder", description = "The folder that keeps your backups" }
 keep = { type = "choice", title = "Backups to keep", icon = "square.stack.3d.up", description = "Older backups go to the Trash", options = ["1", "5", "10", "30", "All"], default = "10" }
 
 [scripts.backup.actions.backup]

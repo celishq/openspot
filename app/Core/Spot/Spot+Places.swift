@@ -13,6 +13,16 @@ extension Spot {
         }
     }
 
+    func refusal(of place: SpotPlace) -> String? {
+        guard !place.onlyHides, !offers(place) else { return nil }
+        let cause = switch place.source {
+        case .manifest: "does not name \"\(place.word)\" in its places"
+        case .card: "has no card"
+        default: "has no sheet"
+        }
+        return "\(self.id) \(cause), so it cannot \(place.title.prefix(1).lowercased() + place.title.dropFirst())."
+    }
+
     public var hasCard: Bool {
         !isOnlyAttachment && self.places.contains(.panel)
     }

@@ -157,7 +157,7 @@ use needs. This table gives all that each use opens:
 
 | Use           | Lets your spot | Calls it opens | macOS asks for | Also |
 | ------------- | -------------- | -------------- | -------------- | ---- |
-| `app`         | Quit or update Openspot, and change its theme, setup, keys or menu bar. | `app quit`, `app restart`, `state backup`, `state restore`, `update check`, `update install`, `theme new`, `theme duplicate`, `theme rename`, `theme delete`, `theme open`, `theme reload`, `theme use`, `setup list`, `setup use`, `setup new`, `setup rename`, `setup delete`, `setup clean`, `setup share`, `panel open`, `panel close`, `panel reset`, `panel type`, `panel key`, `panel press`, `alias list`, `alias add`, `alias remove`, and `setting set` of `menubar`, `desktop`, `open`, `float`, `alias`, `key.<action>` or of the spot `openspot` | Nothing | |
+| `app`         | Quit or update Openspot, and change its theme, setup, keys or menu bar. | `app quit`, `app restart`, `state backup`, `state restore`, `update check`, `update install`, `theme new`, `theme duplicate`, `theme rename`, `theme delete`, `theme open`, `theme reload`, `theme use`, `setup list`, `setup use`, `setup new`, `setup rename`, `setup delete`, `setup clean`, `setup share`, `panel open`, `panel close`, `panel reset`, `panel type`, `panel key`, `panel press`, `alias list`, `alias add`, `alias remove`, `desktop on`, `desktop off`, and `setting set` of `menubar`, `open`, `float`, `alias`, `key.<action>` or of the spot `openspot` | Nothing | |
 | `spots`       | Add, remove, change and run other spots, and read their logs, timelines and settings. | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot build`, `spot test`, `spot run`, `spot stop`, `spot log`, `spot publish`, `author add`, `author remove`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store proposed`, `store releases`, `store approve`, `store reject`, `store remove`, `setting list`, `setting remove`, `setting get`, `set` or `change` of another spot, `action add`, `remove` or `list` of another spot, and `timeline list` of another spot or of every spot | Nothing | |
 | `screen`      | Take a screenshot. | `screen sources`, `screen shot` | Screen Recording for `screen shot` | |
 | `record`      | Record the screen, and all that `screen` opens. | `screen record start`, `screen record stop`, `screen record status` | Screen Recording; Camera, Microphone or Input Monitoring when a recording takes the camera, the microphone or the keys and clicks | |
@@ -315,7 +315,7 @@ keys:
 | `title`       | A setting | The words of its row. Default: its name, capitalised.                   |
 | `icon`        | A setting | The icon of its row.                                                    |
 | `pictures`    | A setting | For a `choice`: a folder of your spot with a picture of each option, named by the option, such as `looks/Sticker.jpg`, with `-` for a `/`. One beside it named `.dark`, such as `looks/Sticker.dark.jpg`, shows while the Mac is dark. |
-| `takes`       | A setting | The kinds of file that a `file` or `[file]` setting takes, in the words of [`takes`](#takes) of an action. `["app"]` picks apps, starting in Applications. |
+| `takes`       | A setting | The kinds of file that a `file` or `[file]` setting takes, in the words of [`takes`](#takes) of an action. `["app"]` picks apps, starting in Applications, and `["folder"]` only folders. Default: any file or folder. |
 | `required`    | An input  | `true` when each call must give it. Default: `false`.                   |
 | `pattern`     | An input  | A regular expression that each value of a `url` or a `text` matches.    |
 
@@ -337,8 +337,8 @@ A setting with neither a value nor a `default` sends no line. Its type decides i
 | ----------------------- | ------------------------------------------------------------------------------- |
 | `choice`                | A menu of its `options`. With `pictures`, a picture of each, and the picked one stands at the top of your spot's page. |
 | `bool`                  | A switch.                                                                       |
-| `file`                  | A button that picks a folder in Finder, or a file of the kinds that `takes` names. |
-| `[file]`                | A list of folders, with a remove button on each and Add Folder….                |
+| `file`                  | A button that picks a file or a folder in Finder, of the kinds that `takes` names. |
+| `[file]`                | A list of files and folders, of the kinds that `takes` names, with a button to add one and to remove one. |
 | `[channel]`             | A list of the channels people picked.                                           |
 | `[item]`                | A section of [rows your spot gives](#item-the-rows-your-spot-gives).            |
 | Any other list          | A text field that adds a value, and a button that removes the selected one.     |
@@ -486,7 +486,7 @@ Words after `actions`, with commas between them, choose the cards, such as `["ac
 | `mine`, `core`, `builtin` | On people's own spots, the ones that come with Openspot, or the app's own. |
 | `on-panel`, `off-panel`   | Only on a spot that is on the panel, or off it.             |
 | `on-desktop`, `off-desktop` | Only on a spot whose card is on the desktop, or could be.  |
-| `in-front`, `behind` | Only on a spot whose card on the desktop is in front of the windows, or behind them. |
+| `desktop-front`, `desktop-back` | Only on a spot whose card on the desktop is in front of the windows, or behind them. |
 | `running`                 | Only while the spot has a program running in the background. |
 | `search`                  | Only when people type in the menu.                          |
 
@@ -582,5 +582,5 @@ A dot in the name of an action puts it in a submenu, so `[actions."star.week"]` 
 | ------------------------------------------------------------------------- | ---------- |
 | `show`, `press`, `search`, `every`, `schedule`, `drag`, `command`         | Every name |
 | `openspot`, `data`, and each word that starts with `openspot.`            | Every name |
-| `icon`, `menubar`, `desktop`, `desktop-front`, `attachment`, `menu`, `open`, `float`, `search`, `search-items`, `panel`, `panel-shortcut`, `tray`, `enabled`, `alias`, `files`, any `key.<action>`, and each of Openspot's own settings but its theme, such as `slow` | A setting |
+| `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`, `search-items`, `panel`, `panel-shortcut`, `tray`, `enabled`, `alias`, `files`, any `key.<action>`, and each of Openspot's own settings but its theme, such as `slow` | A setting |
 | `clock`, `timer`                                                          | A binding. `[on]` skips its events as unknown keys. |

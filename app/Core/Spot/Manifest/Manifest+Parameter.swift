@@ -118,6 +118,7 @@ extension Manifest {
             options = []
             pattern = nil
             writes = true
+            takes = ["folder"]
         }
 
         static func takes(_ value: ConfigDocument.Value?, fault: (String) -> SpotError) throws -> [String] {

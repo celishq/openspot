@@ -12,6 +12,7 @@ openspot app status
 | --------- | ---------------------------------------- |
 | `panel`   | Opens, drives and arranges the panel.    |
 | `search`  | Chooses what joins the search.           |
+| `desktop` | Puts cards on your desktop.              |
 | `alias`   | Keeps your words for what you open.      |
 | `session` | Moves between sessions.                  |
 | `app`     | Quits, restarts and shows Openspot.      |
@@ -44,6 +45,9 @@ openspot app status
 | `search hide`       | None      | Fails     | Any spot |
 | `search unhide`     | None      | Fails     | Any spot |
 | `search hidden`     | None      | Works     | Any spot |
+| `desktop list`      | None      | Works     | Any spot |
+| `desktop on`        | `app`     | Fails     | Any spot |
+| `desktop off`       | `app`     | Fails     | Any spot |
 | `alias list`        | `app`     | Works     | Any spot |
 | `alias add`         | `app`     | Fails     | Any spot |
 | `alias remove`      | `app`     | Fails     | Any spot |
@@ -288,6 +292,40 @@ The item stays in the spot's own list.
 `openspot search hidden [--json]`
 
 Each has its spot and title.
+
+</details>
+
+<details>
+<summary><code>desktop list</code> — Lists the spots that can be on your desktop.</summary>
+
+### desktop list
+
+`openspot desktop list [--json]`
+
+They're the spots with a card. Each has `desktop=true` or `desktop=false`, and `front=true` when its card is in front of
+your windows.
+
+</details>
+
+<details>
+<summary><code>desktop on</code> — Puts a card on your desktop.</summary>
+
+### desktop on
+
+`openspot desktop on <id> [--front]`
+
+The card is behind your windows, or in front of them with `--front`. Run it again to change that. The panel stays as it is.
+
+</details>
+
+<details>
+<summary><code>desktop off</code> — Takes a card off your desktop.</summary>
+
+### desktop off
+
+`openspot desktop off <id>`
+
+Openspot remembers its place and size for the next time.
 
 </details>
 

@@ -16,16 +16,16 @@ export default {
     await env.panel.off(item);
   },
   async desktop({ "openspot.item": item }, env) {
-    await env.setting.set("desktop", "true", { spot: item });
+    await env.desktop.on(item);
   },
   async front({ "openspot.item": item }, env) {
-    await env.setting.set("desktop-front", "true", { spot: item });
+    await env.desktop.on(item, { front: true });
   },
   async back({ "openspot.item": item }, env) {
-    await env.setting.set("desktop-front", "false", { spot: item });
+    await env.desktop.on(item);
   },
   async leave({ "openspot.item": item }, env) {
-    await env.setting.set("desktop", "false", { spot: item });
+    await env.desktop.off(item);
   },
   async share({ "openspot.item": item }, env) {
     await env.spot.share(item);

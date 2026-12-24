@@ -34,7 +34,7 @@ final class FileDialog: NSObject, NSOpenSavePanelDelegate {
 
     static func pick(_ pick: FilePick, at path: String? = nil) async -> URL? {
         let types = pick.types.compactMap { UTType($0) } + pick.endings.compactMap { UTType(filenameExtension: $0) }
-        let dialog = FileDialog(files: !types.isEmpty, folders: types.isEmpty, types: types)
+        let dialog = FileDialog(files: pick.takesFiles, folders: pick.takesFolders, types: types)
         dialog.window.directoryURL = (path ?? pick.start).map { URL(fileURLWithPath: $0) }
         return await dialog.pick()
     }

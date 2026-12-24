@@ -31,11 +31,14 @@ final class PagePartsTests: XCTestCase {
         XCTAssertEqual(rows.commandRows(of: "cafe", hasPanel: false).map(\.title), ["Open", "Toggle"])
     }
 
-    func testAPickTakesAFolderUntilTheSettingNamesAKindOfFile() {
-        XCTAssertEqual([[], ["folder"], ["app"], ["image", "csv"]].map { FilePick(takes: $0).noun }, ["Folder", "Folder", "App", "File"])
+    func testAPickTakesAFileOrAFolderUntilTheSettingNamesItsKinds() {
+        XCTAssertEqual([[], ["folder"], ["app"], ["image", "csv"], ["image", "folder"]].map { FilePick(takes: $0).noun }, ["Item", "Folder", "App", "File", "Item"])
+        XCTAssertEqual([[], ["folder"], ["image"]].map { FilePick(takes: $0).takesFiles }, [true, false, true])
+        XCTAssertEqual([[], ["folder"], ["image"]].map { FilePick(takes: $0).takesFolders }, [true, true, false])
         XCTAssertEqual(FilePick(takes: ["image", "csv"]).types, ["public.image"])
         XCTAssertEqual(FilePick(takes: ["image", "csv"]).endings, ["csv"])
-        XCTAssertEqual(FilePick(takes: ["folder"]).types + FilePick(takes: ["folder"]).endings, [])
+        XCTAssertEqual(FilePick(takes: ["folder"]).types, ["public.folder"])
+        XCTAssertEqual(FilePick(takes: []).types + FilePick(takes: []).endings, [])
     }
 
     func testEachRowOfASpotIsInOneGroupOfItsPage() {

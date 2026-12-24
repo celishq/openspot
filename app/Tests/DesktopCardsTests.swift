@@ -8,11 +8,10 @@ final class DesktopCardsTests: PanelCase {
         await model.reload()
     }
 
-    private func set(_ key: String, _ value: String, of id: String) async throws {
+    private func call(_ words: String...) async throws -> CommandAnswer {
         if model.runs.api == nil { takeCalls() }
-        let work = try XCTUnwrap(model.runs.api?.work(for: .test(["setting", "set", "--spot", id, key, value])))
-        let answer = await work()
-        XCTAssertEqual(answer.code, 0, answer.errors)
+        let work = try XCTUnwrap(model.runs.api?.work(for: .test(words)))
+        return await work()
     }
 
     private func logs(_ name: String) -> String {
@@ -50,8 +49,8 @@ final class DesktopCardsTests: PanelCase {
         try await put("sum")
 
         let rows = { (id: String) in try XCTUnwrap(self.model.entries.first { $0.id == id }?.spot.rows).rows(in: self.model.config, secrets: [:]) }
-        XCTAssertFalse(try rows("sum").contains { $0.key == "desktop" })
-        XCTAssertEqual(try rows("clock").first { $0.key == "desktop" }?.value, "false")
+        XCTAssertFalse(try rows("sum").contains { $0.key == SpotPlace.desktop.key })
+        XCTAssertEqual(try rows("clock").first { $0.key == SpotPlace.desktop.key }?.value, "false")
         XCTAssertEqual(host.desktops, [])
         XCTAssertFalse(SpotPlace.authored.contains(.desktop))
     }
@@ -147,13 +146,13 @@ final class DesktopCardsTests: PanelCase {
         try await put("clock")
         XCTAssertEqual(host.desktops.last?.first?.isInFront, false)
 
-        try await set("desktop-front", "true", of: "clock")
+        _ = try await call("desktop", "on", "clock", "--front")
 
         XCTAssertEqual(host.desktops.last?.first?.isInFront, true)
         relaunch()
         await model.reload()
         XCTAssertEqual(host.desktops.last?.first?.isInFront, true)
-        try await set("desktop-front", "false", of: "clock")
+        _ = try await call("desktop", "on", "clock")
         XCTAssertEqual(host.desktops.last?.first?.isInFront, false)
     }
 
@@ -191,7 +190,7 @@ final class DesktopCardsTests: PanelCase {
 
     func testAMoveToTheFrontIsOfferedOnlyBehindTheWindowsAndTheWayBackOnlyInFront() async throws {
         try script("clock", toml: "title = 'Clock'", TestSpot.frame)
-        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/place.sh"), toml: "title = 'Place'\n\n[actions.up]\ntitle = 'Move to Front'\noffers = ['actions behind']\n\n[actions.down]\ntitle = 'Move to Back'\noffers = ['actions in-front']")
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/place.sh"), toml: "title = 'Place'\n\n[actions.up]\ntitle = 'Move to Front'\noffers = ['actions desktop-back']\n\n[actions.down]\ntitle = 'Move to Back'\noffers = ['actions desktop-front']")
         let moves = { Set(self.model.desktopMenu(of: "clock").flatMap { $0 }.map(\.title)).intersection(["Move to Front", "Move to Back"]) }
         await model.reload()
         XCTAssertEqual(moves(), [])
@@ -199,8 +198,88 @@ final class DesktopCardsTests: PanelCase {
         try await put("clock")
         XCTAssertEqual(moves(), ["Move to Front"])
 
-        try await set("desktop-front", "true", of: "clock")
+        _ = try await call("desktop", "on", "clock", "--front")
         XCTAssertEqual(moves(), ["Move to Back"])
+    }
+
+    func testTheDesktopCommandPutsACardThereMovesItAndTakesItOff() async throws {
+        try script("clock", toml: "title = 'Clock'", TestSpot.frame)
+        try script("sum", toml: "title = 'Sum'\nplaces = ['search']", TestSpot.frame)
+        await model.reload()
+        let state = { try await self.call("desktop", "list", "--json").output }
+
+        let on = try await call("desktop", "on", "clock")
+        XCTAssertEqual(on.output, "Clock is on the desktop, behind your windows.\n")
+        XCTAssertEqual(host.desktops.last?.map(\.isInFront), [false])
+
+        let front = try await call("desktop", "on", "clock", "--front")
+        XCTAssertEqual(front.output, "Clock is on the desktop, in front of your windows.\n")
+        XCTAssertEqual(host.desktops.last?.map(\.isInFront), [true])
+        let shown = try await state()
+        XCTAssertTrue(shown.contains("\"front\":true") && !shown.contains("sum"), shown)
+
+        let off = try await call("desktop", "off", "clock")
+        XCTAssertEqual(off.output, "Clock is off the desktop.\n")
+        XCTAssertEqual(host.desktops.last, [])
+        let hidden = try await state()
+        XCTAssertTrue(hidden.contains("\"desktop\":false") && hidden.contains("\"front\":false"), hidden)
+    }
+
+    func testTheDesktopCommandRefusesASpotWithNoCardAndOneThatIsNotThere() async throws {
+        try script("sum", toml: "title = 'Sum'\nplaces = ['search']", TestSpot.frame)
+        await model.reload()
+
+        let sum = try await call("desktop", "on", "sum")
+        let gone = try await call("desktop", "off", "gone")
+
+        XCTAssertEqual(sum.code, 1)
+        XCTAssertTrue(sum.errors.contains("sum has no card"), sum.errors)
+        XCTAssertEqual(gone.code, 1)
+        XCTAssertTrue(gone.errors.contains("You have no spot `gone`"), gone.errors)
+    }
+
+    func testASpotMayHaveASettingOfItsOwnNamedDesktop() async throws {
+        try script("clock", toml: "title = 'Clock'\n[settings]\ndesktop = 'text'", TestSpot.frame)
+        await model.reload()
+
+        let set = try await call("setting", "set", "--spot", "clock", "desktop", "beach")
+        let get = try await call("setting", "get", "--spot", "clock", "desktop")
+
+        XCTAssertEqual(set.code, 0, set.errors)
+        XCTAssertEqual(get.output, "beach\n")
+        XCTAssertEqual(host.desktops.last ?? [], [])
+        let rows = try XCTUnwrap(model.entries.first { $0.id == "clock" }?.spot.rows).rows(in: model.config, secrets: [:])
+        XCTAssertEqual(rows.filter { $0.group == .own }.map(\.key), ["desktop"])
+        XCTAssertEqual(rows.first { $0.group == .place(.desktop) }?.value, "false")
+    }
+
+    func testASwitchOfAPlaceAlwaysReadsBack() async throws {
+        try script("clock", toml: "title = 'Clock'\nplaces = ['card', 'menubar']\nmenubar = true", TestSpot.frame)
+        try script("tea", toml: "title = 'Tea'\nplaces = ['card', 'menubar']", TestSpot.frame)
+        try script("sum", toml: "title = 'Sum'", TestSpot.frame)
+        await model.reload()
+        let read = { (id: String, key: String) in try await self.call("setting", "get", "--spot", id, key).output }
+
+        let unset = [try await read("clock", "menubar"), try await read("tea", "menubar"), try await read("sum", "menubar"), try await read("clock", "search")]
+        XCTAssertEqual(unset, ["true\n", "false\n", "false\n", "true\n"])
+
+        _ = try await call("setting", "set", "--spot", "clock", "menubar", "false")
+        let off = try await read("clock", "menubar")
+        XCTAssertEqual(off, "false\n")
+    }
+
+    func testThePanelIsNoSettingAndTheRefusalNamesItsCommands() async throws {
+        try script("clock", toml: "title = 'Clock'", TestSpot.frame)
+        await model.reload()
+
+        let set = try await call("setting", "set", "--spot", "clock", "panel", "true")
+        let get = try await call("setting", "get", "--spot", "clock", "panel")
+
+        XCTAssertNotEqual(set.code, 0)
+        XCTAssertTrue(set.errors.contains("openspot panel top clock") && set.errors.contains("openspot panel off clock"), set.errors)
+        XCTAssertNotEqual(get.code, 0)
+        XCTAssertTrue(get.errors.contains("openspot panel list"), get.errors)
+        XCTAssertNil(model.config.setting("panel", of: "clock"))
     }
 
     func testARenamedSpotKeepsEachChoice() {

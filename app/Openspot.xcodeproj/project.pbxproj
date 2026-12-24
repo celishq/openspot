@@ -1943,6 +1943,7 @@
 		BCCA45669C078C6E31B1C4CF /* AccountSignInStep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E02306460564EA344C8F32A /* AccountSignInStep.swift */; };
 		BCDC9D4DD36F7007B2B43C3B /* SpotMemoryProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F0EBF46C0ECDE2815FC8370 /* SpotMemoryProbe.swift */; };
 		BD02DEA2C53A888B3FC942B7 /* PanelFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 826C27D69DDB14D403BA4E05 /* PanelFrame.swift */; };
+		BD12CBD73B56E8530CA9B4DD /* DesktopCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = A602D46E7EEBCD676C12CD5F /* DesktopCall.swift */; };
 		BD25820CF12917EB2DBF59D7 /* FrameGutter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5654204F3253A84EB260293C /* FrameGutter.swift */; };
 		BD2BAAD2646BF422CAF7AF4D /* SheetHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = D44991F59651A175AB94FB7C /* SheetHost.swift */; };
 		BD31EE194700FD9616C41316 /* SharedFileLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 474352C0288EC4ABAE22C264 /* SharedFileLook.swift */; };
@@ -4356,6 +4357,7 @@
 		A5A5264160EA46F7D63B3655 /* PanelBackdropTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelBackdropTests.swift; sourceTree = "<group>"; };
 		A5AD58389CB05FA2631F6DC8 /* CalendarSampleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSampleTests.swift; sourceTree = "<group>"; };
 		A60155A05EE83FE583E50677 /* SpringEnd+Path.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpringEnd+Path.swift"; sourceTree = "<group>"; };
+		A602D46E7EEBCD676C12CD5F /* DesktopCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopCall.swift; sourceTree = "<group>"; };
 		A61B47C8A6629B6233EECEB1 /* WebPictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebPictures.swift; sourceTree = "<group>"; };
 		A63461A07AEB314D138E0BCD /* CommandNoun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandNoun.swift; sourceTree = "<group>"; };
 		A65969113514763ED91BA3B9 /* SpotsFolderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotsFolderTests.swift; sourceTree = "<group>"; };
@@ -6418,6 +6420,7 @@
 		5669AAEFEF2E5794AEAB751B /* Desktop */ = {
 			isa = PBXGroup;
 			children = (
+				A602D46E7EEBCD676C12CD5F /* DesktopCall.swift */,
 				5BA3F31C30DDD6FDCA7D9F6F /* DesktopCard.swift */,
 				2706882E06F641E22BDE3842 /* DesktopChoice.swift */,
 				816133F7B2597F81C09DC4D4 /* DesktopLayout.swift */,
@@ -10035,6 +10038,7 @@
 				1793690B3FAF22892F46AD10 /* DeepLink.swift in Sources */,
 				1012A5CD5EFCDDDEC98890BB /* DefaultedList.swift in Sources */,
 				E9D6459FCF630FC8572C6F79 /* Delay.swift in Sources */,
+				BD12CBD73B56E8530CA9B4DD /* DesktopCall.swift in Sources */,
 				506787361B263C5E1E5B73B6 /* DesktopCard.swift in Sources */,
 				820F83CA257FFE3E4E627761 /* DesktopChoice.swift in Sources */,
 				5F2320D73E93AD3D7BAABCF7 /* DesktopLayout.swift in Sources */,

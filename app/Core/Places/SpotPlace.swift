@@ -55,11 +55,16 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     }
 
     public var key: String {
-        rawValue
+        self == .desktop ? "\(ReservedWord.prefix).\(rawValue)" : rawValue
     }
 
     public var word: String {
         self == .panel ? "card" : rawValue
+    }
+
+    init?(key: String) {
+        guard let place = Self.allCases.first(where: { $0.key == key }) else { return nil }
+        self = place
     }
 
     public init?(word: String) {

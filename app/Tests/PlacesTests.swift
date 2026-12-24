@@ -20,7 +20,7 @@ final class PlacesTests: PanelCase {
         XCTAssertEqual(model.menuBarMarks.map(\.id), ["shelf"])
         let settings = try XCTUnwrap(try entry("shelf").spot.rows)
         XCTAssertEqual(settings.keys.map(\.act), [.open, .float])
-        XCTAssertEqual(settings.rows(in: model.config, secrets: [:]).map(\.key), ["open", "float", "desktop", "search", "menubar", "alias"])
+        XCTAssertEqual(settings.rows(in: model.config, secrets: [:]).map(\.key), ["open", "float", "openspot.desktop", "search", "menubar", "alias"])
         model.float("shelf")
         XCTAssertEqual(host.floats, ["shelf"])
     }
@@ -96,7 +96,7 @@ final class PlacesTests: PanelCase {
         await model.reload()
 
         let rows = try XCTUnwrap(try entry("plain").spot.rows).rows(in: model.config, secrets: [:])
-        XCTAssertEqual(rows.map(\.key), ["open", "float", "desktop", "search", "alias"])
+        XCTAssertEqual(rows.map(\.key), ["open", "float", "openspot.desktop", "search", "alias"])
         XCTAssertEqual(model.menuBarMarks.map(\.id), [])
     }
 
@@ -142,7 +142,7 @@ final class PlacesTests: PanelCase {
         XCTAssertFalse(desk.hasSheet)
         XCTAssertFalse(desk.offers(.float))
         XCTAssertNil(desk.floatKey)
-        XCTAssertEqual(try XCTUnwrap(desk.rows).rows(in: model.config, secrets: [:]).map(\.key), ["open", "desktop", "search", "alias"])
+        XCTAssertEqual(try XCTUnwrap(desk.rows).rows(in: model.config, secrets: [:]).map(\.key), ["open", "openspot.desktop", "search", "alias"])
         XCTAssertEqual(desk.unknownKeys, [])
     }
 

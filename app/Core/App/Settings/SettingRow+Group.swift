@@ -11,7 +11,7 @@ extension SettingRow {
 
     var group: Group {
         if key == ReservedSetting.alias { return .alias }
-        if let place = SpotPlace(rawValue: key), place.hasTile { return .place(place) }
+        if let place = SpotPlace(key: key), place.hasTile { return .place(place) }
         guard kind == .key else { return .own }
         return isChangeable ? .action : .command
     }

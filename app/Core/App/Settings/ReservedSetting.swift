@@ -6,10 +6,9 @@ enum ReservedSetting {
     static let panelShortcut = "panel-shortcut"
     static let enabled = "enabled"
     static let alias = "alias"
-    static let desktopFront = "desktop-front"
     static let choiceKeys = Set(SpotChoices.switches.map(\.key))
     private static let loadedKeys: Set<String> = [icon, enabled]
-    private static let spotKeys: Set<String> = choiceKeys.union(SpotPlace.allCases.map(\.key) + [Config.oldMenuBar, icon, panelShortcut, enabled, alias, desktopFront])
+    private static let spotKeys: Set<String> = choiceKeys.union(SpotPlace.allCases.map(\.key) + [Config.oldMenuBar, icon, panelShortcut, enabled, alias])
     static let appKeys = Set(AppSetting.allCases.filter(\.isReserved).map(\.rawValue))
 
     static func change(of key: String, in spot: String, by caller: String?) -> ConfigChange {

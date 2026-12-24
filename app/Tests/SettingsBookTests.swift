@@ -512,11 +512,12 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testAListOfFoldersPicksFolders() async throws {
-        try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = { type = '[file]', title = 'Folders' }", "")
+        try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = { type = '[file]', takes = ['folder'], title = 'Folders' }", "")
         await read()
 
         let pick = try row("shelf/folders").pick
-        XCTAssertEqual(pick.types, [])
+        XCTAssertEqual(pick.types, ["public.folder"])
+        XCTAssertFalse(pick.takesFiles)
         XCTAssertNil(pick.start)
         XCTAssertEqual(pick.noun, "Folder")
         XCTAssertEqual(pick.name(of: "/a/Downloads"), "Downloads")
@@ -939,7 +940,7 @@ final class SettingsBookTests: PanelCase {
         let cups = try XCTUnwrap(book.spots.standing("cups"))
 
         XCTAssertEqual(book.rows.ownRows(of: "cups").map(\.key), ["city", "keep"])
-        XCTAssertEqual(book.rows.openRows(of: "cups", hasPanel: true).compactMap(\.toggle?.key), ["desktop", "search", "menubar"])
+        XCTAssertEqual(book.rows.openRows(of: "cups", hasPanel: true).compactMap(\.toggle?.key), ["openspot.desktop", "search", "menubar"])
         XCTAssertEqual(cups.banner?.title, "Cups needs permission")
         XCTAssertEqual(cups.banner?.line, "Takes screenshots and screen recordings")
         XCTAssertEqual(cups.lack, "Needs Screen Recording")
