@@ -13,6 +13,7 @@ extension SpotRun {
         if next.title != shown.title || next.source != shown.source || next.query != shown.query { page = next }
         guard next.route != shown.route else {
             if let query = next.query { take(query: query) }
+            if link.isAsking, next.query != shown.query { sheetAgain = true }
             return true
         }
         let route = shown.route

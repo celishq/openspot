@@ -137,6 +137,26 @@ final class FlowNavigationTests: PanelCase {
         }
     }
 
+    func testAFormOpenedWithNewWordsWhileItsLastShowStillRunsShowsTheNewWords() async throws {
+        let gate = folder.appendingPathComponent("gate").path
+        try script("form", toml: "title = 'Form'\n\n\(TestSpot.sheet)", """
+        query=$(\(TestSpot.input("query")))
+        echo "$query" >> '\(folder.appendingPathComponent("asked").path)'
+        [ "$query" = tea ] || while [ ! -e '\(gate)' ]; do sleep 0.02; done
+        printf 'frame=\\nclass=gap-inner\\n\\nfield=describe\\nvalue=%s\\n' "$query"
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        XCTAssertTrue(model.open(FlowSheet(spot: "form", query: "milk")))
+        try await wait("the first show") { self.log("asked").contains("milk") }
+
+        XCTAssertTrue(model.open(FlowSheet(spot: "form", query: "tea")))
+        FileManager.default.createFile(atPath: gate, contents: nil)
+
+        try await wait("the form of tea", seconds: 10) { self.model.openParts?.parts.first?.value == "tea" }
+    }
+
     func testTheHintOfAPageSaysThatEscGoesBack() async throws {
         try script("info", toml: "", """
         page=$(\(TestSpot.input("route")))
