@@ -21,6 +21,7 @@ struct NodeFace: View {
                 .modifier(NodeLook(style: style, drawsFill: !takesLook, colour: colour))
                 .modifier(NodeRing(node: node, style: style, isLive: touch != nil)))
                 .padding(.horizontal, -tree.cardReach(of: node, in: variants))
+                .geometryGroup()
                 .layoutValue(key: NodeSlot.self, value: style)
         }
     }
