@@ -15,6 +15,18 @@ export default {
   async remove({ "openspot.item": item }, env) {
     await env.panel.off(item);
   },
+  async desktop({ "openspot.item": item }, env) {
+    await env.desktop.on(item);
+  },
+  async front({ "openspot.item": item }, env) {
+    await env.desktop.on(item, { front: true });
+  },
+  async back({ "openspot.item": item }, env) {
+    await env.desktop.on(item);
+  },
+  async leave({ "openspot.item": item }, env) {
+    await env.desktop.off(item);
+  },
   async share({ "openspot.item": item }, env) {
     await env.spot.share(item);
   },

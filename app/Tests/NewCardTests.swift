@@ -36,6 +36,48 @@ final class NewCardTests: PanelCase {
         XCTAssertTrue(model.newCards.isEmpty)
     }
 
+    func testTheMenuOfACardClearsItsMark() async throws {
+        try await install("fresh")
+        let entry = try XCTUnwrap(model.entries.first { $0.id == "fresh" })
+
+        model.openMenu(on: SpotsModel.Target(entry: entry, item: nil))
+
+        XCTAssertTrue(model.newCards.isEmpty)
+    }
+
+    func testAMoveOfACardClearsItsMark() async throws {
+        try await install("fresh")
+        model.openHub()
+
+        model.dragSpot("fresh", by: CGSize(width: 80, height: 0))
+
+        XCTAssertTrue(model.newCards.isEmpty)
+    }
+
+    func testAResizeOfACardClearsItsMark() async throws {
+        try await install("fresh", toml: "size = 'wide'", TestSpot.frame)
+        model.openHub()
+
+        model.resizeSpot("fresh", by: CGSize(width: -SpotTokens.cell * 2, height: 0))
+        model.dropResize()
+
+        XCTAssertTrue(model.newCards.isEmpty)
+    }
+
+    func testATouchOfACardOnTheDesktopClearsItsMarkAndKeepsItCleared() async throws {
+        try await install("fresh")
+        try await install("other")
+        let seen = defaults.object(forKey: "grid.seen") as? Date
+
+        model.touchDesktopCard("fresh")
+        XCTAssertEqual(model.newCards, ["other"])
+        XCTAssertEqual(defaults.object(forKey: "grid.seen") as? Date, seen)
+
+        model.touchDesktopCard("other")
+        XCTAssertTrue(model.newCards.isEmpty)
+        XCTAssertNotEqual(defaults.object(forKey: "grid.seen") as? Date, seen)
+    }
+
     func testAUseOfOneCardTellsNoReaderOfAnotherCard() async throws {
         try await install("fresh")
         try await install("other")

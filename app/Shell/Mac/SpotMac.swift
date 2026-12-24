@@ -32,7 +32,7 @@ final class SpotMac: MacEvents {
             login: { AppLogin.item },
             link: { AppCommandLink.item },
             pickColor: { await SpotColorPick.pick() },
-            pickFolder: { await SpotFolderPick.pick() },
+            pickFolder: { await FileDialog.folder() },
             openText: { SpotTextEditor.open($0) },
             openFiles: { urls in
                 for url in urls where !NSWorkspace.shared.open(url) {

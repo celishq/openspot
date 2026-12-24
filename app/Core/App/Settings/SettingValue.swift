@@ -19,7 +19,7 @@ public enum SettingValue: Equatable, Sendable {
         case .toggle: .flag(text == "true")
         case .key: .shortcut(Shortcut.caps(text))
         case .secret: .secret
-        case .field, .text, .choice, .form: .text(text)
+        case .field, .text, .choice, .form, .file: .text(text)
         case .files: .paths(text.split(separator: "\n").map(String.init))
         case .list, .items, .channels: .values(text.split(separator: "\n").map(String.init))
         }

@@ -62,8 +62,7 @@ public struct SettingRows: Equatable, Sendable {
     public static let appName = AppSetting.name
 
     public func ownRows(of spot: String) -> [SettingRow] {
-        let own: Set<SettingRow.Kind> = [.field, .text, .secret, .choice, .toggle, .files, .list, .form, .items, .channels]
-        return rows(of: spot).filter { row in own.contains(row.kind) && row.key != ReservedSetting.alias && !SpotPlace.tiles.contains { $0.key == row.key } }
+        rows(of: spot).filter { $0.group == .own }
     }
 
     public func ownGroups(of spot: String) -> [[SettingRow]] {
@@ -77,20 +76,23 @@ public struct SettingRows: Equatable, Sendable {
     }
 
     public func actionRows(of spot: String) -> [SettingRow] {
-        rows(of: spot).filter(\.isChangeable)
+        rows(of: spot).filter { $0.group == .action }
     }
 
     public func aliasRow(of spot: String) -> SettingRow? {
-        row(SettingRow.item(ReservedSetting.alias, of: spot))
+        rows(of: spot).first { $0.group == .alias }
     }
 
     public func openRows(of spot: String, hasPanel: Bool) -> [SpotOpenRow] {
         let all = rows(of: spot)
         let panel = hasPanel ? [SpotOpenRow.panel(key: all.first { $0.opens(.open) })] : []
         let places = SpotPlace.tiles.compactMap { place in
-            all.first { $0.key == place.key }.map { place == .float ? SpotOpenRow.float(key: $0) : .place(place, toggle: $0) }
+            all.first { $0.group == .place(place) }.map { place == .float ? SpotOpenRow.float(key: $0) : .place(place, toggle: $0) }
         }
-        let commands = all.filter { $0.kind == .key && !$0.isChangeable && !$0.opens(.float) && !(hasPanel && $0.opens(.open)) }.map { SpotOpenRow.command(key: $0) }
-        return panel + places + commands
+        return panel + places
+    }
+
+    public func commandRows(of spot: String, hasPanel: Bool) -> [SettingRow] {
+        rows(of: spot).filter { $0.group == .command && !(hasPanel && $0.opens(.open)) }
     }
 }

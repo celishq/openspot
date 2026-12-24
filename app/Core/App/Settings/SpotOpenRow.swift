@@ -4,21 +4,19 @@ public enum SpotOpenRow: Identifiable, Equatable, Sendable {
     case panel(key: SettingRow?)
     case place(SpotPlace, toggle: SettingRow)
     case float(key: SettingRow)
-    case command(key: SettingRow)
 
-    public var place: SpotPlace? {
+    public var place: SpotPlace {
         switch self {
         case .panel: .panel
         case .place(let place, _): place
         case .float: .float
-        case .command: nil
         }
     }
 
     public var key: SettingRow? {
         switch self {
         case .panel(let key): key
-        case .float(let key), .command(let key): key
+        case .float(let key): key
         case .place: nil
         }
     }
@@ -28,10 +26,10 @@ public enum SpotOpenRow: Identifiable, Equatable, Sendable {
     }
 
     public var title: String {
-        place?.name ?? key?.title ?? ""
+        place.name
     }
 
     public var id: String {
-        place?.key ?? key?.item ?? title
+        place.key
     }
 }

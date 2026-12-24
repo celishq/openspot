@@ -21,7 +21,10 @@ public enum SettingCall: NounCall {
 
     static let noun = CommandNoun("setting", verbs: [
         CommandVerb("get", "[--spot <id>] <key>") { words in
-            pair(words, sets: false) { spot, key, _ in Self.get(spot: spot, key: key) }
+            pair(words, sets: false) { spot, key, _ in
+                guard key != SpotPlace.panel.key else { return CallFault.refused("`panel` is no setting. To see which spots are on the panel, run `openspot panel list`.") }
+                return Self.get(spot: spot, key: key)
+            }
         },
         CommandVerb(
             "set", "[--spot <id>] <key> [value]") { words in
@@ -73,6 +76,7 @@ public enum SettingCall: NounCall {
         if spot == ReservedSetting.appSpot, AppSetting(rawValue: key)?.isKey == true { return .appKey(name: key, key: nil) }
         if key == ReservedSetting.panelShortcut { return .panelShortcut(spot: spot, key: nil) }
         if key == ReservedSetting.alias { return .alias(spot: spot, word: nil) }
+        if let place = SpotPlace(key: key), place.onlyHides { return .place(spot: spot, place: place, isOn: true) }
         return GlobalKey.Act(setting: key).map { .key(spot: spot, act: $0, key: nil) }
     }
 
@@ -128,13 +132,16 @@ public enum SettingCall: NounCall {
         case .login, .autoUpdate, .link, .slow, nil: break
         }
         if let toggle = app?.toggle { return on(toggle.act) { .turn(toggle, isOn: $0) } }
-        if let place = SpotPlace(rawValue: key), place.hasTile, [.manifest, .items].contains(place.source) {
+        if let place = SpotPlace(key: key), place.hasTile, [.manifest, .card, .items].contains(place.source) {
             return on("changes \(place.change)") { .place(spot: spot, place: place, isOn: $0) }
         }
-        switch key {
-        case SpotPlace.attachment.key where value != nil, SpotPlace.menu.key where value != nil:
+        if let place = SpotPlace(key: key), place.onlyHides {
             guard let flag else { return CallFault.refused("`\(key)` takes `true` or `false`, such as `openspot setting set --spot \(spot) \(key) false`.") }
-            return SettingCall.set(spot: spot, key: key, value: flag ? nil : ReservedSetting.hiddenAttachment)
+            return SettingCall.place(spot: spot, place: place, isOn: flag)
+        }
+        switch key {
+        case SpotPlace.panel.key:
+            return CallFault.refused("`panel` is no setting. To put a spot on the panel, run `openspot panel top \(spot)`. To take it off, run `openspot panel off \(spot)`.")
         case ReservedSetting.panelShortcut:
             return changing(.panelShortcut(spot: spot, key: value), "sets a key of the panel")
         case ReservedSetting.alias:
@@ -152,6 +159,8 @@ public enum SettingCall: NounCall {
         return switch self {
         case .get(let spot, _) where other(spot): CallRule(use: .spots, used: "read a setting of another spot")
         case .list(let spot?, _) where !other(spot): CallRule()
+        case .place(let spot, let place, _) where place.onlyHides && !other(spot): rule
+        case .place(let spot, let place, _) where place.onlyHides && other(spot): CallRule(use: .spots, used: "changed a setting of another spot", inShow: rule.inShow)
         case .set(let spot, _, _) where other(spot), .change(let spot, _) where other(spot): CallRule(use: .spots, used: "changed a setting of another spot", inShow: rule.inShow)
         case .place(_, let place, _): CallRule(use: .app, used: "changed \(place.change)")
         case .key, .panelShortcut, .appKey: CallRule(use: .app, used: "changed a key")

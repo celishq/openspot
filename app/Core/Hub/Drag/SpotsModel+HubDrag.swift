@@ -35,7 +35,9 @@ extension SpotsModel {
         asOnePress {
             letGo = nil
             guard let drag else { return }
-            drop(drag, at: isHubOpen ? cell(at: point, for: drag) : nil)
+            let cell = isHubOpen ? cell(at: point, for: drag) : nil
+            drop(drag, at: cell)
+            if cell != nil { self.point(at: .panel(inPanel(point))) }
         }
     }
 
@@ -79,8 +81,7 @@ extension SpotsModel {
 
     private func cell(at point: CGPoint, for drag: SpotDrag) -> PanelCell? {
         guard let carry else { return nil }
-        let origin = panelOrigin(scrollOffset: panelScroll)
-        let inPanel = CGPoint(x: point.x - origin.x, y: point.y - origin.y)
+        let inPanel = inPanel(point)
         guard drag.openRows.bounds.contains(inPanel) else { return nil }
         return drag.openRows.cell(near: carry.corner(at: inPanel), for: drag.start)
     }

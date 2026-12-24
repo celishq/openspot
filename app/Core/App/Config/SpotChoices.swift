@@ -2,12 +2,15 @@ import Foundation
 
 public struct SpotChoices: Equatable, Sendable {
     public struct Choice: Equatable, Sendable {
-        public let id: String
+        public fileprivate(set) var id: String
         public var size: SpotSize?
         public var isOnPanel: Bool?
         public var isInSearch: Bool?
         public var areItemsInSearch: Bool?
         public var isInMenuBar: Bool?
+        public var isInField: Bool?
+        public var isInMenus: Bool?
+        public var desktop = DesktopChoice()
         public var key: ActionKey?
         public var cells: [Int: PanelCell]?
         public var commands: [String: String]?
@@ -19,6 +22,14 @@ public struct SpotChoices: Equatable, Sendable {
             self.isInSearch = isInSearch
             self.isInMenuBar = isInMenuBar
             self.key = key
+        }
+
+        var saysOnlyWhatItHides: Bool {
+            guard isInField != nil || isInMenus != nil else { return false }
+            var rest = self
+            rest.isInField = nil
+            rest.isInMenus = nil
+            return rest == Choice(id: id)
         }
     }
 
@@ -81,12 +92,24 @@ public struct SpotChoices: Equatable, Sendable {
         isOn(.menuBar, of: spot, over: defaults, unchosen: unchosen) == true
     }
 
+    public var desktop: Set<String> {
+        Set(choices.filter { $0.desktop.isOn == true }.map(\.id))
+    }
+
+    public func desktop(of id: String) -> DesktopChoice {
+        choice(of: id)?.desktop ?? DesktopChoice()
+    }
+
     func only(_ id: String) -> SpotChoices {
         SpotChoices(choices: choice(of: id).map { [$0] } ?? [])
     }
 
     public func names(_ id: String) -> Bool {
         places[id] != nil
+    }
+
+    func namesCard(of id: String) -> Bool {
+        choice(of: id).map { !$0.saysOnlyWhatItHides } ?? false
     }
 
     public func ordered(_ spots: [Spot]) -> [Spot] {
@@ -101,10 +124,8 @@ public struct SpotChoices: Equatable, Sendable {
     mutating func rename(_ old: String, to new: String) {
         choices = choices.map { choice in
             guard choice.id == old else { return choice }
-            var renamed = Choice(id: new, size: choice.size, isOnPanel: choice.isOnPanel, isInSearch: choice.isInSearch, isInMenuBar: choice.isInMenuBar, key: choice.key)
-            renamed.areItemsInSearch = choice.areItemsInSearch
-            renamed.cells = choice.cells
-            renamed.commands = choice.commands
+            var renamed = choice
+            renamed.id = new
             return renamed
         }
     }
@@ -135,6 +156,14 @@ public struct SpotChoices: Equatable, Sendable {
         }
     }
 
+    public mutating func changeDesktop(of id: String, _ work: (inout DesktopChoice) -> Void) {
+        change(id) { work(&$0.desktop) }
+    }
+
+    mutating func forgetDesktopPlaces() {
+        for index in choices.indices { choices[index].desktop.place = nil }
+    }
+
     public mutating func set(isInSearch: Bool, of id: String) {
         change(id) { $0.isInSearch = isInSearch }
     }
@@ -146,7 +175,11 @@ public struct SpotChoices: Equatable, Sendable {
     public func isOn(_ place: SpotPlace, of id: String, over defaults: SpotChoices, unchosen: Bool? = nil) -> Bool? {
         guard place != .panel, let key = Self.key(of: place) else { return nil }
         let chosen = choice(of: id)?[keyPath: key] ?? defaults.choice(of: id)?[keyPath: key]
-        return chosen ?? unchosen ?? [.search, .searchItems].contains(place)
+        return chosen ?? unchosen ?? place.isOnByDefault
+    }
+
+    func chosen(_ place: SpotPlace, of id: String) -> Bool? {
+        Self.key(of: place).flatMap { choice(of: id)?[keyPath: $0] }
     }
 
     public mutating func set(_ place: SpotPlace, isOn: Bool, of id: String) {
@@ -157,15 +190,18 @@ public struct SpotChoices: Equatable, Sendable {
     private static func key(of place: SpotPlace) -> WritableKeyPath<Choice, Bool?>? {
         switch place {
         case .panel: \.isOnPanel
+        case .desktop: \.desktop.isOn
         case .search: \.isInSearch
         case .searchItems: \.areItemsInSearch
         case .menuBar: \.isInMenuBar
-        case .attachment, .menu, .float: nil
+        case .attachment: \.isInField
+        case .menu: \.isInMenus
+        case .float: nil
         }
     }
 
     static var switches: [(key: String, field: WritableKeyPath<Choice, Bool?>)] {
-        [("panel", \.isOnPanel), ("search", \.isInSearch), ("search-items", \.areItemsInSearch), ("tray", \.isInMenuBar)]
+        [SpotPlace.panel, .search, .searchItems, .menuBar, .attachment, .menu].compactMap { place in key(of: place).map { (place.key, $0) } }
     }
 
     private mutating func change(_ id: String, _ work: (inout Choice) -> Void) {
@@ -179,6 +215,7 @@ public struct SpotChoices: Equatable, Sendable {
                 ("id", .string(choice.id)),
                 ("size", (choice.size?.name).map { .string($0) })
             ] + Self.switches.map { ($0.key, choice[keyPath: $0.field].map { .boolean($0) }) } + [
+                ("desktop", choice.desktop.value),
                 ("key", (choice.key?.text).map { .string($0) }),
                 ("places", choice.cells.map { cells in .table(Dictionary(uniqueKeysWithValues: cells.map { (String($0.key), .string("\($0.value.row) \($0.value.column)")) })) }),
                 ("commands", choice.commands.map { .table($0.mapValues { .string($0) }) })

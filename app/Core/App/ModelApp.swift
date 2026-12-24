@@ -57,6 +57,10 @@ public struct ModelApp: RunningApp {
         await model.prepareSwitch()
     }
 
+    public func wallpapers() async -> [Wallpaper] {
+        await MainActor.run { model.host.wallpapers }
+    }
+
     public func take(_ change: SetupChange, theme: Theme) async {
         await model.take(change, theme: theme)
     }

@@ -60,6 +60,8 @@ public final class SpotRuns {
 
     @ObservationIgnored private var panel: Set<String> = []
     @ObservationIgnored private(set) var menuBar: Set<String> = []
+    @ObservationIgnored private(set) var desktop: Set<String> = []
+    public internal(set) var desktopInSight: Set<String> = []
     public private(set) var menuBarMarks: [(id: String, mark: MenuBarMark)] = []
     public private(set) var previewedMark: String?
     @ObservationIgnored public private(set) var acts: [(id: String, call: ScriptCall)] = []
@@ -184,12 +186,14 @@ public final class SpotRuns {
 
     nonisolated deinit {}
 
-    public func take(_ scan: ScanResult, menuBar: Set<String> = [], stamps: [String: FileStamp] = [:], unreviewed: Set<String> = [], off: Set<String> = []) {
+    public func take(_ scan: ScanResult, menuBar: Set<String> = [], desktop: Set<String> = [], stamps: [String: FileStamp] = [:], unreviewed: Set<String> = [], off: Set<String> = []) {
         let scripts = scan.scripts
         self.unreviewed = unreviewed
         self.stamps = stamps
         for (id, kept) in loaded where kept.stamp != stamps[id] { dropScript(of: id) }
         self.menuBar = menuBar
+        self.desktop = desktop
+        desktopShows(desktopInSight)
         order = scripts.map(\.id)
         for (id, job) in jobs where job.stamp != stamps[id] || !order.contains(id) { job.process.endJob() }
         let owners = Dictionary(scan.spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -412,10 +416,18 @@ public final class SpotRuns {
         panel.contains(id)
     }
 
+    func isInSight(_ run: SpotRun) -> Bool {
+        run.isInView || isCardInSight(run.spot.id)
+    }
+
+    private func isCardInSight(_ id: String) -> Bool {
+        isPanelOpen && isOnPanel(id) || desktopInSight.contains(id)
+    }
+
     func wants(_ spot: Spot) -> Bool {
-        if menuBar.contains(spot.id) || spot.mode == .stay && spot.showsAtLaunch { return true }
+        if menuBar.contains(spot.id) || isCardInSight(spot.id) || spot.mode == .stay && spot.showsAtLaunch { return true }
         guard isPanelOpen else { return false }
-        return spot.mode.stays && spot.answersSearch || spot.triggers.showsOnPanel || panel.contains(spot.id)
+        return spot.mode.stays && spot.answersSearch || spot.triggers.showsOnPanel
     }
 
     public func take(panel next: Set<String>) {

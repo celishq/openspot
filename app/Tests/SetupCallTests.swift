@@ -150,4 +150,67 @@ final class SetupCallTests: PanelCase {
 
         XCTAssertTrue(list.output.contains("item=Work\nused=true\nmissing=agenda\n"), list.output)
     }
+
+    private func keepWallpapers(_ isOn: Bool = true) throws {
+        _ = try model.files.config.change { $0.set(setting: "wallpaper", of: "openspot/setups", to: isOn ? "true" : nil) }
+    }
+
+    private func wall(_ picture: String?, on display: String = "A") -> Wallpaper {
+        Wallpaper(display: display, picture: picture)
+    }
+
+    func testEachSetupBringsBackTheWallpaperItWasLeftWith() async throws {
+        try keepWallpapers()
+        host.wallpapers = [wall("/sea.jpg")]
+        try await call("setup", "new", "Work", "--empty")
+        XCTAssertEqual(host.wallpapers, [wall("/sea.jpg")])
+
+        host.wallpapers = [wall("/desk.jpg")]
+        try await call("setup", "use", "Main")
+        XCTAssertEqual(host.wallpapers, [wall("/sea.jpg")])
+
+        try await call("setup", "use", "Work")
+        XCTAssertEqual(host.wallpapers, [wall("/desk.jpg")])
+    }
+
+    func testAWallpaperStaysThroughASwitchUntilThePersonTurnsItOn() async throws {
+        host.wallpapers = [wall("/sea.jpg")]
+        try await call("setup", "new", "Work", "--empty")
+        host.wallpapers = [wall("/desk.jpg")]
+
+        try await call("setup", "use", "Main")
+
+        XCTAssertEqual(host.wallpapers, [wall("/desk.jpg")])
+        XCTAssertEqual(model.files.config.read().setup.wallpapers, [])
+    }
+
+    func testAWallpaperThatCannotBeKeptLeavesTheOneOfItsDisplayAndNoOther() async throws {
+        try keepWallpapers()
+        host.wallpapers = [wall("/sea.jpg"), wall("/hill.jpg", on: "B")]
+        try await call("setup", "new", "Work", "--empty")
+        try await call("setup", "use", "Main")
+        host.wallpapers = [wall(nil)]
+
+        try await call("setup", "use", "Work")
+
+        XCTAssertEqual(try SetupFolder(places: model.files).read("Main").wallpapers, [wall("/hill.jpg", on: "B")])
+    }
+
+    func testAWallpaperWhosePictureIsGoneSaysSo() async throws {
+        try keepWallpapers()
+        host.wallpapers = [wall("/sea.jpg")]
+        try await call("setup", "new", "Work", "--empty")
+        host.hasPictures = false
+
+        try await call("setup", "use", "Main")
+
+        XCTAssertEqual(model.toasts.front?.note.words, "Openspot could not bring back the wallpaper of Main. Check that its picture is still on your Mac.")
+    }
+
+    func testASharedSetupLeavesOutTheWallpaper() {
+        var setup = Setup()
+        setup.keep([wall("/sea.jpg")])
+
+        XCTAssertEqual(setup.sent.wallpapers, [])
+    }
 }

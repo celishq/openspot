@@ -439,7 +439,8 @@ final class ConfigFileTests: XCTestCase {
         """)
 
         XCTAssertEqual(config.faults, [])
-        XCTAssertEqual(config.settings.map { "\($0.spot) \($0.key) \($0.value)" }, ["clipboard attachment false", "clipboard enabled false", "clipboard keep 7 days"])
+        XCTAssertEqual(config.settings.map { "\($0.spot) \($0.key) \($0.value)" }, ["clipboard enabled false", "clipboard keep 7 days"])
+        XCTAssertEqual(config.arrangement.isOn(.attachment, of: "clipboard", over: SpotChoices()), false)
         XCTAssertEqual(config.keys.map(\.spot), ["clipboard"])
         XCTAssertFalse(config.arrangement.choices.contains { $0.id == "clipboard-history" })
         XCTAssertFalse(config.text.contains("clipboard-history"))

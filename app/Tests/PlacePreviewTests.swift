@@ -21,7 +21,7 @@ final class PlacePreviewTests: PanelCase {
     }
 
     func testEachPlaceGivesOnePreviewOnTheMacOrInThePane() {
-        XCTAssertEqual(SpotPlace.allCases.filter { !$0.hasPreview }, [.float])
+        XCTAssertEqual(SpotPlace.allCases.filter { !$0.hasPreview }, [.desktop, .float])
         XCTAssertEqual(Set(SpotPlace.allCases.filter(\.isPreviewInPane)), [.panel, .search, .searchItems, .attachment, .menu])
     }
 

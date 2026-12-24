@@ -5,11 +5,22 @@ extension Spot {
         guard self.host == nil else { return false }
         switch place.source {
         case .manifest: return place == .search ? self.joinsSearch || self.isFound : self.places.contains(place)
+        case .card: return self.hasCard
         case .items: return self.showsRowsInSearch
         case .uses: return self.isAttachmentSource
         case .offers: return !self.isBuiltIn && !(header.takingActions.isEmpty && self.offeredActions.isEmpty)
         case .sheet: return self.hasSheet
         }
+    }
+
+    func refusal(of place: SpotPlace) -> String? {
+        guard !place.onlyHides, !offers(place) else { return nil }
+        let cause = switch place.source {
+        case .manifest: "does not name \"\(place.word)\" in its places"
+        case .card: "has no card"
+        default: "has no sheet"
+        }
+        return "\(self.id) \(cause), so it cannot \(place.title.prefix(1).lowercased() + place.title.dropFirst())."
     }
 
     public var hasCard: Bool {

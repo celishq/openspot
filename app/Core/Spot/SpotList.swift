@@ -119,7 +119,7 @@ struct SpotList {
                 fields: script.settings.map { Loaded.Offer(id: $0.id, title: $0.title, icon: $0.icon, key: nil) },
                 openKey: keys.first { $0.spot == script.id && $0.act == .open }?.trigger.text,
                 floatKey: keys.first { $0.spot == script.id && $0.act == .float }?.trigger.text,
-                places: SpotPlace.allCases.filter(script.offers).map(\.key),
+                places: SpotPlace.allCases.filter(script.offers).map(\.rawValue),
                 inMenuBar: script.isInMenuBar(by: config.arrangement, over: defaults),
                 state: printed.state,
                 uses: printed.uses,

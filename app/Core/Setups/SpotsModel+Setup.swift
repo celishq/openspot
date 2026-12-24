@@ -38,6 +38,9 @@ extension SpotsModel {
         runs.restart(change.changed)
         rebuildEntries()
         take(theme)
+        if change.name != change.left, config.keepsWallpapers, !config.setup.wallpapers.isEmpty, !host.show(config.setup.wallpapers) {
+            toast(.failure("Openspot could not bring back the wallpaper of \(change.name). Check that its picture is still on your Mac."))
+        }
         let waiting = change.stopped.reduce(0) { $0 + runs.timers(of: $1).count }
         guard waiting > 0 else { return }
         toast("\(waiting == 1 ? "1 timer waits" : "\(waiting) timers wait") in \(change.left) until you switch back.")

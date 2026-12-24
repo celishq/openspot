@@ -14,19 +14,38 @@ final class PagePartsTests: XCTestCase {
         ])
     }
 
-    func testOpenItListsThePanelWithTheOpenKeyThenEachPlaceThenEachCommand() {
+    func testOpenItListsThePanelWithTheOpenKeyThenEachPlaceAndNoCommand() {
         let open = rows.openRows(of: "cafe", hasPanel: true)
 
-        XCTAssertEqual(open.map(\.title), ["Panel", "Menu Bar", "Float", "Toggle"])
-        XCTAssertEqual(open.map(\.key?.key), ["open", nil, "float", "command.toggle"])
-        XCTAssertEqual(open.map(\.toggle?.key), [nil, "menubar", nil, nil])
-        XCTAssertEqual(open.map(\.place), [.panel, .menuBar, .float, nil])
+        XCTAssertEqual(open.map(\.title), ["Panel", "Menu Bar", "Float"])
+        XCTAssertEqual(open.map(\.key?.key), ["open", nil, "float"])
+        XCTAssertEqual(open.map(\.toggle?.key), [nil, "menubar", nil])
+        XCTAssertEqual(open.map(\.place), [.panel, .menuBar, .float])
+        XCTAssertEqual(rows.commandRows(of: "cafe", hasPanel: true).map(\.title), ["Toggle"])
     }
 
     func testASpotThatWorksOnlyFromSearchHasNoPanelRowAndKeepsItsOpenKeyAsACommand() {
         let open = rows.openRows(of: "cafe", hasPanel: false)
 
-        XCTAssertEqual(open.map(\.title), ["Menu Bar", "Float", "Open", "Toggle"])
+        XCTAssertEqual(open.map(\.title), ["Menu Bar", "Float"])
+        XCTAssertEqual(rows.commandRows(of: "cafe", hasPanel: false).map(\.title), ["Open", "Toggle"])
+    }
+
+    func testAPickTakesAFileOrAFolderUntilTheSettingNamesItsKinds() {
+        XCTAssertEqual([[], ["folder"], ["app"], ["image", "csv"], ["image", "folder"]].map { FilePick(takes: $0).noun }, ["Item", "Folder", "App", "File", "Item"])
+        XCTAssertEqual([[], ["folder"], ["image"]].map { FilePick(takes: $0).takesFiles }, [true, false, true])
+        XCTAssertEqual([[], ["folder"], ["image"]].map { FilePick(takes: $0).takesFolders }, [true, true, false])
+        XCTAssertEqual(FilePick(takes: ["image", "csv"]).types, ["public.image"])
+        XCTAssertEqual(FilePick(takes: ["image", "csv"]).endings, ["csv"])
+        XCTAssertEqual(FilePick(takes: ["folder"]).types, ["public.folder"])
+        XCTAssertEqual(FilePick(takes: []).types + FilePick(takes: []).endings, [])
+    }
+
+    func testEachRowOfASpotIsInOneGroupOfItsPage() {
+        let shown = rows.ownRows(of: "cafe") + rows.openRows(of: "cafe", hasPanel: false).compactMap { $0.key ?? $0.toggle }
+            + rows.commandRows(of: "cafe", hasPanel: false) + rows.actionRows(of: "cafe")
+
+        XCTAssertEqual(shown.map(\.key).sorted(), rows.rows(of: "cafe").map(\.key).sorted())
     }
 
     func testTheSettingsHoldOnlyTheSpotsOwnFields() {

@@ -14,7 +14,7 @@ main = "actions.js"
 title = "Card actions"
 icon = "ellipsis.circle"
 detail = "Act on any card"
-uses = { spots = "Changes and removes your spots, and removes yours from the Store." }
+uses = { app = "Puts a card on your desktop, in front of your windows or behind them.", spots = "Changes and removes your spots, and removes yours from the Store." }
 
 [scripts.actions.bindings]
 icon = { spot = "openspot/icon" }
@@ -51,6 +51,26 @@ offers = ["actions off-panel, away"]
 title = "Remove from Panel"
 close = false
 offers = ["actions on-panel, away"]
+
+[scripts.actions.actions.desktop]
+title = "Put on Desktop"
+close = false
+offers = ["actions off-desktop, away"]
+
+[scripts.actions.actions.front]
+title = "Move to Front"
+close = false
+offers = ["actions desktop-back, away"]
+
+[scripts.actions.actions.back]
+title = "Move to Back"
+close = false
+offers = ["actions desktop-front, away"]
+
+[scripts.actions.actions.leave]
+title = "Remove from Desktop"
+close = false
+offers = ["actions on-desktop, away"]
 
 [scripts.actions.actions.delete]
 title = "Move to Trash"
@@ -149,7 +169,7 @@ schedule = ["0 12 * * *"]
 
 [scripts.backup.settings]
 auto = { type = "choice", title = "Back up automatically", icon = "clock.arrow.circlepath", options = ["Never", "Daily", "Weekly"], default = "Never" }
-folder = { type = "file", title = "Folder", icon = "folder", description = "The folder that keeps your backups" }
+folder = { type = "file", takes = ["folder"], title = "Folder", icon = "folder", description = "The folder that keeps your backups" }
 keep = { type = "choice", title = "Backups to keep", icon = "square.stack.3d.up", description = "Older backups go to the Trash", options = ["1", "5", "10", "30", "All"], default = "10" }
 
 [scripts.backup.actions.backup]
@@ -373,6 +393,9 @@ uses = { app = "Reads and switches your setups.", spots = "Gets the spots that a
 
 [scripts.setups.on]
 "openspot.sheet.open" = true
+
+[scripts.setups.settings]
+wallpaper = { type = "bool", title = "Keep a wallpaper for each setup", icon = "photo", description = "Brings back your picture when you switch", default = false }
 
 [scripts.setups.actions.next]
 title = "Next Setup"

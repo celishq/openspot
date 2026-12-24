@@ -9,8 +9,8 @@ final class ReservedSettingTests: XCTestCase {
     func testASettingOfAPlaceOfASpotRunsTheCallThatDoesTheWork() {
         XCTAssertEqual(call("setting", "set", "--spot", "notes", "menubar", "true")?.value as? SettingCall, .place(spot: "notes", place: .menuBar, isOn: true))
         XCTAssertEqual(call("setting", "set", "--spot", "notes", "window", "true")?.value as? SettingCall, .set(spot: "notes", key: "window", value: "true"))
-        XCTAssertEqual(call("setting", "set", "--spot", "selection", "attachment", "false")?.value as? SettingCall, .set(spot: "selection", key: "attachment", value: "false"))
-        XCTAssertEqual(call("setting", "set", "--spot", "selection", "attachment", "true")?.value as? SettingCall, .set(spot: "selection", key: "attachment", value: nil))
+        XCTAssertEqual(call("setting", "set", "--spot", "selection", "attachment", "false")?.value as? SettingCall, .place(spot: "selection", place: .attachment, isOn: false))
+        XCTAssertEqual(call("setting", "set", "--spot", "selection", "attachment", "true")?.value as? SettingCall, .place(spot: "selection", place: .attachment, isOn: true))
         XCTAssertEqual(
             call("setting", "set", "--spot", "selection", "attachment", "no")?.value as? CallFault,
             .refused("`attachment` takes `true` or `false`, such as `openspot setting set --spot selection attachment false`.")

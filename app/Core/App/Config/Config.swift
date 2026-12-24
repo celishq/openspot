@@ -51,7 +51,7 @@ public struct Config: Equatable, Sendable {
         kept = document
         kept.tables = []
         Self.gone.forEach { kept.remove($0) }
-        let known = ["spots", "keys", "settings", KeptAction.table, KeptSpotServer.table, "stores", SearchChoices.hiddenTable]
+        let known = ["spots", "keys", "settings", KeptAction.table, KeptSpotServer.table, Wallpaper.table, "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
         let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", Self.columnsKey, SearchChoices.orderKey, ActionOrder.section, Self.setupKey, Alias.section]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
@@ -63,6 +63,9 @@ public struct Config: Equatable, Sendable {
         actions = document.tables(named: KeptAction.table).compactMap { table in
             KeptAction(table) ?? unread(table, "config.toml: an action needs a spot and an id.")
         }
+        setup.wallpapers = document.tables(named: Wallpaper.table).compactMap { table in
+            Wallpaper(table) ?? unread(table, "config.toml: a wallpaper needs a display and a picture.")
+        }
         spotServers = document.tables(named: KeptSpotServer.table).compactMap { table in
             KeptSpotServer(table) ?? unread(table, "config.toml: a spot server needs a host, such as \"example.com\".")
         }
@@ -71,6 +74,7 @@ public struct Config: Equatable, Sendable {
             if case .boolean(true)? = table["default"] { defaultStore = store } else { stores.append(store) }
         }
         for (old, new) in Self.merged { merge(old, into: new) }
+        moveHiddenPlaces()
         search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
         actionOrder = ActionOrder(document: document, faults: &faults)
         kept.tables += document.tables.filter { !known.contains($0.name) }
@@ -130,6 +134,17 @@ public struct Config: Equatable, Sendable {
         kept.tables.removeAll { Setup.tables.contains($0.name) }
     }
 
+    static let oldMenuBar = "tray"
+
+    private mutating func moveHiddenPlaces() {
+        for place in SpotPlace.allCases where place.onlyHides {
+            for setting in settings where setting.key == place.key && setting.value == "false" && arrangement.chosen(place, of: setting.spot) == nil {
+                arrangement.set(place, isOn: false, of: setting.spot)
+            }
+            settings.removeAll { $0.key == place.key }
+        }
+    }
+
     private static let merged = ["clipboard-history": "clipboard"]
 
     private mutating func merge(_ old: String, into new: String) {
@@ -152,7 +167,7 @@ public struct Config: Equatable, Sendable {
         var document = kept
         document.keep(setup.theme.map(ConfigDocument.Value.string), as: AppSetting.theme.rawValue) { if case .string = $0 { true } else { false } }
         document.keep(setup.columns.map(ConfigDocument.Value.integer), as: Self.columnsKey) { if case .integer(let count) = $0 { PanelLayout.widths.contains(count) } else { false } }
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + spotServers.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + setup.unread + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + setup.wallpapers.map(\.table) + spotServers.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + setup.unread + kept.tables
         return document.text
     }
 
@@ -332,8 +347,14 @@ public struct Config: Equatable, Sendable {
             choice.size = SpotSize(name: name)
             if choice.size == nil { faults.append("config.toml: \(id) cannot use the size \(name).") }
         }
+        if case .boolean(let isOn)? = table[Self.oldMenuBar] { choice.isInMenuBar = isOn }
         for (key, field) in SpotChoices.switches {
             if case .boolean(let isOn)? = table[key] { choice[keyPath: field] = isOn }
+        }
+        if let value = table["desktop"] {
+            if let desktop = DesktopChoice(value) { choice.desktop = desktop } else {
+                faults.append("config.toml: \(id) desktop takes on, size, front and place, such as desktop = { on = true, size = \"wide\" }.")
+            }
         }
         if case .string(let text)? = table["key"] {
             choice.key = ActionKey(text: text)
@@ -367,7 +388,7 @@ public struct Config: Equatable, Sendable {
         case nil: break
         default: faults.append("config.toml: \(id) commands takes a word for each command, such as commands = { snooze = \"sz\" }, or \"\" to remove it.")
         }
-        for key in table.keys.sorted() where !ReservedSetting.choiceKeys.union(["id", "size", "window", "letter", "key", "side", "places", "commands"]).contains(key) {
+        for key in table.keys.sorted() where !ReservedSetting.choiceKeys.union(["id", "size", Self.oldMenuBar, "window", "letter", "key", "side", "places", "commands", "desktop"]).contains(key) {
             faults.append("config.toml: \(key) is not a setting of a spot.")
         }
         return choice

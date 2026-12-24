@@ -114,11 +114,13 @@ final class PanelCloseTests: PanelCase {
 
     func testTheWaitToastLeavesWithItsSpot() async throws {
         let gate = folder.appendingPathComponent("gate").path
-        try await open(rows, answer: "while [ ! -e '\(gate)' ]; do sleep 0.02; done")
+        let started = folder.appendingPathComponent("started").path
+        try await open(rows, answer: "touch '\(started)'; while [ ! -e '\(gate)' ]; do sleep 0.02; done")
         try go()
         try await wait("the pause") { self.clock.isSleeping(for: 3) }
         clock.advance(by: 3)
         try await wait("the wait toast") { self.model.toasts.queue.map(\.note.words) == ["Getting it…"] }
+        try await wait("the script") { FileManager.default.fileExists(atPath: started) }
 
         try FileManager.default.removeItem(at: spots.appendingPathComponent("list.spot"))
         await model.reload()

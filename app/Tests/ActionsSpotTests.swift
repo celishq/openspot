@@ -8,17 +8,21 @@ final class ActionsSpotTests: BuiltInCase {
         let offers = actions.offeredActions
         let titles = { (fits: (OfferedAction) -> Bool) in offers.filter(fits).map(\.action.title) }
 
-        XCTAssertEqual(offers.map(\.action.title), ["Stop", "Settings", "Edit", "Share", "Add to Panel", "Remove from Panel", "Move to Trash", "Change Icon", "Draw…", "Choose File…", "Reset Icon", "Remove from Store"])
-        XCTAssertEqual(offers.map(\.origins), [[], [], [.mine], [.mine, .core], [], [], [.mine], [], [], [], [], [.mine]])
-        XCTAssertEqual(offers.map { $0.action.key?.label ?? "" }, ["", "⌘,", "⌘E", "⇧⌘C", "", "", "⌘⌫", "", "", "", "", ""])
+        XCTAssertEqual(offers.map(\.action.title), ["Stop", "Settings", "Edit", "Share", "Add to Panel", "Remove from Panel", "Put on Desktop", "Move to Front", "Move to Back", "Remove from Desktop", "Move to Trash", "Change Icon", "Draw…", "Choose File…", "Reset Icon", "Remove from Store"])
+        XCTAssertEqual(offers.map(\.origins), [[], [], [.mine], [.mine, .core], [], [], [], [], [], [], [.mine], [], [], [], [], [.mine]])
+        XCTAssertEqual(offers.map { $0.action.key?.label ?? "" }, ["", "⌘,", "⌘E", "⇧⌘C", "", "", "", "", "", "", "⌘⌫", "", "", "", "", ""])
         XCTAssertEqual(titles { $0.when != nil }, ["Reset Icon", "Remove from Store"])
         XCTAssertEqual(titles { $0.action.after == .close }, ["Change Icon"])
         XCTAssertEqual(titles { $0.conditions == [.offPanel] }, ["Add to Panel"])
         XCTAssertEqual(titles { $0.conditions == [.onPanel] }, ["Remove from Panel"])
+        XCTAssertEqual(titles { $0.conditions == [.offDesktop] }, ["Put on Desktop"])
+        XCTAssertEqual(titles { $0.conditions == [.onDesktop] }, ["Remove from Desktop"])
+        XCTAssertEqual(titles { $0.conditions == [.desktopBack] }, ["Move to Front"])
+        XCTAssertEqual(titles { $0.conditions == [.desktopFront] }, ["Move to Back"])
         XCTAssertEqual(titles { $0.conditions == [.running] }, ["Stop"])
         XCTAssertEqual(titles { $0.isSearchOnly }, ["Change Icon", "Draw…", "Choose File…", "Reset Icon", "Remove from Store"])
         XCTAssertEqual(titles { $0.section == .use }, ["Stop"])
-        XCTAssertEqual(titles { $0.section == .away }, ["Add to Panel", "Remove from Panel", "Move to Trash"])
+        XCTAssertEqual(titles { $0.section == .away }, ["Add to Panel", "Remove from Panel", "Put on Desktop", "Move to Front", "Move to Back", "Remove from Desktop", "Move to Trash"])
         XCTAssertEqual(offers.filter { $0.action.confirm != nil }.map(\.action.confirm), ["Removing your spot from the Store."])
         XCTAssertFalse(actions.isFound)
     }
@@ -48,6 +52,20 @@ final class ActionsSpotTests: BuiltInCase {
 
         let opened = await app.opened
         XCTAssertEqual(opened, ["off weather"])
+    }
+
+    func testTheDesktopActionsPutTheCardThereMoveItAndTakeItOff() async throws {
+        let actions = try spot("actions")
+        try script("weather", "title = 'Weather'")
+        var seen: [String] = []
+
+        for act in ["desktop", "front", "back", "leave"] {
+            try await actions.perform(act, input: "input.openspot.item=weather\n", timeout: 60)
+            let choice = file.read().arrangement.desktop(of: "weather")
+            seen.append("\(act) \(choice.isOn == true) \(choice.isInFront)")
+        }
+
+        XCTAssertEqual(seen, ["desktop true false", "front true true", "back true false", "leave false false"])
     }
 
     func testChangeIconHandsEachChoiceToTheIconSpotAndResetShowsOnlyOnACardWithItsOwnIcon() async throws {

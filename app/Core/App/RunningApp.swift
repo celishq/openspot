@@ -10,6 +10,7 @@ public protocol RunningApp: Sendable {
     func end(with change: StateChange) async -> Bool
     func apply(_ theme: Theme) async
     func prepareSwitch() async -> [String: OpenWork]
+    func wallpapers() async -> [Wallpaper]
     func take(_ change: SetupChange, theme: Theme) async
     func open(_ page: FlowSheet) async -> Bool
     func ask(_ id: String, from caller: String?, title: String?) async -> Bool
@@ -69,6 +70,10 @@ extension RunningApp {
 
     public func prepareSwitch() async -> [String: OpenWork] {
         [:]
+    }
+
+    public func wallpapers() async -> [Wallpaper] {
+        []
     }
 
     public func take(_ change: SetupChange, theme: Theme) async {
