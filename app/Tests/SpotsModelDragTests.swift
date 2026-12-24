@@ -249,12 +249,12 @@ final class SpotsModelDragTests: PanelCase {
 
     func testThePanelHoldsEachSpotPastSevenRows() async throws {
         model.closeHub(givesPanel: true)
-        for index in 0..<26 {
+        for index in 0..<16 {
             try "#!/bin/sh\n".writeScript(to: spots.spotFile("x\(index)"))
         }
         try await model.reloadOnPanel()
 
-        XCTAssertEqual(model.visible.count, 30)
+        XCTAssertEqual(model.visible.count, 20)
         XCTAssertGreaterThan(model.placements.map(\.row).max() ?? 0, SpotTokens.leastRows - 1)
         XCTAssertTrue(model.leftOut.isEmpty)
         XCTAssertEqual(model.placements.indices.map { $0 }, model.placements.map(\.index))

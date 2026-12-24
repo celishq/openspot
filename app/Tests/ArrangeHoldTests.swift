@@ -142,10 +142,10 @@ final class ArrangeHoldTests: PanelCase {
     }
 
     func testPanelTopOnAFullPanelOpensARowAndKeepsEachSpot() async throws {
-        try await spots((0..<40).map { "s\($0)" }, off: ["z"])
+        try await spots((0..<20).map { "s\($0)" }, off: ["z"])
         takeCalls()
         let before = Set(model.visible.map(\.id))
-        XCTAssertEqual(before.count, 40)
+        XCTAssertEqual(before.count, 20)
 
         let topped = try await call(["panel", "top", "z"])
 

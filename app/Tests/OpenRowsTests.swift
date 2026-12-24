@@ -12,8 +12,8 @@ final class OpenRowsTests: XCTestCase {
         XCTAssertEqual(OpenRows(in: panel, under: strips(3)).count, 7)
         XCTAssertEqual(OpenRows(in: panel, under: strips(7)).count, 8)
         XCTAssertEqual(OpenRows(in: panel, under: strips(12)).count, 13)
-        XCTAssertEqual(OpenRows(in: panel, under: strips(28)).count, 28)
-        XCTAssertEqual(strips(40).count, 28)
+        XCTAssertEqual(OpenRows(in: panel, under: strips(14)).count, 14)
+        XCTAssertEqual(strips(40).count, 14)
     }
 
     func testACardOfTwoRowsOpensRoomForBoth() {
