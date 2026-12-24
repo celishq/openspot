@@ -65,6 +65,23 @@ final class HubTabTests: PanelCase {
         XCTAssertEqual(hub.tab, .store)
     }
 
+    func testAReleaseOpensRightAfterAnotherOneWasJudged() async throws {
+        try await openHub()
+        for id in ["clock", "paste"] {
+            let next = folder.appendingPathComponent("next", isDirectory: true)
+            try "#!/bin/sh\necho two\n".writeScript(to: next.appendingPathComponent("\(id).spot/\(id).sh"), toml: "title = 'Next \(id)'")
+            let file = folder.appendingPathComponent("\(id).spot")
+            try SpotPackage(paths: ["\(id).spot"], in: next).zip(to: file)
+            let source = try StoreSource(file: file)
+
+            _ = try await model.showStore(proposal: id, title: id) { source }
+
+            XCTAssertEqual(hub.pickedItem?.proposal?.state, .waiting, id)
+            XCTAssertEqual(hub.picked, id)
+            hub.change(id, to: .judged(.approved))
+        }
+    }
+
     func testAnOpenThatNamesNoTabReopensTheTabYouLeft() async throws {
         try await openHub()
         model.show(tab: .store)
