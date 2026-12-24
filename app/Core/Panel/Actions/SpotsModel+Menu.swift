@@ -224,6 +224,8 @@ extension SpotsModel {
         case .onPanel: isOnPanel(entry)
         case .offDesktop: entry.spot.offers(.desktop) && !runs.desktop.contains(entry.id)
         case .onDesktop: runs.desktop.contains(entry.id)
+        case .inFront: runs.desktop.contains(entry.id) && arrangement.desktop(of: entry.id).isInFront
+        case .behind: runs.desktop.contains(entry.id) && !arrangement.desktop(of: entry.id).isInFront
         case .running: runs.hasJob(entry.id)
         }
     }

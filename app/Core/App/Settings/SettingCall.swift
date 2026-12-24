@@ -7,6 +7,7 @@ public enum SettingCall: NounCall {
     case list(spot: String?, form: PrintForm)
     case change(spot: String, key: String)
     case place(spot: String, place: SpotPlace, isOn: Bool)
+    case desktopFront(spot: String, isOn: Bool)
     case key(spot: String, act: GlobalKey.Act, key: String?)
     case panelShortcut(spot: String, key: String?)
     case appKey(name: String, key: String?)
@@ -132,6 +133,8 @@ public enum SettingCall: NounCall {
             return on("changes \(place.change)") { .place(spot: spot, place: place, isOn: $0) }
         }
         switch key {
+        case ReservedSetting.desktopFront:
+            return on("changes \(SpotPlace.desktop.change)") { .desktopFront(spot: spot, isOn: $0) }
         case SpotPlace.attachment.key where value != nil, SpotPlace.menu.key where value != nil:
             guard let flag else { return CallFault.refused("`\(key)` takes `true` or `false`, such as `openspot setting set --spot \(spot) \(key) false`.") }
             return SettingCall.set(spot: spot, key: key, value: flag ? nil : ReservedSetting.hiddenAttachment)
@@ -154,6 +157,7 @@ public enum SettingCall: NounCall {
         case .list(let spot?, _) where !other(spot): CallRule()
         case .set(let spot, _, _) where other(spot), .change(let spot, _) where other(spot): CallRule(use: .spots, used: "changed a setting of another spot", inShow: rule.inShow)
         case .place(_, let place, _): CallRule(use: .app, used: "changed \(place.change)")
+        case .desktopFront: CallRule(use: .app, used: "changed \(SpotPlace.desktop.change)")
         case .key, .panelShortcut, .appKey: CallRule(use: .app, used: "changed a key")
         case .turn(let toggle, _): CallRule(use: .app, used: toggle.used)
         case .alias: CallRule(use: .app, used: "changed an alias")

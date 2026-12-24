@@ -484,6 +484,7 @@ Words after `actions`, with commas between them, choose the cards, such as `["ac
 | `mine`, `core`, `builtin` | On people's own spots, the ones that come with Openspot, or the app's own. |
 | `on-panel`, `off-panel`   | Only on a spot that is on the panel, or off it.             |
 | `on-desktop`, `off-desktop` | Only on a spot whose card is on the desktop, or could be.  |
+| `in-front`, `behind` | Only on a spot whose card on the desktop is in front of the windows, or behind them. |
 | `running`                 | Only while the spot has a program running in the background. |
 | `search`                  | Only when people type in the menu.                          |
 
@@ -579,5 +580,5 @@ A dot in the name of an action puts it in a submenu, so `[actions."star.week"]` 
 | ------------------------------------------------------------------------- | ---------- |
 | `show`, `press`, `search`, `every`, `schedule`, `drag`, `command`         | Every name |
 | `openspot`, `data`, and each word that starts with `openspot.`            | Every name |
-| `icon`, `menubar`, `desktop`, `attachment`, `menu`, `open`, `float`, `search`, `search-items`, `panel`, `panel-shortcut`, `tray`, `enabled`, `alias`, `files`, any `key.<action>`, and each of Openspot's own settings but its theme, such as `slow` | A setting |
+| `icon`, `menubar`, `desktop`, `desktop-front`, `attachment`, `menu`, `open`, `float`, `search`, `search-items`, `panel`, `panel-shortcut`, `tray`, `enabled`, `alias`, `files`, any `key.<action>`, and each of Openspot's own settings but its theme, such as `slow` | A setting |
 | `clock`, `timer`                                                          | A binding. `[on]` skips its events as unknown keys. |

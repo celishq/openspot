@@ -2,14 +2,13 @@ import AppKit
 import OpenspotCore
 
 final class DesktopMenu: NSMenu {
-    @MainActor init(model: SpotsModel, card id: String, isInFront: Bool) {
+    @MainActor init(model: SpotsModel, card id: String) {
         super.init(title: "")
         autoenablesItems = false
-        for group in model.desktopMenu(of: id) {
+        for (index, group) in model.desktopMenu(of: id).enumerated() {
+            if index > 0 { addItem(.separator()) }
             for row in group { addItem(Self.item(of: row) { model.pressDesktopMenu($0, of: id) }) }
-            addItem(.separator())
         }
-        addItem(DesktopMenuItem(title: isInFront ? "Move to Back" : "Move to Front") { model.bringDesktopCard(id, toFront: !isInFront) })
     }
 
     required init(coder: NSCoder) {

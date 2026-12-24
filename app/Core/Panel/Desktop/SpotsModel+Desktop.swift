@@ -2,7 +2,10 @@ import Foundation
 
 extension SpotsModel {
     func takeDesktop() {
-        let next = cards.filter { runs.desktop.contains($0.id) }.map { DesktopCard(id: $0.id, size: desktopSize(of: $0), place: arrangement.desktopPlace(of: $0.id), isInFront: arrangement.isDesktopFront(of: $0.id)) }
+        let next = cards.filter { runs.desktop.contains($0.id) }.map { entry in
+            let choice = arrangement.desktop(of: entry.id)
+            return DesktopCard(id: entry.id, size: desktopSize(of: entry), place: choice.place, isInFront: choice.isInFront)
+        }
         guard next != desktopCards else { return }
         desktopCards = next
         host.showDesktop(next)
@@ -13,9 +16,16 @@ extension SpotsModel {
     }
 
     public func moveDesktopCards(to places: [String: DesktopPlace], resizing resized: String? = nil, to size: SpotSize? = nil) {
-        keepDesktop {
-            for (id, place) in places { $0.set(desktopPlace: place, of: id) }
-            if let resized, let size { $0.set(desktopSize: size, of: resized) }
+        asOnePress {
+            do {
+                try write(.spots) { config in
+                    for (id, place) in places { config.arrangement.changeDesktop(of: id) { $0.place = place } }
+                    if let resized, let size { config.arrangement.changeDesktop(of: resized) { $0.size = size } }
+                }
+                takeDesktop()
+            } catch {
+                toast(.failure("Openspot could not save the desktop. \(Self.reason(error))"))
+            }
         }
     }
 
@@ -28,22 +38,7 @@ extension SpotsModel {
     }
 
     private func desktopSize(of entry: Entry) -> SpotSize {
-        arrangement.desktopSize(of: entry.id).flatMap { sizes(of: entry).contains($0) ? $0 : nil } ?? entry.size
-    }
-
-    public func bringDesktopCard(_ id: String, toFront isInFront: Bool) {
-        keepDesktop { $0.set(isDesktopFront: isInFront, of: id) }
-    }
-
-    private func keepDesktop(_ edit: (inout SpotChoices) -> Void) {
-        asOnePress {
-            do {
-                try write(.spots) { edit(&$0.arrangement) }
-                takeDesktop()
-            } catch {
-                toast(.failure("Openspot could not save the desktop. \(Self.reason(error))"))
-            }
-        }
+        arrangement.desktop(of: entry.id).size.flatMap { sizes(of: entry).contains($0) ? $0 : nil } ?? entry.size
     }
 
     public func pressDesktopCard(_ id: String) {

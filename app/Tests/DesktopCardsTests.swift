@@ -8,6 +8,13 @@ final class DesktopCardsTests: PanelCase {
         await model.reload()
     }
 
+    private func set(_ key: String, _ value: String, of id: String) async throws {
+        if model.runs.api == nil { takeCalls() }
+        let work = try XCTUnwrap(model.runs.api?.work(for: .test(["setting", "set", "--spot", id, key, value])))
+        let answer = await work()
+        XCTAssertEqual(answer.code, 0, answer.errors)
+    }
+
     private func logs(_ name: String) -> String {
         "echo \"$1\" >> '\(folder.appendingPathComponent(name).path)'\n\(TestSpot.frame)"
     }
@@ -140,13 +147,13 @@ final class DesktopCardsTests: PanelCase {
         try await put("clock")
         XCTAssertEqual(host.desktops.last?.first?.isInFront, false)
 
-        model.bringDesktopCard("clock", toFront: true)
+        try await set("desktop-front", "true", of: "clock")
 
         XCTAssertEqual(host.desktops.last?.first?.isInFront, true)
         relaunch()
         await model.reload()
         XCTAssertEqual(host.desktops.last?.first?.isInFront, true)
-        model.bringDesktopCard("clock", toFront: false)
+        try await set("desktop-front", "false", of: "clock")
         XCTAssertEqual(host.desktops.last?.first?.isInFront, false)
     }
 
@@ -167,9 +174,9 @@ final class DesktopCardsTests: PanelCase {
     func testASharedSetupLeavesOutWhichDisplayACardSitsOn() {
         var setup = Setup()
         setup.arrangement.set(.desktop, isOn: true, of: "clock")
-        setup.arrangement.set(desktopPlace: DesktopPlace(display: "A-1", cell: PanelCell(row: 1, column: 1)), of: "clock")
+        setup.arrangement.changeDesktop(of: "clock") { $0.place = DesktopPlace(display: "A-1", cell: PanelCell(row: 1, column: 1)) }
 
-        XCTAssertNil(setup.sent.arrangement.desktopPlace(of: "clock"))
+        XCTAssertNil(setup.sent.arrangement.desktop(of: "clock").place)
         XCTAssertEqual(setup.sent.arrangement.desktop, ["clock"])
     }
 
@@ -180,5 +187,40 @@ final class DesktopCardsTests: PanelCase {
         XCTAssertEqual(setup.arrangement.desktop, ["clock"])
         XCTAssertEqual(Setup().arrangement.desktop, [])
         XCTAssertEqual(setup.sent.arrangement.desktop, ["clock"])
+    }
+
+    func testAMoveToTheFrontIsOfferedOnlyBehindTheWindowsAndTheWayBackOnlyInFront() async throws {
+        try script("clock", toml: "title = 'Clock'", TestSpot.frame)
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/place.sh"), toml: "title = 'Place'\n\n[actions.up]\ntitle = 'Move to Front'\noffers = ['actions behind']\n\n[actions.down]\ntitle = 'Move to Back'\noffers = ['actions in-front']")
+        let moves = { Set(self.model.desktopMenu(of: "clock").flatMap { $0 }.map(\.title)).intersection(["Move to Front", "Move to Back"]) }
+        await model.reload()
+        XCTAssertEqual(moves(), [])
+
+        try await put("clock")
+        XCTAssertEqual(moves(), ["Move to Front"])
+
+        try await set("desktop-front", "true", of: "clock")
+        XCTAssertEqual(moves(), ["Move to Back"])
+    }
+
+    func testARenamedSpotKeepsEachChoice() {
+        var choices = SpotChoices()
+        choices.set(size: .large, of: "clock")
+        choices.set(.searchItems, isOn: false, of: "clock")
+        choices.changeDesktop(of: "clock") { $0.place = DesktopPlace(display: "A-1", cell: PanelCell(row: 1, column: 1)) }
+
+        choices.rename("clock", to: "watch")
+
+        XCTAssertEqual(choices.size(of: "watch"), .large)
+        XCTAssertEqual(choices.isOn(.searchItems, of: "watch", over: SpotChoices()), false)
+        XCTAssertEqual(choices.desktop(of: "watch").place?.display, "A-1")
+        XCTAssertFalse(choices.names("clock"))
+    }
+
+    func testATableOfTheDesktopThatCannotBeReadIsAFaultThatNamesTheSpot() {
+        XCTAssertNil(DesktopChoice(.table(["size": .string("huge")])))
+        XCTAssertNil(DesktopChoice(.table(["odd": .boolean(true)])))
+        XCTAssertNil(DesktopChoice(.boolean(true)))
+        XCTAssertEqual(DesktopChoice(.table(["on": .boolean(true), "size": .string("wide")]))?.size, .wide)
     }
 }

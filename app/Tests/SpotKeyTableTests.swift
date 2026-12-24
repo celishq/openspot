@@ -58,7 +58,7 @@ final class SpotKeyTableTests: XCTestCase {
         XCTAssertEqual(
             settings.subtracting(ReservedSetting.appKeys),
             Set(SpotPlace.allCases.map(\.key)).union(ReservedSetting.choiceKeys).union(ReservedWord.settings)
-                .union([ReservedSetting.icon, ReservedSetting.panelShortcut, ReservedSetting.enabled, ReservedSetting.alias])
+                .union([ReservedSetting.icon, ReservedSetting.panelShortcut, ReservedSetting.enabled, ReservedSetting.alias, ReservedSetting.desktopFront])
         )
     }
 }

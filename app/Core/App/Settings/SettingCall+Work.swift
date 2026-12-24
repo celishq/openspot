@@ -60,7 +60,11 @@ extension SettingCall {
         case .place(let spot, let place, let isOn):
             CommandAnswer.work {
                 if isOn, try places.spots.scan().scripts.first(where: { $0.id == spot })?.offers(place) == false {
-                    let cause = place.source == .manifest ? "does not name \"\(place.word)\" in its places" : "has no sheet"
+                    let cause = switch place.source {
+                    case .manifest: "does not name \"\(place.word)\" in its places"
+                    case .card: "has no card"
+                    default: "has no sheet"
+                    }
                     throw SpotError.failed(1, "\(spot) \(cause), so it cannot \(place.title.prefix(1).lowercased() + place.title.dropFirst()).")
                 }
                 if [.search, .searchItems].contains(place), let app {
@@ -68,6 +72,12 @@ extension SettingCall {
                     return ""
                 }
                 let config = try places.config.change { $0.arrangement.set(place, isOn: isOn, of: spot) }
+                await app?.configChanged(.spots([spot]), to: config)
+                return ""
+            }
+        case .desktopFront(let spot, let isOn):
+            CommandAnswer.work {
+                let config = try places.config.change { $0.arrangement.changeDesktop(of: spot) { $0.isInFront = isOn } }
                 await app?.configChanged(.spots([spot]), to: config)
                 return ""
             }

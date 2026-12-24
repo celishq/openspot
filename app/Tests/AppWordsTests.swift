@@ -60,7 +60,7 @@ final class AppWordsTests: XCTestCase {
         XCTAssertNil(keep.mainCommand)
         XCTAssertEqual(keep.offeredActions, [])
         XCTAssertTrue(keep.isOnPanel)
-        XCTAssertEqual(scan.refused.map(\.reason), ["Trash offers actions to an unknown card: away. Use mine, core, builtin, on-panel, off-panel, on-desktop, off-desktop, running or search"])
+        XCTAssertEqual(scan.refused.map(\.reason), ["Trash offers actions to an unknown card: away. Use mine, core, builtin, on-panel, off-panel, on-desktop, off-desktop, in-front, behind, running or search"])
     }
 
     func testAnOfferedActionOfASpotOfTheAppCallsItsHandlerWithTheCard() async throws {

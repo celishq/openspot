@@ -72,7 +72,7 @@ public struct OfferedAction: Equatable, Sendable {
     private static func origins(_ words: [String], of name: String) throws -> Set<SpotOrigin> {
         try Set(words.map { word in
             guard let origin = originWords[word] else {
-                throw SpotError.fault("\(name) offers actions to an unknown card: \(word). Use mine, core, builtin, on-panel, off-panel, on-desktop, off-desktop, running or search")
+                throw SpotError.fault("\(name) offers actions to an unknown card: \(word). Use mine, core, builtin, on-panel, off-panel, on-desktop, off-desktop, in-front, behind, running or search")
             }
             return origin
         })

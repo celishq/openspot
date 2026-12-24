@@ -18,6 +18,12 @@ export default {
   async desktop({ "openspot.item": item }, env) {
     await env.setting.set("desktop", "true", { spot: item });
   },
+  async front({ "openspot.item": item }, env) {
+    await env.setting.set("desktop-front", "true", { spot: item });
+  },
+  async back({ "openspot.item": item }, env) {
+    await env.setting.set("desktop-front", "false", { spot: item });
+  },
   async leave({ "openspot.item": item }, env) {
     await env.setting.set("desktop", "false", { spot: item });
   },

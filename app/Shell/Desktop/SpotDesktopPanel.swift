@@ -16,14 +16,12 @@ final class SpotDesktopPanel: NSPanel {
     private let id: String
     private let model: SpotsModel
     private let drop: (CGRect, SpotSize) -> Void
-    private var card: DesktopCard
     private var size: SpotSize
     private var grab: Grab?
 
     init(model: SpotsModel, card: DesktopCard, frame: CGRect, drop: @escaping (CGRect, SpotSize) -> Void) {
         id = card.id
         self.model = model
-        self.card = card
         self.drop = drop
         size = card.size
         super.init(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView], backing: .buffered, defer: false)
@@ -44,7 +42,6 @@ final class SpotDesktopPanel: NSPanel {
     }
 
     func show(_ next: DesktopCard, at frame: CGRect) {
-        card = next
         let nextLevel = next.isInFront ? NSWindow.Level.floating : NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
         if level != nextLevel { level = nextLevel }
         if grab == nil { fit(next.size, in: frame) }
@@ -79,6 +76,6 @@ final class SpotDesktopPanel: NSPanel {
     override func sendEvent(_ event: NSEvent) {
         let asksMenu = event.type == .rightMouseDown || event.type == .leftMouseDown && event.modifierFlags.contains(.control)
         guard asksMenu, let view = contentView else { return super.sendEvent(event) }
-        NSMenu.popUpContextMenu(DesktopMenu(model: model, card: id, isInFront: card.isInFront), with: event, for: view)
+        NSMenu.popUpContextMenu(DesktopMenu(model: model, card: id), with: event, for: view)
     }
 }
