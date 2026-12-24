@@ -1,0 +1,270 @@
+frame=
+class=gap-inner
+rows=2
+
+box=due
+role=stack
+class=grow sheet:hidden
+
+box=w1.front
+parent=due
+class=grow gap-inner
+
+box=w1.front.words
+parent=w1.front
+class=grow items-center justify-center
+
+text=w1.front.word
+parent=w1.front.words
+class=font-heading font-semibold text-center text-fit truncate
+value=la cuchara
+
+text=w1.front.answer
+parent=w1.front.words
+class=font-subheading text-center truncate text-fit
+value=the spoon
+
+text=w1.front.example
+parent=w1.front.words
+class=font-detail text-secondary text-center truncate
+value=Necesito una cuchara.
+
+box=w1.front.buttons
+parent=w1.front
+class=flex-row gap-inner
+
+button=w1.front.forgot
+parent=w1.front.buttons
+title=Forgot
+class=grow
+action=forgot
+shortcut=backspace
+close=false
+data.card=w1.front
+
+button=w1.front.knew
+parent=w1.front.buttons
+title=Knew It
+class=grow
+action=knew
+shortcut=cmd+return
+close=false
+data.card=w1.front
+
+box=w2.front
+parent=due
+class=grow gap-inner
+
+box=w2.front.words
+parent=w2.front
+class=grow items-center justify-center
+
+text=w2.front.word
+parent=w2.front.words
+class=font-heading font-semibold text-center text-fit line-clamp-2
+value=el cuchillo
+
+box=w2.front.buttons
+parent=w2.front
+class=flex-row gap-inner
+
+button=w2.front.later
+parent=w2.front.buttons
+title=Later
+class=grow
+action=later
+shortcut=backspace
+close=false
+data.card=w2.front
+
+button=w2.front.reveal
+parent=w2.front.buttons
+title=Show
+class=grow
+action=reveal
+shortcut=cmd+return
+close=false
+data.card=w2.front
+
+box=w3.front
+parent=due
+class=grow gap-inner
+
+box=w3.front.words
+parent=w3.front
+class=grow items-center justify-center
+
+text=w3.front.word
+parent=w3.front.words
+class=font-heading font-semibold text-center text-fit line-clamp-2
+value=la cuenta
+
+box=w3.front.buttons
+parent=w3.front
+class=flex-row gap-inner
+
+button=w3.front.later
+parent=w3.front.buttons
+title=Later
+class=grow
+action=later
+shortcut=backspace
+close=false
+data.card=w3.front
+
+button=w3.front.reveal
+parent=w3.front.buttons
+title=Show
+class=grow
+action=reveal
+shortcut=cmd+return
+close=false
+data.card=w3.front
+
+box=w6.front
+parent=due
+class=grow gap-inner
+
+box=w6.front.words
+parent=w6.front
+class=grow items-center justify-center
+
+text=w6.front.word
+parent=w6.front.words
+class=font-heading font-semibold text-center text-fit line-clamp-2
+value=el tenedor
+
+box=w6.front.buttons
+parent=w6.front
+class=flex-row gap-inner
+
+button=w6.front.later
+parent=w6.front.buttons
+title=Later
+class=grow
+action=later
+shortcut=backspace
+close=false
+data.card=w6.front
+
+button=w6.front.reveal
+parent=w6.front.buttons
+title=Show
+class=grow
+action=reveal
+shortcut=cmd+return
+close=false
+data.card=w6.front
+
+box=w7.front
+parent=due
+class=grow gap-inner
+
+box=w7.front.words
+parent=w7.front
+class=grow items-center justify-center
+
+text=w7.front.word
+parent=w7.front.words
+class=font-heading font-semibold text-center text-fit line-clamp-2
+value=la servilleta
+
+box=w7.front.buttons
+parent=w7.front
+class=flex-row gap-inner
+
+button=w7.front.later
+parent=w7.front.buttons
+title=Later
+class=grow
+action=later
+shortcut=backspace
+close=false
+data.card=w7.front
+
+button=w7.front.reveal
+parent=w7.front.buttons
+title=Show
+class=grow
+action=reveal
+shortcut=cmd+return
+close=false
+data.card=w7.front
+
+box=words
+role=list
+recents=false
+new=add
+class=card:hidden
+
+text=new-title
+parent=words
+class=font-section
+value=New · 2
+
+box=new
+parent=words
+
+item=w6
+parent=new
+title=el tenedor
+selectable=false
+detail=the fork
+
+item=w7
+parent=new
+title=la servilleta
+selectable=false
+detail=the napkin
+
+text=learning-title
+parent=words
+class=font-section
+value=Learning · 4
+
+box=learning
+parent=words
+
+item=w1
+parent=learning
+title=la cuchara
+selectable=false
+detail=the spoon · Today
+
+item=w2
+parent=learning
+title=el cuchillo
+selectable=false
+detail=the knife · Today
+
+item=w3
+parent=learning
+title=la cuenta
+selectable=false
+detail=the bill · Today
+
+item=w4
+parent=learning
+title=el vaso
+selectable=false
+detail=the glass · In 4 days
+
+text=learned-title
+parent=words
+class=font-section
+value=Learned · 1
+
+box=learned
+parent=words
+
+item=w5
+parent=learned
+title=el agua
+selectable=false
+detail=the water
+
+button=prompt
+class=card:hidden
+title=Copy Prompt for Your Agent
+icon=doc.on.doc
+scope=spot

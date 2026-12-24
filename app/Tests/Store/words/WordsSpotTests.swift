@@ -1,0 +1,185 @@
+import JavaScriptCore
+import XCTest
+@testable import OpenspotCore
+
+final class WordsSpotTests: XCTestCase {
+    private func context() throws -> JSContext {
+        let context = try XCTUnwrap(JSContext())
+        context.evaluateScript("""
+        var openspot = { \(SpotScript.blocks) }
+        var disk = null, cache = {}, copied = "", toasts = []
+        var env = {
+          settings: { cadence: "1, 2, 4, 8, 16", fresh: 10, batch: 5, later: "1 hour" },
+          file: {
+            read: async () => { if (disk === null) throw Object.assign(new Error("missing"), { cause: 1 }); return disk },
+            write: async (path, { stdin }) => { disk = stdin },
+          },
+          cache: { get: async (key) => (key in cache ? { value: cache[key], age: 0 } : null), set: async (key, value) => { cache[key] = String(value) } },
+          clipboard: { copy: async (_, { stdin }) => { copied = stdin } },
+          notify: async (text) => { toasts.push(text) },
+        }
+        var day = (number, hour = 12) => new Date(2026, 11, number, hour)
+        var word = (id, more = {}) => ({ id, deck: "Spanish", front: id, back: id + "-back", example: "", cards: {}, ...more })
+        var show = (value) => { shown = JSON.stringify(value) }, shown = ""
+        """)
+        try SpotScript.load("words", into: context)
+        return context
+    }
+
+    private func result(_ script: String, in given: JSContext? = nil) throws -> String {
+        let context = try given ?? context()
+        context.evaluateScript("shown = ''; (async () => { \(script) })().catch((error) => { shown = 'error: ' + error.message })")
+        XCTAssertNil(context.exception, "\(context.exception!)")
+        return try XCTUnwrap(context.evaluateScript("shown")?.toString())
+    }
+
+    func testAKnownWordClimbsTheBoxesAndAForgottenOneGoesBackToTheFirst() throws {
+        let steps = """
+        let one = word("sol"), log = []
+        const steps = cadence("1, 2, 4, 8, 16")
+        const press = (knew, on) => { one = answered(one, "front", knew, day(on), steps); log.push([one.cards.front.box, one.cards.front.due]) }
+        press(false, 1); press(true, 2); press(true, 4); press(false, 8); press(true, 9)
+        show(log)
+        """
+
+        XCTAssertEqual(try result(steps), #"[[1,"2026-12-02"],[2,"2026-12-04"],[3,"2026-12-08"],[1,"2026-12-09"],[2,"2026-12-11"]]"#)
+    }
+
+    func testAWordIsLearnedOnceBothDirectionsLeaveTheLastBox() throws {
+        let steps = """
+        let one = word("sol"), log = []
+        const steps = [1, 2]
+        for (const [side, on] of [["front", 1], ["front", 3], ["back", 4], ["back", 6]]) { log.push(stateOf(one)); one = answered(one, side, true, day(on), steps) }
+        log.push(stateOf(one))
+        show(log)
+        """
+
+        XCTAssertEqual(try result(steps), #"["new","learning","learning","learning","learned"]"#)
+    }
+
+    func testTheReverseStartsTheDayAfterTheWordReachesTheThirdBox() throws {
+        let steps = """
+        let one = word("sol"), log = []
+        for (const on of [1, 3]) { one = answered(one, "front", true, day(on), [1, 2, 4, 8, 16]); log.push(one.cards.back?.due ?? "none") }
+        show([...log, dueCards([one], day(3), env.settings).length, dueCards([one], day(4), env.settings).map(keyOf)])
+        """
+
+        XCTAssertEqual(try result(steps), #"["none","2026-12-04",0,["sol.back"]]"#)
+    }
+
+    func testAReviewLateAtNightComesBackByTheDayNotTheHour() throws {
+        let script = """
+        const one = answered(word("sol"), "front", false, day(1, 23), [1, 2])
+        show([dueCards([one], day(1, 23), env.settings).length, dueCards([one], day(2, 1), env.settings).length])
+        """
+
+        XCTAssertEqual(try result(script), "[0,1]")
+    }
+
+    func testAShorterCadenceMovesAWordToItsLastBoxAndAWrongOneIsTheDefault() throws {
+        let script = """
+        const high = word("sol", { cards: { front: { box: 5, due: "2026-12-01", answers: [] } } })
+        const back = answered(high, "front", false, day(1), [1, 2])
+        const done = answered(high, "front", true, day(1), [1, 2])
+        show([back.cards.front.box, done.cards.front.isLearned, cadence("3 6"), cadence("soon, 0, -2"), cadence(undefined)])
+        """
+
+        XCTAssertEqual(try result(script), "[1,true,[3,6],[1,2,4,8,16],[1,2,4,8,16]]")
+    }
+
+    func testOldWordsComeBeforeNewOnesAndNewOnesStopAtTheirDailyLimit() throws {
+        let script = """
+        const old = word("old", { cards: { front: { box: 1, due: "2026-12-01", answers: [{ at: day(1).toISOString(), knew: false }] } } })
+        const today = word("today", { cards: { front: { box: 1, due: "2026-12-04", answers: [{ at: day(3).toISOString(), knew: false }] } } })
+        const words = [word("a"), word("b"), word("c"), old, today]
+        show([dueCards(words, day(3), { fresh: 3 }).map(keyOf), dueCards(words, day(3), { fresh: 0 }).map(keyOf)])
+        """
+
+        XCTAssertEqual(try result(script), #"[["old.front","a.front","b.front"],["old.front"]]"#)
+    }
+
+    func testOneWordNeverAsksBothDirectionsInOneOpen() throws {
+        let script = """
+        const both = word("sol", { cards: { front: { box: 3, due: "2026-12-02", answers: [] }, back: { box: 1, due: "2026-12-01", answers: [] } } })
+        show(dueCards([both], day(3), env.settings).map(keyOf))
+        """
+
+        XCTAssertEqual(try result(script), #"["sol.back"]"#)
+    }
+
+    func testAddTakesOneWordOrManyAndSkipsWhatTheDeckHas() throws {
+        let context = try context()
+
+        XCTAssertEqual(try result("show(await handlers.add({ front: ' la  cuchara ', back: 'the spoon', deck: 'Spanish' }, env))", in: context), #"{"added":1,"skipped":0}"#)
+        XCTAssertEqual(try result(#"show(await handlers.add({ words: "La Cuchara | spoon\n\nel vaso | the glass | Un vaso.\nel vaso | glass" }, env))"#, in: context), #"{"added":1,"skipped":2}"#)
+        XCTAssertEqual(try result("show(await handlers.add({ front: 'la cuchara', back: 'spoon', deck: 'Catalan' }, env))", in: context), #"{"added":1,"skipped":0}"#)
+        XCTAssertEqual(try result("show(JSON.parse(disk).words.map((one) => [one.deck, one.front, one.back, one.example].join('/')))", in: context), #"["Spanish/la cuchara/the spoon/","Spanish/el vaso/the glass/Un vaso.","Catalan/la cuchara/spoon/"]"#)
+    }
+
+    func testALineWithNoTranslationAddsNothingAndSaysWhichOne() throws {
+        let context = try context()
+
+        XCTAssertEqual(try result(#"await handlers.add({ words: "el vaso | the glass\nla cuchara" }, env)"#, in: context), "error: Line 2 needs a word and its translation, such as la cuchara | the spoon.")
+        XCTAssertEqual(try result("show(disk)", in: context), "null")
+    }
+
+    func testAgentsListChangeAndRemoveAWordAndAChangeKeepsItsProgress() throws {
+        let context = try context()
+        _ = try result("disk = JSON.stringify({ words: [answered(word('sol'), 'front', false, day(1), [1]), word('mar')] })", in: context)
+
+        XCTAssertEqual(try result("show(await handlers.list({}, env))", in: context), #"{"words":["sol | Spanish | sol | sol-back | learning","mar | Spanish | mar | mar-back | new"]}"#)
+        XCTAssertEqual(try result("await handlers.change({ id: 'sol', back: 'the sun' }, env); show(JSON.parse(disk).words[0])", in: context).contains(#""back":"the sun","example":"","cards":{"front":{"box":1"#), true)
+        XCTAssertEqual(try result("await handlers.change({ id: 'sol', front: 'MAR' }, env)", in: context), "error: Spanish already has MAR.")
+        XCTAssertEqual(try result("await handlers.remove({ id: 'sol' }, env); show((await handlers.list({ deck: 'spanish' }, env)).words.length)", in: context), "1")
+        XCTAssertEqual(try result("await handlers.remove({ id: 'sol' }, env)", in: context), "error: No word has the id sol.")
+    }
+
+    func testAFileThatCannotBeReadIsNeverWrittenOver() throws {
+        let context = try context()
+
+        XCTAssertTrue(try result("disk = '{ broken'; await handlers.add({ front: 'a', back: 'b' }, env)", in: context).hasPrefix("error: "))
+        XCTAssertEqual(try result("show(disk)", in: context), #""{ broken""#)
+        XCTAssertEqual(try result("env.file.read = async () => { throw Object.assign(new Error('no answer'), { cause: 3 }) }; await handlers.add({ front: 'a', back: 'b' }, env)", in: context), "error: no answer")
+        XCTAssertEqual(try result("show(disk)", in: context), #""{ broken""#)
+    }
+
+    func testAnOpenShowsUpToTheBatchAndAnAnswerCountsOnlyOnceItShows() throws {
+        let context = try context()
+        let pages = "const pages = async (input) => (await handlers.show(input, env)).find((one) => one.box === 'due')?.children.map((one) => one.box) ?? []\n"
+        _ = try result("env.settings.batch = 2; disk = JSON.stringify({ words: [word('a'), word('b'), word('c')] })", in: context)
+
+        XCTAssertEqual(try result(pages + "show(await pages({ 'openspot.event': 'openspot.panel.open' }))", in: context), #"["a.front","b.front"]"#)
+        XCTAssertEqual(try result(pages + "await handlers.knew({ 'openspot.item.data.card': 'a.front' }, env); show(await pages({}))", in: context), #"["a.front","b.front"]"#)
+        XCTAssertEqual(try result(pages + "const press = { 'openspot.item.data.card': 'a.front' }; await handlers.reveal(press, env); await Promise.all([handlers.knew(press, env), handlers.knew(press, env)]); show([await pages({}), JSON.parse(disk).words[0].cards.front.answers.length])", in: context), #"[["b.front"],1]"#)
+        XCTAssertEqual(try result(pages + "show(await pages({ 'openspot.event': 'openspot.panel.open' }))", in: context), #"["b.front","c.front"]"#)
+    }
+
+    func testLaterHidesTheCardUntilItsTime() throws {
+        let context = try context()
+        let open = "const count = async () => (await handlers.show({ 'openspot.event': 'openspot.panel.open' }, env)).filter((one) => one.box === 'due').length\n"
+        _ = try result("disk = JSON.stringify({ words: [word('a')] })", in: context)
+
+        XCTAssertEqual(try result(open + "const log = [await count()]; await handlers.later({}, env); log.push(await count()); cache.later = String(Date.now() - 1); log.push(await count()); show(log)", in: context), "[1,0,1]")
+        XCTAssertEqual(try result("show([laterEnd('3 hours', day(1, 9)), laterEnd('Tomorrow', day(1, 9))].map((time) => time - day(1, 9).getTime()).map((ms) => ms / 3600000))", in: context), "[3,15]")
+    }
+
+    func testTheAnswerAndItsExampleShowOnlyOnceRevealedInEachDirection() throws {
+        let script = """
+        const one = word("la cuchara", { back: "the spoon", example: "Una cuchara." })
+        const values = (side, isShown) => face({ word: one, side }, isShown, false).children[0].children.map((part) => part.value)
+        show([values("front", false), values("front", true), values("back", false), values("back", true)])
+        """
+
+        XCTAssertEqual(try result(script), #"[["la cuchara"],["la cuchara","the spoon","Una cuchara."],["the spoon"],["the spoon","la cuchara","Una cuchara."]]"#)
+    }
+
+    func testTheListGroupsWordsByStateAndSaysWhenEachComesBack() throws {
+        let script = """
+        const due = (id, on) => word(id, { cards: { front: { box: 1, due: on, answers: [] } } })
+        const list = wordList([word("n"), due("a", "2026-12-05"), due("b", "2026-12-02"), due("c", "2026-12-01")], day(1))
+        show(list.children.flatMap((one) => one.text ? [one.value] : one.children.map((item) => item.detail)))
+        """
+
+        XCTAssertEqual(try result(script), #"["New · 1","n-back","Learning · 3","c-back · Today","b-back · Tomorrow","a-back · In 4 days"]"#)
+    }
+}

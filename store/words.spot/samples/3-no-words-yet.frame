@@ -1,0 +1,33 @@
+frame=
+class=gap-inner
+
+box=guide
+role=guide
+class=card:hidden
+title=Learn words as you work
+
+item=add-words
+parent=guide
+icon=plus
+title=Add words, or ask your agent
+
+item=answer
+parent=guide
+icon=rectangle.stack
+title=Answer when you open the panel
+
+item=repeat
+parent=guide
+icon=arrow.triangle.2.circlepath
+title=See the hard ones more often
+
+button=add
+parent=guide
+class=bg-accent
+title=Add a Word…
+shortcut=cmd+return
+close=false
+
+button=prompt
+parent=guide
+title=Copy Prompt for Your Agent

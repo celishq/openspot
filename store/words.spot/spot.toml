@@ -1,0 +1,65 @@
+id = "words"
+main = "words.js"
+title = "Words"
+icon = "character.book.closed"
+detail = "Learn a few words each day"
+size = ["strip", "large"]
+places = ["card"]
+keywords = ["flashcards", "vocabulary", "language", "learn", "cards", "слова", "картки", "tarjetas"]
+
+[on]
+"openspot.panel.open" = true
+"openspot.sheet.open" = true
+
+[actions.add]
+title = "Add a Word"
+detail = "Adds one word, or many from words, one per line as front | back | example. Skips a word the deck already has."
+icon = "plus"
+close = false
+inputs.front = { type = "text", description = "The word to learn, such as la cuchara" }
+inputs.back = { type = "text", description = "Its translation, such as the spoon" }
+inputs.example = { type = "text", description = "A sentence with the word" }
+inputs.deck = { type = "text", description = "What the word belongs to, such as Spanish. The deck of the newest word when left out" }
+inputs.words = { type = "text", description = "Many words, one per line, as front | back | example" }
+outputs.added = "number"
+outputs.skipped = "number"
+
+[actions.list]
+detail = "Lists each word as id | deck | front | back | state."
+inputs.deck = { type = "text", description = "Only the words of this deck" }
+outputs.words = "[text]"
+
+[actions.change]
+detail = "Changes a word and keeps its progress."
+inputs.id = { type = "text", required = true, description = "The id that list gives" }
+inputs.front = "text"
+inputs.back = "text"
+inputs.example = "text"
+inputs.deck = "text"
+
+[actions.remove]
+detail = "Removes a word and its progress."
+inputs.id = { type = "text", required = true, description = "The id that list gives" }
+
+[actions.save]
+close = false
+
+[actions.reveal]
+close = false
+
+[actions.knew]
+close = false
+
+[actions.forgot]
+close = false
+
+[actions.later]
+close = false
+
+[actions.prompt]
+
+[settings]
+cadence = { type = "text", title = "Review After", icon = "calendar", description = "The days until a word comes back, one number for each box of the cascade", default = "1, 2, 4, 8, 16" }
+fresh = { type = "number", title = "New Words a Day", icon = "sparkles", default = 10 }
+batch = { type = "number", title = "Words at a Time", icon = "rectangle.stack", description = "How many words show each time you open the panel", default = 5 }
+later = { type = "choice", title = "Later", icon = "clock", description = "How long the card stays away after you press Later", options = ["1 hour", "3 hours", "Tomorrow"], default = "1 hour" }
