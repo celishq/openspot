@@ -7,14 +7,14 @@ final class SpotSheetCardTests: XCTestCase {
     }
 
     func testACardInTheVisiblePanelIsSeen() {
-        XCTAssertTrue(card(row: 0).isSeen(scrollOffset: 0, panelHeight: SpotTokens.windowHeight))
+        XCTAssertTrue(card(row: 0).isSeen(scrollOffset: 0, panelHeight: SpotTokens.sevenRowHeight))
     }
 
     func testACardBelowTheVisiblePanelIsNotSeenUntilThePanelScrollsToIt() {
         let below = card(row: 9)
         let scroll = SpotTokens.height(rows: 9) + SpotTokens.rowGap
 
-        XCTAssertFalse(below.isSeen(scrollOffset: 0, panelHeight: SpotTokens.windowHeight))
-        XCTAssertTrue(below.isSeen(scrollOffset: scroll, panelHeight: SpotTokens.windowHeight))
+        XCTAssertFalse(below.isSeen(scrollOffset: 0, panelHeight: SpotTokens.sevenRowHeight))
+        XCTAssertTrue(below.isSeen(scrollOffset: scroll, panelHeight: SpotTokens.sevenRowHeight))
     }
 }

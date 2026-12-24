@@ -3,7 +3,7 @@ import SwiftUI
 
 struct WindowSpan: ViewModifier {
     let panel: OpenspotCore.PanelLayout
-    var height = SpotTokens.windowHeight
+    let height: CGFloat
 
     func body(content: Content) -> some View {
         content

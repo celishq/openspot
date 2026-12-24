@@ -561,6 +561,7 @@
 		36BB0DEB352EF87877C91109 /* AppWindows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 838910524785B9347706ABF0 /* AppWindows.swift */; };
 		37029524E9612AE8A019A8DF /* StoreAbout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C839BD46052A401449ACF7 /* StoreAbout.swift */; };
 		370C082DB5F4E74AAC41A77A /* FootOffset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 605FC1830D6E042691C54F2A /* FootOffset.swift */; };
+		3717674577A54D7010CBF475 /* PanelHeight.swift in Sources */ = {isa = PBXBuildFile; fileRef = B380D295640E9D4E47568491 /* PanelHeight.swift */; };
 		3741ACF73151BA9A9B97D689 /* ViewTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C146A0800378240C6F9DABD /* ViewTheme.swift */; };
 		3753AA786ECBCDE08E4B7123 /* PromptCall+Work.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83262BD5D8730EEF86E72D9E /* PromptCall+Work.swift */; };
 		377E3362E153E3CD68A8455D /* RunEnd.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D5C2D3FED0EA2C520FB983 /* RunEnd.swift */; };
@@ -742,6 +743,7 @@
 		4A65D7DEE30BF33F556F22A7 /* SpotCaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8CEA8ACC63B6B69DE11D975 /* SpotCaller.swift */; };
 		4A98A537B84EBFBB304A213F /* SpotItemPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CB31D30C3208C7A99932284 /* SpotItemPicture.swift */; };
 		4ABE839DACB0C821581E0825 /* SpotFieldLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AF9B1EA0E1D4D172FE7EADC /* SpotFieldLook.swift */; };
+		4AD3CCF50D0B313CE4AD4B10 /* PanelHeightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5758917B25A3DA478BFE314 /* PanelHeightTests.swift */; };
 		4AE3796E6D718D5D25CD3728 /* HostMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90EC9BE07A1F568D26407C36 /* HostMode.swift */; };
 		4B394391C224DA4FD5C3B668 /* SpotPeekView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 550FE3E0AFC9BC3E5767FB62 /* SpotPeekView.swift */; };
 		4B495383A149B8AF90A34931 /* CardSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 289CBC1D82B58DB9CAAEB4F3 /* CardSource.swift */; };
@@ -4340,6 +4342,7 @@
 		A51CEFD8CA7D30BE3F64C924 /* LocalRelay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalRelay.swift; sourceTree = "<group>"; };
 		A528F2933E204D80387D0301 /* MacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApp.swift; sourceTree = "<group>"; };
 		A55AF50CAE1EABF0065D3E81 /* CanDoRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanDoRow.swift; sourceTree = "<group>"; };
+		A5758917B25A3DA478BFE314 /* PanelHeightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelHeightTests.swift; sourceTree = "<group>"; };
 		A5A5264160EA46F7D63B3655 /* PanelBackdropTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelBackdropTests.swift; sourceTree = "<group>"; };
 		A5AD58389CB05FA2631F6DC8 /* CalendarSampleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSampleTests.swift; sourceTree = "<group>"; };
 		A60155A05EE83FE583E50677 /* SpringEnd+Path.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpringEnd+Path.swift"; sourceTree = "<group>"; };
@@ -4460,6 +4463,7 @@
 		B3135ABD411D311144DC40D1 /* AccountStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountStatus.swift; sourceTree = "<group>"; };
 		B3417BD9909ABFF539181855 /* CallMessageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallMessageTests.swift; sourceTree = "<group>"; };
 		B3734FFDE7BA557565EC79B2 /* ActionLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionLine.swift; sourceTree = "<group>"; };
+		B380D295640E9D4E47568491 /* PanelHeight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelHeight.swift; sourceTree = "<group>"; };
 		B3838B0EC2595B7738625C6F /* ChannelMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelMessage.swift; sourceTree = "<group>"; };
 		B3AFDF262BD9ACCC6744B65A /* SurfaceEdge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceEdge.swift; sourceTree = "<group>"; };
 		B3F429FC6AAB9E1AA2BFE0F7 /* Guide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Guide.swift; sourceTree = "<group>"; };
@@ -7044,6 +7048,7 @@
 				0D22FF7EC37ED572FDA0744E /* PanelCloseTests.swift */,
 				448EAB5B87311019474C50AA /* PanelDiskTests.swift */,
 				0D208F2A6458F7C4BA6301E5 /* PanelFrameTests.swift */,
+				A5758917B25A3DA478BFE314 /* PanelHeightTests.swift */,
 				4B7797FB06E2B3197FA1C7B4 /* PanelKeysTests.swift */,
 				6FA988E7542FCE557ADD128B /* PanelLayoutTests.swift */,
 				EF4DE0A27D456871791AEA8F /* PanelRefusalTests.swift */,
@@ -8190,6 +8195,7 @@
 				1917234F393D4A3C5903A9A4 /* PanelCell.swift */,
 				8C8730056A9B24B669E1B155 /* PanelContent.swift */,
 				944333FB0E6BD6829084DCF9 /* PanelFrame.swift */,
+				B380D295640E9D4E47568491 /* PanelHeight.swift */,
 				1392EA6FF87E54A0387B61B0 /* PanelLayout.swift */,
 				2225886C4B9CF8F5C766FE6E /* PanelSelection.swift */,
 				9ECE87130153E882D6F81426 /* PanelShade.swift */,
@@ -10234,6 +10240,7 @@
 				F7909DC0D967A6BEF92F0078 /* PanelChange.swift in Sources */,
 				2238D86FFA0E4D03FAC21AD8 /* PanelContent.swift in Sources */,
 				CA26950E784CA40328F64EEB /* PanelFrame.swift in Sources */,
+				3717674577A54D7010CBF475 /* PanelHeight.swift in Sources */,
 				1765FE7E6F6CB7903760D5AC /* PanelLayout.swift in Sources */,
 				942A3EBD27A70F7C27AB3B66 /* PanelMembership.swift in Sources */,
 				D070576EA31A0A5AE16D4C64 /* PanelMotion.swift in Sources */,
@@ -11802,6 +11809,7 @@
 				973376828DBDB7336FF0977C /* PanelCloseTests.swift in Sources */,
 				C6B34B5042C2D236DC09D83E /* PanelDiskTests.swift in Sources */,
 				1E698C5CB1C13093ADEE0415 /* PanelFrameTests.swift in Sources */,
+				4AD3CCF50D0B313CE4AD4B10 /* PanelHeightTests.swift in Sources */,
 				31AFC0D9618558A00FFFAC91 /* PanelKeysTests.swift in Sources */,
 				F8787DCB93639A3641C79D49 /* PanelLayoutTests.swift in Sources */,
 				E1E20E08705BA2C3A23F4AC7 /* PanelRefusalTests.swift in Sources */,

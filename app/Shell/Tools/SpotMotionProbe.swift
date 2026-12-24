@@ -638,7 +638,7 @@ final class SpotMotionProbe: NSObject {
         let height = panel.contentView?.bounds.height ?? 0
         let inset = SpotTokens.cornerMark / 2
         let point = row == "corner" ? CGPoint(x: rect.maxX - inset, y: rect.maxY - inset) : row == "minus" ? CGPoint(x: rect.minX + inset, y: rect.minY + inset) : CGPoint(x: rect.midX, y: rect.midY)
-        let edgeMove = CGSize(width: 0, height: SpotTokens.windowHeight - SpotTokens.halo - SpotTokens.hintBlock - 10 - (SpotTokens.panelTop + rect.midY))
+        let edgeMove = CGSize(width: 0, height: SpotTokens.sevenRowHeight - SpotTokens.halo - SpotTokens.hintBlock - 10 - (SpotTokens.panelTop + rect.midY))
         let translation = row == "corner" ? CGSize(width: 0, height: SpotTokens.cell + SpotTokens.rowGap) : row == "minus" ? .zero : row == "edge" ? edgeMove : move
         let start = NSPoint(x: SpotTokens.halo + point.x, y: height - (SpotTokens.panelTop + point.y))
         let size = { self.model.visible.firstIndex { $0.id == id }.map { self.model.placements[$0].size.name } ?? "none" }

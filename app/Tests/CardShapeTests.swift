@@ -72,28 +72,16 @@ final class CardShapeTests: PanelCase {
     }
 
     func testThePanelGrowsWithItsCardsToTheRoomOfTheScreenAndThenScrolls() async throws {
-        model.take(openRoom: 1000)
+        model.take(roomBelow: 1000)
         _ = try await openAFullPanel()
-        let whole = SpotTokens.windowHeight + SpotTokens.height(rows: 9) - SpotTokens.height(rows: 7)
-        XCTAssertEqual(model.panelHeight, whole)
-        XCTAssertFalse(model.panelScrolls)
+        let whole = SpotTokens.sevenRowHeight + SpotTokens.height(rows: 9) - SpotTokens.height(rows: 7)
+        XCTAssertEqual(model.panelHeight.content, whole)
+        XCTAssertFalse(model.panelHeight.scrolls)
 
-        model.take(openRoom: 20)
+        model.take(roomBelow: 20)
 
-        XCTAssertEqual(model.panelHeight, SpotTokens.windowHeight + 20)
-        XCTAssertTrue(model.panelScrolls)
-    }
-
-    func testAListOfASearchKeepsItsHeightAndLeavesTheOpenedRoomUnderIt() {
-        model.take(openRoom: 300)
-
-        model.placements = PanelLayout().list(Array(repeating: .strip, count: 9))
-        XCTAssertEqual(model.scrollFoot, 0)
-        model.isPanelFixed = false
-        model.takePlacements()
-
-        XCTAssertEqual(model.panelHeight, SpotTokens.windowHeight)
-        XCTAssertEqual(model.scrollFoot, 300)
+        XCTAssertEqual(model.panelHeight.content, SpotTokens.sevenRowHeight + 20)
+        XCTAssertTrue(model.panelHeight.scrolls)
     }
 
     func testASearchThatFindsTheCardsAtTheirOwnPlacesScrollsAndTheEndOfItHoldsStill() async throws {
@@ -101,15 +89,15 @@ final class CardShapeTests: PanelCase {
         try placeInOrder(["card1", "card2"])
         try await model.reloadOnPanel()
         let places = model.placements.map(\.rect)
-        XCTAssertFalse(model.panelScrolls)
+        XCTAssertFalse(model.panelHeight.scrolls)
 
         model.search("card")
         try await wait("the found cards") { !self.model.isPanelFixed && self.model.placements.map(\.rect) == places }
-        XCTAssertTrue(model.panelScrolls)
+        XCTAssertTrue(model.panelHeight.scrolls)
 
         model.search("")
         try await wait("the panel") { self.model.isPanelFixed }
-        XCTAssertFalse(model.panelScrolls)
+        XCTAssertFalse(model.panelHeight.scrolls)
     }
 
     func testArrangeShowsAGrownCardAtItsOwnSizeAndAMoveKeepsThePlacesOfTheOthers() async throws {

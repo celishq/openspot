@@ -1587,7 +1587,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertTrue(model.formHasChoices)
         XCTAssertTrue(model.formIsMultiple)
         nonisolated(unsafe) var changed = false
-        withObservationTracking { _ = (model.formRect, model.formHasChoices, model.formIsMultiple, model.isMenuOpen, model.panelHeight) } onChange: { changed = true }
+        withObservationTracking { _ = (model.formRect, model.formHasChoices, model.formIsMultiple, model.isMenuOpen, model.panelHeight.content) } onChange: { changed = true }
 
         model.search("b")
         XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
@@ -1616,7 +1616,7 @@ final class SpotsModelTests: PanelCase {
         withObservationTracking {
             let id = model.transition.id
             _ = (model.transition, model.fieldSheet, model.incomingDrop.showsField, model.isShown, model.isMenuOpen, model.menuContentHeight, model.menuFrame)
-            _ = (model.panelHeight, model.formRect, model.formHasChoices, model.entries.first { $0.id == id })
+            _ = (model.panelHeight.content, model.formRect, model.formHasChoices, model.entries.first { $0.id == id })
             _ = SpotSheetCard.of(id, in: model)
             _ = model.runsByID[id ?? ""].map { ($0.sheetRect, $0.showsField) }
             _ = model.transition.replaced.map { model.runsByID[$0]?.sheetRect }
@@ -1761,7 +1761,7 @@ final class SpotsModelTests: PanelCase {
         try script("weather", toml: "title = 'Weather'", "true")
         try await model.reloadOnPanel()
 
-        XCTAssertEqual(model.windowFoot, WindowFoot(closed: model.panelHeight, open: model.panelHeight))
+        XCTAssertEqual(model.windowFoot, WindowFoot(closed: model.panelHeight.content, open: model.panelHeight.content))
     }
 
     func testAMenuThatFoldsAsASheetOpensGivesItsFootToTheSheetsStart() async throws {
@@ -1776,8 +1776,8 @@ final class SpotsModelTests: PanelCase {
         try await wait("the open motion") { model.transition.phase == .opening }
 
         let run = try XCTUnwrap(model.runsByID["notes"]?.sheetRect)
-        XCTAssertEqual(model.windowFoot.closed, max(model.panelHeight, menuFoot))
-        XCTAssertEqual(model.pushFoot, WindowFoot(closed: model.panelHeight, open: run.height + 2 * SpotTokens.halo + SpotTokens.hintBlock))
+        XCTAssertEqual(model.windowFoot.closed, max(model.panelHeight.content, menuFoot))
+        XCTAssertEqual(model.pushFoot, WindowFoot(closed: model.panelHeight.content, open: run.height + 2 * SpotTokens.halo + SpotTokens.hintBlock))
         XCTAssertEqual(model.windowFoot.open, run.height + 2 * SpotTokens.halo + SpotTokens.hintBlock)
         while let end = host.heldEnds?.first {
             host.heldEnds?.removeFirst()

@@ -10,7 +10,7 @@ struct SpotBackdrop: View {
     var body: some View {
         if material == .glass, SpotTokens.backdrop.reach == .tiles, model.showsBackdrop {
             BackdropShape(rect: model.backdrop, foot: model.windowFoot, motion: motion, rest: (model.backdrop, model.windowFoot), style: SpotTokens.backdrop.style)
-                .modifier(WindowSpan(panel: model.panel, height: model.windowHeight))
+                .modifier(WindowSpan(panel: model.panel, height: model.panelHeight.window))
                 .modifier(SpotShownFade(isShown: isShown))
                 .allowsHitTesting(false)
         }

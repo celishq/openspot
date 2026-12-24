@@ -197,7 +197,7 @@ final class SpotsModelDragTests: PanelCase {
         XCTAssertEqual(model.lift.origin, CGPoint(x: inset, y: inset))
 
         model.dragSpot("a", by: CGSize(width: 1000, height: 1000))
-        XCTAssertEqual(model.lift.origin, CGPoint(x: SpotTokens.windowWidth - inset - rect.width, y: SpotTokens.windowHeight - inset - rect.height))
+        XCTAssertEqual(model.lift.origin, CGPoint(x: SpotTokens.windowWidth - inset - rect.width, y: SpotTokens.sevenRowHeight - inset - rect.height))
     }
 
     func testArrangeOffersItsKeysAndNoHideKey() {
@@ -284,7 +284,7 @@ final class SpotsModelDragTests: PanelCase {
         model.dragSpot("d", by: move("d", to: row0))
         XCTAssertNotEqual(place(of: "a").cell, row0)
 
-        model.dragSpot("d", by: CGSize(width: 0, height: SpotTokens.windowHeight))
+        model.dragSpot("d", by: CGSize(width: 0, height: SpotTokens.sevenRowHeight))
 
         XCTAssertEqual(place(of: "a").cell, row0)
     }
@@ -427,11 +427,11 @@ final class SpotsModelDragTests: PanelCase {
 
     func testThePanelEndsAtItsLastRowAndEditingShowsAllSevenRows() {
         let rows = SpotPlacement.height(of: model.placements)
-        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: model.panel.height, room: 0))
+        XCTAssertEqual(model.panelHeight.content, PanelHeight(cards: model.panel.height).content)
 
         model.closeHub(givesPanel: true)
 
-        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: rows, room: 0))
+        XCTAssertEqual(model.panelHeight.content, PanelHeight(cards: rows).content)
     }
 
     func testAHeldCommandAloneStartsNoEditing() {

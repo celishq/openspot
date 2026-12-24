@@ -20,7 +20,7 @@ final class SpotsPanel: NSPanel, ClickWindow {
     private lazy var pointer = ToastPointer(window: self, area: { [weak self] in self?.clickFrame ?? .infinite })
 
     var contentFrame: NSRect {
-        panelFrame.contentFrame(in: frame, offset: CGPoint(x: place.left, y: place.top), size: CGSize(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight))
+        panelFrame.contentFrame(in: frame, offset: CGPoint(x: place.left, y: place.top), size: CGSize(width: SpotTokens.windowWidth, height: SpotTokens.sevenRowHeight))
     }
 
     private var clickFrame: NSRect {
@@ -76,7 +76,7 @@ final class SpotsPanel: NSPanel, ClickWindow {
 
     func takeRoom(on screens: [ScreenPlace.Screen] = ScreenPlace.Screen.all) {
         apply(panelFrame.open(frame: frame, screens: screens))
-        model?.take(openRoom: panelFrame.openRoom)
+        model?.take(roomBelow: panelFrame.roomBelow)
     }
 
     func show() {
@@ -110,7 +110,7 @@ final class SpotsPanel: NSPanel, ClickWindow {
 
     func showsDrop(at point: NSPoint) -> Bool {
         guard let model, model.isShown else { return false }
-        let height = model.panelHeight
+        let height = model.panelHeight.content
         let panel = contentFrame
         return NSRect(x: panel.minX, y: panel.maxY - height, width: panel.width, height: height).contains(point)
     }
@@ -133,7 +133,7 @@ final class SpotsPanel: NSPanel, ClickWindow {
     }
 
     func layOut() {
-        let size = CGSize(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
+        let size = CGSize(width: SpotTokens.windowWidth, height: SpotTokens.sevenRowHeight)
         apply(panelFrame.layOut(size: size, frame: frame))
         apply(panelFrame.reachAgain(in: frame))
         takeBackdrop()
@@ -295,7 +295,7 @@ final class SpotsPanel: NSPanel, ClickWindow {
     static func make(model: SpotsModel) -> SpotsPanel {
         _ = plainCursors
         let panel = SpotsPanel(
-            contentRect: NSRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: SpotTokens.windowHeight),
+            contentRect: NSRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: SpotTokens.sevenRowHeight),
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
             backing: .buffered,
             defer: false

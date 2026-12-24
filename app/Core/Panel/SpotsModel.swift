@@ -102,35 +102,23 @@ public final class SpotsModel {
         }
     }
     public internal(set) var backdropSheet: SpotRun?
-    public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0, room: 0)
+    public private(set) var panelHeight = PanelHeight()
     public internal(set) var fieldRoom: CGFloat = 0
-    public private(set) var openRoom: CGFloat = 0
-    public private(set) var panelScrolls = false
+    @ObservationIgnored private var roomBelow: CGFloat = 0
     @ObservationIgnored var ownPlacements: [SpotPlacement]?
 
-    public func take(openRoom room: CGFloat) {
-        guard room != openRoom else { return }
-        openRoom = room
+    public func take(roomBelow room: CGFloat) {
+        guard room != roomBelow else { return }
+        roomBelow = room
         takePlacements()
-    }
-
-    public var windowHeight: CGFloat {
-        SpotTokens.windowHeight + openRoom
-    }
-
-    public var scrollFoot: CGFloat {
-        isPanelFixed ? 0 : openRoom
     }
 
     func takePlacements() {
         let free = panel.freeCells(around: ownPlacements ?? placements)
         if free != freeCells { freeCells = free }
-        let shown = content.isFixed && isArranging ? panel.height : SpotPlacement.height(of: placements)
-        let whole = SpotTokens.contentHeight(panelHeight: shown, room: roomAboveCards)
-        let height = min(whole, windowHeight - scrollFoot)
+        let cards = content.isFixed && isArranging ? panel.height : SpotPlacement.height(of: placements)
+        let height = PanelHeight(cards: cards, fieldRoom: roomAboveCards, roomBelow: roomBelow, isFixed: content.isFixed)
         if height != panelHeight { panelHeight = height }
-        let scrolls = !content.isFixed || whole > windowHeight
-        if scrolls != panelScrolls { panelScrolls = scrolls }
         takeShade()
     }
     public var selection = PanelSelection.card(0) {

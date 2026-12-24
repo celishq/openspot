@@ -40,7 +40,7 @@ struct SpotMenuLayer: View {
     }
 
     private var window: CGRect {
-        CGRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: max(SpotTokens.windowHeight, model.panelHeight))
+        CGRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: max(SpotTokens.sevenRowHeight, model.panelHeight.content))
     }
 
     static func rect(_ rect: CGRect, scaledBy scale: CGFloat, from corner: UnitPoint) -> CGRect {

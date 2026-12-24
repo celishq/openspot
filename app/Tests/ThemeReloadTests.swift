@@ -20,15 +20,15 @@ final class ThemeReloadTests: PanelCase {
     func testAReloadWhileHiddenLaysThePanelAndTheSheetsOutAgain() async throws {
         try await openList()
         let run = try XCTUnwrap(model.runsByID["list"]?.sheetRect)
-        let panel = model.panelHeight
+        let panel = model.panelHeight.content
         host.dismiss()
 
         model.take(roomy)
 
         XCTAssertEqual(host.layOuts, [roomy.layout])
         XCTAssertEqual(model.runsByID["list"]?.sheetRect.height, run.height + 14)
-        XCTAssertGreaterThan(model.panelHeight, panel)
-        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: SpotPlacement.height(of: model.placements), room: 0))
+        XCTAssertGreaterThan(model.panelHeight.content, panel)
+        XCTAssertEqual(model.panelHeight.content, PanelHeight(cards: SpotPlacement.height(of: model.placements)).content)
     }
 
     func testAReloadOfTheSizesScrollsThePanelToTheTop() async throws {
@@ -75,7 +75,7 @@ final class ThemeReloadTests: PanelCase {
         model.take(Theme())
         host.layOuts = []
         nonisolated(unsafe) var told = false
-        withObservationTracking { _ = (model.panelHeight, model.placements, model.runsByID["list"]?.sheetRect) } onChange: { told = true }
+        withObservationTracking { _ = (model.panelHeight.content, model.placements, model.runsByID["list"]?.sheetRect) } onChange: { told = true }
 
         model.take(hover)
 

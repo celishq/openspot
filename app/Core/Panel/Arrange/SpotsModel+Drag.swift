@@ -199,7 +199,7 @@ extension SpotsModel {
     }
 
     private var windowInFrame: CGRect {
-        SpotTokens.windowFrame.insetBy(dx: SpotTokens.padding, dy: SpotTokens.padding)
+        SpotTokens.sevenRowFrame.insetBy(dx: SpotTokens.padding, dy: SpotTokens.padding)
     }
 
     private func inWindow(_ point: CGPoint) -> CGPoint {

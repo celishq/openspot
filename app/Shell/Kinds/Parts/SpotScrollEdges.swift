@@ -14,7 +14,7 @@ struct SpotScrollEdges: Equatable {
         ], startPoint: edge, endPoint: edge == .top ? .bottom : .top)
     }
 
-    @MainActor func gradient(height: CGFloat, start: CGFloat = SpotTokens.halo + SpotTokens.cell, viewHeight: CGFloat = SpotTokens.windowHeight) -> LinearGradient {
+    @MainActor func gradient(height: CGFloat, start: CGFloat = SpotTokens.halo + SpotTokens.cell, viewHeight: CGFloat = SpotTokens.sevenRowHeight) -> LinearGradient {
         LinearGradient(stops: levels(height: height, start: start, viewHeight: viewHeight).map { .init(color: SpotTheme.mask.opacity($0.strength), location: $0.location) }, startPoint: .top, endPoint: .bottom)
     }
 

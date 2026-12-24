@@ -8,7 +8,7 @@ extension Theme {
         public let motion: Motion
         public let backdrop: Backdrop
         public private(set) var columns = SpotTokens.columns
-        public let windowHeight: Double
+        public let sevenRowHeight: Double
         public let hintBlock: Double
         public let sheetMaxHeight: Double
         public let sheetFieldDrop: Double
@@ -37,8 +37,8 @@ extension Theme {
             backdrop = Backdrop(style: choices.word("look", "backdrop") ?? .blur, reach: choices.word("look", "reach") ?? .tiles, exact: exact)
             let halo = Double(SpotTokens.halo)
             hintBlock = space.rowGap + Double(SpotTokens.hintPillHeight)
-            windowHeight = 2 * halo + Double(SpotTokens.rows + 1) * space.cell + Double(SpotTokens.rows) * space.rowGap + hintBlock
-            sheetMaxHeight = windowHeight - 2 * halo - hintBlock
+            sevenRowHeight = 2 * halo + Double(SpotTokens.rows + 1) * space.cell + Double(SpotTokens.rows) * space.rowGap + hintBlock
+            sheetMaxHeight = sevenRowHeight - 2 * halo - hintBlock
             sheetFieldDrop = space.padding + space.glyph + space.rowGap
             sheetRowsTop = sheetFieldDrop + space.listRow + space.rowGap
             panelTop = halo + space.cell + space.rowGap

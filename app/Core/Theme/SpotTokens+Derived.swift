@@ -20,9 +20,9 @@ extension SpotTokens {
     public static var toastWidest: CGFloat { toastMaxWidth - 2 * toastRoom }
 
     public static var windowWidth: CGFloat { layout.windowWidth }
-    public static var windowFrame: CGRect { CGRect(x: 0, y: 0, width: windowWidth, height: windowHeight) }
+    public static var sevenRowFrame: CGRect { CGRect(x: 0, y: 0, width: windowWidth, height: sevenRowHeight) }
 
-    public static var windowHeight: CGFloat { layout.windowHeight }
+    public static var sevenRowHeight: CGFloat { layout.sevenRowHeight }
 
     public static var sheetMaxHeight: CGFloat { layout.sheetMaxHeight }
 
@@ -88,11 +88,6 @@ extension SpotTokens {
 
     public static func menuHeight(rows: Int) -> CGFloat {
         CGFloat(rows) * menuRow + CGFloat(max(rows - 1, 0)) * menuRowGap + 2 * menuPadding
-    }
-
-    public static func contentHeight(panelHeight: CGFloat, room: CGFloat) -> CGFloat {
-        let cards = panelHeight > 0 ? rowGap + panelHeight : 0
-        return 2 * halo + cell + room + cards + hintBlock
     }
 
     static func corner(for size: SpotSize) -> CGFloat {

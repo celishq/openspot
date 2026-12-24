@@ -76,7 +76,7 @@ Each part of what the key opens has one name, in words and in code.
   as `openspot panel`, the `openspot.panel.open` event, `panel-key` and Esc that closes the panel, says panel too. So does a name of
   its showing and hiding, such as `panelWillShow` and `isPanelOpen`.
 - The **window** is the whole floating surface that holds the panel, a sheet or the menu, by its shape and mode:
-  `WindowFoot`, `WindowMode`, `SpotTokens.windowFrame`. An AppKit panel type, such as `SpotsPanel` or `ToastPanel`, keeps
+  `WindowFoot`, `WindowMode`, `SpotTokens.sevenRowFrame`. An AppKit panel type, such as `SpotsPanel` or `ToastPanel`, keeps
   AppKit's word.
 - A **card** is one spot on the panel. A **sheet** is the page a card or the field opens. The **menu** is the ⌘K menu of
   a card, a row or a chip.

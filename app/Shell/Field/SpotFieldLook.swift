@@ -16,7 +16,7 @@ struct SpotFieldLook: View {
                 .frame(height: SpotTokens.cell)
                 .offset(x: SpotFieldView.sheetTextLeft, y: SpotFieldView.sheetTop(top: top))
         }
-        .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
+        .frame(width: SpotTokens.windowWidth, height: SpotTokens.sevenRowHeight, alignment: .topLeading)
         .allowsHitTesting(false)
     }
 

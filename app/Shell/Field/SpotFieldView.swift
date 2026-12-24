@@ -190,12 +190,12 @@ struct SpotFieldView: View {
         return promptWords
             .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
             .offset(x: left, y: top)
-            .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
+            .frame(width: SpotTokens.windowWidth, height: SpotTokens.sevenRowHeight, alignment: .topLeading)
             .morph(showsField ? 1 : 0, opacity: { SheetMorph.sheetOpacity(at: $0) })
             .modifier(SpotShownFade(
                 isShown: model.isShown,
                 hiddenScale: MotionTokens.hiddenScale,
-                anchor: UnitPoint(x: UnitPoint.center.x, y: (SpotTokens.halo + SpotTokens.cell / 2) / SpotTokens.windowHeight)
+                anchor: UnitPoint(x: UnitPoint.center.x, y: (SpotTokens.halo + SpotTokens.cell / 2) / SpotTokens.sevenRowHeight)
             ))
             .allowsHitTesting(false)
     }
@@ -274,9 +274,9 @@ private struct FieldPlace: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
+            .frame(width: SpotTokens.windowWidth, height: SpotTokens.sevenRowHeight, alignment: .topLeading)
             .animation(SpotMotion.fade(isShown: isShown)) {
-                $0.scaleEffect(isShown ? 1 : MotionTokens.hiddenScale, anchor: UnitPoint(x: UnitPoint.center.x, y: SpotFieldView.rect.midY / SpotTokens.windowHeight))
+                $0.scaleEffect(isShown ? 1 : MotionTokens.hiddenScale, anchor: UnitPoint(x: UnitPoint.center.x, y: SpotFieldView.rect.midY / SpotTokens.sevenRowHeight))
             }
     }
 }

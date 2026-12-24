@@ -7,7 +7,7 @@ struct SpotMenuDemoLayer: View {
     var body: some View {
         if let demo = model.menuDemo {
             let card = demo.card
-            let frame = ActionMenuFrame(item: card, menu: demo.menu, bounds: ActionMenuFrame.bounds(under: SpotTokens.panelTop, in: SpotTokens.windowFrame))
+            let frame = ActionMenuFrame(item: card, menu: demo.menu, bounds: ActionMenuFrame.bounds(under: SpotTokens.panelTop, in: SpotTokens.sevenRowFrame))
             let shown = frame.rect(of: demo.menu)
             let scale = demo.isGrown ? 1 : MotionTokens.menuStartScale
             let corner = UnitPoint(x: frame.side == .left ? 0 : 1, y: frame.stillEdge == .top ? 0 : 1)

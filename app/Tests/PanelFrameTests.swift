@@ -76,7 +76,7 @@ final class PanelFrameTests: XCTestCase {
         let opened = CGRect(x: 100, y: 86 - SpotTokens.halo, width: 640, height: 514 + SpotTokens.halo)
 
         XCTAssertEqual(panel.open(frame: frame, screens: [main]), PanelFrame.Change(frame: opened, offset: .zero))
-        XCTAssertEqual(panel.openRoom, 114 + SpotTokens.halo)
+        XCTAssertEqual(panel.roomBelow, 114 + SpotTokens.halo)
         XCTAssertNil(panel.open(frame: opened, screens: [main]))
         XCTAssertEqual(panel.contentFrame(in: opened, offset: .zero, size: frame.size), frame)
         XCTAssertEqual(panel.top(in: opened), CGPoint(x: 420, y: 600))
@@ -91,6 +91,6 @@ final class PanelFrameTests: XCTestCase {
 
         let placed = try XCTUnwrap(panel.place(window: nil, frame: opened, screens: [main], pointer: pointer)?.origin)
 
-        XCTAssertEqual(placed, CGPoint(x: origin.x, y: origin.y - panel.openRoom))
+        XCTAssertEqual(placed, CGPoint(x: origin.x, y: origin.y - panel.roomBelow))
     }
 }
