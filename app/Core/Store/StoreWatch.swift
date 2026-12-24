@@ -8,6 +8,7 @@ final class StoreWatch {
         var unseen: Set<String> = []
         var updates = Seen<String>()
         var proposals = Seen<String>()
+        var removals: StoreRemovals?
     }
 
     static let pendingEvery: TimeInterval = 900
@@ -39,6 +40,10 @@ final class StoreWatch {
 
     nonisolated static func file(in places: AppPlaces) -> URL {
         places.config.keptStores.appendingPathComponent(".watch.json")
+    }
+
+    var removals: StoreRemovals {
+        record?.removals ?? StoreRemovals()
     }
 
     var unseen: Set<String> {
@@ -92,6 +97,7 @@ final class StoreWatch {
             }
             next.unseen.subtract(releases.filter { $0.status == .waiting }.map(\.spot))
         }
+        if let removals = read.removals { next.removals = removals }
         if !hears {
             next.proposals = Seen()
         } else if let proposals = read.proposals, !next.proposals.take(proposals).isEmpty {
@@ -104,16 +110,17 @@ final class StoreWatch {
     }
 
     private func take(_ next: Record?) {
-        let before = (releases, record?.unseen)
+        let before = (releases, record?.unseen, record?.removals)
         record = next
         releases = Dictionary((next?.releases.items ?? []).map { ($0.spot, $0) }) { first, _ in first }
-        if before != (releases, record?.unseen) { changed() }
+        if before != (releases, record?.unseen, record?.removals) { changed() }
     }
 
     private struct Read: Sendable {
         var updates: Set<String>?
         var releases: [OwnRelease]?
         var proposals: Set<String>?
+        var removals: StoreRemovals?
     }
 
     @concurrent
@@ -123,7 +130,7 @@ final class StoreWatch {
         guard let key = try? account.signInKey(), let id = try? account.status().id, let ledger = try? await StoreLedger.read(from: relay, signedIn: RelaySignIn(key: key)) else {
             return Read(updates: updates)
         }
-        return Read(updates: updates, releases: ledger.own(of: id, signedBy: key.publicKey), proposals: Set(ledger.proposed.map(\.id)))
+        return Read(updates: updates, releases: ledger.own(of: id, signedBy: key.publicKey), proposals: Set(ledger.proposed.map(\.id)), removals: ledger.removals(by: key.publicKey))
     }
 
     @concurrent

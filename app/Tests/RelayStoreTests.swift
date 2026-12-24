@@ -386,6 +386,38 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertTrue(store.publishing.isEmpty)
     }
 
+    func testRemovingASpotOnItsPageTakesItOffTheListOnceAndSaysSo() async throws {
+        _ = try await approved()
+        _ = try await listed(on: "author")
+        var said: [String] = []
+        let store = Store(places: places("author"), toast: { said.append($0.words) })
+        await store.read()
+        XCTAssertEqual(store.offered.map(\.id), ["cups"])
+        let author = Account(store: places("author").account, allows: { _ in true })
+
+        async let first: Void = store.remove("cups", reason: "", by: author)
+        async let second: Void = store.remove("cups", reason: "", by: author)
+        _ = await (first, second)
+
+        XCTAssertEqual(store.offered.map(\.id), [])
+        XCTAssertEqual(said, ["Removed Cups from relay.openspot.sh."])
+        XCTAssertNil(store.act(on: "cups"))
+    }
+
+    func testAnAdminsRemovalWithNoReasonLeavesTheSpotListedAndSaysWhy() async throws {
+        _ = try await approved()
+        _ = try await listed(on: "admin")
+        var said: [String] = []
+        let store = Store(places: places("admin"), toast: { said.append($0.words) })
+        await store.read()
+
+        await store.remove("cups", reason: " ", by: Account(store: places("admin").account, allows: { _ in true }))
+
+        XCTAssertEqual(store.offered.map(\.id), ["cups"])
+        XCTAssertEqual(said.count, 1)
+        XCTAssertTrue(said[0].contains("give the reason its author reads"), said[0])
+    }
+
     func testASpotAnotherAccountReleasedFirstIsNotYoursToPublish() async throws {
         _ = try await approved()
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")

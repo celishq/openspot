@@ -14,6 +14,11 @@ struct StoreLedger: Sendable {
         return releases.filter { !judged.contains($0.id) }.sorted { ($0.event.createdAt, $0.id) > ($1.event.createdAt, $1.id) }
     }
 
+    func removals(by key: String) -> StoreRemovals {
+        let own = SpotListing.newest(releases).values.filter { $0.proof.owner.current == key && labels.removal(of: $0) == nil }
+        return StoreRemovals(own: Set(own.map(\.last.spot)), isAdmin: labels.hasVerdict(by: key))
+    }
+
     func own(of account: String?, signedBy key: String) -> [OwnRelease] {
         let own = releases.filter { $0.event.publicKey == key || $0.proof.accepts(account) }
         return SpotListing.newest(own).values.sorted { $0.last.spot < $1.last.spot }.map { release in

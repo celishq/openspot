@@ -23,6 +23,17 @@ extension SpotsModel {
         storeOpening = Task { [weak next] in await next?.readKept() }
     }
 
+    public func removeFromStore(reason: String = "") {
+        asOnePress {
+            guard let item = hub.pickedItem, item.storeRemoval != nil, item.act == nil, let store = hubStore else { return }
+            let account = account
+            Task {
+                await store.remove(item.id, reason: reason, by: account)
+                self.storeWatch?.wake()
+            }
+        }
+    }
+
     private func makeStore() -> Store {
         Store(
             places: files, clock: runs.clock, changed: { [weak self] in await self?.spotsChanged() },

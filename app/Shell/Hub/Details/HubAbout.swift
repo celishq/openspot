@@ -32,19 +32,6 @@ struct HubAbout: PageView {
             }
             canDoGroup(page)
         }
-        if let state = item.publishState {
-            Section {
-                LabeledContent("In the Store") {
-                    VStack(alignment: .trailing) {
-                        Text(state.title)
-                        if let reason = state.reason {
-                            Text(reason)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-            }
-        }
+        HubStoreStanding(model: model, item: item)
     }
 }

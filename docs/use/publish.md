@@ -24,4 +24,5 @@ To publish a change, select the spot in the Hub, and click Publish Version, with
 
 ## Take a spot out of the Store
 
-To take a spot out, press `⌘K` on its card, type Remove from Store, and press Return. The copies that people installed stay.
+To take a spot out, select it in the Hub, and click Remove from Store. Or press `⌘K` on its card, type Remove from Store, and
+press Return. The copies that people installed stay.
