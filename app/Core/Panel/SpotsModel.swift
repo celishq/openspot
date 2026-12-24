@@ -117,7 +117,7 @@ public final class SpotsModel {
         let free = panel.freeCells(around: ownPlacements ?? placements)
         if free != freeCells { freeCells = free }
         let cards = content.isFixed && isArranging ? panel.height : SpotPlacement.height(of: placements)
-        let height = PanelHeight(cards: cards, fieldRoom: roomAboveCards, roomBelow: roomBelow, isFixed: content.isFixed)
+        let height = PanelHeight(cards: cards, fieldRoom: roomAboveCards, roomBelow: isHubOpen ? 0 : roomBelow, isFixed: content.isFixed)
         if height != panelHeight { panelHeight = height }
         takeShade()
     }

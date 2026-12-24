@@ -84,6 +84,20 @@ final class CardShapeTests: PanelCase {
         XCTAssertTrue(model.panelHeight.scrolls)
     }
 
+    func testTheCopyOfThePanelInTheWindowTakesNoRoomBelow() async throws {
+        model.take(roomBelow: 300)
+        _ = try await openAFullPanel()
+
+        model.openHub()
+
+        XCTAssertEqual(model.panelHeight.window, SpotTokens.sevenRowHeight)
+        XCTAssertFalse(model.panelHeight.scrolls)
+
+        model.closeHub()
+
+        XCTAssertEqual(model.panelHeight.window, SpotTokens.sevenRowHeight + 300)
+    }
+
     func testASearchThatFindsTheCardsAtTheirOwnPlacesScrollsAndTheEndOfItHoldsStill() async throws {
         for index in 1...2 { try script("card\(index)", toml: "title = 'Card \(index)'\nsize = 'strip'", "") }
         try placeInOrder(["card1", "card2"])
