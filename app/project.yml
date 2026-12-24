@@ -385,6 +385,7 @@ targets:
       - path: Shell/Theme/SpotTextWidth.swift
       - path: Shell/Field/SpotFieldLines.swift
       - path: Shell/Field/SpotFieldArea.swift
+      - path: Shell/Kinds/Parts/KeyedTitleLayout.swift
       - path: Shell/Surface/NamedCoordinateSpace+Window.swift
       - path: Shell/Surface/CGImage+Soft.swift
       - path: Shell/Window/AppWindow.swift
