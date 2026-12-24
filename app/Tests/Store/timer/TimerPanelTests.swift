@@ -51,15 +51,16 @@ final class TimerPanelTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
         model.press("timer")
-        try await wait("the sheet of Timer") { self.model.openSheetID == "timer" && self.titles.contains("5 minutes") }
+        try await wait("the sheet of Timer") { self.model.openSheetID == "timer" && self.model.runsByID["timer"]?.state.face.node("sheet-preset-0") != nil }
     }
 
-    private func press(_ title: String, _ handler: String? = nil) throws {
-        let item = try XCTUnwrap(model.openItems?.shown.first { $0.title == title })
-        model.runsByID["timer"]?.list.select(run: item.run)
-        guard let handler else { return model.runSelectedItem() }
-        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
-        model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == handler }, "\(model.menu?.shown.map(\.title) ?? [])"))
+    private func key(_ name: String) -> Bool {
+        model.handlePanelKey(ActionKey(name: name, isCommand: true))
+    }
+
+    private func words(_ block: String) -> String? {
+        let node = model.runsByID["timer"]?.state.face.node(block)
+        return node?.value ?? node?.title
     }
 
     func testTheSlashCommandStartsATimerThatShowsInTheMenuBarUntilItRings() async throws {
@@ -82,49 +83,68 @@ final class TimerPanelTests: PanelCase {
     func testABareSlashCommandOpensTheSheetAndStartsNothing() async throws {
         try await command("/timer")
 
-        try await wait("the sheet") { self.model.openSheetID == "timer" && self.titles.contains("5 minutes") }
+        try await wait("the sheet") { self.model.openSheetID == "timer" && self.model.runsByID["timer"]?.state.face.node("sheet-preset-0") != nil }
         XCTAssertEqual(kept, [])
     }
 
-    func testAPressOfThePanelCardOpensTheSheetAndAPresetStartsATimer() async throws {
+    func testAPressOfThePanelCardOpensTheSheetAndAKeyStartsItsPreset() async throws {
         try await openSheet()
         XCTAssertEqual(kept, [])
 
-        try press("25 minutes")
+        XCTAssertTrue(key("3"))
 
         try await wait("the preset") { self.value("seconds") == "1500" && self.marks == [""] }
     }
 
-    func testAPressPausesATimerWhichLeavesTheMenuBarAndASecondResumesIt() async throws {
+    func testTheKeysOfTheSheetPauseResumeAndStopTheTimerThatLeads() async throws {
         try await command("/timer 10m tea")
         try await wait("the timer") { self.marks == ["Tea"] }
         try await openSheet()
-        try await wait("its row") { self.titles.contains("Tea") }
+        try await wait("the time in the sheet") { self.words("lead-words")?.hasPrefix("Tea · Ends") == true }
 
-        try press("Tea")
+        XCTAssertTrue(key("1"))
 
         try await wait("the paused timer") { self.kept.count == 1 && self.kept.first?.at == nil && self.marks == [] }
-        let left = try XCTUnwrap(value("left").flatMap(Double.init))
-        XCTAssertEqual(left, 600, accuracy: 30)
-        try await wait("the row of the paused timer") { self.model.openItems?.shown.first { $0.title == "Tea" }?.subtitle == "Paused" }
+        XCTAssertEqual(try XCTUnwrap(value("left").flatMap(Double.init)), 600, accuracy: 30)
+        try await wait("its words") { self.words("lead-words") == "Tea · Paused" }
 
-        try press("Tea")
-
+        XCTAssertTrue(key("1"))
         try await wait("the timer that runs again") { self.kept.first?.at != nil && self.marks == ["Tea"] }
+
+        XCTAssertTrue(key("2"))
+        try await wait("no timer") { self.kept.isEmpty && self.marks.isEmpty }
     }
 
-    func testAMenuRowAddsFiveMinutesAndCancelRemovesTheTimer() async throws {
+    func testAMenuRowAddsFiveMinutes() async throws {
         try await command("/timer 10m tea")
         try await wait("the timer") { self.marks == ["Tea"] }
         let end = try XCTUnwrap(kept.first?.at)
         try await openSheet()
-        try await wait("its row") { self.titles.contains("Tea") }
+        try await wait("the time in the sheet") { self.words("lead-words")?.hasPrefix("Tea") == true }
 
-        try press("Tea", "Add 5 Minutes")
+        XCTAssertTrue(key("k"))
+        model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Add 5 Minutes" }, "\(model.menu?.shown.map(\.title) ?? [])"))
+
         try await wait("the later end") { self.kept.count == 1 && (self.kept.first?.at).map { abs($0.timeIntervalSince(end) - 300) < 3 } == true }
+    }
 
-        try press("Tea", "Cancel")
-        try await wait("no timer") { self.kept.isEmpty && self.marks.isEmpty }
+    func testTheKeysOfTheLargeCardStartAPresetThenStopIt() async throws {
+        _ = try model.files.config.change {
+            $0.arrangement.set(isOnPanel: true, of: "timer")
+            $0.arrangement.set(size: .large, of: "timer")
+        }
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        try await wait("the presets on the card") { self.words("card-preset-0-count") == "5" }
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "timer" }))
+
+        XCTAssertTrue(key("1"))
+        try await wait("the timer on the card") { self.value("seconds") == "300" && self.words("face-name") == "5 minutes" }
+        XCTAssertNil(model.openSheetID)
+
+        XCTAssertTrue(key("2"))
+        try await wait("the empty card") { self.kept.isEmpty && self.words("card-preset-0-count") == "5" }
     }
 
     func testARunningTimerComesBackToTheMenuBarWhenTheSpotIsTurnedOnAgain() async throws {
@@ -147,7 +167,7 @@ final class TimerPanelTests: PanelCase {
         model.openFromMenuBar("timer")
 
         try await wait("the hung sheet") { self.host.hangs == ["timer"] && self.model.runs.floating.contains("timer") }
-        try await wait("its rows") { self.model.runsByID["timer"]?.list.shown.contains { $0.title == "15 seconds" } == true }
+        try await wait("its time") { self.words("lead-words")?.hasPrefix("15 seconds") == true }
     }
 
     func testTwoTimersRunAtOnceAndTheNextToEndLeads() async throws {

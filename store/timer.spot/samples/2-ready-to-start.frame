@@ -1,51 +1,190 @@
 frame=
+class=sheet:gap-section
 detail=Start a timer
 active=false
+
+box=idle
+class=hidden small:flex grow items-center justify-center gap-0.5
+
+picture=idle-icon
+parent=idle
+class=size-5
+value=timer
+
+text=idle-title
+parent=idle
+class=font-detail text-secondary
+value=Timer
+
+box=start
+class=hidden strip:flex large:flex grow gap-inner strip:flex-row strip:items-center justify-between
+
+box=start-words
+parent=start
+class=shrink-0
+
+text=start-title
+parent=start-words
+class=font-title
+value=Timer
+
+text=start-detail
+parent=start-words
+class=font-detail text-secondary
+value=Start
+
+box=start-presets
+parent=start
+class=flex-row gap-1.5 strip:w-2/3
+
+button=card-preset-0
+parent=start-presets
+title=Start 5 minutes
+class=grow bg-tile rounded-inner py-1.5 strip:py-0.5 justify-center
+action=start
+data.words=5m
+shortcut=cmd+1
+close=false
+
+text=card-preset-0-count
+parent=card-preset-0
+class=font-display h-7 strip:h-5 text-center
+value=5
+
+text=card-preset-0-unit
+parent=card-preset-0
+class=font-detail text-secondary text-center truncate card:selected:hidden
+value=min
+
+text=card-preset-0-key
+parent=card-preset-0
+class=font-detail text-secondary text-center hidden card:selected:flex
+value=⌘1
+
+button=card-preset-1
+parent=start-presets
+title=Start 10 minutes
+class=grow bg-tile rounded-inner py-1.5 strip:py-0.5 justify-center
+action=start
+data.words=10m
+shortcut=cmd+2
+close=false
+
+text=card-preset-1-count
+parent=card-preset-1
+class=font-display h-7 strip:h-5 text-center
+value=10
+
+text=card-preset-1-unit
+parent=card-preset-1
+class=font-detail text-secondary text-center truncate card:selected:hidden
+value=min
+
+text=card-preset-1-key
+parent=card-preset-1
+class=font-detail text-secondary text-center hidden card:selected:flex
+value=⌘2
+
+button=card-preset-2
+parent=start-presets
+title=Start 25 minutes
+class=grow bg-tile rounded-inner py-1.5 strip:py-0.5 justify-center
+action=start
+data.words=25m
+shortcut=cmd+3
+close=false
+
+text=card-preset-2-count
+parent=card-preset-2
+class=font-display h-7 strip:h-5 text-center
+value=25
+
+text=card-preset-2-unit
+parent=card-preset-2
+class=font-detail text-secondary text-center truncate card:selected:hidden
+value=min
+
+text=card-preset-2-key
+parent=card-preset-2
+class=font-detail text-secondary text-center hidden card:selected:flex
+value=⌘3
 
 field=search
 variant=search
 placeholder=Type a timer, such as 10m tea
 class=card:hidden
 
-box=list
-role=list
-recents=false
-class=card:hidden
-
-text=presets-head
-parent=list
-class=font-section
-value=Start
-
 box=presets
-parent=list
+class=card:hidden menubar:hidden grid grid-cols-3 gap-inner
 
-item=preset.0
+button=sheet-preset-0
 parent=presets
-title=5 minutes
-icon=play.circle
+title=Start 5 minutes
+class=grow bg-tile rounded-inner py-1.5 strip:py-0.5 justify-center
+action=start
 data.words=5m
+shortcut=cmd+1
+close=false
 
-button=press
-parent=preset.0
-title=Start
+text=sheet-preset-0-count
+parent=sheet-preset-0
+class=font-display h-7 strip:h-5 text-center
+value=5
 
-item=preset.1
+text=sheet-preset-0-unit
+parent=sheet-preset-0
+class=font-detail text-secondary text-center truncate card:selected:hidden
+value=min
+
+text=sheet-preset-0-key
+parent=sheet-preset-0
+class=font-detail text-secondary text-center hidden card:selected:flex
+value=⌘1
+
+button=sheet-preset-1
 parent=presets
-title=10 minutes
-icon=play.circle
+title=Start 10 minutes
+class=grow bg-tile rounded-inner py-1.5 strip:py-0.5 justify-center
+action=start
 data.words=10m
+shortcut=cmd+2
+close=false
 
-button=press
-parent=preset.1
-title=Start
+text=sheet-preset-1-count
+parent=sheet-preset-1
+class=font-display h-7 strip:h-5 text-center
+value=10
 
-item=preset.2
+text=sheet-preset-1-unit
+parent=sheet-preset-1
+class=font-detail text-secondary text-center truncate card:selected:hidden
+value=min
+
+text=sheet-preset-1-key
+parent=sheet-preset-1
+class=font-detail text-secondary text-center hidden card:selected:flex
+value=⌘2
+
+button=sheet-preset-2
 parent=presets
-title=25 minutes
-icon=play.circle
+title=Start 25 minutes
+class=grow bg-tile rounded-inner py-1.5 strip:py-0.5 justify-center
+action=start
 data.words=25m
+shortcut=cmd+3
+close=false
 
-button=press
-parent=preset.2
-title=Start
+text=sheet-preset-2-count
+parent=sheet-preset-2
+class=font-display h-7 strip:h-5 text-center
+value=25
+
+text=sheet-preset-2-unit
+parent=sheet-preset-2
+class=font-detail text-secondary text-center truncate card:selected:hidden
+value=min
+
+text=sheet-preset-2-key
+parent=sheet-preset-2
+class=font-detail text-secondary text-center hidden card:selected:flex
+value=⌘3

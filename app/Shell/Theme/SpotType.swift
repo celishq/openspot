@@ -66,6 +66,7 @@ enum SpotType {
     static let metric = Font.system(size: 30, weight: .semibold, design: .rounded).monospacedDigit()
     static let heading = Font.system(size: SpotTokens.headingFace, weight: .bold)
     static let lead = Font.system(size: SpotTokens.leadFace)
+    static let display = Font.system(size: SpotTokens.displayFace, weight: .light).monospacedDigit()
     static let accountKey = Font.system(size: 15)
     static let sharedDocument = Font.system(size: 64, weight: .ultraLight)
     static let sharedGlyph = Font.system(size: 22, weight: .medium)

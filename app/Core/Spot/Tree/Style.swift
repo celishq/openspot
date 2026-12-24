@@ -40,7 +40,7 @@ public struct Style: Equatable, Sendable {
     }
 
     public enum Font: Equatable, Sendable {
-        case title, detail, metric, value, section, heading, lead
+        case title, detail, metric, value, section, heading, lead, display
     }
 
     public enum Weight: Equatable, Sendable {

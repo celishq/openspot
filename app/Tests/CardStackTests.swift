@@ -51,6 +51,17 @@ final class CardStackTests: PanelCase {
         XCTAssertNil(row.face(on: .strip))
     }
 
+    func testCommandAndADigitPressTheButtonsOfTheSelectedCard() async throws {
+        try await openPanel(pages: "box=tea\\nparent=pages\\n\\nbutton=pause\\nparent=tea\\nclass=grow\\ntitle=Pause\\nshortcut=cmd+1\\n\\nbutton=stop\\nparent=tea\\nclass=grow bg-bad\\ntitle=Stop\\nshortcut=cmd+2\\n\\n")
+
+        XCTAssertTrue(key("2", isCommand: true))
+
+        try await wait("the press of Stop") { (try? String(contentsOfFile: self.path("log"), encoding: .utf8))?.hasPrefix("stop") == true }
+        XCTAssertFalse(key("3", isCommand: true))
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "one" }))
+        XCTAssertFalse(key("1", isCommand: true))
+    }
+
     func testAStackOfOnePageHasNoPagesToTurn() {
         let one = Frame(text: "frame=\nclass=gap-inner\n\nbox=pages\nrole=stack\n\nbox=a\nparent=pages\n").face.stack
 

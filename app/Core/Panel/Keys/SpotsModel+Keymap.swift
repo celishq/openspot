@@ -129,7 +129,7 @@ extension SpotsModel {
                 openMenu(on: target)
                 return menu != nil
             },
-            KeyRow("return", command: true) { [self] key in pressCardButton(with: key) ? true : nil },
+            .any { [self] key in key.isCommand && pressCardButton(with: key) ? true : nil },
             .any { [self] key in target.flatMap { runAction(with: key, on: $0) } },
             .any { [self] key in runNumbered(key) },
             peekRow,

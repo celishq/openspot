@@ -5,13 +5,17 @@ import XCTest
 final class TimerSpotTests: XCTestCase {
     private func context() throws -> JSContext {
         let context = try XCTUnwrap(JSContext())
+        let dateRead: @convention(block) (String) -> String = { line in
+            DateCall.blocks(of: line, now: Date(timeIntervalSince1970: 1_798_122_000), zone: .gmt, languages: ["en"], locale: Locale(identifier: "en_GB"))
+        }
+        context.setObject(dateRead, forKeyedSubscript: "dateRead" as NSString)
         context.evaluateScript("""
         var openspot = { \(SpotScript.blocks) }
         var now = new Date("2026-12-24T14:20:00Z").getTime()
         var reads = { "15:30": "2026-12-24T15:30:00Z", "13:00": "2026-12-24T13:00:00Z", "5:00": "2026-12-24T17:00:00Z", "2:00": "2026-12-24T14:00:00Z" }
         var env = {
           locale: "en-GB", settings: { presets: "5m, 4m tea, nonsense, 25h" },
-          date: { read: async (_, { stdin }) => stdin.split("\\n").map((line) => `words=${line}\\n` + (reads[line] ? `item=x\\ntime=true\\nat=${reads[line]}\\n` : "")).join("\\n") },
+          date: { read: async (_, { stdin }) => stdin.split("\\n").map((line) => reads[line] ? `words=${line}\\nitem=x\\ntime=true\\nat=${reads[line]}\\n` : dateRead(line)).join("\\n") },
         }
         """)
         try SpotScript.load("timer", into: context)
@@ -48,19 +52,27 @@ final class TimerSpotTests: XCTestCase {
     }
 
     func testThePresetsAreTheOnesOfTheSettingThatNameATime() throws {
-        let titles = try context().evaluateScript("presetRows(env).map((row) => row.title + '|' + row['data.words']).join(',')")?.toString()
+        let context = try context()
+        context.evaluateScript("var titles; presets(env).then((all) => { titles = all.map(presetRow).map((row) => row.title + '|' + row['data.words']).join(',') })")
 
-        XCTAssertEqual(titles, "5 minutes|5m,Tea|4m tea")
+        XCTAssertEqual(context.evaluateScript("titles")?.toString(), "5 minutes|5m,Tea|4m tea")
+    }
+
+    func testAPresetTileShowsOneNumberAndItsNameOrUnit() throws {
+        let context = try context()
+        context.evaluateScript("env.settings.presets = '5m, 4m tea, 90s, 2h, 45s'; var tiles; presets(env).then((all) => { tiles = presetTiles('card', all, 1).map((tile) => [tile.shortcut, ...tile.children.slice(0, 2).map((part) => part.value)].join(' ')) })")
+
+        XCTAssertEqual(context.evaluateScript("tiles")?.toArray() as? [String], ["cmd+1 5 min", "cmd+2 4 Tea", "cmd+3 1:30 min", "cmd+4 2 hr", "cmd+5 45 sec"])
     }
 
     private func kept(after script: String) throws -> String? {
         let context = try context()
         context.evaluateScript("""
-        var made = 1, kept = { 1: { left: "600" } }, input = { "openspot.item": "tea" }
+        var kept = { tea: { left: "600" } }, input = { "openspot.item": "tea" }
         env.notify = async () => {}
         env.timer = {
-          list: async () => Object.entries(kept).map(([id, one]) => `item=${id}\\nat=someday\\ninput.key=tea\\ninput.seconds=600\\ninput.left=${one.left}`).join("\\n\\n"),
-          add: async (at, action, values) => { if (env.isFull) throw new Error("full"); kept[++made] = values },
+          list: async () => Object.entries(kept).map(([id, one]) => `item=${id}\\nat=someday\\ninput.seconds=600\\ninput.left=${one.left}`).join("\\n\\n"),
+          add: async (at, action, values, { id }) => { if (env.isFull) throw new Error("full"); kept[id] = values },
           remove: async (id) => { if (!kept[id]) throw new Error("gone"); delete kept[id] },
         }
         var errors = []
@@ -72,7 +84,7 @@ final class TimerSpotTests: XCTestCase {
 
     func testPressesAtOnceEachActOnWhatTheOneBeforeLeft() throws {
         XCTAssertEqual(try kept(after: "handlers.extend(input, env); handlers.extend(input, env)"), "1200")
-        XCTAssertEqual(try kept(after: "handlers.extend(input, env); handlers.cancel(input, env)"), "")
+        XCTAssertEqual(try kept(after: "handlers.extend(input, env); handlers.stop(input, env)"), "")
     }
 
     func testAChangeThatFailsKeepsTheTimer() throws {

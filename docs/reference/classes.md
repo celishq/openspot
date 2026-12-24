@@ -87,6 +87,7 @@ value=2:14 / 3:40
 | `font-number`                                             | Openspot's font of a big number. |
 | `font-section`                                            | Openspot's font of a section head. |
 | `font-heading`, `font-subheading`                         | Openspot's fonts of a sheet's heading and subheading. |
+| `font-display`                                            | One line that leads its card or sheet, such as the time of a timer, as big as its room. |
 | `font-medium`, `font-semibold`, `font-bold`               | The weight of the words. |
 | `text-left`, `text-center`, `text-right`                  | Where the words sit. |
 | `truncate`                                                | Words cut at one line. |
@@ -141,7 +142,7 @@ A prefix applies a class only in a place or a state, such as `card:hidden` or `h
 | `small:`, `wide:`, `square:`, `strip:`, `large:`          | On a card of that size. |
 | `hover:`                                                  | While the pointer is over it. |
 | `pressed:`                                                | While it's pressed. |
-| `selected:`                                               | While it, or the block it's in, is selected. |
+| `selected:`                                               | While it, or the block or card it's in, is selected. |
 | `focus:`                                                  | While it has the keys. |
 | `dark:`, `light:`                                         | In the Mac's dark or light look. |
 

@@ -22,10 +22,12 @@ inputs.words = { type = "text", description = "How long and what for, such as 10
 
 [actions.extend]
 
-[actions.cancel]
+[actions.toggle]
+
+[actions.stop]
 
 [actions.ring]
-inputs.key = { type = "text", required = true }
+inputs.id = { type = "text", required = true }
 inputs.name = "text"
 inputs.seconds = { type = "number", required = true }
 inputs.left = "number"

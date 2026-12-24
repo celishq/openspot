@@ -30,6 +30,6 @@ struct CardHost: NodeHost, @MainActor Equatable {
     }
 
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool {
-        false
+        tree.follows([.selected], at: node) && showsCardKeys
     }
 }
