@@ -103,6 +103,24 @@ final class OpenCallTests: XCTestCase {
         XCTAssertEqual(SpotReach(spot: try spot("uses = { clipboard-read = 'Reads.' }")).level, .staysOnYourMac)
     }
 
+    func testASpotThatMayReachAnySiteOpensALinkAsItsSandboxLetsIt() async throws {
+        let any = try await answer(["open", "https://example.com/"], from: try spot("uses = { calendar = 'Reads.', network = 'Reads the web.' }"))
+        let listed = try await answer(["open", "https://example.com/"], from: try spot("[uses]\ncalendar = 'Reads.'\n[uses.network]\n\"a.com\" = \"Reads it.\""))
+
+        XCTAssertEqual(any.code, 0, any.errors)
+        XCTAssertNotEqual(listed.code, 0)
+        XCTAssertEqual(opened.all, ["https://example.com/"])
+    }
+
+    func testAnOpenThatMacOSRefusesFails() async throws {
+        let api = CommandAPI(mac: Mac(openFiles: { _ in throw SpotError.fault("macOS can't open it.") }), places: .test(["OPENSPOT_CONFIG": folder.path]), runs: runs)
+
+        let answer = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["open", "nothing-opens-this:a"], folder: folder.path)))()
+
+        XCTAssertEqual(answer.code, 1)
+        XCTAssertTrue(answer.errors.contains("macOS can't open it."), answer.errors)
+    }
+
     func testARefusedLinkOfASpotYouAddedOffersToAllowIt() throws {
         var added = try spot("uses = { calendar = 'Reads.' }")
         let call = try XCTUnwrap(SpotUseCall(name: "open", rule: CallRule(use: .open, used: "opened a link")))

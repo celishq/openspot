@@ -223,7 +223,7 @@ names each one, with why, and the review shows each:
 ## [uses.open]
 
 A spot that reads nothing of people's opens any link with no use. A spot that reads needs `open = "why"` in `[uses]`,
-since a link can carry what it read. `[uses.open]` in its place names each site whose pages your spot opens, with why:
+or `network` for any site, since a link can carry what it read. `[uses.open]` in its place names each site whose pages your spot opens, with why:
 
 ```toml
 [uses.open]

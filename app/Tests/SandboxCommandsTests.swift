@@ -57,6 +57,12 @@ final class SandboxCommandsTests: SpotRunsCase {
         XCTAssertEqual(said, "open \(home.path)/Documents;")
     }
 
+    func testALinkGoesThroughOpenspotAlsoWhereTheSandboxLetsItOpen() async throws {
+        let said = try await calls(uses: "network = ''", "open 'https://a.com/?b=c d'; open mailto:a@b.co; open shortcuts://run")
+
+        XCTAssertEqual(said, "open https://a.com/?b=c d;open mailto:a@b.co;open shortcuts://run;")
+    }
+
     func testAFlagOfTheMacCommandReachesItWhereTheSandboxLetsItOpen() async throws {
         let open = try await calls(uses: "network = ''", "open -g -a NoSuchAppOfOpenspot")
 
