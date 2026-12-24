@@ -72,7 +72,6 @@ value=3:42
 field=search
 variant=search
 placeholder=Search or type 10m tea
-class=card:hidden menubar:sheet:hidden
 
 box=lead
 class=card:hidden menubar:hidden gap-1

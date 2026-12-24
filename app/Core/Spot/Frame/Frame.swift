@@ -195,7 +195,7 @@ public struct Frame: Equatable, Sendable {
         }
     }
 
-    private static func isSearch(_ block: TextBlock) -> Bool {
+    static func isSearch(_ block: TextBlock) -> Bool {
         block.fields.first?.key == BlockKind.field.word && block.value(BlockKind.variantKey) == searchType
     }
 
@@ -260,10 +260,6 @@ public struct Frame: Equatable, Sendable {
 
     public var searchPrompt: String? {
         searchField?.value("placeholder").map(SearchPrompt.word(placeholder:))
-    }
-
-    public var placesSearch: Bool {
-        tree.isWritten && searchField != nil && !parts.isEmpty
     }
 
     public var perLine: Int? {

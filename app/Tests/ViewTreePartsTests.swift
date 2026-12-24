@@ -60,7 +60,6 @@ final class ViewTreePartsTests: XCTestCase {
         for (name, output) in [("rows in sections", sections), ("only a list", list)] {
             let sheet = try XCTUnwrap(SheetParts(output: output), name)
             XCTAssertEqual(output.search, .local, name)
-            XCTAssertFalse(sheet.placesSearch, name)
             XCTAssertTrue(sheet.top.hasField, name)
         }
         XCTAssertEqual(sections.items.map(\.section), ["B"])
@@ -72,14 +71,14 @@ final class ViewTreePartsTests: XCTestCase {
         XCTAssertNil(Frame(text: "field=find\nvariant=search\n\nitem=a\ntitle=A\n").searchPrompt)
     }
 
-    func testASearchFieldWithNoItemsShowsTheSearchInItsPlace() throws {
+    func testASearchFieldAmongOtherBlocksIsTheSheetsOwnFieldAndNoBlockOfTheTree() throws {
         let output = Frame(text: "frame=\nclass=gap-inner\n\nfield=find\nvariant=search\n\ntext=a\nvalue=A\n")
         let sheet = try XCTUnwrap(SheetParts(output: output))
 
-        XCTAssertTrue(sheet.placesSearch)
-        XCTAssertFalse(sheet.top.hasField)
+        XCTAssertEqual(sheet.tree.children, ["a"])
+        XCTAssertTrue(sheet.top.hasField)
         XCTAssertTrue(sheet.showsRows)
-        XCTAssertEqual(sheet.top.partsRoom, SpotTokens.partsMaxHeight)
+        XCTAssertEqual(sheet.top.partsRoom, SpotTokens.partsMaxHeight - SpotTokens.partFieldRoom)
     }
 
     func testATreeSheetIsAsTallAsItsTree() throws {

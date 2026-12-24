@@ -4,15 +4,14 @@ import SwiftUI
 struct SpotSheetSearchRow: View {
     @Environment(\.spotSurfaceEdge) private var surface
     let word: String
-    var query = ""
 
     var body: some View {
         HStack(spacing: SpotTokens.fieldTextGap) {
             Image(systemName: "magnifyingglass")
                 .modifier(SpotSecondaryText())
                 .frame(width: SpotTokens.listIconSize)
-            Text(query.isEmpty ? "\(SearchPrompt.verb) \(word)" : query)
-                .foregroundStyle(query.isEmpty ? SpotTheme.glassSecondary : SpotTheme.glassInk)
+            Text("\(SearchPrompt.verb) \(word)")
+                .foregroundStyle(SpotTheme.glassSecondary)
                 .lineLimit(1)
         }
         .font(SpotType.input)

@@ -244,9 +244,11 @@ final class TimerPanelTests: PanelCase {
     func testTypedWordsShowTheTimerTheyAskForAndNoWordsShowThePresetsAgain() async throws {
         try await openSheet()
         try await wait("the presets") { self.windowBlocks.contains("presets") }
+        XCTAssertEqual(model.runsByID["timer"]?.showsField, true)
 
         model.search("15s")
         try await wait("the row of the typed timer") { self.titles.first == "Start 15 seconds" }
+        XCTAssertEqual(model.runsByID["timer"]?.showsField, true)
         XCTAssertFalse(windowBlocks.contains("presets"))
         XCTAssertEqual(model.runsByID["timer"]?.panel?.showsRows, true)
 

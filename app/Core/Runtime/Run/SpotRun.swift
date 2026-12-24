@@ -365,10 +365,10 @@ public final class SpotRun {
         let waits = heardRows == nil && showsSheet && !hasAnswer && panel?.holdsParts != true && rows.search == .local && rows.isLoading && !rows.holdsItems
         if waits != isWaiting { isWaiting = waits }
         let showsRows = heardRows ?? (!waits && panel?.showsRows != false)
-        let field = showsRows && rows.search != .off && panel?.placesSearch != true
+        let field = showsRows && rows.search != .off
         if field != showsField { showsField = field }
         let header = SheetHeader.shared.extra(for: shownState.subtitle)
-        let nextTop = SheetTop(showsRows: panel.map { $0.showsRows && !$0.placesSearch } ?? true, search: rows.search, header: header)
+        let nextTop = SheetTop(showsRows: panel?.showsRows ?? true, search: rows.search, header: header)
         if nextTop != top { top = nextTop }
         if var placed = panel {
             if placed.top != nextTop { placed.place(top: nextTop) }

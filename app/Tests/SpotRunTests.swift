@@ -208,11 +208,11 @@ final class SpotRunTests: XCTestCase {
         let run = made.run(for: Spot(id: "script", name: "script", url: url, kind: .list, subtitle: "A detail longer than its header", triggers: .sheet))
         run.open {}
         try await wait("the parts and rows") { run.panel?.showsRows == true && !run.isShowing }
-        XCTAssertEqual(run.top, SheetTop(header: 9, hasField: false))
+        XCTAssertEqual(run.top, SheetTop(header: 9, hasField: true))
 
         run.panel = SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nfield=find\nvariant=search\n\nnumber=a\nvalue=2\n\nbox=list\nrole=list\n\nitem=b\nparent=list\ntitle=B\n"))
 
-        XCTAssertEqual(run.top, SheetTop(header: 9, hasField: false))
+        XCTAssertEqual(run.top, SheetTop(header: 9, hasField: true))
         XCTAssertEqual(run.panel?.top, run.top)
     }
 

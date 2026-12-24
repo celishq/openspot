@@ -476,7 +476,7 @@ title=Low quality
 
 | Type       | Draws                                    | With a `variant`                                              |
 | ---------- | ---------------------------------------- | ------------------------------------------------------------- |
-| `text`     | One line.                                | `multiline`: many lines. `search`: text that searches the items, with its `placeholder` in the sheet's field. |
+| `text`     | One line.                                | `multiline`: many lines. `search`: text that searches the items, with its `placeholder` in the sheet's field, which is always at the top. |
 | `number`   | A number.                                | `slider`: a slider from `min` to `max`.                       |
 | `url`      | An address.                              |                                                               |
 | `date`     | A day or a time.                         |                                                               |

@@ -18,7 +18,6 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
     public let icon: Icon?
     public let source: String?
     public let values: [String: [String]]
-    public let isSearch: Bool
 
     public var style: Style {
         kept.style
@@ -84,7 +83,6 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
         countdown = kind == .text ? Countdown(block: block) : nil
         icon = kind == .picture ? Icon(text: value) : part?.icon
         source = partKind?.source
-        isSearch = kind == .field && block.value(BlockKind.variantKey) == Frame.searchType
         values = source == nil ? [:] : Dictionary(grouping: block.fields, by: \.key).mapValues { $0.map(\.value) }
     }
 }

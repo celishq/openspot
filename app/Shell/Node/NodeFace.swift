@@ -62,7 +62,6 @@ struct NodeFace: View {
                 .frame(minWidth: isOnCard || fits ? nil : SpotTokens.partSymbolWidth, maxWidth: .infinity, maxHeight: .infinity)
         case .picture: NodePicture(icon: node.icon, size: node.naturalSize, ink: style.ink.map(NodeLook.colour(of:)))
         case .button where !node.children.isEmpty: NodeButton(node: node, look: nil, label: AnyView(NodeBox(children: node.children, style: style, tree: tree)))
-        case .field where node.isSearch: NodeSearch(prompt: node.block.value("placeholder").map(SearchPrompt.word(placeholder:)))
         case .toggle: NodeSwitch(node: node, look: SpotPart.Look(style: style), colour: colour)
         case .choice: NodeChoice(node: node, look: SpotPart.Look(style: style))
         case .field, .slider, .hotkey: NodeField(node: node, look: SpotPart.Look(style: style))

@@ -362,7 +362,7 @@ async function page(env, text = "") {
     { frame: "", class: "sheet:gap-section", detail: first ? "" : "Start a timer", active: String(Boolean(running)) },
     ...(first ? timerCard(kept, env) : emptyCard(some)),
     ...(running ? [menuBar(running)] : []),
-    { field: "search", variant: "search", placeholder: "Search or type 10m tea", class: "card:hidden menubar:sheet:hidden" },
+    { field: "search", variant: "search", placeholder: "Search or type 10m tea" },
     ...(text.trim() ? await typedSheet(text, kept, some, env) : restingSheet(kept, some, env)),
   ]
 }

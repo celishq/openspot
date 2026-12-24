@@ -112,7 +112,6 @@ value=⌘3
 field=search
 variant=search
 placeholder=Search or type 10m tea
-class=card:hidden menubar:sheet:hidden
 
 box=presets
 class=card:hidden menubar:hidden menubar:sheet:hidden grid grid-cols-3 gap-inner
