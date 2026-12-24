@@ -1,0 +1,26 @@
+id = "shortcuts"
+main = "shortcuts.sh"
+icon = "/System/Applications/Shortcuts.app"
+detail = "Run your shortcuts"
+size = "small"
+places = ["card", "search"]
+
+[uses]
+clipboard = "Copies the output of a shortcut."
+clipboard-read = "Hands what you copied to the shortcut you run with it."
+
+[on]
+"openspot.panel.open" = true
+"openspot.sheet.open" = true
+
+[actions.hand]
+title = "Hand to Shortcuts"
+takes = ["*"]
+inputs.files = { type = "[file]", required = true }
+
+[actions.clipboard]
+
+[actions.edit]
+
+[authors]
+anastasiianahaiska = "e5a38e79913312af40f17334d4fec0fcdbfeee76e853d89e699f98ea9e34d7ef"
