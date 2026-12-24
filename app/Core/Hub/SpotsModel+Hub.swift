@@ -307,8 +307,7 @@ extension SpotsModel {
 
     func hubTab(of place: SettingsPlace) -> HubTab {
         switch place {
-        case .page(.top(.attention)): .spots
-        case .page(.spotOf(let id)): runsByID[id]?.spot.isPageOfSettings == true ? .settings : .spots
+        case .page(.top(.attention)), .page(.spotOf): .spots
         case .row(let item), .adding(let item):
             settingsBook.rows.row(item).flatMap(settingsBook.rows.page).map { hubTab(of: .page($0)) } ?? .settings
         case .page, .search: .settings
@@ -330,11 +329,11 @@ extension SpotsModel {
         let updates = Set(hubStore?.updates.map(\.id) ?? [])
         let mine = hubStore?.mine ?? [:]
         var yours = entries
-            .filter { $0.item == nil && [.mine, .core].contains(origin(of: $0.spot)) }
+            .filter { $0.item == nil && ([.mine, .core].contains(origin(of: $0.spot)) || $0.spot.isListedOfApp) }
             .sorted { $0.spot.comesBefore($1.spot) }
             .map { entry in
                 var item = HubListItem(id: entry.id, kind: .spot(entry.spot), title: entry.spot.name, line: entry.spot.subtitle ?? entry.state.subtitle ?? "")
-                item.location = origin(of: entry.spot) == .core ? .openspot : .yours
+                item.location = origin(of: entry.spot) == .mine ? .yours : .openspot
                 item.size = entry.size
                 let card = mine[entry.id]
                 item.author = card?.author
@@ -376,10 +375,7 @@ extension SpotsModel {
             item.published = card.published
             return item
         }
-        let own = entries.filter { $0.item == nil && $0.spot.isPageOfSettings }
-            .sorted { $0.spot.comesBefore($1.spot) }
-            .map { HubListItem(id: $0.id, kind: .pageOf($0.spot), title: $0.spot.name, line: $0.spot.subtitle ?? "") }
-        let settings = (SettingsPage.Section.groups.map { $0.map(settingsItem) } + [own, SettingsPage.Section.last.map(settingsItem)]).filter { !$0.isEmpty }
+        let settings = SettingsPage.Section.groups.map { $0.map(settingsItem) }
         hub.take(installed: yours, store: offered, pages: settings, stores: hubStore?.stores ?? [], cards: (hubStore?.samples ?? [:]).mapValues(\.card))
         if pressDepth == 0 { takePick() }
     }
@@ -400,7 +396,6 @@ extension SpotsModel {
         let page = hub.settingsPage
         switch item.kind {
         case .page(let section): settingsBook.show(page ?? .top(section))
-        case .pageOf: settingsBook.show(.spotOf(item.id))
         case .row(let row): settingsBook.reveal(row)
         case .spot:
             settingsBook.show(page ?? .spotOf(item.id))

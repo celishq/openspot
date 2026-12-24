@@ -276,26 +276,26 @@ final class SettingsBookTests: PanelCase {
         try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("plain.sh"), toml: "title = 'Plain'")
     }
 
-    func testTheSettingsListAPageForEachSpotOfTheAppWithSettings() async throws {
+    func testTheSpotsListEachSpotOfTheAppWithSettings() async throws {
         try scriptAppSpots()
         await read()
 
-        model.openHub(at: .settings)
+        model.openHub(at: .spots)
 
         let own = model.hub.items.filter { $0.id.hasPrefix("openspot/") }
         XCTAssertEqual(own.map(\.title), ["Rooms"])
-        XCTAssertNil(own.first?.panelAct)
-        XCTAssertFalse(model.hub.installed.contains { $0.id == "openspot/rooms" })
+        XCTAssertEqual(own.first?.location, .openspot)
+        XCTAssertEqual(own.first?.canRemove, false)
     }
 
-    func testTheSettingsOfASpotOfTheAppOpenAtItsPageInTheSettingsTab() async throws {
+    func testTheSettingsOfASpotOfTheAppOpenAtItsPageAmongTheSpots() async throws {
         try scriptAppSpots()
         await read()
 
         for place in ["spot/openspot/rooms", "row/openspot/rooms/wall"] {
             try land(place)
 
-            XCTAssertEqual(model.hub.tab, .settings, place)
+            XCTAssertEqual(model.hub.tab, .spots, place)
             XCTAssertEqual(model.hub.pickedItem?.title, "Rooms", place)
             XCTAssertEqual(book.page, .spotOf("openspot/rooms"), place)
         }

@@ -5,7 +5,7 @@ extension Spot {
         !isOfApp || !self.settings.isEmpty
     }
 
-    var isPageOfSettings: Bool {
+    var isListedOfApp: Bool {
         isOfApp && hasSettingsPage && !self.editsSpots
     }
 

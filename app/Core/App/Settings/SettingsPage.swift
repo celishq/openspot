@@ -4,8 +4,7 @@ public enum SettingsPage: Hashable, Sendable {
     public enum Section: String, CaseIterable, Encodable, Identifiable, Sendable {
         case attention, account, general, keyboard, look, access, contextMenu = "context-menu", channels, developer
 
-        public static let groups: [[Section]] = [[.account], [.general, .look], [.keyboard, .contextMenu], [.channels, .access]]
-        public static let last: [Section] = [.developer]
+        public static let groups: [[Section]] = [[.account], [.general, .look], [.keyboard, .contextMenu], [.channels, .access], [.developer]]
 
         public var id: Self {
             self
