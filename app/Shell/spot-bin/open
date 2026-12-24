@@ -1,4 +1,15 @@
 #!/bin/sh
+if [ -n "${OPENSPOT_MAC_OPEN-}" ]; then
+  for word; do
+    case "$word" in
+      -R | --reveal | /* | "~"* | file:* | x-apple.systempreferences:*) ;;
+      -* | *:*)
+        PATH=$OPENSPOT_MAC_OPEN
+        exec open "$@"
+        ;;
+    esac
+  done
+fi
 for word; do
   shift
   case "$word" in

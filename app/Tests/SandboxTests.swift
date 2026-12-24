@@ -278,6 +278,40 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, "app=yes")
     }
 
+    private func calls(uses: String, _ body: String) async throws -> String {
+        let resources = folder.appendingPathComponent("app/Contents/Resources", isDirectory: true)
+        let bin = folder.appendingPathComponent("bin", isDirectory: true)
+        try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(atPath: home + "/Documents", withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: Repo.root.appendingPathComponent("app/Shell/spot-bin"), to: resources.appendingPathComponent("spot-bin"))
+        try "#!/bin/sh\nprintf '%s;' \"$*\"\n[ \"$*\" != 'clipboard copy' ] || cat\n".writeScript(to: bin.appendingPathComponent("openspot"))
+        let given = ["OPENSPOT_SH": resources.appendingPathComponent("openspot.sh").path, "PATH": "\(bin.path):/usr/bin:/bin"]
+        runs = runs(environment: environment.merging(given) { _, new in new })
+        try script(toml: "uses = { \(uses) }", """
+        said=$({ \(body); } 2>&1 | tr '\\n' ' ')
+        printf 'text=t\\nvalue=%s\\n' "${said:-none}"
+        """)
+        return try await result(of: sheet())
+    }
+
+    func testOpenspotOpensAFolderOfYourHomeForASpotThatCannotReadIt() async throws {
+        let said = try await calls(uses: "network = ''", "open \"$HOME/Documents\"; open -R \"$HOME/Documents\"")
+
+        XCTAssertEqual(said, "open \(home)/Documents;open --reveal \(home)/Documents;")
+    }
+
+    func testASpotThatNamesNoUseHasItsFolderOpenedByOpenspotToo() async throws {
+        let said = try await calls(uses: "", "open \"$HOME/Documents\"")
+
+        XCTAssertEqual(said, "open \(home)/Documents;")
+    }
+
+    func testAFlagOfTheMacCommandReachesItWhereTheSandboxLetsItOpen() async throws {
+        let open = try await calls(uses: "network = ''", "open -g -a NoSuchAppOfOpenspot")
+
+        XCTAssertTrue(open.contains("Unable to find application"), open)
+    }
+
     func testAFolderPickedInTheSpotsSettingsCountsAsGiven() async throws {
         let result = try await result(of: reading(toml: "[settings]\nkeep = { type = 'file', default = '\(home)/Pictures' }"))
 
