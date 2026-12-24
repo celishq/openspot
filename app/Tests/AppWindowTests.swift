@@ -5,7 +5,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SpotSheetWindowTests: XCTestCase {
+final class AppWindowTests: XCTestCase {
     private nonisolated(unsafe) static var layouts = 0
 
     private func countLayouts(of view: NSView) throws {
@@ -27,7 +27,7 @@ final class SpotSheetWindowTests: XCTestCase {
 
     func testAHubWindowLaysOutItsContentAtItsFinalSizeBeforeItIsOrderedIn() throws {
         let content = NavigationSplitView { Text("List").toolbar { ToolbarItem { Button("Act") {} } } } detail: { Text("Page") }
-        let window = SpotSheetWindow.make(remembers: false, title: "Hub", name: "layout-test", bridges: true, content: content)
+        let window = AppWindow(title: "Hub", name: "layout-test", size: SpotTokens.hubWindowSize, minSize: SpotTokens.hubWindowMinSize, remembers: false, content: content)
         addTeardownBlock { @MainActor in window.close() }
         let view = try XCTUnwrap(window.contentView)
         try countLayouts(of: view)

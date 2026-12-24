@@ -58,7 +58,7 @@ final class HubDragTests: PanelCase {
 
     func testAPointOfATileFindsItsCardOnlyWhereTheCardLies() async throws {
         try await openHub()
-        model.show(layout: .icon)
+        model.show(layout: .grid)
         let tile = try keepTile(of: "wide", at: CGPoint(x: 40, y: 60), width: 180)
         let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
         let fit = try XCTUnwrap(model.cardFit(of: item, tileWidth: tile.width))
@@ -87,7 +87,7 @@ final class HubDragTests: PanelCase {
 
     func testATileLiftsTheCardItShowsFromItsOwnPlaceAtItsOwnSizeAndGrowsToItsSizeOverThePanel() async throws {
         try await openHub()
-        model.show(layout: .icon)
+        model.show(layout: .grid)
         let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
         let tile = try keepTile(of: "wide", at: CGPoint(x: 30, y: 200), width: 130)
         let fit = try XCTUnwrap(model.cardFit(of: item, tileWidth: tile.width))
@@ -290,7 +290,7 @@ final class HubDragTests: PanelCase {
 
     func testAMissedDropFliesBackToWhereTheCardWasPickedUpAndKeepsItsSlotEmptyUntilItLands() async throws {
         try await openHub()
-        model.show(layout: .icon)
+        model.show(layout: .grid)
         let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
         let tile = try keepTile(of: "wide", at: CGPoint(x: 30, y: 200), width: 130)
         let fit = try XCTUnwrap(model.cardFit(of: item, tileWidth: tile.width))

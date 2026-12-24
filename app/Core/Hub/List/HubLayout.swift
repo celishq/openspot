@@ -1,20 +1,20 @@
 import Foundation
 
 public enum HubLayout: String, CaseIterable, Sendable {
-    case icon
     case list
+    case grid = "icon"
 
     public var title: String {
         switch self {
-        case .icon: "Grid"
         case .list: "List"
+        case .grid: "Grid"
         }
     }
 
     public var symbol: String {
         switch self {
-        case .icon: "square.grid.3x2"
         case .list: "list.bullet"
+        case .grid: "square.grid.3x2"
         }
     }
 }

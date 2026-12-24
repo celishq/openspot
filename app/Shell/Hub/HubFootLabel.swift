@@ -5,6 +5,7 @@ struct HubFootLabel: View {
     var symbol: String?
     var title: String?
     var isMenu = false
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         HStack(spacing: SpotTokens.hubRowPadding) {
@@ -23,7 +24,8 @@ struct HubFootLabel: View {
         }
         .padding(.horizontal, isMenu || title != nil ? SpotTokens.hubMargin : 0)
         .frame(minWidth: SpotTokens.glyph, minHeight: SpotTokens.glyph)
-        .spotGlass(.regular.interactive(), in: Capsule())
+        .foregroundStyle(isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+        .spotGlass(.regular.interactive(isEnabled), in: Capsule())
         .contentShape(Capsule())
     }
 }

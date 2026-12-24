@@ -173,7 +173,7 @@ final class TileTests: PanelCase {
         try script("alpha", toml: "title = 'Alpha'", "")
         await model.reload()
         model.openHub()
-        model.show(layout: .icon)
+        model.show(layout: .grid)
         model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 900, height: 600))
         model.hub.keep(grid: layout(["alpha"], width: 300))
 
@@ -188,7 +188,7 @@ final class TileTests: PanelCase {
         try script("alpha", toml: "title = 'Alpha'", "")
         await model.reload()
         model.openHub()
-        model.show(layout: .icon)
+        model.show(layout: .grid)
         model.hub.keep(grid: layout(["alpha"], width: 300))
         XCTAssertNotNil(model.hub.frame(inWindowOf: "alpha"))
         XCTAssertNotNil(model.hub.row(atWindow: CGPoint(x: 5, y: 60)))

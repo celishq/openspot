@@ -63,8 +63,6 @@ extension SpotTokens {
         return (Int(lines) + 1) * max(perLine, 1)
     }
 
-    public static var windowSize: CGSize { CGSize(width: width(columns: windowColumns) + 2 * padding, height: sheetWindowHeight) }
-
 
     public static func formRect(_ form: ItemForm) -> CGRect {
         let height = sheetFieldDrop + formFieldsHeight(form) + formFieldGap + listRow + padding

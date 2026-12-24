@@ -180,7 +180,7 @@ extension SpotsModel {
         asOnePress {
             guard isHubOpen else { return }
             hub.open(picking: hub.store.first { !$0.isInstalled }?.id, in: .store, fromTop: true)
-            hub.show(HubLayout.icon)
+            hub.show(HubLayout.grid)
         }
     }
 

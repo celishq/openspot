@@ -67,7 +67,7 @@ extension SpotsModel {
     }
 
     private func tile(of id: String) -> CardSource? {
-        guard hub.shownLayout == .icon, let item = hub.items.first(where: { $0.id == id }), let tile = hub.frame(inWindowOf: id) else { return nil }
+        guard hub.shownLayout == .grid, let item = hub.items.first(where: { $0.id == id }), let tile = hub.frame(inWindowOf: id) else { return nil }
         guard let fit = cardFit(of: item, tileWidth: tile.width) else { return nil }
         return CardSource(rect: hub.panelRect(of: fit.rect.offsetBy(dx: tile.minX, dy: tile.minY)), scale: fit.scale, isInDetails: false)
     }
