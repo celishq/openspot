@@ -218,6 +218,45 @@ final class TimerPanelTests: PanelCase {
 
         try await wait("the hung sheet") { self.host.hangs == ["timer"] && self.model.runs.floating.contains("timer") }
         try await wait("its time") { self.words("lead-words")?.hasPrefix("15 seconds") == true }
+        XCTAssertEqual(windowBlocks.filter { ["search", "presets", "lead"].contains($0) }, ["lead"])
+
+        XCTAssertTrue(model.handleFloatKey(ActionKey(name: "2", isCommand: true), in: "timer"))
+
+        try await wait("no window once the timer is stopped") { self.kept.isEmpty && !self.model.runs.floating.contains("timer") }
+    }
+
+    func testAPauseInTheMenuBarWindowKeepsItOpenToResume() async throws {
+        try await command("/timer 10m tea")
+        try await wait("the timer") { self.marks == ["Tea"] }
+        model.openFromMenuBar("timer")
+        try await wait("its time") { self.model.runs.floating.contains("timer") && self.windowBlocks.contains("lead") }
+
+        XCTAssertTrue(model.handleFloatKey(ActionKey(name: "1", isCommand: true), in: "timer"))
+
+        try await wait("the paused timer") { self.words("lead-words") == "Tea · Paused" }
+        XCTAssertTrue(model.runs.floating.contains("timer"))
+    }
+
+    private var windowBlocks: [String] {
+        model.runsByID["timer"]?.panel.map { $0.tree.shown(in: $0.variants) } ?? []
+    }
+
+    func testTypedWordsShowTheTimerTheyAskForAndNoWordsShowThePresetsAgain() async throws {
+        try await openSheet()
+        try await wait("the presets") { self.windowBlocks.contains("presets") }
+
+        model.search("15s")
+        try await wait("the row of the typed timer") { self.titles.first == "Start 15 seconds" }
+        XCTAssertFalse(windowBlocks.contains("presets"))
+        XCTAssertEqual(model.runsByID["timer"]?.panel?.showsRows, true)
+
+        model.search("")
+        try await wait("the presets again") { self.windowBlocks.contains("presets") }
+        model.search("15s")
+        try await wait("the row again") { self.titles.first == "Start 15 seconds" && !self.windowBlocks.contains("presets") }
+        model.runSelectedItem()
+
+        try await wait("the timer") { self.value("seconds") == "15" }
     }
 
     func testTwoTimersRunAtOnceAndTheNextToEndLeads() async throws {

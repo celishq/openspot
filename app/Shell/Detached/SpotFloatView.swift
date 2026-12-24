@@ -54,7 +54,7 @@ struct SpotFloatView: View {
             )
         }
         .padding(SpotTokens.padding)
-        .environment(\.spotNode.variants, [.sheet])
+        .environment(\.spotNode.variants, isHung ? [.sheet, .menubarSheet] : [.sheet])
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .modifier(FloatSurface(dropWords: dropWords))
     }

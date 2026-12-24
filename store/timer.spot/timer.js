@@ -291,7 +291,7 @@ function restingSheet(kept, some, env) {
   return [
     ...(first ? lead(first, !others.length, env) : []),
     ...(others.length ? [{ box: "list", role: "list", recents: "false", class: "card:hidden", children: others.map((timer) => timerRow(timer, env)) }] : []),
-    ...(some.length ? [{ box: "presets", class: "card:hidden menubar:hidden grid grid-cols-3 gap-inner", children: presetTiles("sheet", some.slice(0, first ? 7 : 9), first ? 3 : 1) }] : []),
+    ...(some.length ? [{ box: "presets", class: "card:hidden menubar:hidden menubar:sheet:hidden grid grid-cols-3 gap-inner", children: presetTiles("sheet", some.slice(0, first ? 7 : 9), first ? 3 : 1) }] : []),
   ]
 }
 
@@ -362,7 +362,7 @@ async function page(env, text = "") {
     { frame: "", class: "sheet:gap-section", detail: first ? "" : "Start a timer", active: String(Boolean(running)) },
     ...(first ? timerCard(kept, env) : emptyCard(some)),
     ...(running ? [menuBar(running)] : []),
-    { field: "search", variant: "search", placeholder: "Type a timer, such as 10m tea", class: "card:hidden" },
+    { field: "search", variant: "search", placeholder: "Search or type 10m tea", class: "card:hidden menubar:sheet:hidden" },
     ...(text.trim() ? await typedSheet(text, kept, some, env) : restingSheet(kept, some, env)),
   ]
 }

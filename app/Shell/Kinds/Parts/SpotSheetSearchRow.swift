@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SpotSheetSearchRow: View {
     @Environment(\.spotSurfaceEdge) private var surface
-    let title: String
+    let word: String
     var query = ""
 
     var body: some View {
@@ -11,7 +11,7 @@ struct SpotSheetSearchRow: View {
             Image(systemName: "magnifyingglass")
                 .modifier(SpotSecondaryText())
                 .frame(width: SpotTokens.listIconSize)
-            Text(query.isEmpty ? "\(SearchPrompt.verb) \(SearchPrompt.word(for: title))" : query)
+            Text(query.isEmpty ? "\(SearchPrompt.verb) \(word)" : query)
                 .foregroundStyle(query.isEmpty ? SpotTheme.glassSecondary : SpotTheme.glassInk)
                 .lineLimit(1)
         }

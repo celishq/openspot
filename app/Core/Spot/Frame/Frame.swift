@@ -46,7 +46,7 @@ public struct Frame: Equatable, Sendable {
     private static let sheetRoot = RootKey.block([.init(key: ViewNode.classKey, value: "gap-inner")])
     private static let itemsBlock = BoxRole.list.box("items")
     static let searchType = "search"
-    static let sheetPlaces: [Set<Style.Variant>] = [[.sheet, .dark], [.sheet, .light]]
+    static let sheetPlaces: [Set<Style.Variant>] = [[.sheet, .dark], [.sheet, .light], [.sheet, .menubarSheet, .dark], [.sheet, .menubarSheet, .light]]
 
     private static func known(_ block: TextBlock, kinds: [BlockKind], unknown: inout [String]) -> TextBlock {
         let word = block.fields.first?.key ?? ""

@@ -14,6 +14,7 @@ public final class SpotRuns {
     }
     public private(set) var openID: String?
     public private(set) var floating: Set<String> = []
+    private var hung: Set<String> = []
     @ObservationIgnored public private(set) var appearance = Style.Variant.dark
     public var dragged = FileKinds() {
         didSet {
@@ -233,6 +234,7 @@ public final class SpotRuns {
         byID[id] = nil
         turns[id] = nil
         if run.isOpen { onReport(id, .closed) }
+        hung.remove(id)
         if floating.remove(id) != nil { onReport(id, .landed) }
         run.close()
         run.endWaitToasts()
@@ -283,14 +285,16 @@ public final class SpotRuns {
         if pushed.isWaiting(for: id) { Task { [weak self] in self?.settlePushed(of: id) } }
     }
 
-    public func float(_ id: String) {
+    public func float(_ id: String, isHung: Bool = false) {
         guard let run = byID[id], floating.insert(id).inserted else { return }
+        if isHung { hung.insert(id) }
         run.floated()
         run.showPlace()
     }
 
     public func land(_ id: String) {
         guard floating.remove(id) != nil else { return }
+        hung.remove(id)
         byID[id]?.showPlace()
         byID[id]?.leftPlace()
         updateClock()
@@ -304,7 +308,12 @@ public final class SpotRuns {
     }
 
     func variants(of id: String) -> Set<Style.Variant> {
-        [.sheet, appearance]
+        hung.contains(id) ? [.sheet, .menubarSheet, appearance] : [.sheet, appearance]
+    }
+
+    func hangsEmpty(_ id: String) -> Bool {
+        guard hung.contains(id), floating.contains(id), let run = byID[id], let panel = run.panel else { return false }
+        return panel.tree.isWritten && !run.list.holdsItems && panel.tree.shown(in: panel.variants).isEmpty
     }
 
     public func closeOpen() {

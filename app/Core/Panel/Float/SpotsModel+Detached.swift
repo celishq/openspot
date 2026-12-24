@@ -15,7 +15,7 @@ extension SpotsModel {
             run.afterAnswer { [weak self] in self?.float(id, isHung: isHung) }
             return
         }
-        runs.float(id)
+        runs.float(id, isHung: isHung)
         if isHung { host.hang(entry) } else { host.float(entry, followsDrag: host.isMouseDown) }
     }
 

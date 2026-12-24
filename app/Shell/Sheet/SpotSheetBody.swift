@@ -24,7 +24,7 @@ struct SpotSheetBody: View {
 
     var body: some View {
         if let panel, panel.holdsParts {
-            if let search, panel.top.hasField { SpotSheetSearchRow(title: search) }
+            if let search, panel.top.hasField { SpotSheetSearchRow(word: SearchPrompt.word(for: search)) }
             SheetPartsView(panel: panel, host: host ?? SampleHost(panel: panel, items: list, onSet: onSet, onPress: onPress, onPick: onPick, picked: selection))
                 .environment(\.spotSearchTitle, search ?? searchTitle)
         } else {

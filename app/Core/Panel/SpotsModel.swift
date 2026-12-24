@@ -767,6 +767,7 @@ public final class SpotsModel {
             markFound(id)
             takeShape(of: id)
             if id == openSheetID { takeKeyField() }
+            if runs.hangsEmpty(id) { land(id) }
         case .landed:
             host.land(id)
         case .closed:

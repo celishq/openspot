@@ -164,4 +164,14 @@ final class ClassStyleTests: XCTestCase {
         _ = cache.style(of: "p-2")
         XCTAssertLessThanOrEqual(cache.count, 2)
     }
+
+    func testAClassForTheSheetOfTheMenuBarHoldsOnlyInItsWindow() {
+        let style = Style(classes: "menubar:sheet:hidden")
+
+        XCTAssertEqual(style, Style(classes: "sheet:menubar:hidden"))
+        XCTAssertEqual(style.resolved(for: [.sheet, .menubarSheet]).isHidden, true)
+        XCTAssertNil(style.resolved(for: [.sheet]).isHidden)
+        XCTAssertNil(style.resolved(for: [.menubar]).isHidden)
+        XCTAssertEqual(style.unknown, [])
+    }
 }

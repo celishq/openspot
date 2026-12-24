@@ -138,6 +138,7 @@ A prefix applies a class only in a place or a state, such as `card:hidden` or `h
 | Prefix                                                    | Applies                                                                |
 | --------------------------------------------------------- | ---------------------------------------------------------------------- |
 | `card:`, `sheet:`, `menubar:`, `notification:`, `peek:`, `attachments:` | In that [place](../../SPOTS.md#places). |
+| `menubar:sheet:`                                          | In the sheet that opens from the menu bar. |
 | `hint:`                                                   | In the panel's hint, while its card, or its page, is selected. |
 | `small:`, `wide:`, `square:`, `strip:`, `large:`          | On a card of that size. |
 | `hover:`                                                  | While the pointer is over it. |

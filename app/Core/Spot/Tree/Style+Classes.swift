@@ -16,11 +16,16 @@ extension Style {
             let base = pieces.removeLast()
             let prefixes = pieces.compactMap(Variant.init(rawValue:))
             let isKnown = prefixes.count == pieces.count
-                && (prefixes.isEmpty ? take(base) : variants[Set(prefixes), default: Style()].take(base))
+                && (prefixes.isEmpty ? take(base) : variants[Self.joined(Set(prefixes)), default: Style()].take(base))
             if !isKnown { unknown.append(String(word)) }
         }
         variants = variants.filter { $0.value != Style() }
         named = variants.keys.reduce(into: []) { $0.formUnion($1) }
+    }
+
+    private static func joined(_ prefixes: Set<Variant>) -> Set<Variant> {
+        let window: Set<Variant> = [.menubar, .sheet]
+        return prefixes.isSuperset(of: window) ? prefixes.subtracting(window).union([.menubarSheet]) : prefixes
     }
 
     private mutating func take(_ word: String) -> Bool {

@@ -6,11 +6,12 @@ extension EnvironmentValues {
 }
 
 struct NodeSearch: View {
+    let prompt: String?
     @Environment(\.spotViewPlace) private var place
     @Environment(\.spotSearchTitle) private var title
 
     var body: some View {
-        SpotSheetSearchRow(title: title, query: query)
+        SpotSheetSearchRow(word: prompt ?? SearchPrompt.word(for: title), query: query)
     }
 
     private var query: String {

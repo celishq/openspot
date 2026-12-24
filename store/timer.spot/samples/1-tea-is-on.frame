@@ -71,8 +71,8 @@ value=3:42
 
 field=search
 variant=search
-placeholder=Type a timer, such as 10m tea
-class=card:hidden
+placeholder=Search or type 10m tea
+class=card:hidden menubar:sheet:hidden
 
 box=lead
 class=card:hidden menubar:hidden gap-1
@@ -154,7 +154,7 @@ scope=item
 close=false
 
 box=presets
-class=card:hidden menubar:hidden grid grid-cols-3 gap-inner
+class=card:hidden menubar:hidden menubar:sheet:hidden grid grid-cols-3 gap-inner
 
 button=sheet-preset-0
 parent=presets
