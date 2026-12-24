@@ -22,6 +22,8 @@ private struct DesktopSight: ViewModifier {
     let id: String
 
     func body(content: Content) -> some View {
-        content.environment(\.spotIsShown, model.runs.desktopInSight.contains(id))
+        content
+            .environment(\.spotIsShown, true)
+            .environment(\.spotMoves, model.runs.desktopInSight.contains(id))
     }
 }
