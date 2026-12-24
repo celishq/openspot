@@ -111,61 +111,15 @@ extension SpotsModel {
         if !isArranging { missedSearch.landed(query, found: visible.contains { !answersBelow.contains($0.spot.id) }) }
     }
 
-    private func takeVisible(_ next: [Entry]) {
-        holdsRows = false
-        let isFixed = content.isFixed
-        if isPanelFixed != isFixed { isPanelFixed = isFixed }
-        let top: CGFloat = 0
-        if isFixed, let placed = gesture?.placed {
-            let shown = Set(visible.map(\.id))
-            let isWhole = drag?.isGuest != true || next.allSatisfy { shown.contains($0.id) || leftOut.contains($0.id) }
-            if isWhole, placed.panel == panel, next.filter({ shown.contains($0.id) }) == visible {
-                lay(placed.layout, top: top)
-                return
-            }
-            if drag?.isGuest != true { dropGesture() }
-        }
-        let placedAll = isFixed
-            ? panel.place(next.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) })
-            : panel.list(next.map(searchSize))
-        let empty = isFixed ? Set(placedAll.map(\.index).filter { hasEmptyShape(next[$0]) }) : []
-        let laid = empty.isEmpty ? placedAll : panel.closing(placedAll, dropping: empty)
-        let shown = laid.map { next[$0.index] }
-        if shown != visible { visible = shown }
-        if isFixed {
-            let placed = Set(placedAll.map { next[$0.index].id })
-            let left = Set(next.map(\.id)).subtracting(placed)
-            if left != leftOut { leftOut = left }
-            runs.take(panel: placed)
-            countOffPanelSpots(placed: placed)
-        }
-        let placed = withArrivals(laid.enumerated().map { $0.element.reindexed($0.offset) })
-        guard isFixed, let moved = drag?.among(placed) else { return lay(placed, top: top) }
-        gesture = .move(moved)
-        lay(moved.layout, top: top)
-    }
-
-    private func withArrivals(_ placements: [SpotPlacement]) -> [SpotPlacement] {
-        let arrivals = isHubOpen ? hub.session.arrivals : []
-        guard !arrivals.isEmpty else { return placements }
-        return panel.room(for: arrivals.map { PanelSpot(size: $0.placement.size, cell: $0.placement.cell) }, among: placements).others
-    }
-
     func searchSize(of entry: Entry) -> SpotSize {
         if entry.role == .answer, entry.size != .strip { return entry.size }
         return entry.item == nil && entry.size.rows == 2 ? SpotSize(columns: panel.columns, rows: 2) : panel.row
     }
 
-    private func lay(_ next: [SpotPlacement], top: CGFloat) {
-        laidOutTop = top
-        let dropped = next.map { $0.dropped(by: top) }
-        if dropped != placements { placements = dropped }
-    }
-
     func mayMove(_ id: String) -> Bool {
         guard let entry = entry(id) else { return false }
         guard !trimmedQuery.isEmpty else {
-            return entry.isOnPanel != (visible.contains { $0.id == id } || leftOut.contains(id) || entry.isOnPanel && hasEmptyShape(entry))
+            return entry.isOnPanel != (visible.contains { $0.id == id } || leftOut.contains(id) || entry.isOnPanel && isHidden(entry))
         }
         return entry.isFound || entry.spot.joinsSearch
     }

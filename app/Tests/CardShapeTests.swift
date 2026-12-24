@@ -43,13 +43,137 @@ final class CardShapeTests: PanelCase {
         model.runsByID["alerts"]?.show(need: .change)
         try await wait("three rows") { self.placement(of: "alerts")?.size == SpotSize(columns: 4, rows: 3) }
         XCTAssertEqual(placement(of: "after")?.row, 3)
-        XCTAssertEqual(model.sizes(of: try XCTUnwrap(model.card(id: "alerts"))), [SpotSize(columns: 4, rows: 3)])
+        XCTAssertEqual(model.sizes(of: try XCTUnwrap(model.card(id: "alerts"))), [.strip, .large])
 
         try "1".write(to: rows, atomically: true, encoding: .utf8)
         model.runsByID["alerts"]?.show(need: .change)
 
         try await wait("one row") { self.placement(of: "alerts")?.size == .strip }
         XCTAssertEqual(placement(of: "after")?.row, 1)
+    }
+
+    private func openAFullPanel(rows: Int = 7) async throws -> [String] {
+        let others = (1..<rows).map { "card\($0)" }
+        try script("alerts", toml: "title = 'Alerts'\nsize = 'strip'\n[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\nrows=3\\n\\ntext=t\\nvalue=Hi\\nclass=card:flex\\n'")
+        for id in others { try script(id, toml: "title = '\(id)'\nsize = 'strip'", "") }
+        try placeInOrder(["alerts"] + others)
+        try await model.reloadOnPanel()
+        model.runsByID["alerts"]?.show(need: .change)
+        try await wait("three rows") { self.placement(of: "alerts")?.size.rows == 3 }
+        try await wait("the grown face") { self.model.runsByID["alerts"]?.state.face.node("t") != nil }
+        return others
+    }
+
+    func testACardThatGrowsOnAFullPanelLeavesEachCardOnIt() async throws {
+        let others = try await openAFullPanel()
+
+        XCTAssertEqual(others.map { placement(of: $0)?.row }, Array(3..<9))
+        XCTAssertEqual(Set(model.openRows.freeCells.map(\.row)), [7])
+    }
+
+    func testThePanelGrowsWithItsCardsToTheRoomOfTheScreenAndThenScrolls() async throws {
+        model.take(roomBelow: 1000)
+        _ = try await openAFullPanel()
+        let whole = SpotTokens.sevenRowHeight + SpotTokens.height(rows: 9) - SpotTokens.height(rows: 7)
+        XCTAssertEqual(model.panelHeight.content, whole)
+        XCTAssertFalse(model.panelHeight.scrolls)
+
+        model.take(roomBelow: 20)
+
+        XCTAssertEqual(model.panelHeight.content, SpotTokens.sevenRowHeight + 20)
+        XCTAssertTrue(model.panelHeight.scrolls)
+    }
+
+    func testAFullPanelTakesOneMoreCardOnARowOfItsOwnAndTheWindowShowsEachRow() async throws {
+        let others = try await openAFullPanel()
+        try script("extra", toml: "title = 'Extra'\nsize = 'strip'", "")
+        try await model.reload()
+        try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: "extra") }
+        try await model.reload()
+        model.openHub()
+        XCTAssertEqual(model.openRows.freeCells.map(\.row), [7, 7, 7, 7])
+
+        model.addToPanel("extra")
+
+        XCTAssertEqual(placement(of: "extra")?.row, 7)
+        XCTAssertEqual((["alerts"] + others).map { placement(of: $0)?.row }, Array(0..<7))
+        XCTAssertEqual(model.openRows.freeCells.map(\.row), [8, 8, 8, 8])
+        XCTAssertEqual(model.hub.canvas.panel, CGSize(width: model.panel.width, height: PanelHeight.whole(cards: SpotTokens.height(rows: 9)) - 2 * SpotTokens.halo))
+        XCTAssertEqual(model.panelHeight.window, model.hub.canvas.panel.height + 2 * SpotTokens.halo)
+        XCTAssertFalse(model.panelHeight.scrolls)
+
+        model.top("extra")
+
+        XCTAssertEqual(placement(of: "extra")?.row, 0)
+        XCTAssertEqual(model.visible.count, 8)
+    }
+
+    func testAFullPanelRefusesACardAndKeepsEachOther() async throws {
+        let others = try await openAFullPanel(rows: SpotTokens.mostRows)
+        try script("extra", toml: "title = 'Extra'\nsize = 'strip'", "")
+        try await model.reload()
+        try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: "extra") }
+        try await model.reload()
+        model.openHub()
+
+        XCTAssertEqual(model.addToPanel("extra"), .full)
+        XCTAssertEqual(model.top("extra"), .full)
+
+        XCTAssertEqual(Set(model.visible.map(\.id)), Set(["alerts"] + others))
+        XCTAssertFalse(model.isOnPanel(try XCTUnwrap(model.card(id: "extra"))))
+        XCTAssertTrue(model.openRows.freeCells.isEmpty)
+    }
+
+    func testTheCopyOfThePanelInTheWindowTakesItsOwnRowsAndNoRoomBelow() async throws {
+        model.take(roomBelow: 300)
+        _ = try await openAFullPanel()
+
+        model.openHub()
+
+        XCTAssertEqual(model.panelHeight.window, PanelHeight.whole(cards: SpotTokens.height(rows: 8)))
+        XCTAssertFalse(model.panelHeight.scrolls)
+
+        model.closeHub()
+
+        XCTAssertEqual(model.panelHeight.window, SpotTokens.sevenRowHeight + 300)
+    }
+
+    func testASearchThatFindsTheCardsAtTheirOwnPlacesScrollsAndTheEndOfItHoldsStill() async throws {
+        for index in 1...2 { try script("card\(index)", toml: "title = 'Card \(index)'\nsize = 'strip'", "") }
+        try placeInOrder(["card1", "card2"])
+        try await model.reloadOnPanel()
+        let places = model.placements.map(\.rect)
+        XCTAssertFalse(model.panelHeight.scrolls)
+
+        model.search("card")
+        try await wait("the found cards") { !self.model.isPanelFixed && self.model.placements.map(\.rect) == places }
+        XCTAssertTrue(model.panelHeight.scrolls)
+
+        model.search("")
+        try await wait("the panel") { self.model.isPanelFixed }
+        XCTAssertFalse(model.panelHeight.scrolls)
+    }
+
+    func testArrangeShowsAGrownCardAtItsOwnSizeAndAMoveKeepsThePlacesOfTheOthers() async throws {
+        let others = try await openAFullPanel()
+
+        model.openHub()
+
+        let card = try XCTUnwrap(model.card(id: "alerts"))
+        XCTAssertEqual(placement(of: "alerts")?.size, .strip)
+        XCTAssertNil(card.face(on: .strip))
+        XCTAssertNotNil(card.face(on: SpotSize(columns: 4, rows: 3)))
+        XCTAssertEqual(others.map { placement(of: $0)?.row }, Array(1..<7))
+    }
+
+    func testAMoveWhileACardIsGrownSavesOnlyPlacesOfTheOwnSizes() async throws {
+        let others = try await openAFullPanel(rows: 6)
+
+        model.moveSpot(others[0], to: PanelCell(row: 2, column: 0))
+
+        let cells = (["alerts"] + others).map { model.card(id: $0)?.cell(in: model.panel)?.row }
+        XCTAssertEqual(cells, [0, 2, 3, 4, 5, 6])
+        XCTAssertEqual(model.card(id: "alerts")?.ownSize, .strip)
     }
 
     func testRowsOutsideOneToFourIsAFault() {

@@ -14,13 +14,13 @@ final class FieldRoomTests: PanelCase {
     func testRoomInTheFieldMovesThePanelDownByIt() async throws {
         try await showPanel()
         let top = model.panelOrigin().y
-        let height = model.panelHeight
+        let height = model.panelHeight.content
 
         model.takeFieldRoom(40)
 
         XCTAssertEqual(model.panelOrigin().y, top + 40)
         XCTAssertEqual(model.panelTop, SpotTokens.panelTop + 40)
-        XCTAssertEqual(model.panelHeight, height + 40)
+        XCTAssertEqual(model.panelHeight.content, height + 40)
         XCTAssertEqual(host.motions.last, .move)
     }
 

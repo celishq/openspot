@@ -391,11 +391,11 @@ final class ArrangeTests: PanelCase {
         model.takeOffPanel("a")
         XCTAssertEqual(order, ["b"])
 
-        XCTAssertEqual(model.top("new"), .placed(off: []))
+        XCTAssertEqual(model.top("new"), .placed)
         XCTAssertEqual(Set(order), ["b", "new"])
         XCTAssertEqual(place(of: "new").map { PanelCell(row: $0.row, column: $0.column) }, PanelCell(row: 0, column: 0))
 
-        XCTAssertEqual(model.top("a"), .placed(off: []))
+        XCTAssertEqual(model.top("a"), .placed)
         XCTAssertEqual(order.first, "a")
         XCTAssertEqual(Set(order), ["a", "b", "new"])
         XCTAssertEqual(offPanel, [])
@@ -484,7 +484,7 @@ final class ArrangeTests: PanelCase {
     func testPlusPutsASpotOffThePanelInTheFirstFreeCellAndMovesNoOtherCard() async throws {
         try await arrangeWithOff(["zeta"], on: ["a", "b"])
         let before = ["a", "b"].map { place(of: $0)?.cell }
-        let free = try XCTUnwrap(model.freeCells.first)
+        let free = try XCTUnwrap(model.openRows.freeCells.first)
 
         model.addToPanel("zeta")
 

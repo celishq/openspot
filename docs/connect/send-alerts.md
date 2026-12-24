@@ -54,6 +54,7 @@ again with the same `id`, and waits again.
 - An `add` with the id of an alert that waits changes that alert in place.
 - A `view` takes `text`, `number`, `picture`, `box` and `button` blocks. Its buttons only answer, so an `action` or a `data` value
   in it does nothing. A picture from the web shows only in an alert of a channel.
+- The card is two rows tall. A `view` of more than three blocks shows on the sheet, and the card shows its `title` with Answer….
 - `openspot spot run alerts remove id=<id>` takes an alert away, and `openspot spot run alerts list` prints the id of each one that
   waits.
 

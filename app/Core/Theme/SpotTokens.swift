@@ -13,7 +13,8 @@ public enum SpotTokens {
     public static var padding: CGFloat { layout.space.padding }
     public static var panelWidth: CGFloat { layout.panelWidth }
     public static let columns = 4
-    public static let rows = 7
+    public static let leastRows = 7
+    public static let mostRows = 14
     public static var cell: CGFloat { layout.space.cell }
     public static var glyph: CGFloat { layout.space.glyph }
     public static let glyphInset: CGFloat = 9

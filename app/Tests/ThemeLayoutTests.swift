@@ -20,7 +20,7 @@ final class ThemeLayoutTests: XCTestCase {
         XCTAssertEqual(SpotTokens.cell, 64)
         XCTAssertEqual(SpotTokens.panelWidth, 289)
         XCTAssertEqual(SpotTokens.windowWidth, 469)
-        XCTAssertEqual(SpotTokens.windowHeight, 734 + SpotTokens.cell + SpotTokens.rowGap)
+        XCTAssertEqual(SpotTokens.sevenRowHeight, 734 + SpotTokens.cell + SpotTokens.rowGap)
         XCTAssertEqual(SpotTokens.sheetRect(ListLines(rows: 1)), CGRect(x: 90, y: 90, width: 289, height: 166))
         XCTAssertEqual(SpotTokens.partsWidth, 263)
     }

@@ -260,13 +260,13 @@ final class AlertsTests: PanelCase {
         asked.cancel()
     }
 
-    func testAnAlertThatOnlyTellsIsOneRowOfItsWordsThatBackspaceDismisses() async throws {
+    func testAnAlertThatOnlyTellsIsAsTallAsAnAskAndHoldsItsWordsThatBackspaceDismisses() async throws {
         try await openPanel()
         let id = try await tell(fyi)
         try await selectAlerts(pages: 1)
 
-        XCTAssertEqual(placement()?.size, SpotSize(columns: 4, rows: 1))
-        XCTAssertEqual(run?.state.face.shown(in: Style.Variant.card(SpotSize(columns: 4, rows: 1)), page: 0).contains("local.\(id).dismiss"), false)
+        XCTAssertEqual(placement()?.size, SpotSize(columns: 4, rows: 2))
+        XCTAssertEqual(run?.state.face.shown(in: Style.Variant.card(SpotSize(columns: 4, rows: 2)), page: 0).contains("local.\(id).dismiss"), false)
         XCTAssertEqual(value("local.\(id).head.time"), "just now")
         XCTAssertEqual(value("local.\(id).title"), "Build passed")
         XCTAssertTrue(model.hint.text.hasPrefix("⌫ Dismiss"), model.hint.text)
@@ -303,6 +303,24 @@ final class AlertsTests: PanelCase {
 
         let rejected = try await asked.value
         XCTAssertEqual(values(of: rejected), ["button": ["reject"]])
+    }
+
+    func testAViewTooLongForTheCardShowsOnItsSheetPageAndTheCardOpensIt() async throws {
+        try await openPanel()
+        let asked = try await ask(["title=Push?", "view=text=words\nvalue=412 tests\n\ntext=more\nvalue=3 files\n\nbutton=reject\ntitle=Stop\n\nbutton=approve\ntitle=Push\n"], id: "own")
+        try await selectAlerts(pages: 1)
+
+        XCTAssertEqual(placement()?.size, SpotSize(columns: 4, rows: 2))
+        XCTAssertEqual(value("local.own.title"), "Push?")
+        XCTAssertNil(run?.state.face.node("local.own.words"))
+        XCTAssertNil(run?.state.face.node("local.own.approve"))
+        XCTAssertNotNil(run?.state.face.node("local.own.answer"))
+        XCTAssertNotNil(run?.state.face.node("local.own.reject"))
+        XCTAssertTrue(key("return", isCommand: true))
+
+        try await wait("the page") { self.model.openSheetID == "alerts" && self.run?.panel?.tree.node("local.own.page.words") != nil }
+        XCTAssertNotNil(run?.panel?.tree.node("local.own.page.approve"))
+        asked.cancel()
     }
 
     func testAnAlertWithAFormIsAnsweredOnItsOwnSheetPageWhoseMainButtonWaitsForARequiredField() async throws {

@@ -8,7 +8,7 @@ extension Theme {
         public let motion: Motion
         public let backdrop: Backdrop
         public private(set) var columns = SpotTokens.columns
-        public let windowHeight: Double
+        public let sevenRowHeight: Double
         public let hintBlock: Double
         public let sheetMaxHeight: Double
         public let sheetFieldDrop: Double
@@ -37,8 +37,8 @@ extension Theme {
             backdrop = Backdrop(style: choices.word("look", "backdrop") ?? .blur, reach: choices.word("look", "reach") ?? .tiles, exact: exact)
             let halo = Double(SpotTokens.halo)
             hintBlock = space.rowGap + Double(SpotTokens.hintPillHeight)
-            windowHeight = 2 * halo + Double(SpotTokens.rows + 1) * space.cell + Double(SpotTokens.rows) * space.rowGap + hintBlock
-            sheetMaxHeight = windowHeight - 2 * halo - hintBlock
+            sevenRowHeight = Self.windowHeight(cards: Self.height(rows: SpotTokens.leastRows, space: space), space: space, hintBlock: hintBlock)
+            sheetMaxHeight = sevenRowHeight - 2 * halo - hintBlock
             sheetFieldDrop = space.padding + space.glyph + space.rowGap
             sheetRowsTop = sheetFieldDrop + space.listRow + space.rowGap
             panelTop = halo + space.cell + space.rowGap
@@ -65,7 +65,19 @@ extension Theme {
         }
 
         public func height(rows: Int) -> Double {
+            Self.height(rows: rows, space: space)
+        }
+
+        public func windowHeight(cards: Double) -> Double {
+            Self.windowHeight(cards: cards, space: space, hintBlock: hintBlock)
+        }
+
+        private static func height(rows: Int, space: Space) -> Double {
             Double(rows) * space.cell + Double(rows - 1) * space.rowGap
+        }
+
+        private static func windowHeight(cards: Double, space: Space, hintBlock: Double) -> Double {
+            2 * Double(SpotTokens.halo) + space.cell + (cards > 0 ? space.rowGap + cards : 0) + hintBlock
         }
 
         public func corner(for size: SpotSize) -> Double {

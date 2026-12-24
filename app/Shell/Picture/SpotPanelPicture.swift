@@ -33,9 +33,10 @@ enum SpotPanelPicture {
             }
             let room = scene.search == nil ? 0 : CGFloat(SpotTokens.fieldLineLimit - 1) * SpotType.inputLine
             let cards = SpotPlacement.height(of: model.placements)
-            let reach = scene.arranging == .quick ? max(cards, model.panel.height) : cards
-            let bottom = SpotTokens.panelTop + reach + room + SpotTokens.hintBlock + SpotTokens.halo
-            let size = CGSize(width: SpotTokens.windowWidth, height: min(bottom, SpotTokens.windowHeight))
+            let reach = scene.arranging == .quick ? max(cards, model.openRows.height) : cards
+            let bottom = PanelHeight.whole(cards: reach, fieldRoom: room)
+            model.take(roomBelow: max(bottom - SpotTokens.sevenRowHeight, 0))
+            let size = CGSize(width: SpotTokens.windowWidth, height: min(bottom, model.panelHeight.window))
             let seed = URL(fileURLWithPath: path).lastPathComponent
             let panel = ZStack(alignment: .topLeading) {
                 if !SpotPicture.isOnScreen {
@@ -46,7 +47,7 @@ enum SpotPanelPicture {
                         .mask { PanelGlassShapes(model: model, size: size) }
                 }
                 SpotsView(model: model)
-                    .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
+                    .frame(width: SpotTokens.windowWidth, height: model.panelHeight.window, alignment: .topLeading)
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .clipped()

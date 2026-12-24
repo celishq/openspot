@@ -90,7 +90,7 @@ final class InstallEventTests: PanelCase {
 
         let top = model.showInstalled("fresh")
 
-        XCTAssertEqual(top, .placed(off: []))
+        XCTAssertEqual(top, .placed)
         try await wait("the end of its runs") { self.heard.contains("fresh openspot.spot.install") && self.model.runsByID["fresh"]?.calls.isEmpty == true }
         XCTAssertEqual(model.openSheetID, "list")
         XCTAssertEqual(titles, ["Detail a"])

@@ -21,6 +21,6 @@ struct SpotArrangeHeader: View {
         .padding(.trailing, SpotTokens.padding)
         .frame(width: rect.width, height: rect.height)
         .offset(x: rect.minX, y: rect.minY)
-        .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
+        .frame(width: SpotTokens.windowWidth, height: SpotTokens.sevenRowHeight, alignment: .topLeading)
     }
 }

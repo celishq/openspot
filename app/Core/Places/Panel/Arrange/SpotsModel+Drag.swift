@@ -91,7 +91,10 @@ extension SpotsModel {
             gesture = nil
             return takeOffPanel(entry.id)
         }
-        guard let landed = drag.moved(to: cell), let placement = landed.placement else { return putBack(drag) }
+        guard let landed = drag.moved(to: cell), let placement = landed.placement else {
+            if drag.isGuest { toast(.failure(PanelPlace.fullWords)) }
+            return putBack(drag)
+        }
         let settle: () -> Void = { [self] in
             gesture = nil
             startLanding(of: drag.id)
@@ -110,7 +113,7 @@ extension SpotsModel {
             }, completion: ended)
             install(drag.id, at: cell)
         case _ where drag.isGuest:
-            guard case .placed = place(drag.id, at: cell, ending: settle, landed: ended) else { return putBack(drag) }
+            guard add(drag.id, at: cell, ending: settle, landed: ended) == .placed else { return putBack(drag) }
         case .panel, .list:
             guard cell != drag.home else { return putBack(drag, onPanel: true) }
             saveLayout(landed.layout, as: .move, selecting: drag.id, ending: settle, landed: ended)
@@ -207,7 +210,7 @@ extension SpotsModel {
     }
 
     private var windowInFrame: CGRect {
-        SpotTokens.windowFrame.insetBy(dx: SpotTokens.padding, dy: SpotTokens.padding)
+        CGRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: panelHeight.window).insetBy(dx: SpotTokens.padding, dy: SpotTokens.padding)
     }
 
     private func inWindow(_ point: CGPoint) -> CGPoint {

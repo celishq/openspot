@@ -34,7 +34,7 @@ extension SpotsModel {
 
     var arrangeHint: String {
         guard let count = offPanelCount else { return "All your spots are on the panel." }
-        if freeCells.isEmpty { return "The panel is full." }
+        if openRows.freeCells.isEmpty { return PanelPlace.fullWords }
         return "\(count). Pick one and press Space to put it on the panel."
     }
 
@@ -90,7 +90,7 @@ extension SpotsModel {
 
     var selectedGlyphTitle: String? {
         guard openSheetID == nil, let entry = selectedEntry,
-              placements.first(where: { $0.index == selection.card })?.size == .small
+              selectedPlacement?.size == .small
         else { return nil }
         return entry.state.title
     }

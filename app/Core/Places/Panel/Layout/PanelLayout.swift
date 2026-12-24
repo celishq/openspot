@@ -6,7 +6,7 @@ public struct PanelLayout: Equatable, Sendable {
     public let columns: Int
     public let rows: Int
 
-    public init(columns: Int = SpotTokens.columns, rows: Int = SpotTokens.rows) {
+    public init(columns: Int = SpotTokens.columns, rows: Int = SpotTokens.mostRows) {
         self.columns = columns
         self.rows = rows
     }
@@ -36,14 +36,24 @@ public struct PanelLayout: Equatable, Sendable {
         return (laid.filter { $0.index < count }.map { $0.reindexed(placements[$0.index].index) }, laid.filter { $0.index >= count })
     }
 
-    public func closing(_ placements: [SpotPlacement], dropping gone: Set<Int>) -> [SpotPlacement] {
-        let kept = placements.filter { !gone.contains($0.index) }
-        let freed = Set(placements.filter { gone.contains($0.index) }.flatMap { $0.row..<($0.row + $0.size.rows) })
-            .filter { row in !kept.contains { $0.row <= row && row < $0.row + $0.size.rows } }
-        return kept.map { placement in
-            let lift = freed.filter { $0 < placement.row }.count
-            return lift == 0 ? placement : SpotPlacement(index: placement.index, row: placement.row - lift, column: placement.column, size: placement.size, drop: placement.drop, height: placement.height)
+    public func showing(_ placements: [SpotPlacement], rows shown: [Int: Int]) -> [SpotPlacement] {
+        var next = placements
+        var freed: Set<Int> = []
+        for place in placements.indices.sorted(by: { (placements[$0].row, placements[$0].column) < (placements[$1].row, placements[$1].column) }) {
+            let card = next[place]
+            guard let rows = shown[card.index], rows != card.size.rows else { continue }
+            let foot = card.row + card.size.rows
+            let columns = card.column..<(card.column + card.size.columns)
+            let under = next.filter { $0.index != card.index && columns.overlaps($0.column..<($0.column + $0.size.columns)) && $0.row >= foot }
+            let shift = max(card.row + rows - (under.map(\.row).min() ?? .max), 0)
+            next = next.map { $0.index != card.index && $0.row >= foot ? $0.moved(down: shift) : $0 }
+            next[place] = SpotPlacement(index: card.index, row: card.row, column: card.column, size: SpotSize(columns: card.size.columns, rows: rows))
+            freed = Set(freed.map { $0 >= foot ? $0 + shift : $0 })
+            if rows < card.size.rows { freed.formUnion((card.row + rows)..<foot) }
         }
+        next.removeAll { $0.size.rows == 0 }
+        freed.subtract(next.flatMap { $0.row..<($0.row + $0.size.rows) })
+        return next.map { card in card.moved(down: -freed.filter { $0 < card.row }.count) }
     }
 
     public func list(_ sizes: [SpotSize]) -> [SpotPlacement] {
@@ -61,11 +71,6 @@ public struct PanelLayout: Equatable, Sendable {
             .first { fits($0, at: cell, in: taken) } ?? size
     }
 
-    public func fit(_ size: SpotSize, at cell: PanelCell, among others: [SpotPlacement], choices: [SpotSize]) -> SpotSize? {
-        let fitted = self.size(of: size, at: cell, among: others, choices: choices)
-        return fits(fitted, at: cell, in: occupancy(of: others)) ? fitted : nil
-    }
-
     public func freeCells(around placements: [SpotPlacement]) -> [PanelCell] {
         let taken = occupancy(of: placements)
         return taken.indices.filter { !taken[$0] }.map { PanelCell(row: $0 / columns, column: $0 % columns) }
@@ -77,7 +82,7 @@ public struct PanelLayout: Equatable, Sendable {
     }
 
     public func neighbour(of index: Int, in placements: [SpotPlacement], dx: Int, dy: Int) -> Int? {
-        guard let here = placements.first(where: { $0.index == index }) else { return nil }
+        guard let here = placements.at(index) else { return nil }
         let isVertical = dy != 0
         let ahead = placements.filter { spot in
             if isVertical {
@@ -103,7 +108,7 @@ public struct PanelLayout: Equatable, Sendable {
     }
 
     public func wrapped(of index: Int, in placements: [SpotPlacement], dx: Int, dy: Int) -> Int? {
-        guard let here = placements.first(where: { $0.index == index }) else { return nil }
+        guard let here = placements.at(index) else { return nil }
         let isVertical = dy != 0
         let lane = placements.filter { spot in
             isVertical

@@ -17,10 +17,11 @@ public struct SpotDrag: Equatable, Sendable {
     public private(set) var placement: SpotPlacement?
     private let homeLayout: [SpotPlacement]
     let panel: PanelLayout
+    let openRows: OpenRows
     private let choices: [SpotSize]
 
     public init(id: String, origin: Origin = .panel, index: Int, placements: [SpotPlacement], panel: PanelLayout, choices: [SpotSize]) {
-        let placement = placements.first { $0.index == index } ?? SpotPlacement(index: index, row: 0, column: 0, size: .small)
+        let placement = placements.at(index) ?? SpotPlacement(index: index, row: 0, column: 0, size: .small)
         self.init(id: id, origin: origin, placement: placement, size: placement.size, placements: placements, panel: panel, choices: choices)
     }
 
@@ -39,6 +40,7 @@ public struct SpotDrag: Equatable, Sendable {
         layout = placements
         homeLayout = placements
         self.panel = panel
+        openRows = OpenRows(in: panel, under: placements, for: size)
         self.choices = choices
     }
 
@@ -56,7 +58,7 @@ public struct SpotDrag: Equatable, Sendable {
 
     public func cell(movedBy translation: CGSize) -> PanelCell {
         let rect = homeRect
-        return panel.cell(near: CGPoint(x: rect.minX + translation.width, y: rect.minY + translation.height), for: .small)
+        return openRows.cell(near: CGPoint(x: rect.minX + translation.width, y: rect.minY + translation.height), for: .small)
     }
 
     public func moved(to cell: PanelCell?) -> SpotDrag? {
@@ -64,13 +66,13 @@ public struct SpotDrag: Equatable, Sendable {
         next.cell = cell ?? home
         guard let cell = next.cell, cell != home else {
             next.layout = homeLayout
-            next.placement = homeLayout.first { $0.index == index }
+            next.placement = homeLayout.at(index)
             return next
         }
         guard !isGuest else {
             let size = panel.size(of: start, at: cell, among: [], choices: choices)
             let room = panel.room(for: [PanelSpot(size: size, cell: cell)], among: homeLayout)
-            guard let placement = room.guests.first else { return nil }
+            guard room.others.count == homeLayout.count, let placement = room.guests.first else { return nil }
             next.layout = room.others
             next.placement = placement.reindexed(index)
             return next
@@ -78,7 +80,7 @@ public struct SpotDrag: Equatable, Sendable {
         let size = panel.size(of: start, at: cell, among: homeLayout.filter { $0.index != index }, choices: choices)
         guard let layout = panel.moved(index, to: cell, size: size, in: homeLayout) else { return nil }
         next.layout = layout
-        next.placement = layout.first { $0.index == index }
+        next.placement = layout.at(index)
         return next
     }
 
@@ -96,6 +98,6 @@ public struct SpotDrag: Equatable, Sendable {
     public func holds(movedBy translation: CGSize) -> Bool {
         let rect = homeRect
         let centre = CGPoint(x: rect.midX + translation.width, y: rect.midY + translation.height)
-        return CGRect(x: 0, y: 0, width: panel.width, height: panel.height).insetBy(dx: -SpotTokens.cell / 2, dy: -SpotTokens.cell / 2).contains(centre)
+        return openRows.bounds.insetBy(dx: -SpotTokens.cell / 2, dy: -SpotTokens.cell / 2).contains(centre)
     }
 }

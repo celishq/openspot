@@ -27,7 +27,7 @@ extension SpotsModel {
         Store(
             places: files, clock: runs.clock, changed: { [weak self] in await self?.spotsChanged() },
             installed: { [weak self] id, cell in
-                if case .placed(let off) = self?.showInstalled(id, at: cell) { return off } else { return [] }
+                self?.showInstalled(id, at: cell) ?? .unknown
             },
             toast: { [weak self] in self?.toast($0) },
             listed: { [weak self] in self?.takeHubItems() }

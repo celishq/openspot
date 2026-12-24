@@ -19,7 +19,7 @@ final class PanelBackdropTests: PanelCase {
 
     func testTheBackdropOfAnOpenSheetHasTheHeightOfTheSheetAndGoesBackToThePanelWhenItCloses() async throws {
         try await openList()
-        let panel = model.panelHeight
+        let panel = model.panelHeight.content
 
         XCTAssertEqual(model.backdrop.height, SpotTokens.sheetRect(ListLines(rows: 1)).height + edges)
         XCTAssertNotEqual(model.backdrop.height, panel)
@@ -51,12 +51,12 @@ final class PanelBackdropTests: PanelCase {
         model.placeMenu(frame)
         try await wait("the grow") { self.model.menuSession?.phase != .opening }
 
-        XCTAssertEqual(model.backdrop.height, max(frame.rect.maxY + SpotTokens.halo + SpotTokens.hintBlock, model.panelHeight))
+        XCTAssertEqual(model.backdrop.height, max(frame.rect.maxY + SpotTokens.halo + SpotTokens.hintBlock, model.panelHeight.content))
 
         model.closeMenu()
         try await wait("the closed menu") { self.model.menuSession == nil }
 
-        XCTAssertEqual(model.backdrop.height, model.panelHeight)
+        XCTAssertEqual(model.backdrop.height, model.panelHeight.content)
     }
 
     func testATypedKeyThatLeavesTheBackdropAsItIsTellsNoReaderOfIt() async throws {
@@ -81,7 +81,7 @@ final class PanelBackdropTests: PanelCase {
         defer { model.panel = PanelLayout() }
 
         XCTAssertEqual(SpotTokens.windowWidth, four + 4 * (SpotTokens.cell + SpotTokens.columnGap))
-        XCTAssertEqual(model.backdrop, CGRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: model.panelHeight))
+        XCTAssertEqual(model.backdrop, CGRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: model.panelHeight.content))
 
         model.query = "list"
 

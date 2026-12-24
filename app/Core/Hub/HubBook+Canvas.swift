@@ -41,11 +41,15 @@ extension HubBook {
     func keep(canvas pane: CGRect) {
         guard paneMotion == nil, isPaneShown, pane.width > 0, pane.height > 0 else { return }
         paneFrame = pane
-        lay(HubCanvas(pane: pane.size, zoom: keptColumns.zoom))
+        lay(HubCanvas(pane: pane.size, panel: canvas.panel, zoom: keptColumns.zoom))
     }
 
     func fitCanvas() {
-        lay(HubCanvas(pane: canvas.pane, zoom: keptColumns.zoom))
+        lay(HubCanvas(pane: canvas.pane, panel: canvas.panel, zoom: keptColumns.zoom))
+    }
+
+    func take(panel size: CGSize) {
+        lay(HubCanvas(pane: canvas.pane, panel: size, zoom: keptColumns.zoom))
     }
 
     func zoom(_ zoom: HubZoom) {

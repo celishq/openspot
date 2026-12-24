@@ -62,7 +62,6 @@ public final class SpotsModel {
     }
     public internal(set) var visible: [Entry] = []
     @ObservationIgnored private var cardGlyphs: [String] = []
-    @ObservationIgnored var laidOutTop: CGFloat = 0
     @ObservationIgnored var growingSheet: String?
     @ObservationIgnored public var changeAtQuit: StateChange?
     @ObservationIgnored var spotList = ItemList()
@@ -104,17 +103,34 @@ public final class SpotsModel {
         }
     }
     public internal(set) var backdropSheet: SpotRun?
-    public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0, room: 0)
+    public private(set) var panelHeight = PanelHeight()
     public internal(set) var fieldRoom: CGFloat = 0
+    @ObservationIgnored private var roomBelow: CGFloat = 0
+    @ObservationIgnored var ownPlacements: [SpotPlacement]?
+
+    public func take(roomBelow room: CGFloat) {
+        guard room != roomBelow else { return }
+        roomBelow = room
+        takePlacements()
+    }
 
     func takePlacements() {
-        let free = panel.freeCells(around: placements)
-        if free != freeCells { freeCells = free }
-        let shown = content.isFixed && isArranging ? panel.height + laidOutTop : SpotPlacement.height(of: placements)
-        let height = SpotTokens.contentHeight(panelHeight: max(shown, laidOutTop), room: roomAboveCards)
+        let own = ownPlacements ?? placements
+        let open = drag?.openRows.around(own) ?? OpenRows(in: panel, under: own)
+        if open != openRows { openRows = open }
+        let shown = SpotPlacement.height(of: placements)
+        let cards = content.isFixed && isArranging ? max(open.height, shown) : shown
+        let height = PanelHeight(cards: cards, fieldRoom: roomAboveCards, in: heightPlace)
         if height != panelHeight { panelHeight = height }
+        if isHubOpen, gesture == nil { hub.take(panel: CGSize(width: panel.width, height: height.window - 2 * SpotTokens.halo)) }
         takeShade()
     }
+
+    private var heightPlace: PanelHeight.Place {
+        if isHubOpen { return .hub }
+        return content.isFixed ? .panel(roomBelow: roomBelow) : .search(roomBelow: roomBelow)
+    }
+
     public var selection = PanelSelection.card(0) {
         didSet {
             takeShade()
@@ -325,7 +341,7 @@ public final class SpotsModel {
     public var showsBackdrop: Bool { !isHubOpen }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
-    public internal(set) var freeCells: [PanelCell] = []
+    public private(set) var openRows = OpenRows(in: PanelLayout(), under: [])
     var offPanelSpots = 0
     public internal(set) var isPanelFixed = true
     public var tip: SpotTip?
@@ -489,7 +505,7 @@ public final class SpotsModel {
             config.arrangement.arrange(chosen.map(\.id))
             for card in chosen {
                 config.arrangement.set(isOnPanel: card.isOnPanel, of: card.id)
-                config.arrangement.set(size: card.size, of: card.id)
+                config.arrangement.set(size: card.ownSize, of: card.id)
             }
         }
     }

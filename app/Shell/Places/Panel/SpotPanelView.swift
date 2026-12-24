@@ -21,7 +21,8 @@ struct SpotPanelView: View {
         let placements = model.placements
         let drag = model.drag
         let frame = model.panel
-        let height = model.query.isEmpty ? frame.height : SpotPlacement.height(of: placements)
+        let open = model.isArranging ? model.openRows.height : SpotTokens.height(rows: SpotTokens.leastRows)
+        let height = max(model.query.isEmpty ? open : 0, SpotPlacement.height(of: placements))
         let cards = placements.map { placement in
             let entry = model.visible[placement.index]
             let isLifted = drag?.id == entry.id
@@ -37,7 +38,7 @@ struct SpotPanelView: View {
         return ZStack(alignment: .topLeading) {
             if model.isArranging {
                 ZStack(alignment: .topLeading) {
-                    PanelSlots(cells: model.freeCells)
+                    PanelSlots(cells: model.openRows.freeCells)
                     if model.isHubOpen {
                         HubSlots(model: model)
                     }
@@ -109,7 +110,7 @@ struct SpotPanelView: View {
     }
 
     private func landing(of drag: SpotDrag?, in placements: [SpotPlacement]) -> some View {
-        let placement = drag?.placement ?? placements.first { $0.index == model.selection.card }
+        let placement = drag?.placement ?? placements.at(model.selection.card)
         return SpotSurfaceShape(rect: placement?.rect ?? .zero, radius: SurfaceEdge(card: placement?.size ?? .small).radius)
             .fill(SpotTheme.ink.opacity(SpotTheme.fill))
             .spotShown(drag?.placement != nil)

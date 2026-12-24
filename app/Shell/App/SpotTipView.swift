@@ -34,7 +34,7 @@ struct SpotTipView: View {
 
     private func top(of tip: SpotTip) -> CGPoint? {
         guard let index = model.visible.firstIndex(where: { $0.id == tip.id }),
-              let placement = model.placements.first(where: { $0.index == index }) else { return nil }
+              let placement = model.placements.at(index) else { return nil }
         let rect = placement.rect
         let inset = SurfaceEdge(card: placement.size).rim
         let origin = model.panelOrigin()

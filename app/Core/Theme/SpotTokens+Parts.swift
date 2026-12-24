@@ -48,7 +48,7 @@ extension SpotTokens {
     public static let hubPinchStep: CGFloat = 0.1
     public static var hubListMax: CGFloat { 3 * hubTile + 2 * hubTileGap + 2 * hubMargin }
     public static var hubDetailsMax: CGFloat { 2 * hubListMax }
-    public static var hubPanelSize: CGSize { CGSize(width: panelWidth, height: windowHeight - 2 * halo) }
+    public static var hubPanelSize: CGSize { CGSize(width: panelWidth, height: sevenRowHeight - 2 * halo) }
     public static var hubWindowMinSize: CGSize {
         CGSize(width: HubColumns.windowWidths.lowerBound, height: pageWindowMinSize.height)
     }

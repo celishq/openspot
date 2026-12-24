@@ -126,7 +126,7 @@ final class ActionMenuFrameTests: XCTestCase {
         let menu = ActionMenuFrame(item: item, height: 116, bounds: ActionMenuFrame.bounds(under: SpotTokens.panelTop)).rect
 
         XCTAssertEqual(menu.minY, item.maxY + SpotTokens.placeGap)
-        XCTAssertLessThanOrEqual(menu.maxY, SpotTokens.windowHeight - SpotTokens.halo - SpotTokens.hintBlock)
+        XCTAssertLessThanOrEqual(menu.maxY, SpotTokens.sevenRowHeight - SpotTokens.halo - SpotTokens.hintBlock)
     }
 
     func testTheRowUnderAPointSkipsTheFieldOnTheStillEdge() throws {

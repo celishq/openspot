@@ -15,8 +15,9 @@ A spot you make with New spot, or install from the Store, goes to the top of the
 
 To move a card, hold `⌘` and drag it. To take it off, hold `⌘` and click its −.
 
-When you drop a card on a smaller space, it shrinks to fit. When it's bigger, it pushes the others along, and one with no room
-leaves the panel.
+When you drop a card on a smaller space, it shrinks to fit. When it's bigger, it pushes the others along, and the
+panel grows by a row when they need one. While you arrange, a free row shows under your last card, so you can always add one
+more, up to 14 rows. A full panel takes no new card until you take one off. A panel taller than your screen scrolls.
 
 ## Arrange everything at once
 

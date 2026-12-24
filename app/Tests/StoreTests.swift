@@ -9,7 +9,7 @@ final class StoreTests: XCTestCase {
     private var toasts: [String] = []
     private var changes = 0
     private var landed: [String] = []
-    private var movedOff: [String] = []
+    private var landing = PanelPlace.placed
 
     override func setUp() async throws {
         root = try temporaryFolder()
@@ -23,7 +23,7 @@ final class StoreTests: XCTestCase {
         store = Store(places: places, changed: { [weak self] in self?.changes += 1 },
             installed: { [weak self] id, _ in
                 self?.landed.append(id)
-                return self?.movedOff ?? []
+                return self?.landing ?? .unknown
             },
             toast: { [weak self] in self?.toasts.append($0.words) })
     }
@@ -317,14 +317,14 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(landed, ["paste"])
     }
 
-    func testAnInstallNamesTheSpotsItsLandingMovedOffThePanel() async throws {
-        movedOff = ["Clock", "Disk"]
+    func testAnInstallSaysThatAFullPanelTookNoCard() async throws {
+        landing = .full
         await store.read()
         store.choose(.source(relay))
 
         try await installed("paste")
 
-        XCTAssertEqual(toasts, ["Installed Paste. Moved Clock, Disk off the panel."])
+        XCTAssertEqual(toasts, ["Installed Paste. The panel is full."])
     }
 
     func testKeepBothRefusesASourceFolderChangedSinceItsQuestion() async throws {

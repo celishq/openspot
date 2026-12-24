@@ -25,7 +25,7 @@ struct SpotSurface: View {
                 .opacity(isShown ? max(glass, MotionTokens.hiddenOpacity) * SpotTheme.glassStrength(at: fade) : MotionTokens.hiddenOpacity)
                 .animation(SpotMotion.fade(isShown: isShown), value: isShown)
         }
-        .modifier(WindowSpan(panel: panel))
+        .modifier(WindowSpan(panel: panel, height: SpotTokens.sevenRowHeight))
         .allowsHitTesting(false)
     }
 
