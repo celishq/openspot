@@ -3,14 +3,30 @@ import SwiftUI
 
 struct CardDots: View {
     let model: SpotsModel
-    let spot: String
-    let count: Int
+    let entry: SpotsModel.Entry
+    let size: SpotSize
+    @Environment(\.spotIsShown) private var isShown
 
     var body: some View {
-        let index = model.runsByID[spot]?.stackPage ?? 0
-        HStack(spacing: 0) {
+        if let count = pageCount {
+            dots(count)
+                .offset(y: SpotTokens.stackDots + SpotTokens.stackDotsGap)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .modifier(SpotShownFade(isShown: isShown, hiddenScale: MotionTokens.hiddenScale))
+        }
+    }
+
+    private var pageCount: Int? {
+        guard entry.item == nil || entry.item?.card != nil, entry.state.face.draws(on: size),
+              let count = entry.state.face.stack?.pages.count, count > 1 else { return nil }
+        return count
+    }
+
+    private func dots(_ count: Int) -> some View {
+        let index = model.runsByID[entry.id]?.stackPage ?? 0
+        return HStack(spacing: 0) {
             ForEach(0..<count, id: \.self) { place in
-                Button { model.turnPage(to: place, of: spot) } label: {
+                Button { model.turnPage(to: place, of: entry.id) } label: {
                     Circle()
                         .fill(SpotTheme.ink.opacity(place == index ? 1 : SpotTheme.stackDotDim))
                         .frame(width: SpotTokens.stackDot, height: SpotTokens.stackDot)
@@ -22,6 +38,5 @@ struct CardDots: View {
                 .accessibilityAddTraits(place == index ? .isSelected : [])
             }
         }
-        .offset(y: SpotTokens.stackDots + SpotTokens.stackDotsGap)
     }
 }

@@ -58,6 +58,15 @@ struct SpotSheetLayer: View {
             arrowBox: frame?.size ?? .zero,
             step: step
         ))
+        .background(alignment: .topLeading) {
+            if let look = card?.look, let frame {
+                CardDots(model: model, entry: look, size: card?.placement.size ?? look.size)
+                    .frame(width: frame.width, height: frame.height)
+                    .offset(x: frame.minX, y: frame.minY)
+                    .morph(progress, opacity: SheetMorph.cardOpacity(at:))
+                    .allowsHitTesting(false)
+            }
+        }
         .modifier(SheetFadeMask(fade: fade, height: fadeHeight, isOpen: isOpen))
     }
 

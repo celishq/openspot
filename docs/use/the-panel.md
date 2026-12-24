@@ -21,7 +21,8 @@ leaves the panel.
 ## Arrange everything at once
 
 1. Search for Arrange and press Return. The Hub opens with your spots at the left and the panel at the right.
-2. Drag a spot from the list onto the panel, or select it and press Space. To take a card off, drag it back onto the list.
+2. Drag a spot from the list onto the panel, or select it and press Space. To take a card off, click its −, or drag it back
+   onto the list.
 3. To close the gaps, click Pack under the panel. To make the panel wider, choose 6 or 8 columns beside it.
 4. Close the window.
 
