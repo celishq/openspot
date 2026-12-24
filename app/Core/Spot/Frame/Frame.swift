@@ -46,7 +46,7 @@ public struct Frame: Equatable, Sendable {
     private static let sheetRoot = RootKey.block([.init(key: ViewNode.classKey, value: "gap-inner")])
     private static let itemsBlock = BoxRole.list.box("items")
     static let searchType = "search"
-    static let sheetPlaces: [Set<Style.Variant>] = [[.sheet, .dark], [.sheet, .light]]
+    static let sheetPlaces: [Set<Style.Variant>] = [[.sheet, .dark], [.sheet, .light], [.sheet, .menubarSheet, .dark], [.sheet, .menubarSheet, .light]]
 
     private static func known(_ block: TextBlock, kinds: [BlockKind], unknown: inout [String]) -> TextBlock {
         let word = block.fields.first?.key ?? ""
@@ -195,7 +195,7 @@ public struct Frame: Equatable, Sendable {
         }
     }
 
-    private static func isSearch(_ block: TextBlock) -> Bool {
+    static func isSearch(_ block: TextBlock) -> Bool {
         block.fields.first?.key == BlockKind.field.word && block.value(BlockKind.variantKey) == searchType
     }
 
@@ -260,10 +260,6 @@ public struct Frame: Equatable, Sendable {
 
     public var searchPrompt: String? {
         searchField?.value("placeholder").map(SearchPrompt.word(placeholder:))
-    }
-
-    public var placesSearch: Bool {
-        tree.isWritten && searchField != nil && !parts.isEmpty
     }
 
     public var perLine: Int? {

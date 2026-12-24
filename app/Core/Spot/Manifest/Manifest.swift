@@ -3,7 +3,7 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "enabled", "sheet", "float-at", "id", "files"
+        "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "enabled", "menubar", "sheet", "float-at", "id", "files"
     ]
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey, authorsKey]
     static let usesKey = "uses"
@@ -20,9 +20,10 @@ public struct Manifest: Equatable, Sendable {
     static let protocolMajor = 1
     static let stayKey = "stay"
     static let enabledKey = "enabled"
+    static let menuBarKey = "menubar"
     static let sheetKey = "sheet"
     static let floatAtKey = "float-at"
-    private static let switchKeys: Set<String> = [stayKey, enabledKey, sheetKey]
+    private static let switchKeys: Set<String> = [stayKey, enabledKey, menuBarKey, sheetKey]
     static let floatPlaces = ["pointer", "text-cursor"]
     static let filesKey = "files"
     static let sizeKey = "size"
@@ -56,7 +57,7 @@ public struct Manifest: Equatable, Sendable {
                     throw SpotError.fault("\(Manifest.fileName): float-at takes \"pointer\" or \"text-cursor\", such as float-at = \"text-cursor\".")
                 }
                 if Manifest.switchKeys.contains(key), case .boolean = value {} else if Manifest.switchKeys.contains(key) {
-                    throw SpotError.fault("\(Manifest.fileName): \(key) takes true or false, such as \(key) = \(key == Manifest.stayKey).")
+                    throw SpotError.fault("\(Manifest.fileName): \(key) takes true or false, such as \(key) = \([Manifest.stayKey, Manifest.menuBarKey].contains(key)).")
                 }
                 written.append(key)
                 if case .strings = value { lists.insert(key) }
@@ -151,6 +152,7 @@ public struct Manifest: Equatable, Sendable {
     public let events: [Event]
     public let stay: Bool?
     public let enabled: Bool?
+    public let menuBar: Bool?
     public let sheet: Bool?
     public let floatAt: String?
     public let floatKey: Trigger?
@@ -224,6 +226,7 @@ public struct Manifest: Equatable, Sendable {
         events = script.events
         stay = text(Self.stayKey).flatMap(Bool.init)
         enabled = text(Self.enabledKey).flatMap(Bool.init)
+        menuBar = text(Self.menuBarKey).flatMap(Bool.init)
         sheet = text(Self.sheetKey).flatMap(Bool.init)
         floatAt = text(Self.floatAtKey)
         floatKey = sheet == false ? nil : script.floatKey

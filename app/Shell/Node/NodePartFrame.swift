@@ -21,7 +21,7 @@ struct NodePartFrame<Content: View>: View {
     private var sheet: some View {
         let natural = node.naturalSize
         let height = natural.height
-        let ring = FocusRing(part: part, look: look, hasLabel: hasLabel, surface: surface)
+        let ring = FocusRing(part: part, look: look, surface: surface)
         let hugs = part.isFocusable && ring.hugsControl
         return Group {
             if hasLabel {
@@ -39,7 +39,7 @@ struct NodePartFrame<Content: View>: View {
             }
         }
         .background {
-            Color.clear.modifier(PartRing(id: part.id, host: context.host, ring: ring, isShown: part.isFocusable && !ring.hugsControl))
+            Color.clear.modifier(PartRing(id: part.id, host: context.host, ring: ring, isShown: part.isFocusable && !hasLabel && !ring.hugsControl))
         }
     }
 }

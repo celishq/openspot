@@ -11,7 +11,7 @@ extension BlockKind {
         "title", "detail", "icon", "color", "badge", "checked", "keywords", "pin", "hides", "file", "url", "text", "text.file", "app",
         PeekAct.key, "wait", "close", selectableKey, selectedKey
     ]
-    static let numberKeys: Set<String> = ["title", "detail", "value", "max", "unit", "display", variantKey, TextBlock.addKey, "keep", "color", selectableKey]
+    static let numberKeys: Set<String> = ["title", "detail", "value", Countdown.untilKey, "max", "unit", "display", variantKey, TextBlock.addKey, "keep", "color", selectableKey]
     static let fieldKeys: Set<String> = ["title", "value", typeKey, variantKey, "min", "max", "placeholder", "required", "readonly", PeekAct.key, selectableKey]
 
     static func isSelectable(_ block: TextBlock) -> Bool {

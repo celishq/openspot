@@ -87,6 +87,7 @@ struct SpotList {
 
     let folder: SpotsFolder
     let config: Config
+    let defaults: SpotChoices
     let scan: Result<ScanResult, Error>
     var statuses: [MacAccess: AccessStatus] = [:]
     var apps: [TextBlock] = []
@@ -94,9 +95,10 @@ struct SpotList {
     var refused: [String: [SpotUse: Date]] = [:]
     var allowed: [SpotLock.Entry] = []
 
-    init(folder: SpotsFolder, config: Config) {
+    init(folder: SpotsFolder, config: Config, defaults: SpotChoices) {
         self.folder = folder
         self.config = config
+        self.defaults = defaults
         scan = Result { try folder.scan() }
     }
 
@@ -118,7 +120,7 @@ struct SpotList {
                 openKey: keys.first { $0.spot == script.id && $0.act == .open }?.trigger.text,
                 floatKey: keys.first { $0.spot == script.id && $0.act == .float }?.trigger.text,
                 places: SpotPlace.allCases.filter(script.offers).map(\.key),
-                inMenuBar: config.arrangement.menuBar.contains(script.id),
+                inMenuBar: script.isInMenuBar(by: config.arrangement, over: defaults),
                 state: printed.state,
                 uses: printed.uses,
                 needs: printed.needs,

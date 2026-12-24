@@ -6,8 +6,8 @@ extension SpotRuns {
         scheduleTimers()
     }
 
-    func addTimer(at time: Date?, call: SpotTimer.Call, of spot: String) -> Result<String, SpotError> {
-        let id = String(UUID().uuidString.prefix(8)).lowercased()
+    func addTimer(at time: Date?, call: SpotTimer.Call, id: String?, of spot: String) -> Result<String, SpotError> {
+        let id = id ?? String(UUID().uuidString.prefix(8)).lowercased()
         if let fault = timers.add(SpotTimer(id: id, spot: spot, at: time, action: call.action, inputs: call.inputs)) { return .failure(.fault(fault)) }
         timers.write()
         scheduleTimers()

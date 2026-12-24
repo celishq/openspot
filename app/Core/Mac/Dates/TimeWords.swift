@@ -44,7 +44,7 @@ public struct TimeWords: Sendable {
         let words = text.split(whereSeparator: \.isWhitespace)
         for start in words.indices.dropFirst() {
             let tail = words[start...].joined(separator: " ")
-            if let moment = TimeWords(tail, languages: languages, locale: locale).moment(now: now, zone: zone) {
+            if TimeLength(Self.plain(tail))?.countsSeconds != true, let moment = TimeWords(tail, languages: languages, locale: locale).moment(now: now, zone: zone) {
                 return (moment, words[..<start].joined(separator: " "))
             }
         }
@@ -60,17 +60,16 @@ public struct TimeWords: Sendable {
     }
 
     private func length(_ words: String, clock: Date, calendar: Calendar) -> Moment? {
-        guard let match = words.wholeMatch(of: /(?:in )?(\d+|an?) ?(h|hr|hrs|hour|hours|m|min|mins|minute|minutes|d|day|days|w|wk|wks|week|weeks|mo|month|months)(?: ?(\d+) ?(?:m|min|mins|minute|minutes)?)?( ago)?/),
+        let isPast = words.hasSuffix(" ago")
+        let sign = isPast ? -1 : 1
+        let ahead = isPast ? String(words.dropLast(4)) : words
+        if let length = TimeLength(ahead) {
+            let start = length.seconds.isMultiple(of: 60) ? calendar.dateInterval(of: .minute, for: clock)?.start ?? clock : clock
+            return Moment(date: start.addingTimeInterval(Double(sign * length.seconds)), hasTime: true, seconds: isPast ? nil : length.seconds)
+        }
+        guard let match = ahead.wholeMatch(of: /(?:in )?(\d+|an?) ?(d|day|days|w|wk|wks|week|weeks|mo|month|months)/),
               let count = Int(match.1) ?? (match.1.hasPrefix("a") ? 1 : nil) else { return nil }
         let unit = match.2
-        let sign = match.4 == nil ? 1 : -1
-        let isHours = ["h", "hr", "hrs", "hour", "hours"].contains(unit)
-        if match.3 != nil, !isHours || match.4 != nil { return nil }
-        if isHours || unit.hasPrefix("m") && !unit.hasPrefix("mo") {
-            let minutes = isHours ? count * 60 + (match.3.flatMap { Int($0) } ?? 0) : count
-            let start = calendar.dateInterval(of: .minute, for: clock)?.start ?? clock
-            return time(calendar.date(byAdding: .minute, value: sign * minutes, to: start))
-        }
         let step: Calendar.Component = unit.hasPrefix("d") ? .day : unit.hasPrefix("w") ? .weekOfYear : .month
         return day(calendar.date(byAdding: step, value: sign * count, to: calendar.startOfDay(for: clock)))
     }

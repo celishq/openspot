@@ -21,7 +21,6 @@ public struct SheetParts: Equatable, Sendable {
     public private(set) var answered = 0
     public private(set) var showsRows: Bool
     public private(set) var holdsParts: Bool
-    public private(set) var placesSearch: Bool
     public private(set) var tree: ViewTree
     public private(set) var height: CGFloat
     private var listHeight: CGFloat?
@@ -43,9 +42,8 @@ public struct SheetParts: Equatable, Sendable {
         shown = holdsParts ? output.tree.partIDs(shownIn: [variants], adding: foot) : []
         self.variants = variants
         showsRows = output.showsRows
-        placesSearch = output.placesSearch && holdsParts
         tree = output.tree
-        top = SheetTop(showsRows: showsRows && !placesSearch, search: output.search, header: 0)
+        top = SheetTop(showsRows: showsRows, search: output.search, header: 0)
         height = 0
         pictureTimes = Self.pictureTimes(of: every)
         rows = output.rows
@@ -220,7 +218,6 @@ public struct SheetParts: Equatable, Sendable {
         guard generation == self.generation, !every.isEmpty else { return false }
         let kept = id.flatMap(part)?.value
         showsRows = output.showsRows
-        placesSearch = output.placesSearch && holdsParts
         tree = output.tree
         if let id, let kept { tree.set(kept, of: id) }
         foot = tree.foot(of: footRow)

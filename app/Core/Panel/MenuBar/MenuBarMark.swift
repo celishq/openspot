@@ -14,6 +14,7 @@ public struct MenuBarMark: Equatable, Sendable {
     public enum Content: Equatable, Sendable {
         case counts([Count])
         case text(String)
+        case countdown(Countdown, title: String)
         case ring(fill: Double, title: String)
         case bars([Double?], title: String)
         case status(String)
@@ -38,10 +39,10 @@ public struct MenuBarMark: Equatable, Sendable {
 
     public init?(reading: MetricReading) {
         guard let value = reading.value, !value.isHidden else { return nil }
-        symbol = reading.symbol
+        symbol = value.countdown == nil ? reading.symbol : value.symbol
         tone = value.tone
         isStale = reading.isStale
-        summary = "\(reading.label): \(value.title)"
+        summary = value.title.isEmpty ? reading.label : "\(reading.label): \(value.title)"
         switch reading.kind {
         case .rows:
             let rows = value.rows ?? []
@@ -57,6 +58,8 @@ public struct MenuBarMark: Equatable, Sendable {
             content = .bars(Array((value.number?.scaledPoints ?? []).suffix(Self.barCount)), title: value.title)
         case .status:
             content = .status(value.title)
+        case .countdown:
+            content = value.countdown.map { .countdown($0, title: value.title) } ?? .text(value.title)
         case .value:
             content = .text(value.title)
         }

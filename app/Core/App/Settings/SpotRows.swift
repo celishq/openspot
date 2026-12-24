@@ -20,6 +20,7 @@ public struct SpotRows: Equatable, Sendable {
     var hasCard = true
     var chosen: Set<String> = []
     var shipsOff: Bool?
+    var startsInMenuBar = false
     var takesAlias = false
     var folder: URL?
 
@@ -80,6 +81,7 @@ public struct SpotRows: Equatable, Sendable {
         switch place {
         case .attachment: !config.hidesAttachment(of: spot)
         case .menu: !config.hidesMenu(of: spot)
+        case .menuBar: config.arrangement.isInMenuBar(spot, over: defaults, unchosen: startsInMenuBar)
         default: config.arrangement.isOn(place, of: spot, over: defaults) == true
         }
     }

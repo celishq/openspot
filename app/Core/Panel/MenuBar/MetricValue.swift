@@ -35,6 +35,7 @@ public struct MetricValue: Equatable, Sendable {
     public let number: NumberReading?
     public let rows: [Row]?
     public let isHidden: Bool
+    public let countdown: Countdown?
 
     public init(
         title: String,
@@ -43,7 +44,8 @@ public struct MetricValue: Equatable, Sendable {
         tone: Tone? = nil,
         number: NumberReading? = nil,
         rows: [Row]? = nil,
-        isHidden: Bool = false
+        isHidden: Bool = false,
+        countdown: Countdown? = nil
     ) {
         self.title = title
         self.detail = detail
@@ -52,6 +54,7 @@ public struct MetricValue: Equatable, Sendable {
         self.number = number
         self.rows = rows
         self.isHidden = isHidden
+        self.countdown = countdown
     }
 
     public init?(output: Frame) {
@@ -63,19 +66,22 @@ public struct MetricValue: Equatable, Sendable {
             return
         }
         let number = output.valueKind == .number || output.valueKind == .series ? NumberReading(block: block) : nil
+        let countdown = output.valueKind == .text ? Countdown(block: block) : number?.countdown
         let shown = number?.text ?? block.value("title") ?? block.value("value")
-        guard let title = shown.flatMap({ $0.isEmpty ? nil : $0 }) ?? (rows.isEmpty ? nil : String(rows.count)) else { return nil }
+        guard let title = countdown.map({ _ in block.value("title") ?? "" }) ?? shown.flatMap({ $0.isEmpty ? nil : $0 }) ?? (rows.isEmpty ? nil : String(rows.count)) else { return nil }
         self.init(
             title: title,
             detail: number == nil ? block.value("detail") : block.value("title"),
             symbol: Icon(text: block.value("icon"))?.symbol,
             tone: Tone(color: block.value("color").flatMap(PartColor.init(text:))),
             number: number,
-            rows: rows.isEmpty ? nil : rows
+            rows: rows.isEmpty ? nil : rows,
+            countdown: countdown
         )
     }
 
     public var kind: MetricKind {
+        if countdown != nil { return .countdown }
         if rows != nil { return .rows }
         if number?.look != .stat, number?.fill != nil { return .gauge }
         if number?.look == .series { return .trend }

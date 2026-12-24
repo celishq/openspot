@@ -333,11 +333,12 @@ panel holds it, and the rows of its [`[item]` settings](spot-toml.md#item-the-ro
 
 ## timer add
 
-`openspot timer add <time> <action> [<name>=<value>...]`
+`openspot timer add [--id <id>] <time> <action> [<name>=<value>...]`
 
 The time is in ISO 8601, or `someday`. It prints the timer's id.
 [Run once, at a time](../react/on-a-schedule.md#run-once-at-a-time) shows it at work.
 
+- An add with the `--id` of a timer of your spot takes its place. An id is 1 to 64 letters, digits, `.`, `-` or `_`.
 - A spot holds 1,000 timers at most, each with 4 KB of inputs at most.
 
 </details>

@@ -239,6 +239,8 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
 
 - Move a view with FLIP: lay it out at its last place, then animate only `offset`, `scaleEffect` and `opacity` from its
   first place. Do not animate a frame, a padding, a font, a text width or a blur radius.
+- Each block of a spot's tree is a geometry group (`NodeFace`), so what it holds moves with it. Without one, SwiftUI moves each word and
+  each fill from its old place in the window to its new one on its own, and a number leaves its tile while a card changes size.
 - Grow a surface with an animated shape that clips its content and shapes its glass. Do not scale a surface that has corners,
   a rim or words.
 - Draw a fill or a ring of a moving shape as a colour that the shape clips (`SpotColor.ring(of:width:)`), not as a shape view: a

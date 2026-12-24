@@ -6,4 +6,5 @@ public enum MetricKind: String, CaseIterable, Sendable {
     case trend
     case rows
     case status
+    case countdown
 }

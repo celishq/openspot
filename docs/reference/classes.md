@@ -87,6 +87,7 @@ value=2:14 / 3:40
 | `font-number`                                             | Openspot's font of a big number. |
 | `font-section`                                            | Openspot's font of a section head. |
 | `font-heading`, `font-subheading`                         | Openspot's fonts of a sheet's heading and subheading. |
+| `font-display`                                            | One line that leads its card or sheet, such as the time of a timer, as big as its room. |
 | `font-medium`, `font-semibold`, `font-bold`               | The weight of the words. |
 | `text-left`, `text-center`, `text-right`                  | Where the words sit. |
 | `truncate`                                                | Words cut at one line. |
@@ -137,18 +138,20 @@ A prefix applies a class only in a place or a state, such as `card:hidden` or `h
 | Prefix                                                    | Applies                                                                |
 | --------------------------------------------------------- | ---------------------------------------------------------------------- |
 | `card:`, `sheet:`, `menubar:`, `notification:`, `peek:`, `attachments:` | In that [place](../../SPOTS.md#places). |
+| `menubar:sheet:`                                          | In the sheet that opens from the menu bar. |
 | `hint:`                                                   | In the panel's hint, while its card, or its page, is selected. |
 | `small:`, `wide:`, `square:`, `strip:`, `large:`          | On a card of that size. |
 | `hover:`                                                  | While the pointer is over it. |
 | `pressed:`                                                | While it's pressed. |
-| `selected:`                                               | While it, or the block it's in, is selected. |
+| `selected:`                                               | While it, or the block or card it's in, is selected. |
 | `focus:`                                                  | While it has the keys. |
 | `dark:`, `light:`                                         | In the Mac's dark or light look. |
 
 #### How prefixes combine, and the menu bar
 
 - Prefixes combine, as in `card:hover:bg-tile`.
-- With no block of `menubar:flex`, the menu bar shows the spot's icon. There, a ring shows as a small ring, a
+- With no block of `menubar:flex`, the menu bar shows the spot's icon, or nothing for a spot with
+  [`menubar = true`](spot-toml.md#menubar). There, a ring shows as a small ring, a
   `variant=series` as its last 8 bars, and an item as its title after a dot of its `color`.
 - With `class=hidden hint:flex`, a `text` or an `item` gives its words to the hint, before the keys. Openspot lays out
   the hint. A `button` with the class and a [card key](blocks.md#buttons), such as `shortcut=backspace`, works by that key,
