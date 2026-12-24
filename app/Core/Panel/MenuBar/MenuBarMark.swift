@@ -39,7 +39,7 @@ public struct MenuBarMark: Equatable, Sendable {
 
     public init?(reading: MetricReading) {
         guard let value = reading.value, !value.isHidden else { return nil }
-        symbol = reading.symbol
+        symbol = value.left == nil ? reading.symbol : value.symbol
         tone = value.tone
         isStale = reading.isStale
         summary = value.title.isEmpty ? reading.label : "\(reading.label): \(value.title)"

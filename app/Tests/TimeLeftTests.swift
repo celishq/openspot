@@ -46,9 +46,10 @@ final class TimeLeftTests: XCTestCase {
         let frame = Frame(text: "frame=\nactive=true\n\nnumber=bar\nclass=hidden menubar:flex\ntitle=Tea\nuntil=2027-01-15T08:00:00Z\n")
         let value = try XCTUnwrap(MetricValue(output: frame.barred))
 
-        let mark = MenuBarMark(reading: MetricReading(label: "Timer", value: value))
+        let mark = MenuBarMark(reading: MetricReading(label: "Timer", headerSymbol: "timer", value: value))
 
         XCTAssertEqual(mark?.content, .left(TimeLeft(end: end), title: "Tea"))
         XCTAssertEqual(mark?.summary, "Timer: Tea")
+        XCTAssertNil(mark?.symbol)
     }
 }
