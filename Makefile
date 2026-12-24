@@ -1,4 +1,4 @@
-.PHONY: help build run quit preview verify test perf memory film shots eval-agent eval-compare docs-images settings-fit logos demo samples dev-state dev-sign dev-revoke account examples admin spots spots-install store-test store-sign store-publish release release-build
+.PHONY: help build run quit preview verify test perf memory film shots eval-agent eval-compare docs-images settings-fit logos demo samples dev-state dev-sign dev-revoke account examples admin spots spots-install store-test store-sign store-publish store-status release release-build
 
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300
 GENERATE := cd app && xcodegen generate >/dev/null
@@ -28,6 +28,7 @@ help:
 	@echo "make spots-install [S=<id>]         adds one of them to the Debug build, or every store spot"
 	@echo "make demo D=attachment|toast|signing  sets up a demo"
 	@echo "make store-test [S=<id>]            runs the tests of a store spot, or of each one"
+	@echo "make store-status [S=<ids>]         lists each store spot, and whether it is to sign, to publish, waiting or approved in production"
 	@echo "make store-sign TO=production|local [S=<ids>]  signs each store spot, or those of a list, in place as the installed app's account, or into .temp/store-sign as the Debug build's"
 	@echo "make store-publish TO=production|local [S=<ids>]  publishes each store spot, or those of a list"
 	@echo "make release V=1.2.3 | release-build V=1.2.3  publishes a release, or only builds its DMG"
@@ -160,6 +161,9 @@ store-publish:
 	$(if $(SERVERS),,$(error Give the store: make store-publish TO=production or TO=local))
 	$(if $(filter local,$(SERVERS)),$(MAKE) quit build TO=local)
 	$(if $(filter production,$(SERVERS)),OPENSPOT_CLI=/Applications/Openspot.app/Contents/Helpers/openspot) sh scripts/publish-store.sh store "$(if $(filter production,$(SERVERS)),signed)" $(S)
+
+store-status:
+	@sh scripts/store-status.sh /Applications/Openspot.app/Contents/Helpers/openspot store $(S)
 
 release:
 	sh scripts/release.sh publish "$(V)"
