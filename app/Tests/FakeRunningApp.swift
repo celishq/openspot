@@ -7,7 +7,10 @@ actor FakeRunningApp: RunningApp {
     nonisolated let feed = FakeUpdateFeed()
     private(set) var update: AppUpdate?
 
-    init() {
+    private let missing: Set<String>
+
+    init(missing: Set<String> = ["gone"]) {
+        self.missing = missing
         update = AppUpdate(feed: feed) { _ in }
     }
 
@@ -111,7 +114,7 @@ actor FakeRunningApp: RunningApp {
 
     func push(_ id: String, route: String?, title: String?, replace: Bool) -> Bool {
         opened.append((["push", id, route, replace ? "replace" : nil, title].compactMap { $0 }).joined(separator: " "))
-        return id != "gone"
+        return !missing.contains(id)
     }
 
     func pop(_ id: String, all: Bool) -> Bool {

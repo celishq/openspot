@@ -793,6 +793,29 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(unknown.errors, "`nope` is not a spot of the Store. Run `openspot store list` to see each one.\n")
     }
 
+    func testAPushOfASpotThatOnlyTheStoreHasOpensItsPage() async throws {
+        let app = FakeRunningApp(missing: ["clock", "nope"])
+        let api = CommandAPI(mac: Mac(), places: places, app: app)
+        let spot = Spot(id: "mine", name: "Mine", url: spots.spotFile("mine"))
+        let background = SpotCaller(spot: spot)
+        background.attach(nil, as: SpotCaller.Request(isByPerson: false, message: Message("openspot.system.load")))
+
+        func push(_ id: String, by caller: SpotCaller) async throws -> CommandAnswer {
+            try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "push", id, "cpu"], folder: root.path, caller: caller)))()
+        }
+        let pressed = try await push("clock", by: SpotCaller(spot: spot))
+        let had = try await push("mine", by: SpotCaller(spot: spot))
+        let unknown = try await push("nope", by: SpotCaller(spot: spot))
+        let unasked = try await push("clock", by: background)
+
+        XCTAssertEqual(pressed, CommandAnswer())
+        XCTAssertEqual(had, CommandAnswer())
+        XCTAssertEqual(unknown.errors, "Openspot has no spot `nope`. Run `openspot spot list` to see each one.\n")
+        XCTAssertEqual(unasked.errors, "Openspot has no spot `clock`. Run `openspot spot list` to see each one.\n")
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["push clock cpu", "store clock", "push mine cpu", "push nope cpu", "push clock cpu"])
+    }
+
     func testStoreOpenWithAFileShowsTheReviewOfThatSpotFolder() async throws {
         let app = FakeRunningApp()
         let api = CommandAPI(mac: Mac(), places: places, app: app)
