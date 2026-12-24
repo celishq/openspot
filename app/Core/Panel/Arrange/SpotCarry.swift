@@ -5,6 +5,8 @@ public struct SpotCarry: Equatable {
     public let size: SpotSize
     public let look: SpotState?
     public var isOverPanel: Bool
+    public internal(set) var isLanding = false
+    var leavesSlot = false
     var isOverHideDrop = false
     public internal(set) var scale: CGFloat
     public let grab: CGPoint

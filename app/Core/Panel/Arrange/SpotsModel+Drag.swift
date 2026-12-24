@@ -30,9 +30,8 @@ extension SpotsModel {
         if let corner { lift.origin = corner }
         change(.move) {
             gesture = .move(drag)
-            if landing == drag.id { landing = nil }
             carry = next
-            hub.session.lift(drag.origin == .panel ? nil : drag.id)
+            carry?.leavesSlot = drag.origin != .panel
             also()
         }
     }
@@ -89,14 +88,13 @@ extension SpotsModel {
             guard drag.origin == .panel, carry?.isOverHideDrop == true, let entry = visible.first(where: { $0.id == drag.id }), entry.canLeavePanel else { return putBack(drag) }
             pointerMove = nil
             gesture = nil
-            if landing != nil { landing = nil }
             return takeOffPanel(entry.id)
         }
         guard let landed = drag.moved(to: cell), let placement = landed.placement else { return putBack(drag) }
         let settle: () -> Void = { [self] in
             gesture = nil
             startLanding(of: drag.id)
-            hub.session.lift(nil)
+            carry?.leavesSlot = false
             rest(overPanelAt: placement)
         }
         let ended: @MainActor () -> Void = { self.endLanding(of: drag.id) }
@@ -167,12 +165,12 @@ extension SpotsModel {
         guard isHubOpen, gesture == nil, carry == nil, let arrival = hub.session.arrivals.first(where: { $0.id == id }) else { return endArrival(of: id) }
         var held = arrival.card
         held.isOverPanel = true
+        held.isLanding = true
+        held.leavesSlot = true
         held.scale = hub.scale
         lift.origin = inWindow(arrival.placement.rect.origin)
         host.snap {
             carry = held
-            landing = id
-            hub.session.lift(id)
         }
         host.nextFrame { [weak self] in
             guard let self else { return }
@@ -188,15 +186,17 @@ extension SpotsModel {
         }
     }
 
+    var landing: String? {
+        carry?.isLanding == true ? carried : nil
+    }
+
     private func startLanding(of id: String) {
-        landing = id
+        carry?.isLanding = true
         landingEnd.after(.seconds(host.length(of: .move)), leeway: .zero) { [weak self] in self?.endLanding(of: id) }
     }
 
     func endLanding(of id: String) {
-        if landing == id { landing = nil }
-        if gesture == nil, carry?.entry.id == id { carry = nil }
-        if gesture == nil, hub.session.lifted == id { hub.session.lift(nil) }
+        if landing == id { carry = nil }
         endQuickArranging()
     }
 
@@ -235,8 +235,6 @@ extension SpotsModel {
         pointerMove = nil
         if gesture != nil { gesture = nil }
         if carry != nil { carry = nil }
-        if landing != nil { landing = nil }
-        hub.session.lift(nil)
     }
 
     func stopDragWait() {

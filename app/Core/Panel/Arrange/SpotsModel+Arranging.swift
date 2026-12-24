@@ -84,7 +84,6 @@ extension SpotsModel {
             ending()
             tip = nil
             gesture = nil
-            landing = nil
             carry = nil
             pointerMove = nil
             selection = .card(0)

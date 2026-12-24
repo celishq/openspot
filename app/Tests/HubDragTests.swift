@@ -112,6 +112,24 @@ final class HubDragTests: PanelCase {
         XCTAssertEqual(place(of: "wide")?.cell, cell)
     }
 
+    func testAResizeThatStartsWhileTheCardLandsTakesTheLiftedCopyAway() async throws {
+        try await openHub()
+        host.motionLength = { _ in 60 }
+        host.heldEnds = []
+        defer { host.heldEnds = nil }
+        let cell = try freeCell
+        model.dragItem("wide", to: point(at: cell))
+        model.dropItem(at: point(at: cell))
+        XCTAssertEqual(model.carried, "wide")
+
+        model.resizeSpot("wide", by: CGSize(width: -SpotTokens.cell, height: 0))
+
+        XCTAssertNil(model.carried)
+        host.heldEnds?.forEach { $0() }
+        XCTAssertNil(model.carried)
+        XCTAssertEqual(model.resize?.id, "wide")
+    }
+
     func testATileLiftsTheCardItShowsFromItsOwnPlaceAtItsOwnSizeAndGrowsToItsSizeOverThePanel() async throws {
         try await openHub()
         model.show(layout: .grid)

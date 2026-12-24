@@ -340,9 +340,11 @@ public final class SpotsModel {
     public private(set) var drag: SpotDrag?
     public private(set) var resize: SpotResize?
     public let lift = SpotLift()
-    public internal(set) var landing: String?
     public internal(set) var carry: SpotCarry? {
-        didSet { if carry?.entry.id != carried { carried = carry?.entry.id } }
+        didSet {
+            if carry?.entry.id != carried { carried = carry?.entry.id }
+            hub.session.lift(carry?.leavesSlot == true ? carried : nil)
+        }
     }
     public private(set) var carried: String?
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)

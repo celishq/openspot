@@ -11,7 +11,7 @@ struct SpotCarriedCard: View {
             if let carry = model.carry {
                 card(of: carry)
                     .transformEnvironment(\.spotMaterial) { if !carry.isOverPanel { $0 = .flat } }
-                    .modifier(SpotLiftedCard(isLifted: model.landing != carry.entry.id, isSolid: true, size: carry.size))
+                    .modifier(SpotLiftedCard(isLifted: !carry.isLanding, isSolid: true, size: carry.size))
                     .scaleEffect(carry.scale, anchor: UnitPoint(x: carry.grab.x, y: carry.grab.y))
                 .transition(.asymmetric(insertion: .scale(scale: 1 / MotionTokens.liftedScale), removal: .opacity))
             }
