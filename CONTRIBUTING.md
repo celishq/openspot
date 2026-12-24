@@ -54,6 +54,9 @@ account, with no build, and publishes nothing when the signature of a spot in `s
 them first with `make store-sign TO=production`, and commit the result. Signing first runs the tests of each
 spot it is about to sign, and signs nothing when one fails.
 
+To sign or publish only some spots, give both commands the same list, such as `S="rss wishes"`. A spot outside the list
+is neither checked nor changed.
+
 Write a failing test first, then the code that passes it. Before you open a pull request, make sure this passes:
 
 ```sh

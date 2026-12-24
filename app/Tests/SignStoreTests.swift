@@ -1,14 +1,16 @@
 import XCTest
 
 final class SignStoreTests: XCTestCase {
-    private func sign(verified: [String], testsPass: Bool) throws -> (code: Int32, output: String, calls: [String], tested: String) {
+    private func sign(verified: [String], testsPass: Bool, only ids: [String] = []) throws -> (code: Int32, output: String, calls: [String], tested: String) {
         let root = try temporaryFolder()
         let scripts = root.appendingPathComponent("scripts", isDirectory: true)
         for id in ["clock", "paste"] {
             try "#!/bin/sh\n".writeScript(to: root.appendingPathComponent("store/\(id).spot/\(id).sh"), toml: "title = '\(id)'")
         }
         try FileManager.default.createDirectory(at: scripts, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Repo.root.appendingPathComponent("scripts/sign-store.sh"), to: scripts.appendingPathComponent("sign-store.sh"))
+        for script in ["sign-store.sh", "store-ids.sh"] {
+            try FileManager.default.copyItem(at: Repo.root.appendingPathComponent("scripts/\(script)"), to: scripts.appendingPathComponent(script))
+        }
         try "#!/bin/sh\n".writeScript(to: scripts.appendingPathComponent("spot-build.sh"))
         try "store-test:\n\t@echo '$(S)' > tested\n\t@\(testsPass ? "true" : "false")\n".write(to: root.appendingPathComponent("Makefile"), atomically: true, encoding: .utf8)
         let calls = root.appendingPathComponent("calls")
@@ -23,7 +25,7 @@ final class SignStoreTests: XCTestCase {
 
         """.writeScript(to: cli)
 
-        let ran = try URL(fileURLWithPath: "/bin/sh").run([scripts.appendingPathComponent("sign-store.sh").path, cli.path], environment: ["PATH": "/usr/bin:/bin"], in: root)
+        let ran = try URL(fileURLWithPath: "/bin/sh").run([scripts.appendingPathComponent("sign-store.sh").path, cli.path, ""] + ids, environment: ["PATH": "/usr/bin:/bin"], in: root)
 
         let lines = ((try? String(contentsOf: calls, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
         return (ran.code, ran.output, lines, (try? String(contentsOf: root.appendingPathComponent("tested"), encoding: .utf8)) ?? "")
@@ -50,5 +52,22 @@ final class SignStoreTests: XCTestCase {
 
         XCTAssertEqual(ran.code, 0, ran.output)
         XCTAssertEqual(ran.tested, "")
+    }
+
+    func testAListSignsAndTestsOnlyItsSpots() throws {
+        let ran = try sign(verified: [], testsPass: true, only: ["paste"])
+
+        XCTAssertEqual(ran.code, 0, ran.output)
+        XCTAssertEqual(ran.tested, "paste\n")
+        XCTAssertEqual(ran.calls.filter { $0.hasSuffix("clock") }, [])
+        XCTAssertEqual(ran.calls.filter { $0.hasPrefix("publish") }, ["publish paste"])
+    }
+
+    func testAListWithAnUnknownSpotSignsNothing() throws {
+        let ran = try sign(verified: [], testsPass: true, only: ["paste", "nope"])
+
+        XCTAssertEqual(ran.code, 1)
+        XCTAssertEqual(ran.calls, [])
+        XCTAssertEqual(ran.output, "FAIL The store has no spot nope. Nothing is signed.\n")
     }
 }
