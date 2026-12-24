@@ -7,7 +7,7 @@ extension SpotRuns {
         let came = next.subtracting(desktopInSight)
         let left = desktopInSight.subtracting(next)
         desktopInSight = next
-        for id in left { byID[id]?.leftDesktop() }
+        for id in left { byID[id]?.leftSight() }
         for id in came {
             guard let run = byID[id] else { continue }
             if run.spot.triggers.showsOnPanel { run.show(event: .panel) }

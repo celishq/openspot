@@ -405,10 +405,18 @@ public final class SpotRuns {
         panel.contains(id)
     }
 
+    func isInSight(_ run: SpotRun) -> Bool {
+        run.isInView || isCardInSight(run.spot.id)
+    }
+
+    private func isCardInSight(_ id: String) -> Bool {
+        isPanelOpen && isOnPanel(id) || desktopInSight.contains(id)
+    }
+
     func wants(_ spot: Spot) -> Bool {
-        if menuBar.contains(spot.id) || desktopInSight.contains(spot.id) || spot.mode == .stay && spot.showsAtLaunch { return true }
+        if menuBar.contains(spot.id) || isCardInSight(spot.id) || spot.mode == .stay && spot.showsAtLaunch { return true }
         guard isPanelOpen else { return false }
-        return spot.mode.stays && spot.answersSearch || spot.triggers.showsOnPanel || panel.contains(spot.id)
+        return spot.mode.stays && spot.answersSearch || spot.triggers.showsOnPanel
     }
 
     public func take(panel next: Set<String>) {

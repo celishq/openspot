@@ -104,11 +104,10 @@ extension SpotRun {
                 if wasOpen { onReport(.closed) }
             }
         }
-        stopUnwantedShow()
-        link.settle()
+        leftSight()
     }
 
-    func leftDesktop() {
+    func leftSight() {
         stopUnwantedShow()
         link.settle()
     }
