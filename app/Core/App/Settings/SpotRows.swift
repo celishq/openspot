@@ -17,6 +17,7 @@ public struct SpotRows: Equatable, Sendable {
     let keys: [Key]
     let defaults: SpotChoices
     let name: String
+    var hasCard = true
     var chosen: Set<String> = []
     var shipsOff: Bool?
     var takesAlias = false
@@ -32,9 +33,11 @@ public struct SpotRows: Equatable, Sendable {
         func row(_ key: String, _ title: String, _ value: String?, _ kind: SettingRow.Kind, _ icon: String) -> SettingRow {
             SettingRow(spot: spot, name: name, key: key, title: title, value: value, kind: kind, section: nil, icon: icon)
         }
-        let keyRows = self.keys.map { key in
-            SettingRow(
-                spot: spot, name: name, key: key.act.setting, title: key.title, value: config.keys.first { $0.spot == spot && $0.act == key.act }?.trigger.text,
+        let keyRows = self.keys.compactMap { key -> SettingRow? in
+            let trigger = config.keys.first { $0.spot == spot && $0.act == key.act }?.trigger.text
+            guard hasCard || key.act != .open || trigger != nil else { return nil }
+            return SettingRow(
+                spot: spot, name: name, key: key.act.setting, title: key.title, value: trigger,
                 kind: .key, section: nil, icon: key.icon, isChangeable: key.isChangeable, takesTurns: key.takesTurns
             )
         }

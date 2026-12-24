@@ -92,6 +92,37 @@ final class PlacesTests: PanelCase {
         XCTAssertEqual(spots.map { $0.offers(.float) }, [true, false])
     }
 
+    func testASpotThatSaysFloatFalseHasNoFloatAndNoKeyForOne() async throws {
+        try script("desk", toml: "title = 'Desk'\nfloat = false\n[settings]\nfloat = { default = 'option+cmd+v' }", "")
+        await model.reload()
+
+        let desk = try entry("desk").spot
+        XCTAssertFalse(desk.offers(.float))
+        XCTAssertNil(desk.floatKey)
+        XCTAssertEqual(try XCTUnwrap(desk.rows).rows(in: model.config, secrets: [:]).map(\.key), ["open", "search", "alias"])
+        XCTAssertEqual(desk.unknownKeys, [])
+    }
+
+    func testAFloatThatIsNoSwitchRefusesTheSpot() throws {
+        try script("desk", toml: "float = 'never'", "")
+
+        let refused = try SpotsFolder(url: spots).scan().refused
+
+        XCTAssertEqual(refused.map(\.reason), ["Desk cannot load: spot.toml: float takes true or false, such as float = false."])
+    }
+
+    func testASpotWithNoCardHasAnOpenRowOnlyWhileItsKeyIsSet() async throws {
+        try script("sum", toml: "title = 'Sum'\nplaces = ['search']", "\(TestSpot.frame)")
+        await model.reload()
+        let keys = { try XCTUnwrap(try self.entry("sum").spot.rows).rows(in: self.model.config, secrets: [:]).filter { $0.kind == .key }.map(\.key) }
+        XCTAssertEqual(try keys(), ["float"])
+
+        try model.files.config.assign(try XCTUnwrap(Trigger(text: "ctrl+option+k")), to: "sum", act: .open)
+        await model.reload()
+
+        XCTAssertEqual(try keys(), ["open", "float"])
+    }
+
     func testACardOfOtherSpotsPressAndToAreUnknownKeysThatTheLoadSkips() throws {
         try script("cups", toml: "[on]\nevery = 60", "")
         try script("board", toml: "'grid.large' = ['cups cups']\nto = 'cups'", "")

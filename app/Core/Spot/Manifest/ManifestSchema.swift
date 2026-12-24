@@ -26,6 +26,7 @@ public enum ManifestSchema {
         for key in Manifest.keys { properties[key] = reference("texts") }
         properties["stay"] = ["type": "boolean"]
         properties["enabled"] = ["type": "boolean"]
+        properties["float"] = ["type": "boolean"]
         properties["float-at"] = ["type": "string", "enum": Manifest.floatPlaces]
         properties[Manifest.mainKey] = ["type": "string"]
         properties["build"] = ["type": "string"]

@@ -85,6 +85,22 @@ final class MainCommandTests: PanelCase {
         XCTAssertEqual(host.dismissals, 1)
     }
 
+    func testReturnOpensTheSheetOfASpotWhoseOnlyActionNeedsAFileAndTheMenuLeavesTheActionOut() async throws {
+        try script("shelf", toml: "title = 'Shelf'\n[actions.keep]\ntitle = 'Keep'\ntakes = ['*']\ninputs.files = { type = '[file]', required = true }\n\(TestSpot.sheet)")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "shelf"
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "shelf" }))
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        XCTAssertFalse(try XCTUnwrap(model.menu).rows.map(\.title).contains("Keep"))
+        model.closeMenu()
+        model.runSelected()
+
+        try await wait("the sheet") { self.model.openSheetID == "shelf" && self.host.confirms == ["Ran show"] }
+    }
+
     private func lines(of log: URL) -> [String] {
         ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
     }

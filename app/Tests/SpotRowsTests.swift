@@ -55,6 +55,16 @@ final class SpotRowsTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(try scan().scripts.first { $0.id == "sum" }).hasSheet)
     }
 
+    func testAnActionThatNeedsAFileHasNoKeyRowAndIsNotWhatReturnDoes() throws {
+        let keep = "[actions.keep]\ntitle = 'Keep'\ntakes = ['*']\ninputs.files = { type = '[file]', required = true }"
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("shelf"), toml: "title = 'Shelf'\n\n\(keep)\n\n\(TestSpot.sheet)")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("trash"), toml: "title = 'Trash'\nplaces = []\n\n\(keep)")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("tray"), toml: "title = 'Tray'\n\n\(keep)\n[actions.pour]\ntitle = 'Pour'")
+
+        XCTAssertEqual(try ["shelf", "trash", "tray"].map { try spot($0).mainAct }, [.sheet, .sheet, .command("pour")])
+        XCTAssertEqual(try ["shelf", "trash", "tray"].map { try rows(of: $0).filter { $0.kind == .key }.map(\.key) }, [["open", "float"], [], ["open", "key.pour"]])
+    }
+
     func testTheOpenKeyOfASpotShowsItsIconAndTheFloatKeyTheSymbolOfAFloat() throws {
         try "#!/bin/sh\n".writeScript(to: folder.spotFile("move"), toml: "title = 'Move'\nicon = 'arrow.left'")
 

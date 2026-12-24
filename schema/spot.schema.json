@@ -554,6 +554,9 @@
             }
           ]
         },
+        "float" : {
+          "type" : "boolean"
+        },
         "float-at" : {
           "enum" : [
             "pointer",
@@ -1194,6 +1197,9 @@
           "type" : "array"
         }
       ]
+    },
+    "float" : {
+      "type" : "boolean"
     },
     "float-at" : {
       "enum" : [

@@ -5,6 +5,7 @@ title = "Optimize"
 icon = "arrow.down.right.and.arrow.up.left"
 detail = "Make a picture smaller"
 keywords = ["compress", "shrink", "jpeg", "png", "image", "стиснути"]
+float = false
 
 [actions.optimize]
 title = "Optimize"
