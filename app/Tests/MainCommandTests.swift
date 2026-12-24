@@ -114,6 +114,18 @@ final class MainCommandTests: PanelCase {
         XCTAssertEqual(try XCTUnwrap(model.menu).rows.map(\.title), ["Lay", "Hide from Search"])
     }
 
+    func testReturnOnASpotWithNoSheetAndNoActionOpensItsSettings() async throws {
+        try script("shrink", toml: "title = 'Shrink'\nsheet = false")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+
+        model.run(try entry("shrink"))
+
+        XCTAssertTrue(model.isHubOpen)
+        XCTAssertNil(model.openSheetID)
+    }
+
     private func lines(of log: URL) -> [String] {
         ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
     }

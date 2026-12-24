@@ -157,7 +157,7 @@ extension SpotsModel {
                 run(entry)
                 return
             }
-            guard !entry.spot.opensToKeys else {
+            guard !entry.spot.opensSettings else {
                 openSettings(at: .spotOf(id))
                 return
             }
@@ -200,6 +200,8 @@ extension SpotsModel {
             runMain(command, of: entry)
         case .sheet:
             pushFirst(entry.id, moving: true)
+        case .settings:
+            openSettings(at: .spotOf(entry.id))
         case .none:
             break
         }

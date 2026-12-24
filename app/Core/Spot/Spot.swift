@@ -199,8 +199,8 @@ public struct Spot: Equatable, Sendable {
         Icon(text: self.commands.first { $0.id == command }?.icon) ?? .symbol(self.symbol)
     }
 
-    public var opensToKeys: Bool {
-        self.host == nil && !self.hasSheet && !self.commands.isEmpty
+    public var opensSettings: Bool {
+        self.host == nil && !self.hasSheet && (self.refusesSheet || !self.commands.isEmpty)
     }
 
     public var pressableCommands: [Manifest.Action] {
@@ -216,7 +216,7 @@ public struct Spot: Equatable, Sendable {
         switch kind {
         case .toggle: .toggle
         case .slider: MainAct.none
-        case .launch, .list: mainCommand.map(MainAct.command) ?? .sheet
+        case .launch, .list: mainCommand.map(MainAct.command) ?? (opensSettings ? .settings : .sheet)
         }
     }
 
@@ -464,6 +464,7 @@ public struct Spot: Equatable, Sendable {
         case .toggle: return "Toggle"
         case .command(let command): return self.commands.first { $0.id == command }?.title ?? "Open"
         case .sheet: return "Open"
+        case .settings: return "Open Settings"
         case .none: return nil
         }
     }
