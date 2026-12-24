@@ -35,7 +35,7 @@ public struct MetricValue: Equatable, Sendable {
     public let number: NumberReading?
     public let rows: [Row]?
     public let isHidden: Bool
-    public let left: TimeLeft?
+    public let countdown: Countdown?
 
     public init(
         title: String,
@@ -45,7 +45,7 @@ public struct MetricValue: Equatable, Sendable {
         number: NumberReading? = nil,
         rows: [Row]? = nil,
         isHidden: Bool = false,
-        left: TimeLeft? = nil
+        countdown: Countdown? = nil
     ) {
         self.title = title
         self.detail = detail
@@ -54,7 +54,7 @@ public struct MetricValue: Equatable, Sendable {
         self.number = number
         self.rows = rows
         self.isHidden = isHidden
-        self.left = left
+        self.countdown = countdown
     }
 
     public init?(output: Frame) {
@@ -65,24 +65,23 @@ public struct MetricValue: Equatable, Sendable {
             self.init(title: rows.isEmpty ? "–" : String(rows.count), rows: rows.isEmpty ? nil : rows, isHidden: rows.isEmpty)
             return
         }
-        if let left = output.valueKind == .number ? NumberReading(block: block).left : TimeLeft(block: block) {
-            self.init(title: block.value("title") ?? "", symbol: Icon(text: block.value("icon"))?.symbol, left: left)
-            return
-        }
         let number = output.valueKind == .number || output.valueKind == .series ? NumberReading(block: block) : nil
+        let countdown = output.valueKind == .text ? Countdown(block: block) : number?.countdown
         let shown = number?.text ?? block.value("title") ?? block.value("value")
-        guard let title = shown.flatMap({ $0.isEmpty ? nil : $0 }) ?? (rows.isEmpty ? nil : String(rows.count)) else { return nil }
+        guard let title = countdown.map({ _ in block.value("title") ?? "" }) ?? shown.flatMap({ $0.isEmpty ? nil : $0 }) ?? (rows.isEmpty ? nil : String(rows.count)) else { return nil }
         self.init(
             title: title,
             detail: number == nil ? block.value("detail") : block.value("title"),
             symbol: Icon(text: block.value("icon"))?.symbol,
             tone: Tone(color: block.value("color").flatMap(PartColor.init(text:))),
             number: number,
-            rows: rows.isEmpty ? nil : rows
+            rows: rows.isEmpty ? nil : rows,
+            countdown: countdown
         )
     }
 
     public var kind: MetricKind {
+        if countdown != nil { return .countdown }
         if rows != nil { return .rows }
         if number?.look != .stat, number?.fill != nil { return .gauge }
         if number?.look == .series { return .trend }

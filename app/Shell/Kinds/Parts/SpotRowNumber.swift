@@ -10,8 +10,8 @@ struct SpotRowNumber: View {
     }
 
     var body: some View {
-        if let left = number.left {
-            SpotTimeLeft(left: left).font(SpotType.value).foregroundStyle(colour)
+        if let countdown = number.countdown {
+            SpotCountdown(countdown: countdown).font(SpotType.value).foregroundStyle(colour)
         } else if number.look == .ring, let fill = number.fill {
             ZStack {
                 SpotRing(fill: fill, line: SpotTokens.lineRingLine, colour: colour)

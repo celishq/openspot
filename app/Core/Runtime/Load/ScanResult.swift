@@ -56,8 +56,8 @@ public struct ScanResult: Equatable, Sendable {
         }
     }
 
-    func menuBar(by choices: SpotChoices) -> Set<String> {
-        Set(scripts.filter { $0.isInMenuBar(by: choices) }.map(\.id))
+    func menuBar(by choices: SpotChoices, over defaults: SpotChoices) -> Set<String> {
+        Set(scripts.filter { $0.isInMenuBar(by: choices, over: defaults) }.map(\.id))
     }
 
     public func allowing(_ entries: [SpotLock.Entry]) -> ScanResult {

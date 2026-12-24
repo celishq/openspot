@@ -32,7 +32,7 @@ final class TimerPanelTests: PanelCase {
     }
 
     private var marks: [String] {
-        model.menuBarMarks.map { mark in if case .left(_, let title) = mark.mark.content { title } else { "other" } }
+        model.menuBarMarks.map { mark in if case .countdown(_, let title) = mark.mark.content { title } else { "other" } }
     }
 
     private func value(_ name: String) -> String? {

@@ -3,7 +3,7 @@ import Foundation
 extension CommandAPI {
     func spotList() async -> SpotList {
         let config = places.config.read()
-        var list = SpotList(folder: places.spots, config: config)
+        var list = SpotList(folder: places.spots, config: config, defaults: places.readDefaultConfig().arrangement)
         (list.statuses, list.apps) = await system.read(from: mac, browsers: config.browsers)
         list.lastUses = runs?.usage.lastUses ?? StatsLog.readLastUses(in: places.stats)
         list.refused = Stats(days: await StatsLog.days(StatsLog.keptDays, runs: runs, stats: places.stats), spot: nil).refused

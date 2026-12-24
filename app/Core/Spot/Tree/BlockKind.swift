@@ -104,11 +104,11 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let text = BlockKind(
         name: "text",
-        keys: ["value", "color", TimeLeft.key, selectableKey],
+        keys: ["value", "color", Countdown.untilKey, selectableKey],
         holdsValue: true,
         isReading: true,
         takesColor: true,
-        faults: { BlockKind.keyFaults(in: $0) + TimeLeft.faults(in: $0) }
+        faults: { BlockKind.keyFaults(in: $0) + Countdown.faults(in: $0) }
     )
 
     public static let item = BlockKind(
@@ -129,9 +129,9 @@ public struct BlockKind: Sendable, Equatable {
         control: { .number(NumberReading(block: $0)) },
         faults: { block in
             let id = block.value("number") ?? ""
-            var faults = BlockKind.keyFaults(in: block) + TimeLeft.faults(in: block)
+            var faults = BlockKind.keyFaults(in: block) + Countdown.faults(in: block)
             if let look = block.value(variantKey) {
-                if block.value(TimeLeft.key) != nil { faults.append("the number \(id) has variant=\(look) and until. A countdown takes no variant") }
+                if block.value(Countdown.untilKey) != nil { faults.append("the number \(id) has variant=\(look) and until. A countdown takes no variant") }
                 if NumberLook(variant: look) == nil {
                     faults.append("the number \(id) has an unknown variant: \(look). Use ring, bar, list or series")
                 } else if block.number("max") == nil, look != "list", block.values("value").count < 2, block.children.count < 2 {

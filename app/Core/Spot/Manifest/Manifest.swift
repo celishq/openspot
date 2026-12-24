@@ -21,9 +21,10 @@ public struct Manifest: Equatable, Sendable {
     static let stayKey = "stay"
     static let enabledKey = "enabled"
     static let menuBarKey = "menubar"
+    static let menuBarActive = "active"
     static let sheetKey = "sheet"
     static let floatAtKey = "float-at"
-    private static let switchKeys: Set<String> = [stayKey, enabledKey, menuBarKey, sheetKey]
+    private static let switchKeys: Set<String> = [stayKey, enabledKey, sheetKey]
     static let floatPlaces = ["pointer", "text-cursor"]
     static let filesKey = "files"
     static let sizeKey = "size"
@@ -56,8 +57,11 @@ public struct Manifest: Equatable, Sendable {
                 if key == Manifest.floatAtKey, case .string(let place) = value, !Manifest.floatPlaces.contains(place) {
                     throw SpotError.fault("\(Manifest.fileName): float-at takes \"pointer\" or \"text-cursor\", such as float-at = \"text-cursor\".")
                 }
+                if key == Manifest.menuBarKey, value != .string(Manifest.menuBarActive) {
+                    throw SpotError.fault("\(Manifest.fileName): menubar takes \"active\", such as menubar = \"active\", which shows the spot there while it is active.")
+                }
                 if Manifest.switchKeys.contains(key), case .boolean = value {} else if Manifest.switchKeys.contains(key) {
-                    throw SpotError.fault("\(Manifest.fileName): \(key) takes true or false, such as \(key) = \([Manifest.stayKey, Manifest.menuBarKey].contains(key)).")
+                    throw SpotError.fault("\(Manifest.fileName): \(key) takes true or false, such as \(key) = \(key == Manifest.stayKey).")
                 }
                 written.append(key)
                 if case .strings = value { lists.insert(key) }
@@ -152,7 +156,7 @@ public struct Manifest: Equatable, Sendable {
     public let events: [Event]
     public let stay: Bool?
     public let enabled: Bool?
-    public let menuBar: Bool?
+    public let menuBar: String?
     public let sheet: Bool?
     public let floatAt: String?
     public let floatKey: Trigger?
@@ -226,7 +230,7 @@ public struct Manifest: Equatable, Sendable {
         events = script.events
         stay = text(Self.stayKey).flatMap(Bool.init)
         enabled = text(Self.enabledKey).flatMap(Bool.init)
-        menuBar = text(Self.menuBarKey).flatMap(Bool.init)
+        menuBar = text(Self.menuBarKey)
         sheet = text(Self.sheetKey).flatMap(Bool.init)
         floatAt = text(Self.floatAtKey)
         floatKey = sheet == false ? nil : script.floatKey

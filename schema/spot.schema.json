@@ -577,7 +577,10 @@
           "type" : "string"
         },
         "menubar" : {
-          "type" : "boolean"
+          "enum" : [
+            "active"
+          ],
+          "type" : "string"
         },
         "on" : {
           "$ref" : "#/$defs/on"
@@ -1224,7 +1227,10 @@
       "type" : "string"
     },
     "menubar" : {
-      "type" : "boolean"
+      "enum" : [
+        "active"
+      ],
+      "type" : "string"
     },
     "on" : {
       "$ref" : "#/$defs/on"

@@ -7,7 +7,7 @@ struct SpotNumberText: View {
 
     var body: some View {
         Group {
-            if let left = part.number?.left { SpotTimeLeft(left: left) } else { words }
+            if let countdown = part.number?.countdown { SpotCountdown(countdown: countdown) } else { words }
         }
         .foregroundStyle(SpotTheme.ink(onSolid: isOnSolid))
         .lineLimit(1)

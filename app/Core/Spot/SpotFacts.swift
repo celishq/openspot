@@ -16,7 +16,7 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var isAttachmentHidden = false
     public internal(set) var isMenuHidden = false
     public internal(set) var shipsOff = false
-    public internal(set) var startsInMenuBar = false
+    public internal(set) var isInMenuBarWhileActive = false
     public internal(set) var floatsAtTextCursor = false
     public internal(set) var floatKey: Trigger?
     public internal(set) var isOff = false

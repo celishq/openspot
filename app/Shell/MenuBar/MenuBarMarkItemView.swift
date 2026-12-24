@@ -40,9 +40,9 @@ struct MenuBarMarkItemView: View {
             }
         case .text(let title):
             Text(title)
-        case .left(let left, let title):
+        case .countdown(let countdown, let title):
             if !title.isEmpty { Text(title) }
-            SpotTimeLeft(left: left)
+            SpotCountdown(countdown: countdown)
         case .ring(let fill, let title):
             ring(fill: fill)
             Text(title)

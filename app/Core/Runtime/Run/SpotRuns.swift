@@ -211,7 +211,7 @@ public final class SpotRuns {
         onChannelChange(.takers)
         showSearchRows()
         if isOffChanged { scheduleTimers() }
-        for run in scripts.map(run(for:)) where turnedOn.contains(run.spot.id) && run.spot.startsInMenuBar && menuBar.contains(run.spot.id) { run.show(need: .change, tells: false) }
+        for run in scripts.map(run(for:)) where turnedOn.contains(run.spot.id) && run.spot.isInMenuBarWhileActive && menuBar.contains(run.spot.id) { run.show(need: .change, tells: false) }
     }
 
     func restart(_ ids: Set<String>) {
@@ -360,7 +360,7 @@ public final class SpotRuns {
     func showMarks(of id: String? = nil) {
         if let id, !isInMenuBar(id) { return }
         let marks: [(id: String, mark: MenuBarMark)] = order.compactMap { id in
-            guard let run = byID[id], isInMenuBar(id), !run.spot.startsInMenuBar || run.isOn || id == previewedMark else { return nil }
+            guard let run = byID[id], isInMenuBar(id), !run.spot.isInMenuBarWhileActive || run.isOn || id == previewedMark else { return nil }
             guard run.reading.hasBar else { return (id, MenuBarMark(icon: run.spot.symbol, name: run.spot.name)) }
             return MenuBarMark(reading: run.reading).map { (id, $0) }
         }

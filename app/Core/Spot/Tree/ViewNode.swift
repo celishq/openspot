@@ -14,7 +14,7 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
     public let children: [String]
     public internal(set) var part: SpotPart?
     public let value: String?
-    public let left: TimeLeft?
+    public let countdown: Countdown?
     public let icon: Icon?
     public let source: String?
     public let values: [String: [String]]
@@ -81,7 +81,7 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
         kept = styles.kept(style, classes: classes, grows: style.grows)
         self.children = children
         value = block.value("value")
-        left = kind == .text ? TimeLeft(block: block) : nil
+        countdown = kind == .text ? Countdown(block: block) : nil
         icon = kind == .picture ? Icon(text: value) : part?.icon
         source = partKind?.source
         isSearch = kind == .field && block.value(BlockKind.variantKey) == Frame.searchType
