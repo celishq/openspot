@@ -26,7 +26,7 @@ final class EditSheetTests: PanelCase {
         """.writeScript(to: app.appendingPathComponent("new.sh"))
     }
 
-    func testAPressThatAnswersWithNoViewClosesThePanelWhenItsCallEnds() async throws {
+    func testAPressClosesThePanelBeforeItsCallEnds() async throws {
         try script("weather", toml: "title = 'Weather'", "printf 'item=a\\ntitle=A\\n'")
         await model.reload()
         model.isShown = true
@@ -39,11 +39,10 @@ final class EditSheetTests: PanelCase {
         let done = try XCTUnwrap(run.panel?.parts.first { $0.id == "done" })
 
         model.pressPart(done)
-        try await wait("the call of done") { run.calls.contains { $0.handler == "done" } }
-        XCTAssertEqual(host.dismissals, 0)
-        FileManager.default.createFile(atPath: release.path, contents: Data())
 
-        try await wait("the close") { self.host.dismissals == 1 }
+        XCTAssertEqual(host.dismissals, 1)
+        XCTAssertTrue(run.calls.contains { $0.handler == "done" })
+        FileManager.default.createFile(atPath: release.path, contents: Data())
     }
 
     func testAnOpenEditSheetAndNewSpotHearTheEventThatTheEditSheetEmitsAndAClosedOneDoesNot() async throws {

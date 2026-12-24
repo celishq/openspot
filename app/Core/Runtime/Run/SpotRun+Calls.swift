@@ -45,6 +45,10 @@ extension SpotRun {
         return .fault(fault)
     }
 
+    static func shutPanel(_ view: String) -> SpotError {
+        .fault("Its \(view) needs the panel, which this action closes. Add `close = false` to the action.")
+    }
+
     func acted() {
         guard OwnedSheet.owner(of: spot.id) == nil else { return }
         runs.usage.acted(spot, at: runs.clock.now())
@@ -72,6 +76,10 @@ extension SpotRun {
                 takeEffects(frame: text)
             }
         case .act(let act):
+            if act.closes, lines.isForm {
+                call.refusal = Self.shutPanel("form")
+                return
+            }
             if call.marks.contains(.page) {
                 act.first?.end(.moved)
                 showHeld()
@@ -85,10 +93,6 @@ extension SpotRun {
                     call.marks.insert(.picture)
                     showHeld()
                     return
-                }
-                if act.closes, !lines.isPicture, scriptMode.keepsState {
-                    call.marks.insert(.closed)
-                    onReport(.done)
                 }
             }
             if lines.isPicture {
@@ -166,6 +170,7 @@ extension SpotRun {
             act.first?.end(.stopped)
             if let undo = act.undo { state = undo }
             callEnded(call.made)
+            act.ended?(end)
         case .form(let waiting):
             callEnded(call.made)
             answer(waiting, of: call, end)
@@ -226,11 +231,7 @@ extension SpotRun {
             showHeld()
         case (.act(let act), .ended):
             expireAnswer()
-            if act.closes, !call.keepsPanel {
-                onReport(.done)
-            } else if !call.marks.contains(.closed) {
-                showHeld()
-            }
+            if !act.closes { showHeld() }
             if let selected = call.selected, spot.hasSheet {
                 show(selecting: selected, need: .change)
             } else if !call.marks.contains(.picture), act.showsAfter {
@@ -239,7 +240,7 @@ extension SpotRun {
         case (.act(let act), .failed(let error)):
             expireAnswer()
             if let undo = act.undo { state = undo }
-            showHeld()
+            if !act.closes { showHeld() }
             let item = Self.item(of: call.request.message)
             fail(error, tells: act.tells, item: item)
             if act.tells, runs.isPanelOpen, let started = act.started, runs.clock.now().timeIntervalSince(started) < MotionTokens.refusalWindow { onReport(.refused(item)) }

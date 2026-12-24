@@ -776,8 +776,6 @@ public final class SpotsModel {
             self.move(move, in: id)
         case .refused(let item):
             shakes[Self.shakeKey(of: item, in: id), default: 0] += 1
-        case .done:
-            if isHubOpen { finishPick() } else if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
         case .form(let form):
             showPageForm(form, of: id)
         case .pressForm(let form, let action):

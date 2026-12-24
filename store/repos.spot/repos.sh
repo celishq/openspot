@@ -191,7 +191,7 @@ case "$1" in
     printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+return\n\n'
     printf 'button=terminal\ntitle=Open in Terminal\nshortcut=cmd+t\n\n'
     printf 'button=copy\ntitle=Copy path\nshortcut=cmd+shift+c\n\n'
-    printf 'button=editor\ntitle=Change default app\nscope=spot\n\n'
+    printf 'button=editor\ntitle=Change default app\nscope=spot\nclose=false\n\n'
     printf 'button=folder\ntitle=Change folder\nscope=spot\n\n'
     printf '%s' "$repos" | while IFS="$tab" read -r repo url; do
       openspot_item "$repo" "${repo##*/}" "$(branch "$repo")" "$repo"

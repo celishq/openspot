@@ -14,8 +14,8 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
     public let lasts: TimeInterval?
     private let source: Source?
 
-    public init(words: String, kind: ToastKind = .confirm, fix: Fix? = nil) {
-        id = nil
+    public init(words: String, kind: ToastKind = .confirm, fix: Fix? = nil, id: String? = nil) {
+        self.id = id
         self.words = words
         face = .message(ToastLines(words, detail: nil), icon: nil)
         self.kind = kind
@@ -30,8 +30,8 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         ToastNote(words: words, kind: .failure, fix: fix)
     }
 
-    public static func work(_ words: String) -> ToastNote {
-        ToastNote(words: words, kind: .work)
+    public static func work(_ words: String, id: String? = nil) -> ToastNote {
+        ToastNote(words: words, kind: .work, id: id)
     }
 
     public init(stringLiteral words: String) {

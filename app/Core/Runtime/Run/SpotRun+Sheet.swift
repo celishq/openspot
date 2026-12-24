@@ -119,6 +119,7 @@ extension SpotRun {
     }
 
     func panelOpened() {
+        showHeld()
         if isOpen, isShowCut {
             show(need: .change)
         } else if isOpen, panel?.holdsParts != true {

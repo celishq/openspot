@@ -32,11 +32,11 @@ extension SpotsModel {
         return runsByID[key.spot]?.spot.commands.first { $0.id == command }?.confirm
     }
 
-    private func run(_ key: GlobalKey) {
+    private func run(_ key: GlobalKey, closes: Bool = false) {
         if key.act == .open { return entry(key.spot).map(open(byKey:)) ?? () }
         guard case .command(let command) = key.act else { return float(key.spot) }
         guard let run = runsByID[key.spot] else { return }
-        run.pressKey(command)
+        run.pressKey(command, closes: closes)
         flash(run.spot.icon(of: command))
     }
 
@@ -219,12 +219,13 @@ extension SpotsModel {
     private func runMain(_ command: String, of entry: Entry) {
         let key = assignedKeys.all.first { $0.spot == entry.id && $0.act == .command(command) }
             ?? GlobalKey(spot: entry.id, act: .command(command), trigger: .shake)
+        let after = entry.spot.commands.first { $0.id == command }?.after ?? .close
         if let words = confirmWords(of: key) {
             hidePanel(after: .close)
-            return wait(words, of: entry.id) { [weak self] in self?.run(key) }
+            return wait(words, of: entry.id) { [weak self] in self?.run(key, closes: after == .close) }
         }
-        hidePanel(after: entry.spot.commands.first { $0.id == command }.map(CommandAction.command)?.after ?? .close)
-        run(key)
+        hidePanel(after: after)
+        run(key, closes: after == .close)
     }
 
     public var menuBarMarks: [(id: String, mark: MenuBarMark)] {

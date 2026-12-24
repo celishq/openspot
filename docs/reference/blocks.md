@@ -197,8 +197,8 @@ An `item` is one entry of a list. A press runs `press`, or its `action`.
 | `text.file`   | a path                                               | none    | A file of the whole `text`, which Tab hands on in its place. |
 | `app`         | a bundle ID                                          | none    | The app the value came from.          |
 | `action`      | a word or a command                                  | `press` | What a press runs; see [below](#what-a-press-runs). |
-| `wait`        | text                                                 | Loading…, after a moment | What it says while its press waits, such as Reading the page. |
-| `close`       | bool                                                 | `true`  | `false` keeps the panel open after a press, and runs `show` again. |
+| `wait`        | text                                                 | Loading…, after a moment | What it says while its press waits, such as Reading the page. When the press closed the panel, a toast says it after 3 seconds. |
+| `close`       | bool                                                 | `true`  | A press closes the panel at once. `false` keeps it open, and runs `show` again. A press that shows a [form](../act/forms.md) or pushes a page needs it. |
 | `selectable`  | bool                                                 | `true`  | `false` keeps it from being [selected](#selected-blocks). An item of a [guide](#boxes) never is. |
 | `selected`    | bool                                                 | `false` | `true` selects it, in place of the first item, when the list opens with no words typed. |
 | `data.<key>`  | text                                                 | none    | Your own key, which a press sends back. |
@@ -354,8 +354,8 @@ A `button` is a verb people press. [`[actions]`](spot-toml.md#actionsid) declare
 | `title`       | text                                    | none                 | Its words.                          |
 | `icon`        | an SF Symbol, an emoji, a [logo](logos.md) or an image file | none                 | Its icon.                           |
 | `action`      | a word or a command                     | the action of its id | [What a press runs](#what-a-press-runs). |
-| `wait`        | text                                    | none                 | What it says while its press waits, in the sheet's foot when it acts on no item. |
-| `close`       | bool                                    | `true`               | `false` keeps the panel open after a press. |
+| `wait`        | text                                    | none                 | What it says while its press waits, in the sheet's foot when it acts on no item, or in a toast after 3 seconds when the press closed the panel. |
+| `close`       | bool                                    | `true`               | A press closes the panel at once. `false` keeps it open, as a press that shows a [form](../act/forms.md) or pushes a page needs. |
 | `shortcut`    | a key, such as `cmd+r`                  | none                 | Its key: `cmd` or `shift` with a letter, a digit, `return`, `backspace` or a comma, or `escape`. |
 | `scope`       | `item` or `spot`                        | none                 | The `⌘K` menu it joins: the selected block's or the spot's. |
 | `confirm`     | text                                    | none                 | What the toast says while a press waits; see [Confirm](spot-toml.md#confirm). |

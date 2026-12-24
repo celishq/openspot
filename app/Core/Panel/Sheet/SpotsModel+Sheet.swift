@@ -363,10 +363,11 @@ extension SpotsModel {
 
     func closePick(_ item: SpotItem, of entry: Entry) {
         closingPick = (item, entry)
-        if isShown {
+        if isShown, !isHubOpen {
             host.dismiss()
         } else {
             finishPick()
+            runsByID[entry.id]?.showHeld()
         }
     }
 
@@ -395,7 +396,7 @@ extension SpotsModel {
             }
             noteRun()
             let after = action?.after ?? (entry.spot.pick == .close ? item.after : .stay)
-            let close = place.isDetached ? .never : PanelClose(after, of: entry.spot)
+            let closes = !place.isDetached && after == .close && item.act?.movesPanel != true
             if place.isDetached {
                 if action == nil, item.records { return press(entry.id) }
                 remember(item, of: entry)
@@ -405,20 +406,19 @@ extension SpotsModel {
                     toggleRecording(id: item.run)
                     return
                 }
-                if close == .atPress { closePick(item, of: entry) }
             }
+            if closes, action == nil, entry.spot.takesHandlers, let run = runsByID[entry.id] {
+                run.pick(item, ended: startWait(item.wait, of: entry.spot.id))
+                return closePick(item, of: entry)
+            }
+            if closes { closePick(item, of: entry) }
             if let action {
                 perform(action, on: Target(entry: entry, item: item))
             } else if entry.spot.takesHandlers, let run = runsByID[entry.id] {
-                if close == .atAnswer { closingPick = (item, entry) }
                 let wait = waitLine.start(item.wait, or: "Loading", on: item.run)
-                run.pick(item, closes: close == .atAnswer) { [weak self] answer in
+                run.pick(item) { [weak self] answer in
                     guard let self else { return }
                     waitLine.end(wait)
-                    switch answer {
-                    case .form, .stopped: if closingPick?.item == item { closingPick = nil }
-                    default: break
-                    }
                     guard case .form(let form) = answer else { return }
                     let press = CommandAction(id: ScriptEntry.press.name, title: item.title, wait: item.wait)
                     switch place {

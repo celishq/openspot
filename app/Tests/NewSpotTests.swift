@@ -408,6 +408,7 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertEqual(rows.map(\.run), ["time in kyiv"])
         XCTAssertEqual(rows.map(\.title), ["Make a spot"])
         XCTAssertEqual(rows.map(\.subtitle), ["time in kyiv"])
+        XCTAssertEqual(rows.map(\.after), [.stay])
     }
 
     func testAPickOfMakeASpotOpensTheSheetWithTheTypedWords() async throws {

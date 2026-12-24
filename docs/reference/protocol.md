@@ -347,8 +347,8 @@ end=7
   `end=7`.
 - The last frame before `end=7` is the answer, and the caller stops waiting.
 - A frame outside a call, such as a new list after `end=7`, shows at once while the panel stays open.
-- After a press that closes the panel, a frame outside a call waits until the panel has closed, so the panel closes on
-  the list it had. A list printed inside that press's call is its answer, and keeps the panel open on it.
+- A press closes the panel at once, unless its action has `close=false`. A frame printed after it waits until the panel
+  has closed, so the panel closes on the list it had. A form or a pushed page after it fails, and a toast says so.
 
 ### When a stay runs
 

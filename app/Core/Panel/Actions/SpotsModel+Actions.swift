@@ -103,8 +103,10 @@ extension SpotsModel {
     }
 
     private func press(_ part: SpotPart, of run: SpotRun?) {
-        if run?.press(part) == false { return }
-        if PanelClose(part.after, of: run?.spot) == .atPress { hidePanel() }
+        let closes = part.after == .close && part.act?.movesPanel != true
+        let ended = startWait(closes ? part.wait : nil, of: run?.spot.id)
+        if run?.press(part, closes: closes, ended: ended) == false { return ended() }
+        if closes { closePanel(after: run) }
     }
 
     @discardableResult
@@ -182,12 +184,17 @@ extension SpotsModel {
             presentSheet(of: target.entry.id)
         } else if case .command(let command) = action.kind {
             hidePanel(after: action.after)
-            runsByID[target.entry.id]?.pressKey(command)
+            runsByID[target.entry.id]?.pressKey(command, closes: action.after == .close)
         } else {
-            let close = PanelClose(action.after, of: target.entry.spot)
-            if close == .atPress, let item = target.item { return pick(item, of: target.entry, action: action) }
-            if close == .atPress { hidePanel() }
-            perform(action, on: target, closes: close == .atAnswer)
+            let closes = action.after == .close
+            guard target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] else {
+                if closes, let item = target.item { return pick(item, of: target.entry, action: action) }
+                if closes { hidePanel() }
+                return perform(action, on: target)
+            }
+            guard closes else { return perform(action, on: target) }
+            run.start(action, item: target.item, ended: startWait(action.wait, of: target.entry.spot.id))
+            closePanel(after: run)
         }
     }
 
@@ -199,14 +206,18 @@ extension SpotsModel {
         if after == .close, isShown { host.dismiss() }
     }
 
-    func perform(_ action: CommandAction, on target: Target, closes: Bool = false) {
+    private func closePanel(after run: SpotRun?) {
+        if isHubOpen { run?.showHeld() } else { hidePanel() }
+    }
+
+    func perform(_ action: CommandAction, on target: Target) {
         guard target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] else {
             runsByID[target.entry.id]?.run(action, item: target.item)
             return
         }
         let wait = waitLine.start(action.wait, or: "Loading", on: target.item?.run)
         Task { [weak self] in
-            let answer = await run.answer(to: action, item: target.item, closes: closes)
+            let answer = await run.answer(to: action, item: target.item)
             self?.waitLine.end(wait)
             guard case .form(let form) = answer, let self, isShown else { return }
             show(.form(form), of: action, on: target, prefill: "")

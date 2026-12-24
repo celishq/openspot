@@ -29,24 +29,24 @@ struct Clipboard {
     }
 
     func paste(_ value: Pasted, runs: SpotRuns) async throws {
-        let seen = await runs.copyWatch.lend()
-        let loan = try board.lend(value, marked: [ClipboardContents.transientType])
+        let lent = try await runs.copyWatch.lend(board) { try board.lend(value, marked: [ClipboardContents.transientType]) }
         do {
             try board.paste()
-            try? await runs.clock.sleep(.seconds(Self.pasteHold), nil)
         } catch {
-            await end(loan, as: seen, runs: runs)
+            await runs.copyWatch.end(lent)
             throw error
         }
-        await end(loan, as: seen, runs: runs)
+        Task { [clock = runs.clock, watch = await runs.copyWatch] in
+            try? await clock.sleep(.seconds(Self.pasteHold), nil)
+            await watch.end(lent)
+        }
     }
 
     func selection(runs: SpotRuns) async -> String? {
-        let seen = await runs.copyWatch.lend()
-        guard let loan = try? board.lend(.text(""), marked: [ClipboardContents.transientType]) else { return nil }
-        let copied = (try? board.copySelection()) == nil ? loan.count : await count(after: loan.count, clock: runs.clock)
-        let text = copied == loan.count ? nil : board.text()
-        await end(ClipboardLoan(kept: loan.kept, count: copied), as: seen, runs: runs)
+        guard let lent = try? await runs.copyWatch.lend(board, { try board.lend(.text(""), marked: [ClipboardContents.transientType]) }) else { return nil }
+        let copied = (try? board.copySelection()) == nil ? lent.loan.count : await count(after: lent.loan.count, clock: runs.clock)
+        let text = copied == lent.loan.count ? nil : board.text()
+        await runs.copyWatch.end(LentClipboard(loan: ClipboardLoan(kept: lent.loan.kept, count: copied), seen: lent.seen, board: board))
         return text
     }
 
@@ -56,10 +56,6 @@ struct Clipboard {
             try? await clock.sleep(.seconds(Self.copyPause), nil)
         }
         return board.count()
-    }
-
-    private func end(_ loan: ClipboardLoan, as seen: SeenCopy?, runs: SpotRuns) async {
-        await runs.copyWatch.take(back: seen) { board.end(loan) }
     }
 
     func value(count: Int, images: URL) -> Thing? {

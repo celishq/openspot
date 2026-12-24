@@ -8,7 +8,7 @@ extension SpotRun {
         if let older = running(key) { stop(older) }
         let keeping = part.isEditable ? part.id : nil
         let handler = part.act?.word ?? part.id
-        let send: () -> Void = { [weak self] in self?.change(handler, to: value, key: key, generation: generation, keeping: keeping, close: .never) }
+        let send: () -> Void = { [weak self] in self?.change(handler, to: value, key: key, generation: generation, keeping: keeping, showsAfter: true) }
         switch part.control {
         case .text: after(Self.textPause, key: key, send)
         case .slider: after(Self.sliderPause, key: key, send)
@@ -19,19 +19,25 @@ extension SpotRun {
     }
 
     @discardableResult
-    public func press(_ part: SpotPart) -> Bool {
+    public func press(_ part: SpotPart, closes: Bool = false, ended: @escaping @MainActor () -> Void = {}) -> Bool {
         let key = Self.key(part: part.id)
         if let running = running(key) {
             pressAgain(running)
+            ended()
             return true
         }
         guard let generation = panel?.advance() else { return false }
         editing = nil
         if let act = part.act, case .commands = act {
             perform(act)
+            ended()
             return true
         }
-        change(part.act?.word ?? part.id, to: nil, carrying: part.carried, key: key, generation: generation, keeping: nil, close: PanelClose(part.after, of: spot))
+        guard !closes else {
+            close(on: Message(part.act?.word ?? part.id, inputs: (panel?.inputs ?? []) + part.carried), key: key, showsAfter: false, ended: ended)
+            return true
+        }
+        change(part.act?.word ?? part.id, to: nil, carrying: part.carried, key: key, generation: generation, keeping: nil, showsAfter: part.after == .stay)
         return true
     }
 
@@ -110,10 +116,10 @@ extension SpotRun {
         act(message, key: Self.cardKey, as: Act(ended: pipe?.ended), pipe: pipe)
     }
 
-    public func pressKey(_ call: String, values: [String] = []) {
+    public func pressKey(_ call: String, values: [String] = [], closes: Bool = false) {
         let held = scriptMode.keepsState ? calls.count { $0.key == Self.globalKey } : 0
         if waitingKeys.count + held < Self.waitingLimit {
-            waitingKeys.append(Message(call, inputs: values.map { .init(key: Self.valueInput, value: $0) }))
+            waitingKeys.append((Message(call, inputs: values.map { .init(key: Self.valueInput, value: $0) }), closes))
         } else if held > 0 {
             onReport(.toast("\(spot.name) is still busy with \(Self.waitingLimit) presses, so Openspot dropped this one. Wait for one to end, then press again."))
         }
@@ -126,7 +132,8 @@ extension SpotRun {
 
     func startWaitingKey() {
         while !waitingKeys.isEmpty, scriptMode.keepsState || running(Self.globalKey) == nil {
-            act(waitingKeys.removeFirst(), key: Self.globalKey)
+            let (message, closes) = waitingKeys.removeFirst()
+            act(message, key: Self.globalKey, as: Act(closes: closes))
         }
     }
 
@@ -146,20 +153,42 @@ extension SpotRun {
         press(picking(item))
     }
 
-    public func pick(_ item: SpotItem, closes: Bool = false, then answered: @escaping @MainActor (CallAnswer) -> Void) {
+    func pick(_ item: SpotItem, ended: @escaping @MainActor () -> Void) {
+        if let act = item.act, case .commands = act {
+            perform(act)
+            return ended()
+        }
+        close(on: picking(item), ended: ended)
+    }
+
+    func start(_ action: CommandAction, item: SpotItem?, ended: @escaping @MainActor () -> Void) {
+        close(on: acting(action, item: item), ended: ended)
+    }
+
+    private func close(on message: Message, key: String? = nil, showsAfter: Bool = true, ended: @escaping @MainActor () -> Void) {
+        let key = key ?? Self.key(of: message)
+        if let running = running(key) {
+            pressAgain(running)
+            return ended()
+        }
+        holdsPictures = runs.isPanelOpen
+        act(message, key: key, as: Act(showsAfter: showsAfter, ended: { _ in ended() }, closes: true))
+    }
+
+    public func pick(_ item: SpotItem, then answered: @escaping @MainActor (CallAnswer) -> Void) {
         if let act = item.act, case .commands = act {
             perform(act)
             return answered(.done)
         }
-        press(picking(item), closes: closes, then: answered)
+        press(picking(item), then: answered)
     }
 
     private func perform(_ act: PeekAct) {
         act.perform(on: runs.api, by: spot) { [weak self] in self?.failure = $0 }
     }
 
-    public func answer(toPick item: SpotItem, closes: Bool = false) async -> CallAnswer {
-        await answer(toPress: picking(item), closes: closes)
+    public func answer(toPick item: SpotItem) async -> CallAnswer {
+        await answer(toPress: picking(item))
     }
 
     private func picking(_ item: SpotItem) -> Message {
@@ -177,28 +206,26 @@ extension SpotRun {
         return Message(action.callName, inputs: inputs + action.carried)
     }
 
-    public func answer(to action: CommandAction, item: SpotItem?, closes: Bool = false) async -> CallAnswer {
-        await answer(toPress: acting(action, item: item), closes: closes)
+    public func answer(to action: CommandAction, item: SpotItem?) async -> CallAnswer {
+        await answer(toPress: acting(action, item: item))
     }
 
-    private func answer(toPress message: Message, closes: Bool = false) async -> CallAnswer {
+    private func answer(toPress message: Message) async -> CallAnswer {
         await withCheckedContinuation { waiting in
-            press(message, closes: closes) { waiting.resume(returning: $0) }
+            press(message) { waiting.resume(returning: $0) }
         }
     }
 
-    private func press(_ message: Message, closes: Bool, then answered: @escaping @MainActor (CallAnswer) -> Void) {
+    private func press(_ message: Message, then answered: @escaping @MainActor (CallAnswer) -> Void) {
         let key = Self.key(of: message)
         if let running = running(key) {
             pressAgain(running)
             return answered(.stopped)
         }
         expireAnswer()
-        if closes { holdsPictures = true }
         let first = FirstFrame { answered((try? $0.get()) ?? .stopped) }
-        if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now(), closes: closes)))) {
+        if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) {
             first.end(.stopped)
-            showHeld()
         }
     }
 
@@ -363,10 +390,10 @@ extension SpotRun {
         }
     }
 
-    private func change(_ id: String, to value: String?, carrying carried: [TextBlock.Field] = [], key: String, generation: Int, keeping: String?, close: PanelClose) {
+    private func change(_ id: String, to value: String?, carrying carried: [TextBlock.Field] = [], key: String, generation: Int, keeping: String?, showsAfter: Bool) {
         guard let inputs = panel?.inputs else { return }
         let message = Message(id, inputs: inputs + (value.map { [TextBlock.Field(key: Self.valueInput, value: $0)] } ?? []) + carried)
-        act(message, key: key, as: Act(generation: generation, keeping: keeping, showsAfter: close == .never, closes: close == .atAnswer))
+        act(message, key: key, as: Act(generation: generation, keeping: keeping, showsAfter: showsAfter))
     }
 
     private static func setting(_ id: String, to value: String) -> Message {

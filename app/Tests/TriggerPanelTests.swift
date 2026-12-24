@@ -87,17 +87,7 @@ final class TriggerPanelTests: PanelCase {
         XCTAssertEqual(host.dismissals, 1)
     }
 
-    func testAPressThatReturnsAViewKeepsThePanel() async throws {
-        try writeSnooze(answer: "frame=\\n\\ntext=done\\nvalue=Picked\\n")
-        try await openSheet()
-
-        model.runSelectedItem()
-
-        try await pressEnded(1)
-        XCTAssertEqual(host.dismissals, 0)
-    }
-
-    func testAButtonOfAListThatReturnsNothingClosesThePanelOnceItsCallEnds() async throws {
+    func testAButtonOfAListThatReturnsNothingClosesThePanelAndRuns() async throws {
         let calls = try going("list", shows: "button=go\\ntitle=Go\\nscope=spot\\n\\nitem=a\\ntitle=Apple\\n")
         await open()
         model.press("list")
@@ -106,11 +96,11 @@ final class TriggerPanelTests: PanelCase {
 
         model.run(go, on: SpotsModel.Target(entry: try XCTUnwrap(model.openEntry), item: nil))
 
-        try await wait("the close") { self.host.dismissals == 1 }
-        XCTAssertEqual(try String(contentsOf: calls, encoding: .utf8), "go\n")
+        XCTAssertEqual(host.dismissals, 1)
+        try await wait("the call") { (try? String(contentsOf: calls, encoding: .utf8)) == "go\n" }
     }
 
-    func testAButtonOfAFrameThatReturnsNothingClosesThePanelOnceItsCallEnds() async throws {
+    func testAButtonOfAFrameThatReturnsNothingClosesThePanelAndRuns() async throws {
         let calls = try going("frame", shows: "frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\n")
         await open()
         model.pushFirst("frame", moving: true)
@@ -118,8 +108,8 @@ final class TriggerPanelTests: PanelCase {
 
         model.pressPart(try XCTUnwrap(model.openParts?.parts.first { $0.id == "go" }))
 
-        try await wait("the close") { self.host.dismissals == 1 }
-        XCTAssertEqual(try String(contentsOf: calls, encoding: .utf8), "go\n")
+        XCTAssertEqual(host.dismissals, 1)
+        try await wait("the call") { (try? String(contentsOf: calls, encoding: .utf8)) == "go\n" }
     }
 
     func testAButtonOfAFrameWithConfirmRunsWhenItsToastLeaves() async throws {
@@ -139,7 +129,7 @@ final class TriggerPanelTests: PanelCase {
         model.toasts.dismiss(toast.id)
 
         try await wait("the close") { self.host.dismissals == 1 }
-        XCTAssertEqual(try String(contentsOf: calls, encoding: .utf8), "go\n")
+        try await wait("the call") { (try? String(contentsOf: calls, encoding: .utf8)) == "go\n" }
     }
 
     func testAButtonHandsItsActionTheValuesItHadAtThePress() async throws {

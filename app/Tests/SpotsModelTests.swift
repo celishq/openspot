@@ -576,7 +576,7 @@ final class SpotsModelTests: PanelCase {
               *) printf 'form=\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
             esac
             ;;
-          *) printf 'item=a\\ntitle=Apple\\n\\nitem=custom\\ntitle=Custom…\\n' ;;
+          *) printf 'item=a\\ntitle=Apple\\n\\nitem=custom\\ntitle=Custom…\\nclose=false\\n' ;;
         esac
         """)
         try await model.reloadOnPanel()
@@ -623,26 +623,6 @@ final class SpotsModelTests: PanelCase {
         model.setFormValue("Pear", for: "name")
         model.submitForm()
         try await wait("the name and the item") { (try? String(contentsOfFile: given, encoding: .utf8)) == "Pear a " }
-    }
-
-    func testAButtonThatClosesButAnswersWithAFormKeepsThePanelAndAsks() async throws {
-        try script("list", toml: "\(TestSpot.sheet)", """
-        case "$1" in
-          editor) printf 'form=\\ntitle=Editor\\n\\nfield=name\\ntitle=Name\\n' ;;
-          *) printf 'button=editor\\ntitle=Change editor\\nscope=spot\\n\\nitem=a\\ntitle=Apple\\n' ;;
-        esac
-        """)
-        try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
-        model.press("list")
-        try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 1 }
-        let editor = try XCTUnwrap(model.openEntry?.spot.frameActions.first { $0.id == "editor" })
-
-        model.run(editor, on: SpotsModel.Target(entry: try XCTUnwrap(model.openEntry), item: nil))
-
-        try await wait("the form") { model.form?.action.id == "editor" }
-        XCTAssertEqual(host.dismissals, 0)
     }
 
     func testAListDrawsAheadOnlyThePicturesOfTheRowsOnItsFirstScreen() async throws {
@@ -1181,7 +1161,7 @@ final class SpotsModelTests: PanelCase {
             printf 'form=\\ntitle=Add\n\nfield=name\ntitle=Name\n' ;;
           read) while [ ! -e '\(gate).read' ]; do sleep 0.05; done
             printf 'form=\\ntitle=Read\n\nfield=link\ntitle=Link\n' ;;
-          *) printf 'button=add\ntitle=Add\nscope=spot\n\nbutton=read\ntitle=Read\nscope=spot\nwait=Reading the page\n\nitem=a\ntitle=Apple\n' ;;
+          *) printf 'button=add\ntitle=Add\nscope=spot\nclose=false\n\nbutton=read\ntitle=Read\nscope=spot\nclose=false\nwait=Reading the page\n\nitem=a\ntitle=Apple\n' ;;
         esac
         """)
         try await model.reloadOnPanel()

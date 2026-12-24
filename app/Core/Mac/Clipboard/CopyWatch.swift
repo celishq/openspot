@@ -3,6 +3,7 @@ import Foundation
 @MainActor
 final class CopyWatch {
     private(set) var seen: SeenCopy?
+    private(set) var lent: LentClipboard?
     private let now: @Sendable () -> Date
     private let count: @MainActor () -> Int?
     private let app: @MainActor () -> MacApp?
@@ -46,14 +47,23 @@ final class CopyWatch {
         seen?.isRead = true
     }
 
-    func lend() -> SeenCopy? {
-        look()
-        return seen
+    func lend(_ board: any MacClipboard, _ loan: () throws -> ClipboardLoan) rethrows -> LentClipboard {
+        let earlier = lent.flatMap { $0.loan.count == board.count() ? $0 : nil }
+        if earlier == nil { look() }
+        let made = try loan()
+        let next = LentClipboard(loan: ClipboardLoan(kept: earlier?.loan.kept ?? made.kept, count: made.count), seen: earlier.map(\.seen) ?? seen, board: board)
+        lent = next
+        return next
     }
 
-    func take(back earlier: SeenCopy?, over end: () -> Int?) {
-        guard let count = end(), var earlier else { return }
+    func end(_ ended: LentClipboard) {
+        if lent?.loan.count == ended.loan.count { lent = nil }
+        guard let count = ended.board.end(ended.loan), var earlier = ended.seen else { return }
         earlier.count = count
         seen = earlier
+    }
+
+    func endLent() {
+        if let lent { end(lent) }
     }
 }

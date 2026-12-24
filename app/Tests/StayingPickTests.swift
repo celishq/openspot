@@ -30,7 +30,7 @@ final class StayingPickTests: PanelCase {
         try await wait("the open holds") { self.model.openSheetID == "holds" && self.model.transition.phase == .open && self.titles == ["Hold", "Back"] }
     }
 
-    func testAPickOfASpotThatRunsOnceClosesThePanelWhenItEndsNotAtItsFirstFrame() async throws {
+    func testAPickOfASpotThatRunsOnceClosesThePanelAtThePress() async throws {
         let f = folder.path
         try script("once", toml: "title = 'Once'", """
         case "$1" in
@@ -50,11 +50,10 @@ final class StayingPickTests: PanelCase {
         let entry = try XCTUnwrap(model.openEntry)
 
         model.pick(try XCTUnwrap(model.openItems?.shown.first), of: entry)
-        try await wait("the first frame") { FileManager.default.fileExists(atPath: f + "/printed") }
-        XCTAssertEqual(host.dismissals, 0)
-        FileManager.default.createFile(atPath: f + "/go", contents: Data())
 
-        try await wait("the close") { self.host.dismissals == 1 }
+        XCTAssertEqual(host.dismissals, 1)
+        try await wait("the first frame") { FileManager.default.fileExists(atPath: f + "/printed") }
+        FileManager.default.createFile(atPath: f + "/go", contents: Data())
     }
 
     func testAPickWhoseCallKeepsRunningClosesThePanel() async throws {

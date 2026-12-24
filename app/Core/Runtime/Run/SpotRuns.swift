@@ -326,6 +326,7 @@ public final class SpotRuns {
 
     public func quit() {
         hasQuit = true
+        copyWatch.endLent()
         if let copiedSecret { _ = api?.mac.clipboard?.end(copiedSecret) }
         copiedSecret = nil
         clockWatch.stop()

@@ -162,7 +162,7 @@ sheet() {
   printf 'box=list\nrole=list\nrecents=false\n\n'
   printf 'field=search\nvariant=search\nplaceholder=Search or type minutes\n\n'
   printf 'button=press\ntitle=Select\n\n'
-  printf 'button=start\ntitle=Keep awake for…\nscope=spot\nplaceholder=Minutes, such as 45\n\n'
+  printf 'button=start\ntitle=Keep awake for…\nscope=spot\nclose=false\nplaceholder=Minutes, such as 45\n\n'
   awake && printf 'item=off\ntitle=Turn off\n\n'
   duration 1800 '30 minutes'; echo
   duration 7200 '2 hours'; echo

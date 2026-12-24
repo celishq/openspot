@@ -217,7 +217,7 @@ final class ItemsTests: PanelCase {
         try await wait("the close") { self.host.dismissals == 1 }
     }
 
-    func testAPickKeepsThePanelOpenUntilItsCallEndsWithNoView() async throws {
+    func testAPickClosesThePanelWhileItsCallStillRuns() async throws {
         let gate = folder.appendingPathComponent("gate").path
         let started = folder.appendingPathComponent("started").path
         try script("slow", toml: "title = 'Slow'", """
@@ -233,11 +233,12 @@ final class ItemsTests: PanelCase {
         try await wait("the row") { self.model.openItems?.shown.map(\.run) == ["milk"] }
 
         model.runSelectedItem()
-        try await wait("the press") { FileManager.default.fileExists(atPath: started) }
-        XCTAssertEqual(host.dismissals, 0)
-        FileManager.default.createFile(atPath: gate, contents: Data())
 
-        try await wait("the close") { self.host.dismissals == 1 }
+        XCTAssertEqual(host.dismissals, 1)
+        try await wait("the press") { FileManager.default.fileExists(atPath: started) }
+        FileManager.default.createFile(atPath: gate, contents: Data())
+        try await wait("the end") { self.model.runsByID["slow"]?.calls.isEmpty == true }
+        XCTAssertEqual(host.dismissals, 1)
     }
 
     func testAPickWithCloseFalseKeepsThePanelOpen() async throws {

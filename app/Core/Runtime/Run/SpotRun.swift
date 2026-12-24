@@ -16,7 +16,6 @@ public final class SpotRun {
         case closed
         case move(FlowMove)
         case refused(String?)
-        case done
         case form(ItemForm)
         case pressForm(ItemForm, action: String)
         case attachment(Thing, key: String?, lasts: TimeInterval?)
@@ -291,7 +290,7 @@ public final class SpotRun {
     @ObservationIgnored var editing: String?
     @ObservationIgnored var typed: String?
     @ObservationIgnored var waitingFiles: [(message: Message, pipe: CallPipe?)] = []
-    @ObservationIgnored var waitingKeys: [Message] = []
+    @ObservationIgnored var waitingKeys: [(message: Message, closes: Bool)] = []
     @ObservationIgnored var clockShown: Date?
     public internal(set) var page: FlowSheet
 

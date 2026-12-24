@@ -82,6 +82,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public let key: ActionKey?
     public let asksToRecord: Bool
     public let after: AfterPress
+    public let wait: String?
     public let isTick: Bool
     public let isMultiline: Bool
     public let isSelectable: Bool
@@ -107,6 +108,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         asksToRecord = kind == .hotkey && block.flag("recording") == true
         isSelectable = BlockKind.isSelectable(block)
         after = AfterPress(close: block.flag("close"), else: kind.presses || isSelectable && kind.word != BlockKind.field.word ? .close : .stay)
+        wait = block.value("wait")
         let style = style.resolved(for: [.sheet])
         isTick = kind.takesTick && block.value(BlockKind.variantKey) == "tick"
         isMultiline = kind == .field && block.value(BlockKind.variantKey) == ViewNode.multiline

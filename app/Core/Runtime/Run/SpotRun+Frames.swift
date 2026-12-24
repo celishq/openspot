@@ -190,9 +190,9 @@ extension SpotRun {
 
     @discardableResult
     func takePicture(_ lines: Frame, frame: String, of act: Act?) async -> Bool {
-        if holdsPictures, act == nil {
+        if holdsPictures, act?.closes != false {
             heldPicture = (lines, frame)
-            return false
+            return act != nil
         }
         if act != nil { showHeld() }
         if let generation = act?.generation, let current = partsGeneration, generation != current {

@@ -379,7 +379,7 @@ button, a field or an item, the id of a button or a field with no `action=`, and
 | `icon`                                    | Text         | The spot's icon | The icon beside the title.                                |
 | <a id="inputsname"></a>`inputs.<name>`    | [An input](#an-input) | None   | A value the action takes. [Ask for details in a form](../act/forms.md) shows how people fill it in. |
 | <a id="outputsname"></a>`outputs.<name>`  | [An input](#an-input) | None   | A value the action gives back, as a key of its [`out=` answer](protocol.md#the-answer). |
-| `close`                                   | Bool         | `true`          | `false` keeps the panel open after the action runs.       |
+| `close`                                   | Bool         | `true`          | The panel closes at the press. `false` keeps it open, as an action that shows a form or pushes a page needs. |
 | <a id="confirm"></a>`confirm`             | Text         | None            | The words of a [toast that waits](#the-wait-of-confirm) before the action runs, written as what will happen. |
 | `destructive`                             | Bool         | `false`         | `true` shows the action in red in the `⌘K` menu, for one that deletes or removes, such as Uninstall…. |
 | <a id="dry-run"></a>`dry-run`             | Bool         | `false`         | `true` lets an agent run the action [as a read first](#a-dry-run). |

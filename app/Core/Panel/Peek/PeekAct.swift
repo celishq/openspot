@@ -17,6 +17,13 @@ public indirect enum PeekAct: Equatable, Sendable {
         if case .handler(let word) = self { word } else { nil }
     }
 
+    var movesPanel: Bool {
+        guard case .commands(let lines) = self else { return false }
+        return lines.contains { line in
+            ["route", "session", "panel"].contains(line.words.first) || line.words.first == "spot" && line.words.dropFirst().first.map(["open", "push"].contains) == true
+        }
+    }
+
     @MainActor
     func perform(on api: CommandAPI?, by spot: Spot, failing: @escaping @MainActor (String) -> Void) {
         guard case .commands(let lines) = self, let api else { return }

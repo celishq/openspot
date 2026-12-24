@@ -20,6 +20,7 @@ value = "200"
 [actions.size]
 title = "New Glass…"
 changes = true
+close = false
 inputs.size = "number"
 ```
 
