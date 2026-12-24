@@ -132,7 +132,12 @@ extension SpotCall {
             guard let app else { return CommandAnswer.notRunning("spot push \(id)") }
             return CommandAnswer.work {
                 guard await app.push(id, route: route, title: title, replace: replace) else {
-                    throw SpotError.failed(1, "Openspot has no spot `\(id)`. Run `openspot spot list` to see each one.")
+                    let isUnasked = spotCaller.map { $0.request != nil && !$0.mayOpen } ?? false
+                    guard !isUnasked, places.foundStores(in: places.config.read()).contains(where: { $0.find(id) != nil }) else {
+                        throw SpotError.failed(1, "Openspot has no spot `\(id)`. Run `openspot spot list` to see each one.")
+                    }
+                    guard await app.openStore(id, search: nil) else { throw SpotError.failed(1, "Openspot did not open the Store.") }
+                    return ""
                 }
                 await spotCaller?.markPage()
                 return ""

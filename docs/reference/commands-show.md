@@ -101,6 +101,9 @@ It takes effect once your next frame shows. When the search hides the item, it c
 
 `page` names a sheet of the spot. When no sheet shows, it opens the panel on the spot.
 
+For a spot that you don't have and the Store does, it opens the spot's page in the Store. A run that no person started
+fails instead.
+
 </details>
 
 <details>
