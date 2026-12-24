@@ -4,7 +4,7 @@ title = "Active App"
 icon = "macwindow"
 detail = "Hand your work to a spot"
 places = ["attachment"]
-float = false
+sheet = false
 
 [uses]
 context = "Reads the text or the files you selected, or the front tab of your browser."

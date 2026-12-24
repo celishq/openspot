@@ -3,7 +3,7 @@ title = "Openspot Feedback"
 icon = "bubble.left.and.exclamationmark.bubble.right"
 detail = "Files an issue with Openspot"
 places = []
-float = false
+sheet = false
 
 [actions.send]
 inputs.message = { type = "text", required = true, description = "What to fix or add" }

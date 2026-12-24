@@ -9,13 +9,13 @@ public struct SpotFacts: Equatable, Sendable {
     public let headerIcon: Icon?
     let baseSymbol: String
     public let subtitle: String?
+    public let refusesSheet: Bool
     public let hasSheet: Bool
     public let isFound: Bool
     public let isAttachmentSource: Bool
     public internal(set) var isAttachmentHidden = false
     public internal(set) var isMenuHidden = false
     public internal(set) var shipsOff = false
-    public internal(set) var refusesFloat = false
     public internal(set) var floatsAtTextCursor = false
     public internal(set) var floatKey: Trigger?
     public internal(set) var isOff = false

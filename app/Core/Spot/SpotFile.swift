@@ -93,6 +93,7 @@ public struct SpotFile: Equatable, Sendable {
             icon: icon,
             subtitle: manifest.detail,
             triggers: triggers,
+            refusesSheet: manifest.sheet == false,
             isFound: isFound,
             mode: mode,
             dataName: SpotID(id).name,
@@ -121,7 +122,6 @@ public struct SpotFile: Equatable, Sendable {
         command.localKeys = manifest.localKeys
         command.remoteSpot = manifest.remoteSpot
         command.shipsOff = manifest.enabled == false
-        command.refusesFloat = manifest.float == false
         command.floatsAtTextCursor = manifest.floatAt == "text-cursor"
         command.floatKey = manifest.floatKey
         if manifest.offersSizes, !sizes.isEmpty { command.sizes = sizes }

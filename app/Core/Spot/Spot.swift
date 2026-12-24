@@ -43,6 +43,7 @@ public struct Spot: Equatable, Sendable {
         icon: Icon? = nil,
         subtitle: String? = nil,
         triggers: Manifest.Triggers = Manifest.Triggers(),
+        refusesSheet: Bool = false,
         pick: AfterPress = .close,
         isFound: Bool = true,
         order: Int = 0,
@@ -68,7 +69,7 @@ public struct Spot: Equatable, Sendable {
         let isCard = Self.isCard(uses: uses, triggers: triggers)
         header = Header(SpotFacts(
             id: id, name: name, url: url, size: size, headerIcon: icon, baseSymbol: symbol, subtitle: subtitle,
-            hasSheet: triggers.shows || !triggers.search && commands.isEmpty && offeredActions.isEmpty,
+            refusesSheet: refusesSheet, hasSheet: !refusesSheet && (triggers.shows || !triggers.search && commands.isEmpty && offeredActions.isEmpty),
             isFound: isFound && isCard, isAttachmentSource: isAttachmentSource, order: order,
             host: host, growsFromField: growsFromField, mode: mode,
             dataName: dataName, isOnPanel: isOnPanel && isCard, views: views, viewDates: viewDates, uses: uses, ownUses: ownUses ?? uses,
@@ -373,7 +374,7 @@ public struct Spot: Equatable, Sendable {
         case .items: return self.showsRowsInSearch
         case .uses: return self.isAttachmentSource
         case .offers: return !self.isBuiltIn && !(header.takingActions.isEmpty && self.offeredActions.isEmpty)
-        case .sheet: return self.hasSheet && !self.refusesFloat
+        case .sheet: return self.hasSheet
         }
     }
 

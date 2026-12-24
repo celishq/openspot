@@ -101,6 +101,19 @@ final class MainCommandTests: PanelCase {
         try await wait("the sheet") { self.model.openSheetID == "shelf" && self.host.confirms == ["Ran show"] }
     }
 
+    func testASpotWithNoSheetHasNoOpenInItsMenuBesideItsAction() async throws {
+        try script("desk", toml: "title = 'Desk'\nsheet = false\n[actions.lay]\ntitle = 'Lay'\n[on]\n'openspot.app.launch' = true")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "desk"
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "desk" }))
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+
+        XCTAssertEqual(try XCTUnwrap(model.menu).rows.map(\.title), ["Lay", "Hide from Search"])
+    }
+
     private func lines(of log: URL) -> [String] {
         ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
     }

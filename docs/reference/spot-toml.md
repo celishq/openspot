@@ -72,7 +72,7 @@ These keys go at the top of the file, before the first table. Only `main` is req
 | <a id="build"></a>`build`        | Text         | None              | The command line that makes `main`, such as `"make"`. See [A program you build](#a-program-you-build). |
 | <a id="test"></a>`test`          | Text         | None              | The command line that runs your spot's [tests](#tests).                          |
 | <a id="views"></a>`views`        | List of text | None              | The SwiftUI files that draw your own kinds of block: `["week.swift"]` makes the kind `week`. See [Draw your own view](../further/views.md). |
-| <a id="float"></a>`float`        | Bool         | `true`            | `false` gives your spot no float. Write it when the spot's sheet shows nothing. |
+| <a id="sheet"></a>`sheet`        | Bool         | `true`            | `false` says your spot has [no sheet](#a-spot-with-no-sheet), so it has no float and no Open in its `⌘K` menu. |
 | <a id="float-at"></a>`float-at`  | Text         | `"pointer"`       | Where your spot's float opens: `"pointer"`, or `"text-cursor"`, beside the text cursor of the front app, or at the pointer when the app doesn't say where its cursor is. |
 | <a id="enabled"></a>`enabled`    | Bool         | `true`            | `false` installs your spot turned off, so it runs nothing and shows only in the Hub, marked Off, until people turn on Use in its Settings. Give it to a spot that keeps what people do, such as what they copy. |
 | <a id="id"></a>`id`              | Text         | The folder's name | Openspot writes it on the first share, and it stays when you rename the folder. See [The .spot file](spot-file.md). |
@@ -492,6 +492,7 @@ People can take your spot's actions out of these menus and out of the ones of an
   runs on Return, since a press has nothing to hand it.
 - A spot whose only answers are titled actions or `search` gets a sheet only when `[on]` names an event or `every`, or
   `places` holds `"search"`.
+- `sheet = false` says it for a spot that Openspot would give a sheet, such as one that only hears events.
 - When a spot has a sheet and one action, Return on the sheet runs that action only when it closes the panel.
 
 ## [bindings]

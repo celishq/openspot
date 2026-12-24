@@ -92,23 +92,24 @@ final class PlacesTests: PanelCase {
         XCTAssertEqual(spots.map { $0.offers(.float) }, [true, false])
     }
 
-    func testASpotThatSaysFloatFalseHasNoFloatAndNoKeyForOne() async throws {
-        try script("desk", toml: "title = 'Desk'\nfloat = false\n[settings]\nfloat = { default = 'option+cmd+v' }", "")
+    func testASpotThatSaysSheetFalseHasNoSheetNoFloatAndNoKeyForOne() async throws {
+        try script("desk", toml: "title = 'Desk'\nsheet = false\n[settings]\nfloat = { default = 'option+cmd+v' }", "")
         await model.reload()
 
         let desk = try entry("desk").spot
+        XCTAssertFalse(desk.hasSheet)
         XCTAssertFalse(desk.offers(.float))
         XCTAssertNil(desk.floatKey)
         XCTAssertEqual(try XCTUnwrap(desk.rows).rows(in: model.config, secrets: [:]).map(\.key), ["open", "search", "alias"])
         XCTAssertEqual(desk.unknownKeys, [])
     }
 
-    func testAFloatThatIsNoSwitchRefusesTheSpot() throws {
-        try script("desk", toml: "float = 'never'", "")
+    func testASheetThatIsNoSwitchRefusesTheSpot() throws {
+        try script("desk", toml: "sheet = 'never'", "")
 
         let refused = try SpotsFolder(url: spots).scan().refused
 
-        XCTAssertEqual(refused.map(\.reason), ["Desk cannot load: spot.toml: float takes true or false, such as float = false."])
+        XCTAssertEqual(refused.map(\.reason), ["Desk cannot load: spot.toml: sheet takes true or false, such as sheet = false."])
     }
 
     func testASpotWithNoCardHasAnOpenRowOnlyWhileItsKeyIsSet() async throws {

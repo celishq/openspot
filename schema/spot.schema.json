@@ -554,9 +554,6 @@
             }
           ]
         },
-        "float" : {
-          "type" : "boolean"
-        },
         "float-at" : {
           "enum" : [
             "pointer",
@@ -605,6 +602,9 @@
             }
           },
           "type" : "object"
+        },
+        "sheet" : {
+          "type" : "boolean"
         },
         "size" : {
           "anyOf" : [
@@ -1198,9 +1198,6 @@
         }
       ]
     },
-    "float" : {
-      "type" : "boolean"
-    },
     "float-at" : {
       "enum" : [
         "pointer",
@@ -1255,6 +1252,9 @@
         }
       },
       "type" : "object"
+    },
+    "sheet" : {
+      "type" : "boolean"
     },
     "size" : {
       "anyOf" : [

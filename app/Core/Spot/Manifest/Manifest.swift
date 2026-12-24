@@ -3,7 +3,7 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "enabled", "float", "float-at", "id", "files"
+        "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "enabled", "sheet", "float-at", "id", "files"
     ]
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey, authorsKey]
     static let usesKey = "uses"
@@ -20,9 +20,9 @@ public struct Manifest: Equatable, Sendable {
     static let protocolMajor = 1
     static let stayKey = "stay"
     static let enabledKey = "enabled"
-    static let floatOnKey = "float"
+    static let sheetKey = "sheet"
     static let floatAtKey = "float-at"
-    private static let switchKeys: Set<String> = [stayKey, enabledKey, floatOnKey]
+    private static let switchKeys: Set<String> = [stayKey, enabledKey, sheetKey]
     static let floatPlaces = ["pointer", "text-cursor"]
     static let filesKey = "files"
     static let sizeKey = "size"
@@ -151,7 +151,7 @@ public struct Manifest: Equatable, Sendable {
     public let events: [Event]
     public let stay: Bool?
     public let enabled: Bool?
-    public let float: Bool?
+    public let sheet: Bool?
     public let floatAt: String?
     public let floatKey: Trigger?
     public let triggers: Triggers
@@ -224,9 +224,9 @@ public struct Manifest: Equatable, Sendable {
         events = script.events
         stay = text(Self.stayKey).flatMap(Bool.init)
         enabled = text(Self.enabledKey).flatMap(Bool.init)
-        float = text(Self.floatOnKey).flatMap(Bool.init)
+        sheet = text(Self.sheetKey).flatMap(Bool.init)
         floatAt = text(Self.floatAtKey)
-        floatKey = float == false ? nil : script.floatKey
+        floatKey = sheet == false ? nil : script.floatKey
         triggers = script.triggers
         authorizedHosts = script.authorizedHosts
         listed = script.listed
