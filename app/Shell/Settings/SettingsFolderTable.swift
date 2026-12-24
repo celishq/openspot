@@ -1,6 +1,5 @@
 import OpenspotCore
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct SettingsFolderTable: View {
     let row: SettingRow
@@ -42,9 +41,8 @@ struct SettingsFolderTable: View {
     private func add() {
         let pick = row.pick
         Task {
-            let files = pick.types.compactMap { UTType($0) } + pick.endings.compactMap { UTType(filenameExtension: $0) }
-            guard let folder = await SpotFolderPick.pick(files: files, in: pick.start.map { URL(fileURLWithPath: $0) }) else { return }
-            await book.add(folder.path, to: row)
+            guard let file = await FileDialog.pick(pick) else { return }
+            await book.add(file.path, to: row)
         }
     }
 }

@@ -3,11 +3,13 @@ import SwiftUI
 
 extension SettingsView {
     @ViewBuilder
-    func actionsGroup(of standing: SpotStanding) -> some View {
+    func actionsGroup(of standing: SpotStanding, hasPanel: Bool) -> some View {
         let rows = book.rows.actionRows(of: standing.id)
+        let commands = book.rows.commandRows(of: standing.id, hasPanel: hasPanel)
         let changer = standing.spot.changer
-        if changer != nil || !rows.isEmpty {
+        if changer != nil || !rows.isEmpty || !commands.isEmpty {
             group("Actions") {
+                ForEach(commands) { keyLine($0) }
                 ForEach(rows) { actionLine($0, opens: changer != nil) }
                 if let changer {
                     Button(changer.title ?? "") { model.change(action: nil, of: standing.id) }

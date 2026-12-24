@@ -196,6 +196,31 @@ final class HubActsTests: PanelCase {
         XCTAssertEqual(model.menuCard, row)
     }
 
+    func testARightClickOnACardInThePaneOpensItsMenuUnderTheCardAtEachZoom() async throws {
+        try await arrange()
+        hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        let placement = try XCTUnwrap(model.placements.first { model.visible[$0.index].id == "beta" })
+        let origin = model.panelOrigin(scrollOffset: model.panelScroll)
+        let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
+        let shown = CGRect(x: card.minX * hub.scale, y: card.minY * hub.scale, width: card.width * hub.scale, height: card.height * hub.scale)
+
+        model.openRowMenu(at: CGPoint(x: shown.midX, y: shown.midY))
+
+        XCTAssertEqual(model.menuTarget?.entry.id, "beta")
+        XCTAssertEqual(model.menuCard, shown)
+        XCTAssertEqual(model.selection.card, placement.index)
+        let frame = model.restingFrame(of: try XCTUnwrap(model.menu), item: shown, bounds: .zero)
+        XCTAssertFalse(frame.rect.intersects(shown))
+    }
+
+    func testARightClickBesideTheRowsAndTheCardsOpensNoMenu() async throws {
+        try await arrange()
+
+        model.openRowMenu(at: CGPoint(x: -500, y: -500))
+
+        XCTAssertNil(model.menu)
+    }
+
     func testARightClickOpensTheMenuAtThePointerUnderItsRow() async throws {
         try await arrange()
         let row = CGRect(x: 10, y: 200, width: 260, height: 44)

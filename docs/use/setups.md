@@ -24,12 +24,21 @@ If the switch would stop something, such as a recording, Setups asks first.
 | ---------------------------------------------------- | ----------------------------------------------- |
 | Spots that are on, with their sizes and places       | The spots on your Mac, and what they keep       |
 | Settings, secrets, actions and shortcuts of each spot | The panel's shortcut, and the one of Next Setup |
-| Columns and theme                                    | Your account, stores, servers and permissions   |
+| Columns, theme, and wallpaper if you choose          | Your account, stores, servers and permissions   |
 
 A spot you install is on only in the setup you're in. To turn it on in another one, switch there, and turn on Use in the spot's
 Settings. When you move a spot to the Trash, it leaves every setup.
 
 What a spot keeps, such as your clipboard history, is the same everywhere, so a setup doesn't hide it.
+
+## Keep a wallpaper for each setup
+
+In Spots, choose Setups and turn on Keep a wallpaper for each setup. Then change the wallpaper as you always do. Each
+setup remembers the one it had when you left it, and brings it back when you return.
+
+- It works for a picture. A moving wallpaper, or a folder of pictures that change, isn't kept, so you pick it again yourself.
+- It changes the desktop you're on. If your desktops in Mission Control have different wallpapers, the others stay as they are.
+- A setup you share leaves your wallpaper out.
 
 ## Share a setup
 

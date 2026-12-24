@@ -85,6 +85,51 @@ final class HubDragTests: PanelCase {
         XCTAssertNil(model.drag)
     }
 
+    func testACardIsPointedAtAsSoonAsItLandsSoItsHandleShowsBeforeThePointerMoves() async throws {
+        try await openHub()
+        let cell = try freeCell
+        model.dragItem("wide", to: point(at: cell))
+        XCTAssertNil(model.pointedCard)
+
+        model.dropItem(at: point(at: cell))
+
+        XCTAssertEqual(model.pointedCard, "wide")
+        model.resizeSpot("wide", by: CGSize(width: -SpotTokens.cell, height: 0))
+        XCTAssertEqual(model.resize?.id, "wide")
+    }
+
+    func testTheLiftedCopyGoesWhenTheMotionsTimeIsUpThoughItsEndIsNeverReported() async throws {
+        try await openHub()
+        let cell = try freeCell
+        model.dragItem("wide", to: point(at: cell))
+        host.heldEnds = []
+        defer { host.heldEnds = nil }
+
+        model.dropItem(at: point(at: cell))
+
+        XCTAssertEqual(model.carried, "wide")
+        try await wait("the copy to go") { self.model.carried == nil && self.model.landing == nil && self.model.hub.session.lifted == nil }
+        XCTAssertEqual(place(of: "wide")?.cell, cell)
+    }
+
+    func testAResizeThatStartsWhileTheCardLandsTakesTheLiftedCopyAway() async throws {
+        try await openHub()
+        host.motionLength = { _ in 60 }
+        host.heldEnds = []
+        defer { host.heldEnds = nil }
+        let cell = try freeCell
+        model.dragItem("wide", to: point(at: cell))
+        model.dropItem(at: point(at: cell))
+        XCTAssertEqual(model.carried, "wide")
+
+        model.resizeSpot("wide", by: CGSize(width: -SpotTokens.cell, height: 0))
+
+        XCTAssertNil(model.carried)
+        host.heldEnds?.forEach { $0() }
+        XCTAssertNil(model.carried)
+        XCTAssertEqual(model.resize?.id, "wide")
+    }
+
     func testATileLiftsTheCardItShowsFromItsOwnPlaceAtItsOwnSizeAndGrowsToItsSizeOverThePanel() async throws {
         try await openHub()
         model.show(layout: .grid)
@@ -485,6 +530,7 @@ final class HubDragTests: PanelCase {
     func testCancelOfTheQuestionInstallsNothingAndSendsTheCardHome() async throws {
         _ = try await dropWatch()
         host.heldEnds = []
+        host.motionLength = { _ in 60 }
 
         model.hubStore?.dismissAsk()
 

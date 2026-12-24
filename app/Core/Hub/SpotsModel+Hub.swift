@@ -322,6 +322,14 @@ extension SpotsModel {
         }
     }
 
+    private func isInHub(_ spot: Spot) -> Bool {
+        [.mine, .core].contains(origin(of: spot)) || spot.isListedOfApp
+    }
+
+    private func hubLocation(of spot: Spot) -> HubLocation {
+        origin(of: spot) == .mine ? .yours : .openspot
+    }
+
     func takeHubItems() {
         guard isHubOpen else { return }
         let placed = Set(laidPanel().spots.map(\.id))
@@ -329,11 +337,11 @@ extension SpotsModel {
         let updates = Set(hubStore?.updates.map(\.id) ?? [])
         let mine = hubStore?.mine ?? [:]
         var yours = entries
-            .filter { $0.item == nil && [.mine, .core].contains(origin(of: $0.spot)) }
+            .filter { $0.item == nil && isInHub($0.spot) }
             .sorted { $0.spot.comesBefore($1.spot) }
             .map { entry in
                 var item = HubListItem(id: entry.id, kind: .spot(entry.spot), title: entry.spot.name, line: entry.spot.subtitle ?? entry.state.subtitle ?? "")
-                item.location = origin(of: entry.spot) == .core ? .openspot : .yours
+                item.location = hubLocation(of: entry.spot)
                 item.size = entry.size
                 let card = mine[entry.id]
                 item.author = card?.author
@@ -352,11 +360,11 @@ extension SpotsModel {
             }
         let listed = Set(yours.map(\.id))
         let turnedOff = lastScan.spots
-            .filter { $0.isOff && !listed.contains($0.id) && [.mine, .core].contains(origin(of: $0)) }
+            .filter { $0.isOff && !listed.contains($0.id) && isInHub($0) }
             .sorted { $0.comesBefore($1) }
             .map { spot in
                 var item = HubListItem(id: spot.id, kind: .spot(spot), title: spot.name, line: spot.subtitle ?? "")
-                item.location = origin(of: spot) == .core ? .openspot : .yours
+                item.location = hubLocation(of: spot)
                 item.isOff = true
                 item.picture = settingsBook.pictures[spot.id]
                 return item

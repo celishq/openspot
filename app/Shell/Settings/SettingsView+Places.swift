@@ -11,9 +11,8 @@ extension SettingsView {
                 ForEach(rows) { row in
                     openLine(row, item)
                         .disabled(row.place == .searchItems && isSearchOff)
-                        .modifier(PointedRow(isPointed: { [model] in row.place != nil && model.hub.session.pointedPlace?.place == row.place }, point: { [model] isOver in
-                            guard let place = row.place else { return }
-                            if isOver { model.pointPlace(place) } else { model.leavePlace(place) }
+                        .modifier(PointedRow(isPointed: { [model] in model.hub.session.pointedPlace?.place == row.place }, point: { [model] isOver in
+                            if isOver { model.pointPlace(row.place) } else { model.leavePlace(row.place) }
                         }))
                     if row.place == .search, let alias {
                         aliasLine(alias, isSearchOff: isSearchOff)
@@ -48,7 +47,7 @@ extension SettingsView {
         HStack(spacing: SpotTokens.pageValueGap) {
             Text(row.title)
                 .lineLimit(1)
-            if let info = row.place?.info {
+            if let info = row.place.info {
                 SettingsInfo(text: info)
             }
             Spacer(minLength: SpotTokens.pageTrailingGap)
@@ -71,8 +70,6 @@ extension SettingsView {
         case .float(let key):
             Button("Try") { model.float(key.spot) }
                 .fixedSize()
-        case .command:
-            Color.clear.frame(height: 0)
         }
     }
 }

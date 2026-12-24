@@ -136,7 +136,7 @@ A spot shows in places. [`places`](docs/reference/spot-toml.md#keys) says which 
 
 | Place          | Is                                                      | Opens it                         |
 | -------------- | ------------------------------------------------------- | -------------------------------- |
-| `card`         | The spot on the panel.                                  | The panel's key.                 |
+| `card`         | The spot on the panel, or on the desktop.               | The panel's key.                 |
 | `sheet`        | What a card or the field opens.                         | Pressing its card, or the field. |
 | `search`       | Items in the panel's search.                            | What people type in the field.   |
 | `menubar`      | The spot in the menu bar.                               | People turn it on.               |

@@ -86,12 +86,24 @@ extension SpotsModel {
 
     public func openRowMenu(at point: CGPoint) {
         asOnePress {
-            guard isHubOpen, menu == nil, let id = hub.row(at: point) else { return }
+            guard isHubOpen, menu == nil else { return }
+            guard let id = hub.row(at: point) else { return openPaneMenu(at: point) }
             hub.session.hasListFocus = true
             hub.pick(id)
             takePick()
             openPickedMenu(at: point)
         }
+    }
+
+    private func openPaneMenu(at point: CGPoint) {
+        let onCanvas = CGPoint(x: point.x / hub.scale, y: point.y / hub.scale)
+        let inPanel = inPanel(onCanvas)
+        guard hub.isPaneShown, hub.paneHolds(onCanvas), let placement = placements.first(where: { $0.rect.contains(inPanel) }) else { return }
+        hub.session.hasListFocus = false
+        selection = .card(placement.index)
+        hub.session.menuRow = inPane(placement.rect)
+        hub.session.menuPointer = point
+        openMenu(on: Target(entry: visible[placement.index], item: nil))
     }
 
     public func showPickedMenu(at click: CGPoint? = nil) {

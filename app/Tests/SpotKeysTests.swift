@@ -81,7 +81,7 @@ final class SpotKeysTests: XCTestCase {
     func testActionsIsTheOnlyPlaceThatAnOfferNamesWithWordsItKnows() throws {
         let cases = [
             ("[actions.go]\ntitle = 'Go'\noffers = ['card']", "offers = [\"actions\"]"),
-            ("[actions.go]\ntitle = 'Go'\noffers = ['actions planets']", "mine, core, builtin, on-panel, off-panel, running or search"),
+            ("[actions.go]\ntitle = 'Go'\noffers = ['actions planets']", "mine, core, builtin, on-panel, off-panel, on-desktop, off-desktop, desktop-front, desktop-back, running or search"),
             ("[actions.go]\ntitle = 'Go'\noffers = ['actions']\n[actions.'go.far']\ntitle = 'Far'\noffers = ['actions']", "submenu of go")
         ]
         XCTAssertEqual(try spot("offers = ['actions']", isApp: true).unknownKeys, ["offers"])

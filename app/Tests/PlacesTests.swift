@@ -20,7 +20,7 @@ final class PlacesTests: PanelCase {
         XCTAssertEqual(model.menuBarMarks.map(\.id), ["shelf"])
         let settings = try XCTUnwrap(try entry("shelf").spot.rows)
         XCTAssertEqual(settings.keys.map(\.act), [.open, .float])
-        XCTAssertEqual(settings.rows(in: model.config, secrets: [:]).map(\.key), ["open", "float", "search", "menubar", "alias"])
+        XCTAssertEqual(settings.rows(in: model.config, secrets: [:]).map(\.key), ["open", "float", "openspot.desktop", "search", "menubar", "alias"])
         model.float("shelf")
         XCTAssertEqual(host.floats, ["shelf"])
     }
@@ -96,7 +96,7 @@ final class PlacesTests: PanelCase {
         await model.reload()
 
         let rows = try XCTUnwrap(try entry("plain").spot.rows).rows(in: model.config, secrets: [:])
-        XCTAssertEqual(rows.map(\.key), ["open", "float", "search", "alias"])
+        XCTAssertEqual(rows.map(\.key), ["open", "float", "openspot.desktop", "search", "alias"])
         XCTAssertEqual(model.menuBarMarks.map(\.id), [])
     }
 
@@ -107,10 +107,21 @@ final class PlacesTests: PanelCase {
         let isOn = { try XCTUnwrap(try self.entry("feeds").spot.rows).rows(in: self.model.config, secrets: [:]).first { $0.key == "menu" }?.value }
         XCTAssertEqual(try isOn(), "true")
 
-        _ = try model.files.config.change { $0.set(setting: "menu", of: "feeds", to: "false") }
+        _ = try model.files.config.change { $0.arrangement.set(.menu, isOn: false, of: "feeds") }
         await model.reload()
 
         XCTAssertEqual(try isOn(), "false")
+    }
+
+    func testACoreSpotThatHidesAPlaceGetsNoCardOnThePanel() throws {
+        let spot = Spot(id: "tab", name: "Tab", url: URL(fileURLWithPath: "/tab.sh"))
+        var hides = SpotChoices()
+        hides.set(.menu, isOn: false, of: "tab")
+        var named = SpotChoices()
+        named.arrange(["tab"])
+        let isOnPanel = { SpotsModel.Entry(spot: spot, run: nil, choice: $0, isCore: true).isOnPanel }
+
+        XCTAssertEqual([SpotChoices(), hides, named].map(isOnPanel), [false, false, true])
     }
 
     func testOnlyASpotWithASheetOffersAFloat() throws {
@@ -131,7 +142,7 @@ final class PlacesTests: PanelCase {
         XCTAssertFalse(desk.hasSheet)
         XCTAssertFalse(desk.offers(.float))
         XCTAssertNil(desk.floatKey)
-        XCTAssertEqual(try XCTUnwrap(desk.rows).rows(in: model.config, secrets: [:]).map(\.key), ["open", "search", "alias"])
+        XCTAssertEqual(try XCTUnwrap(desk.rows).rows(in: model.config, secrets: [:]).map(\.key), ["open", "openspot.desktop", "search", "alias"])
         XCTAssertEqual(desk.unknownKeys, [])
     }
 

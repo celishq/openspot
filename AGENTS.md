@@ -6,8 +6,8 @@
   add or move a file. Targets:
   - `Core/` — the spot contract and loading. It imports no UI framework; see [Core and Shell](#core-and-shell).
     `Core/Store/` is what the Store offers, with the file server it talks to in `Network/`, the releases that an admin judges in `Proposals/`, the state of a person's own in `OwnReleases/`, and the signed labels that both read in `Labels/`. `Core/MySpots/` is what a person has, and how a spot is reviewed
-    and lands there. `Core/Sharing/` packs, signs and publishes a spot. `Core/Setups/` is the arrangements a person switches between, each a `Setup`, and its `Share/` the file that carries one to another Mac. `Core/Account/` is who signs, and its `Chop/` the picture an account signs with. `Core/Nostr/` is the message protocol that the Store and the channels share: signed events, the connection to a relay, and in `Gift/` a text that only its reader opens. `Core/Channels/` is the private addresses that take messages, and each message that is still open with its answer. `Core/Shortcuts/` is each shortcut, who has it and the keyboard that shows it. `Core/Trust/` is what a spot may read and where it may send: its `Level/` with the rows that show it, the `Sites/` it reaches, its `Sandbox/`, and what a view may call. `Core/Panel/Press/` is a press: whether it closes the panel, and what it says while it runs. `Core/Runtime/Run/Press/` is how a run takes one. `Core/Mac/Clipboard/Loan/` is the clipboard that a paste or a secret borrows and gives back. `Core/Pictures/` is the pictures that come from the web.
-  - `Shell/` — the menu bar app, the panel and the hotkey. Imports AppKit and SwiftUI.
+    and lands there. `Core/Sharing/` packs, signs and publishes a spot. `Core/Setups/` is the arrangements a person switches between, each a `Setup`, and its `Share/` the file that carries one to another Mac. `Core/Account/` is who signs, and its `Chop/` the picture an account signs with. `Core/Nostr/` is the message protocol that the Store and the channels share: signed events, the connection to a relay, and in `Gift/` a text that only its reader opens. `Core/Channels/` is the private addresses that take messages, and each message that is still open with its answer. `Core/Shortcuts/` is each shortcut, who has it and the keyboard that shows it. `Core/Trust/` is what a spot may read and where it may send: its `Level/` with the rows that show it, the `Sites/` it reaches, its `Sandbox/`, and what a view may call. `Core/Places/` is where a spot shows, each a `SpotPlace`: the `Panel/`, the `Desktop/`, a `Float/` and the `MenuBar/`. Its `Panel/Press/` is a press: whether it closes the panel, and what it says while it runs. `Core/Runtime/Run/Press/` is how a run takes one. `Core/Mac/Clipboard/Loan/` is the clipboard that a paste or a secret borrows and gives back. `Core/Pictures/` is the pictures that come from the web.
+  - `Shell/` — the menu bar app, the panel and the hotkey. Imports AppKit and SwiftUI. Its `Places/` draws each place of `Core/Places/`, by the same names.
   - `Client/` — the `openspot` command, which talks to the running app.
   - `Shared/` — the files that both `Client/` and `Core/` compile: how the command finds the app's socket, hands it its stdin, stdout and stderr, and finds its run's link.
   - `QuickLook/` — the Quick Look extension, which shows a `.spot` file or folder in Finder. It runs in the App Sandbox, so it
@@ -101,7 +101,7 @@ Each spot follows [Use the keys of a spot](docs/use/keys.md): Return does its ma
 its Settings, `⌘` Return presses the main button where one shows or pastes a value, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes these for every spot, so a rule changes in one place.
 
 - Settings follow the level they change. openspot's Settings hold only the app's rows. Each spot's own Settings hold its
-  own fields first, then its keys, Panel, each command and Float, then its menu bar, with the same Not set and
+  own fields first, then Open It with each place where it shows, then Actions with the key of each command, with the same Not set and
   `⌘⌫` Remove on every key row. A key row shows only where a press does something.
 - A card's ⌘K menu goes from use, to change, to other spots, to away (`MenuSection`). `core/openspot.spot/spot.toml` gives the standard actions their section, and a rare one is found only by typing. An act on no card, such as Arrange, is a spot that search finds, not a row.
   `⌘K`, a right click and a force click open the menu of a card or a row, even when it holds only the rows the footer shows.
@@ -134,7 +134,7 @@ its Settings, `⌘` Return presses the main button where one shows or pastes a v
 - Each app window is an `AppWindow`, so it has the same title bar, keys and Dock presence, and
   the system material, not glass, so the glass of what it shows stands out. A window whose SwiftUI content brings a toolbar has an empty one before its content, so the toolbar's arrival does not grow
   the window and lay out its whole content again. Settings ends at its content, as System Settings does. `make verify` runs `scripts/check-windows.sh`, which fails on a window
-  that `Shell/` makes elsewhere, except the panel and its parts, the screen backdrop under it, the screen guides of its drag, the toast, a float, the app to drag into System Settings, the screen pick and an off-screen picture. The Hub is a `HubWindow`, which owns the rules only the Hub has, such as its keys and opening with no field focused.
+  that `Shell/` makes elsewhere, except the panel and its parts, the screen backdrop under it, the screen guides of its drag, the toast, a float, a card on the desktop, the app to drag into System Settings, the screen pick and an off-screen picture. The Hub is a `HubWindow`, which owns the rules only the Hub has, such as its keys and opening with no field focused.
 - A surface has one shape, a `SurfaceEdge` of Core drawn by `SpotRoundShape`, and its glass, its clip, its ring and its
   other marks take that value. A part inside it takes `inner()` of the edge it reads from `spotSurfaceEdge`. A titled
   window follows the corner that macOS gives it. A borderless window gives its
@@ -230,7 +230,7 @@ below is one a reviewer can check in a diff.
 
 Each motion is one of six kinds, each with one curve in `Shell/Surface/SpotMotion.swift`: grow (and its way back), move,
 fade, press, zoom, and the scale of the Hub's canvas. The Hub is a window of its own, and the panel never moves into it. Each duration, bounce and motion scale is in `Core/Theme/MotionTokens.swift`. A part of a surface that grows
-takes its look from the surface's progress, by `SheetMorph`, and keeps no curve of its own. `Core/Panel/Motion/` holds the geometry and the clock of each motion, such as `SheetMorph`, `SheetPush` and `SheetOpening`. `make verify` runs
+takes its look from the surface's progress, by `SheetMorph`, and keeps no curve of its own. `Core/Places/Panel/Motion/` holds the geometry and the clock of each motion, such as `SheetMorph`, `SheetPush` and `SheetOpening`. `make verify` runs
 `scripts/check-motion.sh`, which fails on a curve written anywhere else in `app/` or `scripts/`, except the base that `SpotSpring` builds for each spring of `SpotMotion`.
 
 - A motion takes its kind from `SpotMotion` and each value from `MotionTokens`. A transition only fades, on the motion of

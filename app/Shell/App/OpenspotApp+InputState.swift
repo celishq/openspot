@@ -3,7 +3,7 @@ import OpenspotCore
 
 extension OpenspotApp: InputState {
     func takesDrop(at point: NSPoint) -> Bool {
-        liesOnPanelDrop(point) || windows.floatTakesDrop(at: point)
+        liesOnPanelDrop(point) || floats.takesDrop(at: point)
     }
 
     var isPointerOverDrop: Bool {

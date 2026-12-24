@@ -46,7 +46,10 @@ commands = { note = "n" }
 | `places`       | The row and the column of its card for each width of the panel, such as `{ 4 = "0 2" }`. |
 | `search`       | Whether the search finds the spot and its items.                                        |
 | `search-items` | Whether the search finds its items.                                                     |
-| `tray`         | Whether it shows in the menu bar.                                                       |
+| `menubar`      | Whether it shows in the menu bar.                                                       |
+| `attachment`   | `false` keeps what it reads out of the search field.                                    |
+| `menu`         | `false` keeps its actions out of context menus.                                         |
+| `desktop`      | Its card on the desktop, such as `{ on = true, front = true, size = "wide" }`: whether it shows, whether it's in front of your windows, and its size when it differs from the panel. Openspot adds its `place` when you move it. |
 | `key`          | The key that presses it while the panel is open.                                        |
 | `commands`     | The new name of each slash command. An empty name, `""`, removes the command.           |
 
@@ -57,6 +60,7 @@ commands = { note = "n" }
 | `[[keys]]`     | A shortcut of a spot: its `spot` and its `key`, such as `"ctrl+option+k"`, `"option"` for a tap, or `"shake"`. It opens the spot's float, or its sheet with `open = true`, or runs the action that `command` names. |
 | `[[settings]]` | A setting of a spot: its `spot`, `key` and `value`.                                     |
 | `[[actions]]`  | An action you added, changed or removed: its `spot`, `id`, `title`, `icon`, `value` and `removed`. |
+| `[[wallpapers]]` | The wallpaper of the setup on one display: the `display` and the path of the `picture`. Openspot writes it when Setups keeps wallpapers. |
 
 These tables, the spots, the theme and the columns belong to the setup in use. Every other setup is a file of its own in the
 `setups` folder beside `config.toml`.

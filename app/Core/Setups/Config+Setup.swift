@@ -1,7 +1,7 @@
 import Foundation
 
 extension Config {
-    private static let setupSpot = "openspot/setups"
+    static let setupSpot = "openspot/setups"
 
     init(_ setup: Setup, named name: String? = nil) {
         self.init()
@@ -30,6 +30,10 @@ extension Config {
     public internal(set) var actions: [KeptAction] {
         get { setup.actions }
         set { setup.actions = newValue }
+    }
+
+    var keepsWallpapers: Bool {
+        setting(Wallpaper.setting, of: Self.setupSpot) == "true"
     }
 
     public var theme: String? {

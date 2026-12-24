@@ -47,7 +47,7 @@ extension SpotsModel {
         switch preview {
         case .menuBar: runs.preview(mark: id)
         case .panel, .search, .searchItems, .attachment: placeDemo = placeDemo(of: preview, for: id)
-        case .menu, .float: break
+        case .menu, .float, .desktop: break
         }
     }
 
@@ -55,7 +55,7 @@ extension SpotsModel {
         switch preview {
         case .menuBar: runs.preview(mark: nil)
         case .panel, .search, .searchItems, .attachment: if placeDemo != nil { placeDemo = nil }
-        case .menu, .float: break
+        case .menu, .float, .desktop: break
         }
     }
 

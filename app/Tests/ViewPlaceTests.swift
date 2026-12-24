@@ -58,11 +58,20 @@ final class ViewPlaceTests: PanelCase {
         try await openList()
         try await floatOther()
 
-        model.close(.detached("other"))
+        model.close(.float("other"))
 
         XCTAssertEqual(host.landings, ["other"])
         XCTAssertEqual(model.runs.floating, [])
         XCTAssertEqual(model.openSheetID, "list")
+    }
+
+    func testAViewOnTheDesktopLeavesTheFloatOfItsSpot() async throws {
+        try await floatOther()
+
+        model.close(.desktop)
+
+        XCTAssertEqual(host.landings, [])
+        XCTAssertEqual(model.runs.floating, ["other"])
     }
 
     func testAViewInASampleClosesNothing() async throws {

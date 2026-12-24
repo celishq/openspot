@@ -14,7 +14,7 @@ Openspot
 │       └── sheet: pushes more sheets, and lists items
 │           └── item: ⌘K opens its menu, and ⌘P a peek
 ├── Timeline: a window of what you copied and kept
-├── menu bar, float: other places a spot can show
+├── menu bar, desktop, float: other places a spot can show
 └── Hub: a window of Settings, your spots and the Store, beside the panel
 ```
 
@@ -22,7 +22,7 @@ Openspot
 | ----------- | ------------------------------------------------------------------------------------------- |
 | panel       | What the shortcut opens: the search field, the cards under it, and a hint.                 |
 | spot        | One tool in Openspot, such as Ports or Clipboard. You install, arrange and remove spots.   |
-| card        | A spot on the panel. A card has a size, from one cell to four by two.                       |
+| card        | A spot on the panel or the desktop. A card has a size, from one cell to four by two.                       |
 | float       | A spot in a small window at the pointer. A shortcut or a shake opens it.                    |
 | hint        | The line under the panel that names the keys of what's selected, such as ⏎ Open.            |
 | sheet       | What a card opens in the panel's place. A sheet can push more sheets, and `⌘[` goes back.   |

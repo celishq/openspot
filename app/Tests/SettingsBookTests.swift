@@ -268,6 +268,39 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.target, "openspot/updates/key.update")
     }
 
+    private func scriptAppSpots() throws {
+        let folder = core.appendingPathComponent("openspot.spot")
+        let wall = "[settings]\nwall = { type = 'bool', title = 'Wall', default = false }"
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("rooms.sh"), toml: "title = 'Rooms'\nplaces = ['card', 'search']\n\n\(wall)")
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("maker.sh"), toml: "title = 'Maker'\nedits = 'spots'\n\n\(wall)")
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("plain.sh"), toml: "title = 'Plain'")
+    }
+
+    func testTheSpotsListEachSpotOfTheAppWithSettings() async throws {
+        try scriptAppSpots()
+        await read()
+
+        model.openHub(at: .spots)
+
+        let own = model.hub.items.filter { $0.id.hasPrefix("openspot/") }
+        XCTAssertEqual(own.map(\.title), ["Rooms"])
+        XCTAssertEqual(own.first?.location, .openspot)
+        XCTAssertEqual(own.first?.canRemove, false)
+    }
+
+    func testTheSettingsOfASpotOfTheAppOpenAtItsPageAmongTheSpots() async throws {
+        try scriptAppSpots()
+        await read()
+
+        for place in ["spot/openspot/rooms", "row/openspot/rooms/wall"] {
+            try land(place)
+
+            XCTAssertEqual(model.hub.tab, .spots, place)
+            XCTAssertEqual(model.hub.pickedItem?.title, "Rooms", place)
+            XCTAssertEqual(book.page, .spotOf("openspot/rooms"), place)
+        }
+    }
+
     func testTheSearchLeavesOutARowThatNoPageShows() async throws {
         try scriptUpdates()
         try script("cups", toml: "title = 'Cups'", "")
@@ -479,11 +512,12 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testAListOfFoldersPicksFolders() async throws {
-        try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = { type = '[file]', title = 'Folders' }", "")
+        try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = { type = '[file]', takes = ['folder'], title = 'Folders' }", "")
         await read()
 
         let pick = try row("shelf/folders").pick
-        XCTAssertEqual(pick.types, [])
+        XCTAssertEqual(pick.types, ["public.folder"])
+        XCTAssertFalse(pick.takesFiles)
         XCTAssertNil(pick.start)
         XCTAssertEqual(pick.noun, "Folder")
         XCTAssertEqual(pick.name(of: "/a/Downloads"), "Downloads")
@@ -867,14 +901,25 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(SpotStanding.UseNeeds(id: .clipboard, needs: [], maybe: []).needsLine)
     }
 
+    func testASettingOfOneFileIsPickedAndNotTyped() async throws {
+        try script("vault", toml: "title = 'Vault'\n[settings]\nplace = { type = 'file', title = 'Place' }", "")
+        await read()
+
+        await book.set(try row("vault/place"), to: "/tmp/Vault")
+
+        XCTAssertEqual(try row("vault/place").kind, .file)
+        XCTAssertEqual(book.rows.ownRows(of: "vault").map(\.key), ["place"])
+        XCTAssertEqual(book.value(of: try row("vault/place")).text, "/tmp/Vault")
+    }
+
     func testFloatIsAPlaceWithItsKeyUnderIt() async throws {
         try script("board", toml: "title = 'Board'\nplaces = ['card']", "printf 'item=a\\ntitle=A\\n'")
         await read()
 
         let open = book.rows.openRows(of: "board", hasPanel: true)
-        XCTAssertEqual(open.map(\.place), [.panel, .search, .float])
-        XCTAssertEqual(open.map(\.key?.key), ["open", nil, "float"])
-        XCTAssertEqual(open[2].key?.title, "Float at the pointer")
+        XCTAssertEqual(open.map(\.place), [.panel, .desktop, .search, .float])
+        XCTAssertEqual(open.map(\.key?.key), ["open", nil, nil, "float"])
+        XCTAssertEqual(open[3].key?.title, "Float at the pointer")
     }
 
     func testASpotWithOnlyACardHasASwitchForTheSearchButNoneForItsItems() async throws {
@@ -883,8 +928,8 @@ final class SettingsBookTests: PanelCase {
 
         let open = book.rows.openRows(of: "mug", hasPanel: true)
 
-        XCTAssertEqual(open.map(\.place).prefix(3), [.panel, .search, .menuBar])
-        XCTAssertEqual(try XCTUnwrap(open[1].toggle).value, "true")
+        XCTAssertEqual(open.map(\.place).prefix(4), [.panel, .desktop, .search, .menuBar])
+        XCTAssertEqual(try XCTUnwrap(open[2].toggle).value, "true")
         XCTAssertNil(book.rows.row("mug/search-items"))
     }
 
@@ -895,7 +940,7 @@ final class SettingsBookTests: PanelCase {
         let cups = try XCTUnwrap(book.spots.standing("cups"))
 
         XCTAssertEqual(book.rows.ownRows(of: "cups").map(\.key), ["city", "keep"])
-        XCTAssertEqual(book.rows.openRows(of: "cups", hasPanel: true).compactMap(\.toggle?.key), ["search", "menubar"])
+        XCTAssertEqual(book.rows.openRows(of: "cups", hasPanel: true).compactMap(\.toggle?.key), ["openspot.desktop", "search", "menubar"])
         XCTAssertEqual(cups.banner?.title, "Cups needs permission")
         XCTAssertEqual(cups.banner?.line, "Takes screenshots and screen recordings")
         XCTAssertEqual(cups.lack, "Needs Screen Recording")

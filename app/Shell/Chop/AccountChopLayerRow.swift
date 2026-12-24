@@ -19,7 +19,7 @@ struct AccountChopLayerRow: PageView {
                 }
                 Button("Choose…") {
                     Task {
-                        guard let file = await SpotFolderPick.pick(files: types) else { return }
+                        guard let file = await FileDialog.file(of: types) else { return }
                         own.place(file, as: layer)
                     }
                 }

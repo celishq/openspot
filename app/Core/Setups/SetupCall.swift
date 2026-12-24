@@ -121,9 +121,21 @@ enum SetupCall: NounCall, Equatable {
         return file
     }
 
+    private static func keepWallpapers(in places: AppPlaces, of app: (any RunningApp)?) async throws {
+        guard let app else { return }
+        let config = places.config.read()
+        if config.keepsWallpapers {
+            let shown = await app.wallpapers()
+            try places.config.change { $0.setup.keep(shown) }
+        } else if !config.setup.wallpapers.isEmpty {
+            try places.config.change { $0.setup.wallpapers = [] }
+        }
+    }
+
     private static func switched(in context: CallContext, command: String?, _ change: ([Spot], [Spot], (SetupChange) throws -> Void) throws -> SetupChange) async throws -> String {
         let (places, app, caller) = (context.places, context.app, context.spot)
         let open = await app?.prepareSwitch() ?? [:]
+        try await keepWallpapers(in: places, of: app)
         let core = try places.spots.scan().scripts.filter(places.spots.isCore)
         let change = try change(places.spots.scanOwn().scripts, core) { change in
             guard let command, let warning = change.warning(of: open, but: caller) else { return }

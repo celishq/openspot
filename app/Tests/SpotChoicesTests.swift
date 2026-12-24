@@ -147,6 +147,50 @@ final class SpotChoicesTests: XCTestCase {
         XCTAssertEqual(Config(text: "[[spots]]\nid = \"cups\"\ntray = true\n").arrangement.isOn(.menuBar, of: "cups", over: SpotChoices()), true)
     }
 
+    func testAFileOfTheOldNamesKeepsWhereEachSpotShowsAndIsWrittenInTheNewOnes() {
+        let old = Config(text: """
+        [[spots]]
+        id = "cups"
+        tray = true
+
+        [[settings]]
+        spot = "tab"
+        key = "attachment"
+        value = "false"
+
+        [[settings]]
+        spot = "cups"
+        key = "menu"
+        value = "false"
+
+        [[settings]]
+        spot = "cups"
+        key = "city"
+        value = "Kyiv"
+        """)
+        let new = Config(text: old.text)
+
+        for config in [old, new] {
+            XCTAssertEqual(config.faults, [])
+            XCTAssertEqual(config.arrangement.isOn(.menuBar, of: "cups", over: SpotChoices()), true)
+            XCTAssertEqual(config.arrangement.isOn(.attachment, of: "tab", over: SpotChoices()), false)
+            XCTAssertEqual(config.arrangement.isOn(.attachment, of: "cups", over: SpotChoices()), true)
+            XCTAssertEqual(config.arrangement.isOn(.menu, of: "cups", over: SpotChoices()), false)
+            XCTAssertEqual(config.settings.map(\.key), ["city"])
+        }
+        XCTAssertFalse(old.text.contains("tray"))
+    }
+
+    func testASpotThatOnlyHidesAPlaceIsKnownButItsCardIsNotNamed() {
+        var choices = SpotChoices()
+        choices.set(.attachment, isOn: false, of: "tab")
+        XCTAssertTrue(choices.names("tab"))
+        XCTAssertFalse(choices.namesCard(of: "tab"))
+
+        choices.set(isOnPanel: true, of: "tab")
+        XCTAssertTrue(choices.namesCard(of: "tab"))
+    }
+
     func testTheConfigReportsWhatItCannotUseAndKeepsTheRest() {
         let config = Config(text: """
         [[spots]]

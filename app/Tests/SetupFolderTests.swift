@@ -227,6 +227,16 @@ final class SetupFolderTests: XCTestCase {
         XCTAssertEqual(names(), ["Main", "Work*"])
     }
 
+    func testASpotThatOnlyHidesAPlaceStaysOnWhenItsSetupComesBack() throws {
+        try config.change { $0.arrangement.set(.attachment, isOn: false, of: "tab") }
+        try setups.make("Work", installed: spots("agenda", "tab"))
+
+        try setups.use("Main", installed: spots("agenda", "tab"))
+
+        XCTAssertNil(config.read().setting("enabled", of: "tab"))
+        XCTAssertEqual(config.read().arrangement.isOn(.attachment, of: "tab", over: SpotChoices()), false)
+    }
+
     func testASpotInstalledInOneSetupIsOffInTheOthersAndOnWhenItComesBack() throws {
         try setups.make("Work", installed: spots("agenda"))
 

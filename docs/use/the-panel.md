@@ -35,10 +35,25 @@ Return.
 
 ## Choose where a spot shows
 
-A spot can also show in the menu bar, in the search, or in a small window at the pointer, which is a float. To choose, press `⌘,`
+A spot can also show in the menu bar, on the desktop, in the search, or in a small window at the pointer, which is a float. To choose, press `⌘,`
 on its card, and turn on the places you want under Open It.
 
 To open a float, press its shortcut. To pick an item fast, hold the shortcut's modifier keys, press its last key until the item
 is selected, then let go.
 
-To keep a spot's actions out of the `⌘K` menus of other things, turn off Context Menu there.
+## Put a card on the desktop
+
+To put a card on your desktop, press `⌘K` on it and choose Put on Desktop. It sits behind your windows, and stays on the panel
+too. To see it, show the desktop.
+
+To move it, drag it. It snaps to the nearest free place, and each display keeps its own cards.
+
+To change its size, drag its bottom-right corner, or hold `⌘` and drag it anywhere. The card on the panel keeps its own size.
+
+To keep it in front of your windows, right-click it and choose Move to Front. That menu has the card's other actions too.
+
+To take it off, choose Remove from Desktop. You can also turn Desktop on or off under Open It in the spot's Settings.
+
+## Hide a spot's actions
+
+To keep a spot's actions out of the `⌘K` menus of other things, turn off Context Menu in its Settings.

@@ -1,0 +1,84 @@
+import Foundation
+
+public struct OfferedAction: Equatable, Sendable {
+    public let action: CommandAction
+    public let owner: String
+    public let section: MenuSection
+    public let origins: Set<SpotOrigin>
+    public let conditions: Set<CardCondition>
+    public let when: String?
+    public let isSearchOnly: Bool
+
+    static let place = "actions"
+
+    static let originWords: [String: SpotOrigin] = ["mine": .mine, "core": .core, "builtin": .builtIn]
+    static let searchWord = "search"
+
+    public init(action: CommandAction, owner: String = "", section: MenuSection = .change, origins: Set<SpotOrigin> = [], conditions: Set<CardCondition> = [], isSearchOnly: Bool = false, when: String? = nil) {
+        self.action = action
+        self.owner = owner
+        self.section = section
+        self.origins = origins
+        self.conditions = conditions
+        self.isSearchOnly = isSearchOnly
+        self.when = when
+    }
+
+    static func read(_ commands: [Manifest.Action], owner: String, of name: String, isInline: Bool, isApp: Bool) throws -> [OfferedAction] {
+        let isOther = { (line: String) in line.split(separator: " ").first.map(String.init) != place }
+        if let command = commands.first(where: { $0.offers.contains(where: isOther) }) {
+            let word = command.offers.first(where: isOther) ?? ""
+            throw SpotError.fault("\(name) has offers = [\"\(word)\"] in \(command.section). A command offers only offers = [\"actions\"]")
+        }
+        var offered: [OfferedAction] = []
+        for command in commands {
+            let parent = command.id.lastIndex(of: ".").flatMap { dot in offered.first { $0.action.id == String(command.id[..<dot]) } }
+            let line = command.offers.first
+            guard line != nil || parent != nil else { continue }
+            let key = command.shortcut.map { ActionKey(text: $0) }
+            guard let title = command.title, !title.isEmpty, key != .some(nil) else {
+                throw SpotError.fault("\(name) cannot read \(command.section). Give it an ID with no space and a title, such as [actions.change] with title = \"Change Icon\"")
+            }
+            if let parent, line != nil {
+                throw SpotError.fault("\(name) offers \(command.section), which shows in the submenu of \(parent.action.id) and takes its place. Remove its offers")
+            }
+            let when = try Self.when(of: command, name: name, isInline: isInline)
+            let menuAction = CommandAction(kind: .frame(command.id), title: title, key: key ?? nil, scope: .spot, of: command)
+            let words = Self.words(String((line ?? place).dropFirst(place.count)))
+            let origins = try parent?.origins ?? Self.origins(words.filter { CardCondition(rawValue: $0) == nil && $0 != searchWord && !(isApp && MenuSection.words[$0] != nil) }, of: name)
+            let conditions = parent?.conditions ?? Set(words.compactMap(CardCondition.init))
+            let isSearchOnly = parent?.isSearchOnly ?? words.contains(searchWord)
+            let section = isApp ? parent?.section ?? words.lazy.compactMap { MenuSection.words[$0] }.first ?? .change : .spot(name)
+            offered.append(OfferedAction(action: menuAction, owner: owner, section: section, origins: origins, conditions: conditions, isSearchOnly: isSearchOnly, when: when))
+        }
+        return offered
+    }
+
+    private static func when(of command: Manifest.Action, name: String, isInline: Bool) throws -> String? {
+        guard let handler = command.when else { return nil }
+        guard isInline else {
+            throw SpotError.fault("\(name) has when = \"\(handler)\" in \(command.section), which only a JavaScript spot can answer. Remove it, or write the spot as a .js file")
+        }
+        guard handler.range(of: "^[A-Za-z_$][A-Za-z0-9_$]*$", options: .regularExpression) != nil else {
+            throw SpotError.fault("\(name) has when = \"\(handler)\" in \(command.section). Name a handler of the spot, such as when = \"hasIcon\"")
+        }
+        return handler
+    }
+
+    private static func words(_ filter: String) -> [String] {
+        filter.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    private static func origins(_ words: [String], of name: String) throws -> Set<SpotOrigin> {
+        try Set(words.map { word in
+            guard let origin = originWords[word] else {
+                throw SpotError.fault("\(name) offers actions to an unknown card: \(word). Use mine, core, builtin, on-panel, off-panel, on-desktop, off-desktop, desktop-front, desktop-back, running or search")
+            }
+            return origin
+        })
+    }
+
+    public func fits(_ origin: SpotOrigin) -> Bool {
+        origins.isEmpty || origins.contains(origin)
+    }
+}

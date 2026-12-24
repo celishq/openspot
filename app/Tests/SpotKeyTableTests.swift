@@ -57,8 +57,8 @@ final class SpotKeyTableTests: XCTestCase {
         XCTAssertEqual(settings.filter { !ReservedSetting.isReserved($0) }, [])
         XCTAssertEqual(
             settings.subtracting(ReservedSetting.appKeys),
-            Set(SpotPlace.allCases.map(\.key)).union(ReservedSetting.choiceKeys).union(ReservedWord.settings)
-                .union([ReservedSetting.icon, ReservedSetting.panelShortcut, ReservedSetting.enabled, ReservedSetting.alias])
+            Set(SpotPlace.allCases.map(\.key).filter { !ReservedWord.isReserved($0) || $0 == SpotPlace.search.key }).union(ReservedSetting.choiceKeys).union(ReservedWord.settings)
+                .union([Config.oldMenuBar, ReservedSetting.icon, ReservedSetting.panelShortcut, ReservedSetting.enabled, ReservedSetting.alias])
         )
     }
 }
