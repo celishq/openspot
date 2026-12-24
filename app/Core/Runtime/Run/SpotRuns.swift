@@ -229,6 +229,7 @@ public final class SpotRuns {
         if run.isOpen { onReport(id, .closed) }
         if floating.remove(id) != nil { onReport(id, .landed) }
         run.close()
+        run.endWaits()
         run.stopShows()
         timeline.drop(reader: id)
     }
@@ -318,6 +319,10 @@ public final class SpotRuns {
         byID.values.forEach { $0.leftPlace(keepsAnswer: keepsAnswers) }
         byID.values.filter { $0.spot.isOnlyAttachment }.forEach { $0.stopShows() }
         updateClock()
+    }
+
+    func showHeld() {
+        byID.values.forEach { $0.showHeld() }
     }
 
     func keep(secret loan: ClipboardLoan) {

@@ -17,11 +17,11 @@ public indirect enum PeekAct: Equatable, Sendable {
         if case .handler(let word) = self { word } else { nil }
     }
 
+    private static let panelCommands = [["route"], ["session"], ["panel"], ["spot", "open"], ["spot", "push"], ["spot", "edit"], ["store", "open"], ["app", "settings"]]
+
     var movesPanel: Bool {
         guard case .commands(let lines) = self else { return false }
-        return lines.contains { line in
-            ["route", "session", "panel"].contains(line.words.first) || line.words.first == "spot" && line.words.dropFirst().first.map(["open", "push"].contains) == true
-        }
+        return lines.contains { line in Self.panelCommands.contains { line.words.starts(with: $0) } }
     }
 
     @MainActor

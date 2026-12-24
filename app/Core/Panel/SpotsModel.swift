@@ -689,7 +689,10 @@ public final class SpotsModel {
             stopRecording()
             closeMenu()
             endArranging(moving: false)
-            if isPanelOverHub { return lowerPanel() }
+            if isPanelOverHub {
+                runs.showHeld()
+                return lowerPanel()
+            }
             shutHub()
             isShown = false
             takeEntryKey()

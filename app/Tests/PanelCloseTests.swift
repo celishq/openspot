@@ -112,6 +112,33 @@ final class PanelCloseTests: PanelCase {
         try await wait("no toast") { self.model.toasts.queue.isEmpty }
     }
 
+    func testTheWaitToastLeavesWithItsSpot() async throws {
+        let gate = folder.appendingPathComponent("gate").path
+        try await open(rows, answer: "while [ ! -e '\(gate)' ]; do sleep 0.02; done")
+        try go()
+        try await wait("the pause") { self.clock.isSleeping(for: 3) }
+        clock.advance(by: 3)
+        try await wait("the wait toast") { self.model.toasts.queue.map(\.note.words) == ["Getting it…"] }
+
+        try FileManager.default.removeItem(at: spots.appendingPathComponent("list.spot"))
+        await model.reload()
+
+        try await wait("no toast") { self.model.toasts.queue.isEmpty }
+        FileManager.default.createFile(atPath: gate, contents: nil)
+    }
+
+    func testRowsHeldByAPressShowWhenThePanelComesBackBeforeItHasHidden() async throws {
+        try await open(rows, answer: #"printf 'item=b\ntitle=B\n'"#)
+        let run = try XCTUnwrap(model.runsByID["list"])
+        model.runs.panelOpened()
+        run.pick(try XCTUnwrap(run.list.shown.first), ended: {})
+        try await wait("the end") { run.calls.isEmpty }
+
+        model.runs.panelOpened()
+
+        try await wait("the new rows") { run.list.all.map(\.run) == ["b"] }
+    }
+
     func testAQuickActShowsNoWaitToast() async throws {
         try await open(rows, answer: ":")
         try go()

@@ -29,24 +29,27 @@ struct Clipboard {
     }
 
     func paste(_ value: Pasted, runs: SpotRuns) async throws {
-        let lent = try await runs.copyWatch.lend(board) { try board.lend(value, marked: [ClipboardContents.transientType]) }
+        let watch = await runs.copyWatch
+        await watch.settle()
+        let seen = await watch.lend()
+        let lent = LentClipboard(loan: try board.lend(value, marked: [ClipboardContents.transientType]), seen: seen, board: board)
         do {
             try board.paste()
         } catch {
-            await runs.copyWatch.end(lent)
+            await watch.end(lent)
             throw error
         }
-        Task { [clock = runs.clock, watch = await runs.copyWatch] in
-            try? await clock.sleep(.seconds(Self.pasteHold), nil)
-            await watch.end(lent)
-        }
+        await watch.hold(lent, for: Self.pasteHold, clock: runs.clock)
     }
 
     func selection(runs: SpotRuns) async -> String? {
-        guard let lent = try? await runs.copyWatch.lend(board, { try board.lend(.text(""), marked: [ClipboardContents.transientType]) }) else { return nil }
-        let copied = (try? board.copySelection()) == nil ? lent.loan.count : await count(after: lent.loan.count, clock: runs.clock)
-        let text = copied == lent.loan.count ? nil : board.text()
-        await runs.copyWatch.end(LentClipboard(loan: ClipboardLoan(kept: lent.loan.kept, count: copied), seen: lent.seen, board: board))
+        let watch = await runs.copyWatch
+        await watch.settle()
+        let seen = await watch.lend()
+        guard let loan = try? board.lend(.text(""), marked: [ClipboardContents.transientType]) else { return nil }
+        let copied = (try? board.copySelection()) == nil ? loan.count : await count(after: loan.count, clock: runs.clock)
+        let text = copied == loan.count ? nil : board.text()
+        await watch.end(LentClipboard(loan: ClipboardLoan(kept: loan.kept, count: copied), seen: seen, board: board))
         return text
     }
 

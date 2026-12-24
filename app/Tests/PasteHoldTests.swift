@@ -27,14 +27,19 @@ final class PasteHoldTests: XCTestCase {
         try await wait("the clipboard back") { self.board.text() == "mine" }
     }
 
-    func testTwoQuickPastesGiveBackWhatWasThereBeforeTheFirst() async throws {
+    func testASecondPasteWaitsUntilTheFirstHasGivenTheClipboardBack() async throws {
         board.copy("mine")
 
         try await paste("one")
-        try await paste("two")
-
+        let second = Task { try await paste("two") }
+        try await wait("the hold") { self.clock.isSleeping(for: 0.5) }
+        XCTAssertEqual(board.pasteCount, 1)
+        XCTAssertEqual(board.text(), "one")
+        clock.advance(by: 0.5)
+        try await second.value
         XCTAssertEqual(board.text(), "two")
-        try await wait("both holds") { self.clock.sleepCount == 2 }
+
+        try await wait("the second hold") { self.clock.isSleeping(for: 0.5) }
         clock.advance(by: 0.5)
         try await wait("the clipboard back") { self.board.text() == "mine" }
     }

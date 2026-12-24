@@ -9,7 +9,7 @@ export default {
   search(input) {
     const text = input["openspot.query"].trim()
     if (!text) return
-    return [{ item: text, title: `Look in the Store for “${text}”`, icon: "bag" }]
+    return [{ item: text, title: `Look in the Store for “${text}”`, icon: "bag", close: false }]
   },
   async press(input, env) {
     await env.store.open(undefined, { search: input["openspot.item"] })

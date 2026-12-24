@@ -30,7 +30,7 @@ case "$1" in
     printf 'frame=\ntitle=Your Releases\ndetail=%s waiting for review\nshown=true\n\nbox=items\nrole=list\n\n' "$count"
     printf '%s' "$list" | jq -r "$defs"'
       .[] | select(.state == "waiting")
-      | "item=\(.spot)\nparent=items\ntitle=\(.title | esc)\ndetail=Version \(.version) waiting for review\nicon=hourglass\n"'
+      | "item=\(.spot)\nparent=items\ntitle=\(.title | esc)\ndetail=Version \(.version) waiting for review\nicon=hourglass\nclose=false\n"'
     ;;
   press)
     openspot store open "$(value openspot.item)" > /dev/null

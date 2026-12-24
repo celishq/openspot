@@ -36,7 +36,7 @@ final class ThingsSpotTests: BuiltInCase {
         try await things.perform("paste", input: "input.file=\(file.path)\n", timeout: 60)
 
         XCTAssertEqual(clipboard.lent, ["hello", "https://example.com/a", file.absoluteString])
-        XCTAssertEqual(clipboard.text(), "kept")
+        try await wait("the clipboard back") { self.clipboard.text() == "kept" }
     }
 
     func testAFileALinkAndACopiedPictureGetTheirActions() throws {

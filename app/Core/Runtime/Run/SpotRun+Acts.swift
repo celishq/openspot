@@ -78,7 +78,10 @@ extension SpotRun {
 
     public func pressCard() {
         if let running = running(Self.cardKey) { return pressAgain(running) }
-        guard spot.kind == .toggle else { return act(Message(ScriptEntry.press.name), key: Self.cardKey) }
+        guard spot.kind == .toggle else {
+            act(Message(ScriptEntry.press.name), key: Self.cardKey)
+            return
+        }
         let before = state
         let message = Self.toggling(state)
         state = state.switched(on: !(state.on ?? false))
@@ -172,7 +175,18 @@ extension SpotRun {
             return ended()
         }
         holdsPictures = runs.isPanelOpen
-        act(message, key: key, as: Act(showsAfter: showsAfter, ended: { _ in ended() }, closes: true))
+        waits[key] = ended
+        guard !act(message, key: key, as: Act(showsAfter: showsAfter, ended: { [weak self] _ in self?.endWait(key) }, closes: true)) else { return }
+        endWait(key)
+        showHeld()
+    }
+
+    private func endWait(_ key: String) {
+        waits.removeValue(forKey: key)?()
+    }
+
+    func endWaits() {
+        waits.keys.forEach(endWait)
     }
 
     public func pick(_ item: SpotItem, then answered: @escaping @MainActor (CallAnswer) -> Void) {
@@ -418,11 +432,12 @@ extension SpotRun {
         act(message, key: key, as: Act(ended: pipe?.ended ?? ended.map { ended in { _ in ended() } }), pipe: pipe)
     }
 
-    private func act(_ message: Message, key: String, as act: Act = Act(), pipe: CallPipe? = nil) {
+    @discardableResult
+    private func act(_ message: Message, key: String, as act: Act = Act(), pipe: CallPipe? = nil) -> Bool {
         expireAnswer()
         var act = act
         act.started = runs.clock.now()
-        send(Call(message: message, key: key, purpose: .act(act), pipe: pipe))
+        return send(Call(message: message, key: key, purpose: .act(act), pipe: pipe))
     }
 }
 
