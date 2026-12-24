@@ -105,13 +105,16 @@ public struct SpotChoices: Equatable, Sendable {
     }
 
     public func names(_ id: String) -> Bool {
+        places[id] != nil
+    }
+
+    func namesCard(of id: String) -> Bool {
         choice(of: id).map { !$0.saysOnlyWhatItHides } ?? false
     }
 
     public func ordered(_ spots: [Spot]) -> [Spot] {
-        let named = Set(spots.map(\.id).filter(names))
-        var listed = spots.filter { named.contains($0.id) }.sorted { places[$0.id]! < places[$1.id]! }.makeIterator()
-        return spots.map { named.contains($0.id) ? listed.next()! : $0 }
+        var listed = spots.filter { places[$0.id] != nil }.sorted { places[$0.id]! < places[$1.id]! }.makeIterator()
+        return spots.map { places[$0.id] != nil ? listed.next()! : $0 }
     }
 
     mutating func forget(where isGone: (String) -> Bool) {

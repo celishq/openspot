@@ -82,6 +82,17 @@ final class PlacesTests: PanelCase {
         XCTAssertEqual(try isOn(), "false")
     }
 
+    func testACoreSpotThatHidesAPlaceGetsNoCardOnThePanel() throws {
+        let spot = Spot(id: "tab", name: "Tab", url: URL(fileURLWithPath: "/tab.sh"))
+        var hides = SpotChoices()
+        hides.set(.menu, isOn: false, of: "tab")
+        var named = SpotChoices()
+        named.arrange(["tab"])
+        let isOnPanel = { SpotsModel.Entry(spot: spot, run: nil, choice: $0, isCore: true).isOnPanel }
+
+        XCTAssertEqual([SpotChoices(), hides, named].map(isOnPanel), [false, false, true])
+    }
+
     func testOnlyASpotWithASheetOffersAFloat() throws {
         try script("move", toml: "places = ['card']\n[actions.left]\ntitle = 'Left'", "")
         try script("board", toml: "places = ['card']", "")

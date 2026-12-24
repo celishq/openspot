@@ -181,13 +181,14 @@ final class SpotChoicesTests: XCTestCase {
         XCTAssertFalse(old.text.contains("tray"))
     }
 
-    func testASpotThatOnlyHidesAPlaceIsNotNamedForThePanel() {
+    func testASpotThatOnlyHidesAPlaceIsKnownButItsCardIsNotNamed() {
         var choices = SpotChoices()
         choices.set(.attachment, isOn: false, of: "tab")
-        XCTAssertFalse(choices.names("tab"))
+        XCTAssertTrue(choices.names("tab"))
+        XCTAssertFalse(choices.namesCard(of: "tab"))
 
         choices.set(isOnPanel: true, of: "tab")
-        XCTAssertTrue(choices.names("tab"))
+        XCTAssertTrue(choices.namesCard(of: "tab"))
     }
 
     func testTheConfigReportsWhatItCannotUseAndKeepsTheRest() {

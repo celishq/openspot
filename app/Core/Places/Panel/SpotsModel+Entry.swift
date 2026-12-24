@@ -34,7 +34,7 @@ extension SpotsModel {
             id = spot.id
             sizeChoice = choice.size(of: spot.id)
             defaultSize = defaults.size(of: spot.id)
-            let isUnplacedCore = isCore && !choice.names(spot.id)
+            let isUnplacedCore = isCore && !choice.namesCard(of: spot.id)
             let byDefault = isUnplacedCore ? defaults.isOnPanel(of: spot.id) == true : defaults.isOnPanel(of: spot.id)
             panelChoice = choice.isOnPanel(of: spot.id) ?? byDefault ?? (isOwn ? false : nil)
             isInSearch = choice.isInSearch(of: spot.id, over: defaults)
