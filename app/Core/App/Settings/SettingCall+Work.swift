@@ -34,7 +34,7 @@ extension SettingCall {
                         config.assign(suggested, to: spot, act: .float)
                     }
                 }
-                await app?.configChanged([ReservedSetting.icon, ReservedSetting.enabled, SpotPlace.attachment.key, SpotPlace.menu.key].contains(key) ? .spots([spot]) : .value(spot: spot, caller: caller), to: config)
+                await app?.configChanged(ReservedSetting.change(of: key, in: spot, by: caller), to: config)
                 let needed = Self.needed(by: spot, in: scripts, config: places.config.read())
                 if !needed.isEmpty { await app?.offer(needed, of: spot) }
                 return ""
@@ -43,7 +43,7 @@ extension SettingCall {
             CommandAnswer.work {
                 if try secrets.read()[spot]?[key] != nil { try secrets.keep(nil, key: key, of: spot) }
                 let config = try places.config.change { $0.set(setting: key, of: spot, to: nil) }
-                await app?.configChanged([ReservedSetting.icon, ReservedSetting.enabled, SpotPlace.attachment.key, SpotPlace.menu.key].contains(key) ? .spots([spot]) : .value(spot: spot, caller: caller), to: config)
+                await app?.configChanged(ReservedSetting.change(of: key, in: spot, by: caller), to: config)
                 return ""
             }
         case .list(let spot, let form):
