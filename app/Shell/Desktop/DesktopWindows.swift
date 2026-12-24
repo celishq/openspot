@@ -26,7 +26,7 @@ final class DesktopWindows {
             if let panel = panels[card.id] {
                 panel.show(card, at: frame)
             } else {
-                let panel = SpotDesktopPanel.make(model: model, card: card, frame: frame) { [weak self] in self?.drop(card.id, at: $0) }
+                let panel = SpotDesktopPanel(model: model, card: card, frame: frame) { [weak self] in self?.drop(card.id, at: $0, size: $1) }
                 panels[card.id] = panel
                 panel.orderFrontRegardless()
             }
@@ -38,8 +38,9 @@ final class DesktopWindows {
         DesktopLayout(screens: NSScreen.screens.compactMap(\.desktop), cards: cards)
     }
 
-    private func drop(_ id: String, at frame: CGRect) {
-        if let places = layout.moved(id, to: frame) { model.moveDesktopCards(to: places) }
+    private func drop(_ id: String, at frame: CGRect, size: SpotSize) {
+        let isResized = cards.first { $0.id == id }?.size != size
+        if let places = layout.moved(id, to: frame, size: size) { model.moveDesktopCards(to: places, resizing: isResized ? id : nil, to: size) }
         layOut()
     }
 

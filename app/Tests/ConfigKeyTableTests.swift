@@ -15,7 +15,7 @@ final class ConfigKeyTableTests: XCTestCase {
     func testTheTableOfASpotHoldsKeysThatTheFileTakes() throws {
         let keys = try keys(under: "Spots")
 
-        XCTAssertEqual(Set(keys), ReservedSetting.choiceKeys.union(["id", "size", "places", "key", "commands", "desktop-place", "desktop-front"]))
+        XCTAssertEqual(Set(keys), ReservedSetting.choiceKeys.union(["id", "size", "places", "key", "commands", "desktop-place", "desktop-front", "desktop-size"]))
         for key in keys where key != "id" {
             let config = Config(text: "[[spots]]\nid = \"notes\"\n\(key) = true\n")
             XCTAssertFalse(config.faults.contains { $0.contains("\(key) is not a setting") }, key)

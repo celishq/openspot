@@ -29,9 +29,10 @@ public struct DesktopLayout: Equatable, Sendable {
         screens.first { $0.id == card.place?.display } ?? screens.first
     }
 
-    public func moved(_ id: String, to frame: CGRect) -> [String: DesktopPlace]? {
+    public func moved(_ id: String, to frame: CGRect, size: SpotSize? = nil) -> [String: DesktopPlace]? {
         let centre = CGPoint(x: frame.midX, y: frame.midY)
-        guard let card = cards.first(where: { $0.id == id }), let screen = screens.min(by: { $0.distance(to: centre) < $1.distance(to: centre) }) else { return nil }
+        guard let held = cards.first(where: { $0.id == id }), let screen = screens.min(by: { $0.distance(to: centre) < $1.distance(to: centre) }) else { return nil }
+        let card = DesktopCard(id: id, size: size ?? held.size, place: held.place, isInFront: held.isInFront)
         let layout = screen.layout
         guard layout.columns >= card.size.columns, layout.rows >= card.size.rows else { return nil }
         let grid = screen.grid

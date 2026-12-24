@@ -44,6 +44,20 @@ final class DesktopLayoutTests: XCTestCase {
         XCTAssertEqual(DesktopLayout(screens: [main, side], cards: moved(cards, by: places)).frames["b"], layout.frames["b"])
     }
 
+    func testACardThatGrowsMovesTheCardInItsWayAndOneThatCannotFitStays() throws {
+        let cards = [card("a", on: "main", 0, 0), card("b", on: "main", 0, 1)]
+        let layout = DesktopLayout(screens: [main], cards: cards)
+        let small = try XCTUnwrap(layout.frames["a"])
+        let wide = CGRect(origin: small.origin, size: CGSize(width: SpotTokens.width(columns: 2), height: small.height))
+
+        let places = try XCTUnwrap(layout.moved("a", to: wide, size: .wide))
+
+        XCTAssertEqual(places["a"]?.cell, PanelCell(row: 0, column: 0))
+        XCTAssertNotEqual(places["b"]?.cell, PanelCell(row: 0, column: 1))
+        let tight = DesktopScreen(id: "main", area: CGRect(x: 0, y: 0, width: 110, height: 110))
+        XCTAssertNil(DesktopLayout(screens: [tight], cards: [card("a")]).moved("a", to: wide, size: .wide))
+    }
+
     func testACardDroppedOnAnotherTakesItsPlaceAndNoneIsLost() throws {
         let cards = [card("a", on: "main", 0, 0), card("b", on: "main", 0, 4)]
         let layout = DesktopLayout(screens: [main], cards: cards)

@@ -11,6 +11,7 @@ public struct SpotChoices: Equatable, Sendable {
         public var isOnDesktop: Bool?
         public var desktopPlace: DesktopPlace?
         public var isDesktopFront: Bool?
+        public var desktopSize: SpotSize?
         public var key: ActionKey?
         public var cells: [Int: PanelCell]?
         public var commands: [String: String]?
@@ -96,6 +97,10 @@ public struct SpotChoices: Equatable, Sendable {
         choice(of: id)?.isDesktopFront == true
     }
 
+    public func desktopSize(of id: String) -> SpotSize? {
+        choice(of: id)?.desktopSize
+    }
+
     func only(_ id: String) -> SpotChoices {
         SpotChoices(choices: choice(of: id).map { [$0] } ?? [])
     }
@@ -121,6 +126,7 @@ public struct SpotChoices: Equatable, Sendable {
             renamed.isOnDesktop = choice.isOnDesktop
             renamed.desktopPlace = choice.desktopPlace
             renamed.isDesktopFront = choice.isDesktopFront
+            renamed.desktopSize = choice.desktopSize
             renamed.cells = choice.cells
             renamed.commands = choice.commands
             return renamed
@@ -155,6 +161,10 @@ public struct SpotChoices: Equatable, Sendable {
 
     public mutating func set(desktopPlace: DesktopPlace, of id: String) {
         change(id) { $0.desktopPlace = desktopPlace }
+    }
+
+    public mutating func set(desktopSize: SpotSize, of id: String) {
+        change(id) { $0.desktopSize = desktopSize }
     }
 
     public mutating func set(isDesktopFront: Bool, of id: String) {
@@ -211,6 +221,7 @@ public struct SpotChoices: Equatable, Sendable {
                 ("size", (choice.size?.name).map { .string($0) })
             ] + Self.switches.map { ($0.key, choice[keyPath: $0.field].map { .boolean($0) }) } + [
                 ("desktop-place", (choice.desktopPlace?.text).map { .string($0) }),
+                ("desktop-size", (choice.desktopSize?.name).map { .string($0) }),
                 ("desktop-front", choice.isDesktopFront.map { .boolean($0) }),
                 ("key", (choice.key?.text).map { .string($0) }),
                 ("places", choice.cells.map { cells in .table(Dictionary(uniqueKeysWithValues: cells.map { (String($0.key), .string("\($0.value.row) \($0.value.column)")) })) }),

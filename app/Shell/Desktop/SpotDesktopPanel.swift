@@ -7,55 +7,78 @@ final class SpotDesktopPanel: NSPanel {
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     }
 
-    private var id = ""
-    private var model: SpotsModel?
-    private var grab: CGPoint?
-    private var drop: (CGRect) -> Void = { _ in }
-    private(set) var isInFront = false
-
-    static func make(model: SpotsModel, card: DesktopCard, frame: CGRect, drop: @escaping (CGRect) -> Void) -> SpotDesktopPanel {
-        let panel = SpotDesktopPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView], backing: .buffered, defer: false)
-        panel.id = card.id
-        panel.model = model
-        panel.drop = drop
-        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
-        panel.canHide = false
-        let view = SpotDesktopCardView(model: model, id: card.id, onDrag: { [weak panel] in panel?.follow() }, onDrop: { [weak panel] in panel?.land() })
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hidesOnDeactivate = false
-        panel.isReleasedWhenClosed = false
-        let content = FirstClickView(rootView: view)
-        content.sizingOptions = []
-        panel.contentView = content
-        panel.show(card, at: frame)
-        return panel
+    private struct Grab {
+        let pointer: CGPoint
+        let frame: CGRect
+        let sizes: SizeChoice?
     }
 
-    func show(_ card: DesktopCard, at frame: CGRect) {
-        isInFront = card.isInFront
-        let next = card.isInFront ? NSWindow.Level.floating : NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
-        if level != next { level = next }
-        if grab == nil, frame != self.frame { setFrame(frame, display: true) }
-        take(SurfaceEdge(card: card.size))
+    private let id: String
+    private let model: SpotsModel
+    private let drop: (CGRect, SpotSize) -> Void
+    private var card: DesktopCard
+    private var size: SpotSize
+    private var grab: Grab?
+
+    init(model: SpotsModel, card: DesktopCard, frame: CGRect, drop: @escaping (CGRect, SpotSize) -> Void) {
+        id = card.id
+        self.model = model
+        self.card = card
+        self.drop = drop
+        size = card.size
+        super.init(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView], backing: .buffered, defer: false)
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        canHide = false
+        isOpaque = false
+        backgroundColor = .clear
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        let content = FirstClickView(rootView: cardView)
+        content.sizingOptions = []
+        contentView = content
+        show(card, at: frame)
+    }
+
+    private var cardView: SpotDesktopCardView {
+        SpotDesktopCardView(model: model, id: id, size: size, onDrag: { [weak self] in self?.follow() }, onDrop: { [weak self] in self?.land() })
+    }
+
+    func show(_ next: DesktopCard, at frame: CGRect) {
+        card = next
+        let nextLevel = next.isInFront ? NSWindow.Level.floating : NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
+        if level != nextLevel { level = nextLevel }
+        if grab == nil { fit(next.size, in: frame) }
+    }
+
+    private func fit(_ next: SpotSize, in frame: CGRect) {
+        if frame != self.frame { setFrame(frame, display: true) }
+        if next != size {
+            size = next
+            (contentView as? FirstClickView)?.rootView = cardView
+        }
+        take(SurfaceEdge(card: next))
     }
 
     private func follow() {
         let pointer = NSEvent.mouseLocation
-        let held = grab ?? CGPoint(x: pointer.x - frame.minX, y: pointer.y - frame.minY)
+        let held = grab ?? Grab(pointer: pointer, frame: frame, sizes: NSEvent.modifierFlags.contains(.command) ? model.desktopSizes(of: id) : nil)
         grab = held
-        setFrameOrigin(NSPoint(x: pointer.x - held.x, y: pointer.y - held.y))
+        let move = CGSize(width: pointer.x - held.pointer.x, height: pointer.y - held.pointer.y)
+        guard let sizes = held.sizes else { return setFrameOrigin(NSPoint(x: held.frame.minX + move.width, y: held.frame.minY + move.height)) }
+        let next = sizes.nearest(to: sizes.corner(movedBy: CGSize(width: move.width, height: -move.height)))
+        guard next != size, let rect = sizes.rect(of: next) else { return }
+        fit(next, in: CGRect(x: held.frame.minX, y: held.frame.maxY - rect.height, width: rect.width, height: rect.height))
     }
 
     private func land() {
         guard grab != nil else { return }
         grab = nil
-        drop(frame)
+        drop(frame, size)
     }
 
     override func sendEvent(_ event: NSEvent) {
         let asksMenu = event.type == .rightMouseDown || event.type == .leftMouseDown && event.modifierFlags.contains(.control)
-        guard asksMenu, let model, let view = contentView else { return super.sendEvent(event) }
-        NSMenu.popUpContextMenu(DesktopMenu(model: model, card: id, isInFront: isInFront), with: event, for: view)
+        guard asksMenu, let view = contentView else { return super.sendEvent(event) }
+        NSMenu.popUpContextMenu(DesktopMenu(model: model, card: id, isInFront: card.isInFront), with: event, for: view)
     }
 }

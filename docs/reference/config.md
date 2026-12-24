@@ -49,6 +49,7 @@ commands = { note = "n" }
 | `tray`         | Whether it shows in the menu bar.                                                       |
 | `desktop`      | Whether its card shows on the desktop.                                                  |
 | `desktop-place` | The display, the row and the column of its card on the desktop. The first row is the lowest. Openspot writes it when you move the card. |
+| `desktop-size` | The size of its card on the desktop, when it differs from the panel. |
 | `desktop-front` | Whether its card on the desktop shows in front of your windows.                        |
 | `key`          | The key that presses it while the panel is open.                                        |
 | `commands`     | The new name of each slash command. An empty name, `""`, removes the command.           |

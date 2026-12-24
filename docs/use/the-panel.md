@@ -48,6 +48,8 @@ too. To see it, show the desktop.
 
 To move it, drag it. It snaps to the nearest free place, and each display keeps its own cards.
 
+To change its size, hold `⌘` and drag it. The card on the panel keeps its own size.
+
 To keep it in front of your windows, right-click it and choose Move to Front. Its menu also has the card's other actions.
 
 To take it off, choose Remove from Desktop. You can also turn Desktop on or off under Open It in the spot's Settings.

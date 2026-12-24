@@ -4,13 +4,14 @@ import SwiftUI
 struct SpotDesktopCardView: View {
     let model: SpotsModel
     let id: String
+    let size: SpotSize
     let onDrag: () -> Void
     let onDrop: () -> Void
 
     var body: some View {
         if let entry = model.card(id: id) {
             SpotCardView(
-                entry: entry, size: entry.size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false,
+                entry: entry, size: size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false,
                 model: model, place: .detached(id), onTap: { model.pressDesktopCard(id) }
             )
             .gesture(DragGesture(minimumDistance: SpotTokens.dragStart, coordinateSpace: .global).onChanged { _ in onDrag() }.onEnded { _ in onDrop() })

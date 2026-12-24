@@ -116,6 +116,25 @@ final class DesktopCardsTests: PanelCase {
         XCTAssertEqual(host.desktops.last?.first?.place, place)
     }
 
+    func testACardOnTheDesktopTakesASizeOfItsOwnAndThePanelKeepsIts() async throws {
+        try script("clock", toml: "title = 'Clock'\nsize = 'wide'", TestSpot.frame)
+        try await put("clock")
+        let choice = try XCTUnwrap(model.desktopSizes(of: "clock"))
+        let large = SpotTokens.width(columns: SpotSize.large.columns) - SpotTokens.width(columns: SpotSize.wide.columns)
+        XCTAssertEqual(choice.nearest(to: choice.corner(movedBy: CGSize(width: large, height: SpotTokens.cell))), .large)
+        XCTAssertEqual(choice.nearest(to: choice.corner(movedBy: .zero)), .wide)
+        let place = DesktopPlace(display: "A-1", cell: PanelCell(row: 1, column: 0))
+
+        model.moveDesktopCards(to: ["clock": place], resizing: "clock", to: .large)
+
+        XCTAssertEqual(host.desktops.last, [DesktopCard(id: "clock", size: .large, place: place)])
+        XCTAssertEqual(model.entries.first { $0.id == "clock" }?.size, .wide)
+        relaunch()
+        await model.reload()
+        XCTAssertEqual(host.desktops.last?.first?.size, .large)
+        XCTAssertEqual(model.desktopSizes(of: "clock")?.start, .large)
+    }
+
     func testACardGoesOverTheWindowsAndBackBehindThemAndKeepsThat() async throws {
         try script("clock", toml: "title = 'Clock'", TestSpot.frame)
         try await put("clock")
