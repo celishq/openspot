@@ -112,7 +112,7 @@ extension SpotsModel {
         if let spot = runsByID[id]?.spot, spot.fault != nil, let sheet = runs.editSheet(of: spot, isOwn: true) {
             return pushFirst(sheet.spot.id, moving: moving, title: title, source: source, query: query, landed: landed)
         }
-        if let spot = runsByID[id]?.spot, spot.opensToKeys {
+        if let spot = runsByID[id]?.spot, spot.opensSettings {
             openSettings(at: .spotOf(id))
             return landed(true)
         }

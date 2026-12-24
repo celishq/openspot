@@ -63,14 +63,15 @@ extension SettingsView {
 
     @ViewBuilder
     private func openControl(_ row: SpotOpenRow, _ item: HubListItem) -> some View {
-        if row.isPanel {
+        switch row {
+        case .panel:
             switchToggle(SpotPlace.panel.name, isOn: Binding(get: { item.panel == .on }, set: { [model] in model.setOnPanel($0, of: [item.id]) }))
-        } else if let toggle = row.toggle {
+        case .place(_, let toggle):
             switchToggle(toggle.title, isOn: Binding(get: { book.value(of: toggle).isOn }, set: { on in act { await $0.set(toggle, on: on) } }))
-        } else if row.place == .float, let key = row.key {
+        case .float(let key):
             Button("Try") { model.float(key.spot) }
                 .fixedSize()
-        } else {
+        case .command:
             Color.clear.frame(height: 0)
         }
     }

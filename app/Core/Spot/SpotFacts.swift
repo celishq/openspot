@@ -9,6 +9,7 @@ public struct SpotFacts: Equatable, Sendable {
     public let headerIcon: Icon?
     let baseSymbol: String
     public let subtitle: String?
+    public let refusesSheet: Bool
     public let hasSheet: Bool
     public let isFound: Bool
     public let isAttachmentSource: Bool

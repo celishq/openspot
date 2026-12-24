@@ -157,7 +157,7 @@ extension SpotsModel {
                 run(entry)
                 return
             }
-            guard !entry.spot.opensToKeys else {
+            guard !entry.spot.opensSettings else {
                 openSettings(at: .spotOf(id))
                 return
             }
@@ -200,6 +200,8 @@ extension SpotsModel {
             runMain(command, of: entry)
         case .sheet:
             pushFirst(entry.id, moving: true)
+        case .settings:
+            openSettings(at: .spotOf(entry.id))
         case .none:
             break
         }
@@ -211,7 +213,7 @@ extension SpotsModel {
 
     var mainHint: [HintWords.Group]? {
         guard openSheetID == nil, let entry = selectedEntry, entry.item == nil, case .command(let command) = entry.spot.mainAct else { return nil }
-        return [HintWords.Group(key: "⏎", words: entry.spot.commands.first?.title ?? command), settingsRow.group, HintWords.Group(key: "⌘K", words: "Actions")].compactMap { $0 }
+        return [HintWords.Group(key: "⏎", words: entry.spot.commands.first { $0.id == command }?.title ?? command), settingsRow.group, HintWords.Group(key: "⌘K", words: "Actions")].compactMap { $0 }
     }
 
     private func runMain(_ command: String, of entry: Entry) {

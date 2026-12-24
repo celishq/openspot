@@ -77,6 +77,10 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         if case .command(let id)? = GlobalKey.Act(setting: key) { id } else { nil }
     }
 
+    func opens(_ act: GlobalKey.Act) -> Bool {
+        kind == .key && key == act.setting
+    }
+
     public var isOfApp: Bool {
         spot == ReservedSetting.appSpot
     }

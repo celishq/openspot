@@ -4,6 +4,7 @@ title = "Last Window"
 icon = "xmark.app"
 detail = "Quit apps with no window left"
 places = []
+sheet = false
 
 [uses]
 windows = "Sees when an app has no window left."

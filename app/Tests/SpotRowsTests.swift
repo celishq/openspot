@@ -32,7 +32,7 @@ final class SpotRowsTests: XCTestCase {
         let move = try spot("move")
 
         XCTAssertEqual(move.kind, .list)
-        XCTAssertTrue(move.opensToKeys)
+        XCTAssertTrue(move.opensSettings)
         XCTAssertEqual(move.mainCommand, "left")
         XCTAssertEqual(try rows(of: "move").map(\.key), ["open", "key.left", "search", "alias"])
         let press = try await SpotRuns().answer(of: move, "left", limit: 60)
@@ -50,9 +50,19 @@ final class SpotRowsTests: XCTestCase {
 
         XCTAssertEqual([notes.hasSheet, move.hasSheet, shelf.hasSheet], [true, false, true])
         XCTAssertEqual([notes.mainAct, move.mainAct, shelf.mainAct], [.sheet, .command("left"), .sheet])
-        XCTAssertEqual([notes.opensToKeys, move.opensToKeys, shelf.opensToKeys], [false, true, false])
+        XCTAssertEqual([notes.opensSettings, move.opensSettings, shelf.opensSettings], [false, true, false])
         XCTAssertEqual([notes.keepsHistory, move.keepsHistory, shelf.keepsHistory], [false, false, false])
         XCTAssertFalse(try XCTUnwrap(try scan().scripts.first { $0.id == "sum" }).hasSheet)
+    }
+
+    func testAnActionThatNeedsAFileHasNoKeyRowAndIsNotWhatReturnDoes() throws {
+        let keep = "[actions.keep]\ntitle = 'Keep'\ntakes = ['*']\ninputs.files = { type = '[file]', required = true }"
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("shelf"), toml: "title = 'Shelf'\n\n\(keep)\n\n\(TestSpot.sheet)")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("trash"), toml: "title = 'Trash'\nplaces = []\n\n\(keep)")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("tray"), toml: "title = 'Tray'\n\n\(keep)\n[actions.pour]\ntitle = 'Pour'")
+
+        XCTAssertEqual(try ["shelf", "trash", "tray"].map { try spot($0).mainAct }, [.sheet, .settings, .command("pour")])
+        XCTAssertEqual(try ["shelf", "trash", "tray"].map { try rows(of: $0).filter { $0.kind == .key }.map(\.key) }, [["open", "float"], [], ["open", "key.pour"]])
     }
 
     func testTheOpenKeyOfASpotShowsItsIconAndTheFloatKeyTheSymbolOfAFloat() throws {

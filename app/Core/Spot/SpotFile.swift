@@ -93,6 +93,7 @@ public struct SpotFile: Equatable, Sendable {
             icon: icon,
             subtitle: manifest.detail,
             triggers: triggers,
+            refusesSheet: manifest.sheet == false,
             isFound: isFound,
             mode: mode,
             dataName: SpotID(id).name,

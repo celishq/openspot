@@ -316,7 +316,7 @@ public final class SpotRuns {
     public func panelClosed(keepsAnswers: Bool = false) {
         isPanelOpen = false
         byID.values.forEach { $0.leftPlace(keepsAnswer: keepsAnswers) }
-        byID.values.filter { !$0.spot.isCard }.forEach { $0.stopShows() }
+        byID.values.filter { $0.spot.isOnlyAttachment }.forEach { $0.stopShows() }
         updateClock()
     }
 

@@ -9,6 +9,7 @@ size = "small"
 keywords = ["todo", "to-do", "туду", "today", "list", "note", "sticky", "tasks", "справи", "список", "нотатка", "стікер"]
 stay = true
 places = ["card"]
+sheet = false
 
 [uses]
 overlay = "Shows your sheets on the desktop, where you write and tick."

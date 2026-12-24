@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func arranges(_ entry: Entry) -> Bool {
-        entry.canLeavePanel && entry.spot.isCard && entry.spot.places.contains(.panel)
+        entry.canLeavePanel && entry.spot.hasCard
     }
 
     func countOffPanelSpots(placed: Set<String>) {

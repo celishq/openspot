@@ -101,8 +101,8 @@ Each spot follows [Use the keys of a spot](docs/use/keys.md): Return does its ma
 its Settings, `⌘` Return presses the main button where one shows or pastes a value, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes these for every spot, so a rule changes in one place.
 
 - Settings follow the level they change. openspot's Settings hold only the app's rows. Each spot's own Settings hold its
-  own fields first, then its keys, Open, each command and Float, then its menu bar, with the same Not set and
-  `⌘⌫` Remove on every key row.
+  own fields first, then its keys, Panel, each command and Float, then its menu bar, with the same Not set and
+  `⌘⌫` Remove on every key row. A key row shows only where a press does something.
 - A card's ⌘K menu goes from use, to change, to other spots, to away (`MenuSection`). `core/openspot.spot/spot.toml` gives the standard actions their section, and a rare one is found only by typing. An act on no card, such as Arrange, is a spot that search finds, not a row.
   `⌘K`, a right click and a force click open the menu of a card or a row, even when it holds only the rows the footer shows.
 - Making and changing a spot both go through one form: describe it, pick an agent, then Build (`⌘⏎`) or Copy prompt

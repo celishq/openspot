@@ -85,6 +85,66 @@ final class MainCommandTests: PanelCase {
         XCTAssertEqual(host.dismissals, 1)
     }
 
+    func testReturnOpensTheSheetOfASpotWhoseOnlyActionNeedsAFileAndTheMenuLeavesTheActionOut() async throws {
+        try script("shelf", toml: "title = 'Shelf'\n[actions.keep]\ntitle = 'Keep'\ntakes = ['*']\ninputs.files = { type = '[file]', required = true }\n\(TestSpot.sheet)")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "shelf"
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "shelf" }))
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        XCTAssertFalse(try XCTUnwrap(model.menu).rows.map(\.title).contains("Keep"))
+        model.closeMenu()
+        model.runSelected()
+
+        try await wait("the sheet") { self.model.openSheetID == "shelf" && self.host.confirms == ["Ran show"] }
+    }
+
+    func testASpotWithNoSheetHasNoOpenInItsMenuBesideItsAction() async throws {
+        try script("desk", toml: "title = 'Desk'\nsheet = false\n[actions.lay]\ntitle = 'Lay'\n[on]\n'openspot.app.launch' = true")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "desk"
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "desk" }))
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+
+        XCTAssertEqual(try XCTUnwrap(model.menu).rows.map(\.title), ["Lay", "Hide from Search"])
+    }
+
+    func testReturnOnASpotWithNoSheetAndNoActionOpensItsSettings() async throws {
+        try script("shrink", toml: "title = 'Shrink'\nsheet = false")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+
+        model.run(try entry("shrink"))
+
+        XCTAssertTrue(model.isHubOpen)
+        XCTAssertNil(model.openSheetID)
+    }
+
+    func testToDoListOpensTodaysListOnReturnAndOnItsShortcut() async throws {
+        let log = folder.appendingPathComponent("calls")
+        let toml = try String(contentsOf: Repo.spot("to-do-list").appendingPathComponent("spot.toml"), encoding: .utf8)
+            .split(separator: "\n", omittingEmptySubsequences: false).filter { !$0.hasPrefix("main =") && !$0.hasPrefix("build =") && !$0.hasPrefix("test =") }.joined(separator: "\n")
+        try "#!/bin/sh\nwhile read -r line; do printf '%s\\n' \"$line\" >> '\(log.path)'; done\n".writeScript(to: spots.spotFile("to-do-list"), toml: toml)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        func opens() -> Int { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").components(separatedBy: "\n").filter { $0 == "arg=open" }.count }
+
+        model.run(try entry("to-do-list"))
+        try await wait("the call of Return") { opens() == 1 }
+        model.press(GlobalKey(spot: "to-do-list", act: .open, trigger: .key(try XCTUnwrap(Shortcut(text: "option+t")))))
+        try await wait("the call of the shortcut") { opens() == 2 }
+
+        XCTAssertNil(model.openSheetID)
+        XCTAssertFalse(model.isHubOpen)
+    }
+
     private func lines(of log: URL) -> [String] {
         ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
     }

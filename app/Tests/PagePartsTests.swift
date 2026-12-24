@@ -20,7 +20,7 @@ final class PagePartsTests: XCTestCase {
         XCTAssertEqual(open.map(\.title), ["Panel", "Menu Bar", "Float", "Toggle"])
         XCTAssertEqual(open.map(\.key?.key), ["open", nil, "float", "command.toggle"])
         XCTAssertEqual(open.map(\.toggle?.key), [nil, "menubar", nil, nil])
-        XCTAssertEqual(open.map(\.isPanel), [true, false, false, false])
+        XCTAssertEqual(open.map(\.place), [.panel, .menuBar, .float, nil])
     }
 
     func testASpotThatWorksOnlyFromSearchHasNoPanelRowAndKeepsItsOpenKeyAsACommand() {

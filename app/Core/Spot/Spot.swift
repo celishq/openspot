@@ -43,6 +43,7 @@ public struct Spot: Equatable, Sendable {
         icon: Icon? = nil,
         subtitle: String? = nil,
         triggers: Manifest.Triggers = Manifest.Triggers(),
+        refusesSheet: Bool = false,
         pick: AfterPress = .close,
         isFound: Bool = true,
         order: Int = 0,
@@ -65,13 +66,13 @@ public struct Spot: Equatable, Sendable {
         starts: SpotStart? = nil
     ) {
         let isAttachmentSource = uses.contains(.attachment)
-        let isCard = Self.isCard(uses: uses, triggers: triggers)
+        let isOnlyAttachment = Self.isOnlyAttachment(uses: uses, triggers: triggers)
         header = Header(SpotFacts(
             id: id, name: name, url: url, size: size, headerIcon: icon, baseSymbol: symbol, subtitle: subtitle,
-            hasSheet: triggers.shows || !triggers.search && commands.isEmpty && offeredActions.isEmpty,
-            isFound: isFound && isCard, isAttachmentSource: isAttachmentSource, order: order,
+            refusesSheet: refusesSheet, hasSheet: !refusesSheet && (triggers.shows || !triggers.search && commands.isEmpty && offeredActions.isEmpty),
+            isFound: isFound && !isOnlyAttachment, isAttachmentSource: isAttachmentSource, order: order,
             host: host, growsFromField: growsFromField, mode: mode,
-            dataName: dataName, isOnPanel: isOnPanel && isCard, views: views, viewDates: viewDates, uses: uses, ownUses: ownUses ?? uses,
+            dataName: dataName, isOnPanel: isOnPanel && !isOnlyAttachment, views: views, viewDates: viewDates, uses: uses, ownUses: ownUses ?? uses,
             commands: commands, offeredActions: offeredActions, triggers: triggers, settings: settings, keywords: keywords,
             editsSpots: editsSpots, starts: starts
         ))
@@ -198,40 +199,6 @@ public struct Spot: Equatable, Sendable {
         Icon(text: self.commands.first { $0.id == command }?.icon) ?? .symbol(self.symbol)
     }
 
-    public var opensToKeys: Bool {
-        self.host == nil && !self.hasSheet && !self.commands.isEmpty
-    }
-
-    public var mainCommand: String? {
-        guard self.host == nil, let first = self.commands.first else { return nil }
-        return !self.hasSheet || self.commands.count == 1 && first.after == .close ? first.id : nil
-    }
-
-    public var mainAct: MainAct {
-        switch kind {
-        case .toggle: .toggle
-        case .slider: MainAct.none
-        case .launch, .list: mainCommand.map(MainAct.command) ?? .sheet
-        }
-    }
-
-    public var opensOnReturn: Bool {
-        mainAct == .sheet
-    }
-
-    public var keepsHistory: Bool {
-        mainCommand != nil && self.hasSheet
-    }
-
-    private var settingKeys: [SpotRows.Key] {
-        let icon = picture
-        let commands = self.commands.filter { !$0.changes }.map { action in
-            SpotRows.Key(act: .command(action.id), title: action.title ?? "", icon: action.icon ?? icon, isChangeable: isChangeable(action.id), takesTurns: action.takesTurns)
-        }
-        let float = offers(.float) ? [SpotRows.Key(act: .float, title: self.floatsAtTextCursor ? "Float at the text cursor" : SpotPlace.float.title, icon: SpotPlace.float.icon)] : []
-        return [SpotRows.Key(act: .open, title: "Open", icon: icon)] + commands + float
-    }
-
     func takingRows(defaults: SpotChoices) -> Spot {
         guard self.host == nil else { return self }
         var spot = self
@@ -239,9 +206,10 @@ public struct Spot: Equatable, Sendable {
             spot: self.id,
             fields: self.settings,
             tiles: SpotPlace.tiles.filter { $0.control == .toggle && offers($0) },
-            keys: settingKeys,
+            keys: shortcutKeys,
             defaults: defaults,
             name: self.name,
+            hasCard: hasCard,
             chosen: Set(self.actions.map(\.id)),
             shipsOff: self.isBuiltIn ? nil : self.shipsOff,
             takesAlias: self.isFound,
@@ -337,43 +305,8 @@ public struct Spot: Equatable, Sendable {
         (self.triggers.showsOnPanel || self.showsAtLaunch) && !self.showsRowsInSearch && !self.mode.stays
     }
 
-    public var showsRowsInSearch: Bool {
-        self.places.contains(.search)
-    }
-
-    public var answersSearch: Bool {
-        self.triggers.search
-    }
-
-    public var joinsSearch: Bool {
-        self.showsRowsInSearch || self.answersSearch
-    }
-
-    public var showsAtLaunch: Bool {
-        self.triggers.events.contains(EventName.appLaunch)
-    }
-
-    public var lendsSearchRows: Bool {
-        self.showsRowsInSearch && !self.triggers.showsOnPanel && self.triggers.every == nil
-    }
-
-    public var showsInSheet: Bool {
-        self.triggers.opensSheet || self.lendsSearchRows
-    }
-
     public var takesHandlers: Bool {
         self.host == nil
-    }
-
-    public func offers(_ place: SpotPlace) -> Bool {
-        guard self.host == nil else { return false }
-        switch place.source {
-        case .manifest: return place == .search ? self.joinsSearch || self.isFound : self.places.contains(place)
-        case .items: return self.showsRowsInSearch
-        case .uses: return self.isAttachmentSource
-        case .offers: return !self.isBuiltIn && !(header.takingActions.isEmpty && self.offeredActions.isEmpty)
-        case .sheet: return self.hasSheet
-        }
     }
 
     public var takesFiles: Bool {
@@ -386,18 +319,6 @@ public struct Spot: Equatable, Sendable {
 
     public var takesDrops: Bool {
         !header.drops.isEmpty
-    }
-
-    public func runsOnOpen(over front: String?, feedsAttachment: Bool) -> Bool {
-        self.triggers.opens(over: front) && (!self.isAttachmentSource || feedsAttachment && !self.isAttachmentHidden)
-    }
-
-    public var isCard: Bool {
-        Self.isCard(uses: self.uses, triggers: self.triggers)
-    }
-
-    static func isCard(uses: Set<SpotUse>, triggers: Manifest.Triggers) -> Bool {
-        !uses.contains(.attachment) || triggers.opensSheet
     }
 
     public func takes(_ value: Thing) -> Bool {
@@ -451,16 +372,4 @@ public struct Spot: Equatable, Sendable {
     public func frameActions(for item: SpotItem?) -> [CommandAction] {
         frameActions.filter { ($0.scope == .spot || item != nil) && item?.hides?.contains($0.id) != true }
     }
-
-    public func openTitle(hasItem: Bool) -> String? {
-        if hasItem { return openTitle ?? "Open" }
-        switch mainAct {
-        case .toggle: return "Toggle"
-        case .command(let command): return self.commands.first { $0.id == command }?.title ?? "Open"
-        case .sheet: return "Open"
-        case .none: return nil
-        }
-    }
-
-
 }
