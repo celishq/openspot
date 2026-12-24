@@ -11,6 +11,7 @@ extension SpotSheetWindow {
             size: SpotTokens.hubWindowSize,
             minSize: SpotTokens.hubWindowMinSize,
             bridges: true,
+            startsFocused: false,
             content: content
         )
         window.contentMaxSize = NSSize(width: HubColumns.windowWidths.upperBound, height: .greatestFiniteMagnitude)

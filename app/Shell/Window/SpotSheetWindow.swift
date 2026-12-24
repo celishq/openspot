@@ -4,6 +4,7 @@ import SwiftUI
 
 final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     private var isPresent = false
+    private var startsFocused = true
     var takesEscape: () -> Bool = { false }
     var takesEvent: (NSEvent) -> Bool = { _ in false }
     var closed: () -> Void = {}
@@ -26,6 +27,12 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
         editor.moveToEndOfDocument(nil)
         editor.keyDown(with: key)
         return true
+    }
+
+    override func makeKeyAndOrderFront(_ sender: Any?) {
+        let isOpening = !isVisible
+        super.makeKeyAndOrderFront(sender)
+        if isOpening, !startsFocused { makeFirstResponder(nil) }
     }
 
     override func sendEvent(_ event: NSEvent) {
@@ -130,7 +137,7 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
         return window
     }
 
-    static func make(remembers: Bool = true, title: String, name: String, size: CGSize = SpotTokens.windowSize, minSize: CGSize = SpotTokens.windowMinSize, bridges: Bool = false, content: some View) -> SpotSheetWindow {
+    static func make(remembers: Bool = true, title: String, name: String, size: CGSize = SpotTokens.windowSize, minSize: CGSize = SpotTokens.windowMinSize, bridges: Bool = false, startsFocused: Bool = true, content: some View) -> SpotSheetWindow {
         let window = SpotSheetWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -164,6 +171,7 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
         if window.frame.origin == .zero { window.center() }
         host.view.frame = window.contentRect(forFrameRect: window.frame)
         window.contentViewController = host
+        window.startsFocused = startsFocused
         return window
     }
 }

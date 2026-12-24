@@ -114,15 +114,23 @@ final class HubActsTests: PanelCase {
         XCTAssertFalse(model.hasSpot("beta"))
     }
 
-    func testCommandOneAndTwoShowTheListAndTheGridAndCommandDeleteMovesThePickedSpotToTheTrash() async throws {
+    func testCommandOneToThreeShowTheTabsInTheirOrderAlsoWhileYouType() async throws {
+        try await arrange()
+
+        for editing in [HubEditing.none, .search, .text] {
+            for (index, tab) in HubTab.allCases.enumerated() {
+                XCTAssertTrue(model.handleKey(ActionKey(name: "\(index + 1)", isCommand: true), editing: editing))
+                XCTAssertEqual(hub.tab, tab)
+            }
+        }
+    }
+
+    func testCommandDeleteMovesThePickedSpotToTheTrash() async throws {
         try await arrange()
         model.pick("beta")
 
-        XCTAssertTrue(model.handleKey(ActionKey(name: "2", isCommand: true)))
-        XCTAssertEqual(hub.shownLayout, .icon)
-        XCTAssertTrue(model.handleKey(ActionKey(name: "1", isCommand: true)))
-        XCTAssertEqual(hub.shownLayout, .list)
         XCTAssertTrue(model.handleKey(ActionKey(name: "backspace", isCommand: true)))
+
         XCTAssertFalse(model.hasSpot("beta"))
     }
 

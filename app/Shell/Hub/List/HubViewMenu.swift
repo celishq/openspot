@@ -7,11 +7,10 @@ struct HubViewMenu: View {
     var body: some View {
         let hub = model.hub
         Menu {
-            ForEach([(HubLayout.list, KeyEquivalent("1")), (.icon, "2")], id: \.0) { layout, key in
+            ForEach([HubLayout.list, .icon], id: \.self) { layout in
                 Toggle(isOn: Binding(get: { hub.shownLayout == layout }, set: { _ in model.show(layout: layout) })) {
                     Label("View as \(layout.title)", systemImage: layout.symbol)
                 }
-                .keyboardShortcut(key, modifiers: .command)
             }
             Divider()
             Picker("Group By", selection: Binding(get: { hub.grouping }, set: { model.show(grouping: $0) })) {

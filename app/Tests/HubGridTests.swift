@@ -44,7 +44,6 @@ final class HubGridTests: PanelCase {
         XCTAssertEqual(hub.shownLayout, .list)
         XCTAssertFalse(hub.offersLayouts)
 
-        XCTAssertTrue(model.handleKey(ActionKey(name: "1", isCommand: true)))
         model.show(tab: .spots)
 
         XCTAssertEqual(hub.shownLayout, .icon)

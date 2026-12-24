@@ -42,4 +42,17 @@ final class SpotSheetWindowTests: XCTestCase {
         XCTAssertEqual(Self.layouts, laid)
         XCTAssertEqual(window.contentLayoutRect, first)
     }
+
+    func testAWindowThatStartsUnfocusedPutsTheInsertionPointInNoField() throws {
+        let content = NavigationSplitView { Text("List") } detail: { Form { TextField("Alias", text: .constant("")) } }
+        let window = SpotSheetWindow.make(remembers: false, title: "Hub", name: "focus-test", bridges: true, startsFocused: false, content: content)
+        addTeardownBlock { @MainActor in window.close() }
+        window.prepare()
+        window.setFrameOrigin(NSPoint(x: -20000, y: -20000))
+
+        window.makeKeyAndOrderFront(nil)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+
+        XCTAssertFalse(window.firstResponder is NSText, "\(String(describing: window.firstResponder))")
+    }
 }
