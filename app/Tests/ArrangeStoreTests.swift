@@ -394,7 +394,7 @@ final class ArrangeStoreTests: PanelCase {
 
         _ = await model.showStore(nil, search: nil)
 
-        XCTAssertEqual(model.hub.shownLayout, .icon)
+        XCTAssertEqual(model.hub.shownLayout, .grid)
     }
 
     func testShowStoreWithNoIdOrWordsStartsTheGridAtTheTopAndPicksTheFirstSpotYouLack() async throws {

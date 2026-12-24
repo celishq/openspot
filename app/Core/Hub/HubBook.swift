@@ -123,7 +123,7 @@ public final class HubBook {
     private var rowPlaces: RowPlaces {
         switch shownLayout {
         case .list: .outline(outline, rows: listRows)
-        case .icon: isListShown ? grid.map { .tiles($0, origin: gridOrigin(), bounds: keptBounds) } ?? .hidden : .hidden
+        case .grid: isListShown ? grid.map { .tiles($0, origin: gridOrigin(), bounds: keptBounds) } ?? .hidden : .hidden
         }
     }
 

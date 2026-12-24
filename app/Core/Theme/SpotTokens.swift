@@ -57,10 +57,8 @@ public enum SpotTokens {
     public static let halo: CGFloat = 90
     public static let pinRuleRoom: CGFloat = 9
     public static let windowColumns = 16
-    public static let windowMinSize = CGSize(width: 360, height: 280)
     public static let editorInset: CGFloat = 5
     public static var windowRadius: CGFloat { layout.radius.window }
-    public static let sheetWindowHeight: CGFloat = 760
     public static let pictureShare: CGFloat = 0.6
     public static let spaceUnit: CGFloat = 4
 }

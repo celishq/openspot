@@ -7,7 +7,7 @@ struct HubViewMenu: View {
     var body: some View {
         let hub = model.hub
         Menu {
-            ForEach([HubLayout.list, .icon], id: \.self) { layout in
+            ForEach(HubLayout.allCases, id: \.self) { layout in
                 Toggle(isOn: Binding(get: { hub.shownLayout == layout }, set: { _ in model.show(layout: layout) })) {
                     Label("View as \(layout.title)", systemImage: layout.symbol)
                 }

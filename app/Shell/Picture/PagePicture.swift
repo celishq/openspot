@@ -11,7 +11,7 @@ enum PagePicture {
         view.spotStill()
     }
 
-    static func save(_ window: SpotSheetWindow, to path: String, isLight: Bool, flattensGlass: Bool = false) {
+    static func save(_ window: AppWindow, to path: String, isLight: Bool, flattensGlass: Bool = false) {
         window.appearance = NSAppearance(named: isLight ? .aqua : .darkAqua)
         window.setFrameOrigin(far)
         window.orderBack(nil)

@@ -29,7 +29,7 @@ extension SpotsModel {
             guard isHubOpen else { return false }
             leaveMenu()
             stopDragWait()
-            keepHubLayout()
+            keepHubColumns()
             leave(motion: nil) {
                 hubState = .underPanel
                 isShown = false
@@ -87,7 +87,7 @@ extension SpotsModel {
     func shutHub() {
         guard isHubOpen else { return }
         stopDragWait()
-        keepHubLayout()
+        keepHubColumns()
         hub.close()
         host.closeHubWindow()
         leave(motion: nil) {
@@ -97,7 +97,7 @@ extension SpotsModel {
         readHubAhead()
     }
 
-    private func keepHubLayout() {
+    private func keepHubColumns() {
         hub.settlePane()
         saveColumns()
     }

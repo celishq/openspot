@@ -14,12 +14,7 @@ extension OpenspotApp: PanelRoom {
 
     func bringFront(_ front: FrontSurface) {
         guard front == .hub else { return panel?.standAside(false) ?? () }
-        let window = hub ?? SpotSheetWindow.make(hub: model, content: HubView(model: model))
-        window.shouldClose = { [weak self] in
-            guard let self, model.isHubOpen else { return true }
-            model.closeHub()
-            return false
-        }
+        let window = hub ?? HubWindow(model: model, content: HubView(model: model))
         window.closed = { [weak self] in
             guard let self else { return }
             model.closeHub()
@@ -27,7 +22,7 @@ extension OpenspotApp: PanelRoom {
         }
         hub = window
         window.show()
-        window.moved()
+        window.keepPlace()
         panel?.contentView?.alphaValue = 0
         window.contentView?.layoutSubtreeIfNeeded()
         window.displayIfNeeded()

@@ -19,7 +19,7 @@ final class SpotMemoryProbe {
         self.model = model
         self.panel = panel
         self.output = output
-        SpotSheetWindow.showsQuietly = true
+        AppWindow.showsQuietly = true
     }
 
     func run() {
@@ -41,7 +41,7 @@ final class SpotMemoryProbe {
         open()
         try? await Task.sleep(for: Self.pause)
         read("\(name) open")
-        for window in NSApp.windows.compactMap({ $0 as? SpotSheetWindow }) where window.isVisible {
+        for window in NSApp.windows.compactMap({ $0 as? AppWindow }) where window.isVisible {
             window.close()
         }
         model.closeHub(givesPanel: true)

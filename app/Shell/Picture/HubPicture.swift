@@ -38,7 +38,7 @@ enum HubPicture {
             if scene.isSmallest { model.keepColumns(list: HubColumns.listWidths.lowerBound) }
             model.zoomCanvas(scene.zoom ?? .fit)
             let content = PagePicture.still(HubView(model: model).environment(\.spotIsShown, true).overlay(alignment: .topLeading) { SpotSubmenuPicture(model: model) })
-            let window = SpotSheetWindow.make(hub: model, remembers: false, content: content)
+            let window = HubWindow(model: model, remembers: false, content: content)
             if scene.isSmallest, settings != nil {
                 let size = CGSize(width: HubColumns.detailsWidths.lowerBound, height: SpotTokens.hubWindowMinSize.height)
                 window.minSize = size

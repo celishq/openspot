@@ -124,20 +124,14 @@ extension SpotsModel {
             KeyRow("down", act: { [self] key in hub.session.hasListFocus ? movePick(by: 1, isRepeat: key.isRepeat) : nil }),
             KeyRow("k", command: true, act: { [self] _ in hub.session.hasListFocus && hub.pickedItem?.spot != nil ? openPickedMenu() : nil }),
             KeyRow(" ", act: { [self] _ in switchPicked() }),
-            KeyRow("1", command: true, act: { [self] _ in showTab(.settings) }),
-            KeyRow("2", command: true, act: { [self] _ in showTab(.spots) }),
-            KeyRow("3", command: true, act: { [self] _ in showTab(.store) }),
             KeyRow("backspace", command: true, act: { [self] _ in hub.session.hasListFocus && hub.choice.trashes ? trashPicked() : nil }),
-        ]
+        ] + HubTab.allCases.enumerated().map { [self] index, tab in
+            KeyRow("\(index + 1)", command: true, does: { _ in self.show(tab: tab) })
+        }
     }
 
     func movePick(by step: Int, isRepeat: Bool = false) -> Bool {
         hub.move(by: step, isRepeat: isRepeat)
-        return true
-    }
-
-    private func showTab(_ tab: HubTab) -> Bool {
-        show(tab: tab)
         return true
     }
 

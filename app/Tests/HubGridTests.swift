@@ -26,18 +26,18 @@ final class HubGridTests: PanelCase {
         try await openHub()
         XCTAssertEqual(hub.shownLayout, .list)
 
-        model.show(layout: .icon)
+        model.show(layout: .grid)
         model.show(grouping: .location)
         model.closeHub(givesPanel: true)
         model.openHub()
 
-        XCTAssertEqual(hub.layout, .icon)
+        XCTAssertEqual(hub.layout, .grid)
         XCTAssertEqual(hub.grouping, .location)
     }
 
     func testSettingsIsAlwaysAListAndLeavesTheViewOfTheOtherTabs() async throws {
         try await openHub()
-        model.show(layout: .icon)
+        model.show(layout: .grid)
 
         model.show(tab: .settings)
 
@@ -46,7 +46,7 @@ final class HubGridTests: PanelCase {
 
         model.show(tab: .spots)
 
-        XCTAssertEqual(hub.shownLayout, .icon)
+        XCTAssertEqual(hub.shownLayout, .grid)
         XCTAssertTrue(hub.offersLayouts)
     }
 
@@ -106,13 +106,13 @@ final class HubGridTests: PanelCase {
 
     func testATileShowsItsPageBesideTheGrid() async throws {
         try await openHub()
-        model.show(layout: .icon)
+        model.show(layout: .grid)
 
         model.pick("beta")
 
         XCTAssertEqual(hub.picked, "beta")
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
-        XCTAssertEqual(hub.shownLayout, .icon)
+        XCTAssertEqual(hub.shownLayout, .grid)
     }
 
     func testAStoreTileOpensItsAboutPage() async throws {
@@ -129,7 +129,7 @@ final class HubGridTests: PanelCase {
         takeCalls()
         try await openHub()
         await model.settingsBook.read()
-        model.show(layout: .icon)
+        model.show(layout: .grid)
 
         model.searchHub("clock")
 

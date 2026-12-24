@@ -7,7 +7,7 @@ struct HubListColumn: View {
     var body: some View {
         ZStack {
             switch model.hub.shownLayout {
-            case .icon:
+            case .grid:
                 HubGrid(model: model)
             case .list:
                 HubList(model: model)

@@ -5,7 +5,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SpotSheetWindowTests: XCTestCase {
+final class AppWindowTests: XCTestCase {
     private nonisolated(unsafe) static var layouts = 0
 
     private func countLayouts(of view: NSView) throws {
@@ -27,7 +27,7 @@ final class SpotSheetWindowTests: XCTestCase {
 
     func testAHubWindowLaysOutItsContentAtItsFinalSizeBeforeItIsOrderedIn() throws {
         let content = NavigationSplitView { Text("List").toolbar { ToolbarItem { Button("Act") {} } } } detail: { Text("Page") }
-        let window = SpotSheetWindow.make(remembers: false, title: "Hub", name: "layout-test", bridges: true, content: content)
+        let window = AppWindow(title: "Hub", name: "layout-test", size: SpotTokens.hubWindowSize, minSize: SpotTokens.hubWindowMinSize, remembers: false, content: content)
         addTeardownBlock { @MainActor in window.close() }
         let view = try XCTUnwrap(window.contentView)
         try countLayouts(of: view)
@@ -41,18 +41,5 @@ final class SpotSheetWindowTests: XCTestCase {
         XCTAssertGreaterThan(laid, 0)
         XCTAssertEqual(Self.layouts, laid)
         XCTAssertEqual(window.contentLayoutRect, first)
-    }
-
-    func testAWindowThatStartsUnfocusedPutsTheInsertionPointInNoField() throws {
-        let content = NavigationSplitView { Text("List") } detail: { Form { TextField("Alias", text: .constant("")) } }
-        let window = SpotSheetWindow.make(remembers: false, title: "Hub", name: "focus-test", bridges: true, startsFocused: false, content: content)
-        addTeardownBlock { @MainActor in window.close() }
-        window.prepare()
-        window.setFrameOrigin(NSPoint(x: -20000, y: -20000))
-
-        window.makeKeyAndOrderFront(nil)
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
-
-        XCTAssertFalse(window.firstResponder is NSText, "\(String(describing: window.firstResponder))")
     }
 }

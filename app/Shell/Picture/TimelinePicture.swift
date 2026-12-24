@@ -10,7 +10,7 @@ enum TimelinePicture {
         let reel = TimelineReel.sample(in: folder, at: Date())
         reel.read()
         PictureFile.sealed.withLock { $0 = reel.pictures }
-        PagePicture.save(SpotSheetWindow.make(pages: "Timeline", name: "timeline-window", size: SpotTokens.timelineWindowSize, content: PagePicture.still(TimelineReelView(reel: reel, model: nil))), to: path, isLight: isLight, flattensGlass: true)
+        PagePicture.save(AppWindow(pages: "Timeline", name: "timeline-window", size: SpotTokens.timelineWindowSize, content: PagePicture.still(TimelineReelView(reel: reel, model: nil))), to: path, isLight: isLight, flattensGlass: true)
         NSApplication.shared.run()
         exit(0)
     }
