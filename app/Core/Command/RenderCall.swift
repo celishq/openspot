@@ -30,7 +30,7 @@ public enum RenderCall: NounCall {
         CommandVerb("panel", "[--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--zoom <zoom>] [--smallest] [--search <query>] [--hold] [--light] <file.png>", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             guard !(fit.has("--arrange") && fit.has("--hold")) else { return nil }
-            let arranging: ArrangeMode? = fit.has("--arrange") ? .hub : fit.has("--hold") ? .quick : nil
+            let arranging: PanelScene.ArrangeMode? = fit.has("--arrange") ? .hub : fit.has("--hold") ? .quick : nil
             let view = fit.value("--view").map { HubLayout(rawValue: $0) }
             let grouping = fit.value("--group").map { HubGrouping(rawValue: $0) }
             let tab = fit.value("--tab").map { HubTab(rawValue: $0) }

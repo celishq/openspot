@@ -38,7 +38,6 @@ struct SpotTipView: View {
         let rect = placement.rect
         let inset = SurfaceEdge(card: placement.size).rim
         let origin = model.panelOrigin()
-        let x = tip.anchor == .trailingCorner ? rect.maxX - inset : rect.minX + inset
-        return CGPoint(x: origin.x + x, y: origin.y + rect.minY + inset + SpotTokens.cornerMark / 2)
+        return CGPoint(x: origin.x + rect.minX + inset, y: origin.y + rect.minY + inset + SpotTokens.cornerMark / 2)
     }
 }

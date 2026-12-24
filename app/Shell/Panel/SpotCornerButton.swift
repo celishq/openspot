@@ -2,13 +2,8 @@ import OpenspotCore
 import SwiftUI
 
 struct SpotCornerButton: View {
-    enum Corner {
-        case leading, trailing
-    }
-
     let symbol: String
     let label: String
-    let corner: Corner
     let edge: SurfaceEdge
     var onHover: ((Bool) -> Void)?
     let action: () -> Void
@@ -28,6 +23,6 @@ struct SpotCornerButton: View {
         .help(onHover == nil ? label : "")
         .accessibilityLabel(label)
         .onHover { onHover?($0) }
-        .offset(x: corner == .leading ? inset : -inset, y: inset)
+        .offset(x: inset, y: inset)
     }
 }

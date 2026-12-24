@@ -95,6 +95,10 @@ extension SpotsModel {
             spot.places.contains(.panel) && (panelChoice ?? state.isOnPanel)
         }
 
+        @MainActor public var canLeavePanel: Bool {
+            item == nil && spot.host == nil && spot.fault == nil
+        }
+
         @MainActor public var kind: SpotKind {
             item == nil ? spot.kind : .launch
         }

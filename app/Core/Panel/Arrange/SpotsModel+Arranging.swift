@@ -52,13 +52,9 @@ extension SpotsModel {
         endArranging()
     }
 
-    public func takesOffPanel(_ entry: Entry) -> Bool {
-        entry.item == nil && entry.spot.host == nil && entry.spot.fault == nil
-    }
-
     public func takeOffPanel(_ id: String) {
         asOnePress {
-            guard let entry = visible.first(where: { $0.id == id }), takesOffPanel(entry) else { return }
+            guard let entry = visible.first(where: { $0.id == id }), entry.canLeavePanel else { return }
             let before = panelSnapshot
             let next: KeptConfig
             do {
