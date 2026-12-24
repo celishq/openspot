@@ -77,10 +77,27 @@ final class WordsPanelTests: PanelCase {
         try await wait("the form") { self.model.form != nil }
         model.setFormValue("la cuchara", for: "front")
         model.setFormValue("the spoon", for: "back")
-        model.setFormValue("Spanish", for: "deck")
+        model.setFormValue("Spanish", for: "named")
         model.submitForm()
 
         try await wait("the word in the list") { self.model.form == nil && self.titles.contains("la cuchara") }
         XCTAssertTrue(kept.contains(#""deck": "Spanish""#), kept)
+    }
+
+    func testReturnOnAWordOpensItsFormAndASaveChangesTheWord() async throws {
+        try keep("sol", "mar")
+        try await open()
+        model.press("words")
+        try await wait("the list") { self.model.openSheetID == "words" && self.titles.contains("sol") }
+
+        XCTAssertTrue(key("down"))
+        XCTAssertTrue(key("return"))
+        try await wait("the form of the word") { self.model.form?.draft.values["front"] == "sol" }
+        XCTAssertEqual(model.form?.draft.values["deck"], "deck:Spanish")
+        model.setFormValue("the sun", for: "back")
+        model.submitForm()
+
+        try await wait("the list with the change") { self.model.form == nil && self.kept.contains(#""back": "the sun""#) }
+        XCTAssertTrue(model.isShown)
     }
 }

@@ -198,13 +198,15 @@ parent=words
 item=w6
 parent=new
 title=el tenedor
-selectable=false
+close=false
+hides=restart
 detail=the fork
 
 item=w7
 parent=new
 title=la servilleta
-selectable=false
+close=false
+hides=restart
 detail=the napkin
 
 text=learning-title
@@ -218,25 +220,25 @@ parent=words
 item=w1
 parent=learning
 title=la cuchara
-selectable=false
+close=false
 detail=the spoon · Today
 
 item=w2
 parent=learning
 title=el cuchillo
-selectable=false
+close=false
 detail=the knife · Today
 
 item=w3
 parent=learning
 title=la cuenta
-selectable=false
+close=false
 detail=the bill · Today
 
 item=w4
 parent=learning
 title=el vaso
-selectable=false
+close=false
 detail=the glass · In 4 days
 
 text=learned-title
@@ -250,8 +252,28 @@ parent=words
 item=w5
 parent=learned
 title=el agua
-selectable=false
+close=false
 detail=the water
+
+button=press
+parent=words
+title=Edit
+close=false
+
+button=restart
+parent=words
+title=Start Over
+icon=arrow.counterclockwise
+confirm=Starting the word over.
+close=false
+
+button=discard
+parent=words
+title=Remove
+icon=trash
+shortcut=cmd+backspace
+confirm=Removing the word.
+close=false
 
 button=prompt
 class=card:hidden

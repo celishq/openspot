@@ -44,6 +44,18 @@ inputs.id = { type = "text", required = true, description = "The id that list gi
 [actions.save]
 close = false
 
+[actions.update]
+close = false
+
+[actions.restart]
+close = false
+
+[actions.discard]
+close = false
+
+[actions.filter]
+close = false
+
 [actions.reveal]
 close = false
 

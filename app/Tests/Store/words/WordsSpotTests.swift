@@ -177,9 +177,54 @@ final class WordsSpotTests: XCTestCase {
         let script = """
         const due = (id, on) => word(id, { cards: { front: { box: 1, due: on, answers: [] } } })
         const list = wordList([word("n"), due("a", "2026-12-05"), due("b", "2026-12-02"), due("c", "2026-12-01")], day(1))
-        show(list.children.flatMap((one) => one.text ? [one.value] : one.children.map((item) => item.detail)))
+        show(list.children.filter((one) => !one.button).flatMap((one) => one.text ? [one.value] : one.children.map((item) => item.detail)))
         """
 
         XCTAssertEqual(try result(script), #"["New · 1","n-back","Learning · 3","c-back · Today","b-back · Tomorrow","a-back · In 4 days"]"#)
+    }
+
+    func testStartOverBringsAWordBackTodayInTheFirstBoxAndKeepsItsAnswers() throws {
+        let context = try context()
+        let script = """
+        const done = { box: 5, isLearned: true, answers: [{ at: day(1).toISOString(), knew: true }] }
+        disk = JSON.stringify({ words: [word("sol", { cards: { front: done, back: done } })] })
+        await handlers.restart({ "openspot.item": "sol" }, env)
+        const one = JSON.parse(disk).words[0], now = new Date()
+        const again = answered(answered(one, "front", true, now, [1, 2, 4]), "front", true, now, [1, 2, 4])
+        show([stateOf(one), one.cards.front.box, one.cards.front.due === dayOf(now), one.cards.front.answers.length, dueCards([one], now, env.settings).map(keyOf), again.cards.back.due === dayOf(now, 1), again.cards.back.answers.length])
+        """
+
+        XCTAssertEqual(try result(script, in: context), #"["learning",1,true,1,["sol.front"],true,1]"#)
+    }
+
+    func testAPersonEditsAndRemovesTheSelectedWord() throws {
+        let context = try context()
+        _ = try result("disk = JSON.stringify({ words: [answered(word('sol'), 'front', false, day(1), [1]), word('mar')] })", in: context)
+
+        XCTAssertEqual(try result("const form = await handlers.press({ 'openspot.item': 'sol' }, env); show([form[0].form, ...form.slice(1).map((one) => one.value)])", in: context), #"["update","sol","sol-back","","deck:Spanish"]"#)
+        XCTAssertEqual(try result("await handlers.update({ 'openspot.item': 'sol', front: 'sol', back: 'the sun', example: 'Hace sol.', deck: 'deck:Spanish' }, env); const one = JSON.parse(disk).words[0]; show([one.back, one.example, one.deck, one.cards.front.box])", in: context), #"["the sun","Hace sol.","Spanish",1]"#)
+        XCTAssertEqual(try result("await handlers.discard({ 'openspot.item': 'sol' }, env); show(JSON.parse(disk).words.map((one) => one.id))", in: context), #"["mar"]"#)
+    }
+
+    func testANewDeckAsksForItsNameAndThenKeepsTheWordInIt() throws {
+        let context = try context()
+        _ = try result("disk = JSON.stringify({ words: [word('sol')] })", in: context)
+
+        XCTAssertEqual(try result("const form = await handlers.save({ front: 'gat', back: 'cat', example: '', deck: 'new' }, env); show([form.map((one) => one.form ?? one.field), JSON.parse(disk).words.length])", in: context), #"[["save","named"],1]"#)
+        XCTAssertEqual(try result("await handlers.save({ named: 'Catalan' }, env); show(JSON.parse(disk).words.map((one) => one.deck + '/' + one.front + '/' + one.back))", in: context), #"["Spanish/sol/sol-back","Catalan/gat/cat"]"#)
+        XCTAssertEqual(try result("await handlers.update({ 'openspot.item': 'sol', front: 'sol', back: 'sun', deck: 'new' }, env); await handlers.update({ 'openspot.item': 'sol', named: 'catalan' }, env); show(JSON.parse(disk).words.map((one) => one.deck + '/' + one.back))", in: context), #"["Catalan/sun","Catalan/cat"]"#)
+    }
+
+    func testTheDeckMenuFiltersTheListAndNotTheCardOnceThereAreTwoDecks() throws {
+        let context = try context()
+        let look = "const look = async (event) => { const all = await handlers.show({ 'openspot.event': event }, env); return [all.find((one) => one.field === 'filter')?.value ?? 'none', all.find((one) => one.box === 'words').children.flatMap((one) => (one.children ?? []).map((item) => item.item)), all.find((one) => one.box === 'due').children.length] }\n"
+        _ = try result("disk = JSON.stringify({ words: [word('sol')] })", in: context)
+
+        XCTAssertEqual(try result(look + "show(await look('openspot.panel.open'))", in: context), #"["none",["sol"],1]"#)
+        _ = try result("await handlers.add({ front: 'gat', back: 'cat', deck: 'Catalan' }, env); disk = disk.replace(/\"id\": \"m[^\"]*\"/, '\"id\": \"gat\"')", in: context)
+        XCTAssertEqual(try result(look + "show(await look('openspot.panel.open'))", in: context), #"["all",["sol","gat"],2]"#)
+        XCTAssertEqual(try result(look + "await handlers.filter({ 'openspot.value': 'deck:Catalan' }, env); show(await look('openspot.panel.open'))", in: context), #"["deck:Catalan",["gat"],2]"#)
+        XCTAssertEqual(try result("show((await handlers.add({}, env)).find((one) => one.field === 'deck').value)", in: context), #""deck:Catalan""#)
+        XCTAssertEqual(try result(look + "await handlers.discard({ 'openspot.item': 'gat' }, env); show(await look('openspot.panel.open'))", in: context), #"["none",["sol"],1]"#)
     }
 }

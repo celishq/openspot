@@ -72,7 +72,16 @@ function answered(word, side, knew, now, steps) {
   const next = knew ? Math.min(box + 1, steps.length) : 1
   const card = isLearned ? { box, isLearned, answers } : { box: next, due: dayOf(now, steps[next - 1]), answers }
   const cards = { ...word.cards, [side]: card }
-  if (side === "front" && !cards.back && (isLearned || next >= reverseBox)) cards.back = { box: 1, due: dayOf(now, 1), answers: [] }
+  const { back } = cards
+  if (side === "front" && !back?.due && !back?.isLearned && (isLearned || next >= reverseBox)) cards.back = { box: 1, due: dayOf(now, 1), answers: back?.answers ?? [] }
+  return { ...word, cards }
+}
+
+/** The word back in the first box today, with its answers kept. Its reverse waits to start again. */
+function restarted(word, now) {
+  const { front, back } = word.cards
+  const cards = { front: { box: 1, due: dayOf(now), answers: front?.answers ?? [] } }
+  if (back) cards.back = { box: 1, answers: back.answers }
   return { ...word, cards }
 }
 
@@ -159,13 +168,22 @@ function usualDeck(words) {
   return words.at(-1)?.deck ?? ""
 }
 
+/** The decks by name, each once in any case, the oldest first. */
+function deckNames(words) {
+  return words.map(({ deck }) => deck).filter((deck, index, all) => all.findIndex((one) => isSame(one, deck)) === index)
+}
+
+/** The name of a deck as its words spell it, or as given when it is new. */
+function spelled(words, deck) {
+  return deckNames(words).find((one) => isSame(one, deck)) ?? clean(deck)
+}
+
 /** Adds each entry that its deck does not have, and gives how many it added and skipped. */
 function addAll(some, deck, env) {
   return inTurn(async () => {
     const words = await read(env)
     const count = words.length
-    const named = clean(deck) || usualDeck(words) || firstDeck
-    const home = words.find((word) => isSame(word.deck, named))?.deck ?? named
+    const home = spelled(words, clean(deck) || usualDeck(words) || firstDeck)
     for (const { front, back, example } of some) {
       if (found(words, home, front)) continue
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
@@ -186,6 +204,19 @@ function changeWord(id, env, act) {
     const next = act(words[index], words)
     words.splice(index, 1, ...(next ? [next] : []))
     await keep(words, env)
+  })
+}
+
+/** Changes the texts of a word that the input gives, and keeps its progress. */
+function rewrite(id, input, env) {
+  return changeWord(id, env, (word, words) => {
+    const next = { ...word }
+    for (const key of ["front", "back", "example", "deck"]) if (input[key] !== undefined && (key === "example" || clean(input[key]))) next[key] = clean(input[key])
+    const others = words.filter((one) => one !== word)
+    next.deck = spelled(others, next.deck)
+    const twin = found(others, next.deck, next.front)
+    if (twin) throw new Error(`${twin.deck} already has ${next.front}.`)
+    return next
   })
 }
 
@@ -260,28 +291,52 @@ function face(card, isShown, namesDeck) {
 
 // Sheet
 
-/** The number of decks. */
-function deckCount(words) {
-  return new Set(words.map(({ deck }) => deck.toLowerCase())).size
+/** The value of a deck in a menu, apart from the menu's own choices. */
+function deckValue(deck) {
+  return `deck:${deck}`
+}
+
+/** The decks as the options of a menu. */
+function deckOptions(words) {
+  return deckNames(words).map((deck, index) => ({ option: `deck-${index}`, title: deck, value: deckValue(deck) }))
+}
+
+/** The deck that the menu over the list shows, or nothing for all of them. */
+async function filterDeck(words, env) {
+  const value = (await env.cache.get("filter"))?.value
+  const decks = deckNames(words)
+  return decks.length > 1 ? decks.find((deck) => deckValue(deck) === value) : undefined
+}
+
+/** The menu over the list, which shows one deck or all of them. */
+function deckMenu(words, deck) {
+  return { field: "filter", type: "choice", class: "card:hidden self-start", value: deck ? deckValue(deck) : "all", children: [
+    { option: "all", title: "All Decks" }, ...deckOptions(words),
+  ] }
 }
 
 /** The list of the words, in a group for each state, with the day that each one comes back. */
 function wordList(words, now) {
   const next = new Map(waiting(words).reverse().map(({ word, due }) => [word, due]))
-  const namesDeck = deckCount(words) > 1
+  const namesDeck = deckNames(words).length > 1
   const parts = groups.map(([state, title]) => {
     const some = words.filter((word) => stateOf(word) === state)
     if (state === "learning") some.sort((one, other) => (next.get(one) < next.get(other) ? -1 : next.get(one) > next.get(other) ? 1 : 0))
     return { state, title, some }
   }).filter(({ some }) => some.length)
   const row = (word) => ({
-    item: word.id, title: word.front, selectable: "false",
+    item: word.id, title: word.front, close: "false", hides: stateOf(word) === "new" ? ["restart"] : [],
     detail: [word.back, namesDeck ? word.deck : "", next.has(word) ? dayWords(next.get(word), now) : ""].filter(Boolean).join(" · "),
   })
-  return { box: "words", role: "list", recents: "false", new: "add", class: "card:hidden", children: parts.flatMap(({ state, title, some }) => [
-    ...(parts.length > 1 ? [{ text: `${state}-title`, class: "font-section", value: `${title} · ${some.length}` }] : []),
-    { box: state, children: some.map(row) },
-  ]) }
+  return { box: "words", role: "list", recents: "false", new: "add", class: "card:hidden", children: [
+    ...parts.flatMap(({ state, title, some }) => [
+      ...(parts.length > 1 ? [{ text: `${state}-title`, class: "font-section", value: `${title} · ${some.length}` }] : []),
+      { box: state, children: some.map(row) },
+    ]),
+    { button: "press", title: "Edit", close: "false" },
+    { button: "restart", title: "Start Over", icon: "arrow.counterclockwise", confirm: "Starting the word over.", close: "false" },
+    { button: "discard", title: "Remove", icon: "trash", shortcut: "cmd+backspace", confirm: "Removing the word.", close: "false" },
+  ] }
 }
 
 /** The sheet before the first word. */
@@ -295,26 +350,40 @@ function guide() {
   ] }
 }
 
-/** The whole answer: the card with a page for each word to review, which takes no room with none, and the sheet. */
-function frame(words, { cards, shown }, now) {
+/** The whole answer, with the list of one deck when it is given: the card with a page for each word to review, which takes no room with none, and the sheet. */
+function frame(words, { cards, shown }, now, deck) {
   const due = cards.map((key) => cardOf(key, words, now)).filter(Boolean)
-  const namesDeck = deckCount(words) > 1
+  const namesDeck = deckNames(words).length > 1
   return [
     { frame: "", class: "gap-inner", ...(due.length ? { rows: "2" } : {}) },
     ...(due.length ? [{ box: "due", role: "stack", class: "grow sheet:hidden", children: due.map((card) => face(card, shown.includes(keyOf(card)), namesDeck)) }] : []),
-    ...(words.length ? [wordList(words, now), { button: "prompt", class: "card:hidden", title: "Copy Prompt for Your Agent", icon: "doc.on.doc", scope: "spot" }] : [guide()]),
+    ...(words.length ? [...(namesDeck ? [deckMenu(words, deck)] : []), wordList(deck ? words.filter((word) => isSame(word.deck, deck)) : words, now), { button: "prompt", class: "card:hidden", title: "Copy Prompt for Your Agent", icon: "doc.on.doc", scope: "spot" }] : [guide()]),
   ]
 }
 
-/** The form of a new word. */
-function wordForm(front, deck) {
+/** The form of a word, for a new one and an edit alike. Its deck is a menu once there is one. */
+function wordForm(words, word, action) {
   return [
-    { form: "save", title: "Add a Word" },
-    { field: "front", title: "Word", placeholder: "la cuchara", value: front, required: "true" },
-    { field: "back", title: "Translation", placeholder: "the spoon", required: "true" },
-    { field: "example", title: "Example", placeholder: "Necesito una cuchara." },
-    { field: "deck", title: "Deck", placeholder: "Spanish", value: deck },
+    { form: action, title: action === "save" ? "Add a Word" : "Edit Word" },
+    { field: "front", title: "Word", placeholder: "la cuchara", value: word.front, required: "true" },
+    { field: "back", title: "Translation", placeholder: "the spoon", value: word.back, required: "true" },
+    { field: "example", title: "Example", placeholder: "Necesito una cuchara.", value: word.example },
+    words.length
+      ? { field: "deck", title: "Deck", type: "choice", value: deckValue(word.deck), children: [...deckOptions(words), { option: "new", title: "New Deck…", icon: "plus" }] }
+      : { field: "named", title: "Deck", placeholder: "Spanish" },
   ]
+}
+
+/** Hands `act` the word of a sent form. When its deck is new, the word waits while a form of one field asks for the name. */
+async function takeForm(action, input, env, act) {
+  const id = input["openspot.item"] ?? ""
+  if (input.deck === "new") {
+    await env.cache.set("draft", JSON.stringify({ id, front: input.front, back: input.back, example: input.example }))
+    return [{ form: action, title: "New Deck" }, { field: "named", title: "Name", placeholder: "Spanish", required: "true" }]
+  }
+  const draft = input.front === undefined ? JSON.parse((await env.cache.get("draft"))?.value || "null") : input
+  if (!draft || (draft !== input && draft.id !== id)) throw new Error("The word is gone. Add it again.")
+  await act({ front: draft.front, back: draft.back, example: draft.example, deck: input.named ?? input.deck?.replace(/^deck:/, "") })
 }
 
 /** Shows the words to review on the card and all of them in the sheet, and lets the person and an agent add, change and
@@ -323,28 +392,44 @@ export default {
   async show(input, env) {
     const [words, now] = [await read(env), new Date()]
     const isOpen = input["openspot.event"] === "openspot.panel.open"
-    return frame(words, isOpen ? await startSession(words, now, env) : await session(env), now)
+    return frame(words, isOpen ? await startSession(words, now, env) : await session(env), now, await filterDeck(words, env))
   },
   async add(input, env) {
-    if (!input.words && !(clean(input.front) && clean(input.back))) return wordForm(clean(input.front), usualDeck(await read(env)))
+    if (!input.words && !(clean(input.front) && clean(input.back))) {
+      const words = await read(env)
+      return wordForm(words, { front: clean(input.front), deck: (await filterDeck(words, env)) ?? usualDeck(words) }, "save")
+    }
     return addAll([...(clean(input.front) && clean(input.back) ? [input] : []), ...entries(input.words ?? "")], input.deck, env)
   },
   async save(input, env) {
-    const { added } = await addAll([input], input.deck, env)
-    if (!added) throw new Error(`You already have ${clean(input.front)}.`)
+    return takeForm("save", input, env, async (word) => {
+      const { added } = await addAll([word], word.deck, env)
+      if (!added) throw new Error(`You already have ${clean(word.front)}.`)
+    })
+  },
+  async press(input, env) {
+    const words = await read(env)
+    const word = words.find(({ id }) => id === input["openspot.item"])
+    if (word) return wordForm(words, word, "update")
+  },
+  async update(input, env) {
+    return takeForm("update", input, env, (word) => rewrite(input["openspot.item"], word, env))
+  },
+  async restart(input, env) {
+    await changeWord(input["openspot.item"], env, (word) => restarted(word, new Date()))
+  },
+  async discard(input, env) {
+    await changeWord(input["openspot.item"], env, () => null)
+  },
+  async filter(input, env) {
+    await env.cache.set("filter", input["openspot.value"])
   },
   async list({ deck }, env) {
     const words = (await read(env)).filter((word) => !clean(deck) || isSame(word.deck, deck))
     return { words: words.map((word) => [word.id, word.deck, word.front, word.back, stateOf(word)].join(" | ")) }
   },
   async change(input, env) {
-    await changeWord(input.id, env, (word, words) => {
-      const next = { ...word }
-      for (const key of ["front", "back", "example", "deck"]) if (input[key] !== undefined && (key === "example" || clean(input[key]))) next[key] = clean(input[key])
-      const twin = found(words.filter((one) => one !== word), next.deck, next.front)
-      if (twin) throw new Error(`${twin.deck} already has ${next.front}.`)
-      return next
-    })
+    await rewrite(input.id, input, env)
   },
   async remove({ id }, env) {
     await changeWord(id, env, () => null)
