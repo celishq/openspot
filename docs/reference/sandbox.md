@@ -12,7 +12,7 @@ Your spot runs in a sandbox, which limits what it reaches on the network and on 
 | A link                         | Any, when your spot reads nothing of people's and lists no sites in `[uses.open]`. Otherwise none, since a link sends what it holds. | `open`, or `network` for any site |
 | A file or an app               | Any, with [`open`](commands-keep.md#open). | No use |
 | macOS, as an app               | No, so a window that your spot draws gets no focus. [`openspot apps list`](commands-mac.md#apps-list) says which apps are open. | `overlay` |
-| The clipboard, by itself       | No. `pbcopy` and `pbpaste` go through Openspot, as [`openspot clipboard copy`](commands-work.md#clipboard-copy) and [`clipboard read`](commands-work.md#clipboard-read), and take no flag. | `clipboard-read` for `pbpaste`, and no use for `pbcopy` |
+| The clipboard, by itself       | No. `pbcopy` and `pbpaste` go through Openspot, as [`openspot clipboard copy`](commands-work.md#clipboard-copy) and [`clipboard read`](commands-work.md#clipboard-read), and take no flag. Only a spot with `clipboard-read` may read. | No use |
 | A Bluetooth device             | None.                                              | `bluetooth`                                        |
 | Another app, by an Apple event | None: macOS refuses each one, such as from `osascript`. | `full-access`                                 |
 | The files it reads             | Those of the system, its own folder, its data and temporary folders, the folders on its `PATH`, a file or folder people pick in its Settings, and the files they give it, such as a drop. Nothing else in the home folder or on another disk. | [`files`](spot-toml.md#files), and the folders people list in its Settings |

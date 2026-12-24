@@ -93,7 +93,7 @@ final class SpotCheckTests: XCTestCase {
     }
 
     func testAReadingSpotThatOpensALinkOrAnAppByItselfHearsHowToDoIt() {
-        func faults(_ code: String) -> [String] { SandboxDoor.shut(for: [.calendar]).flatMap { $0.faults(in: code) } }
+        func faults(_ code: String) -> [String] { SandboxDoor.shut(for: [.calendar]).flatMap { $0.faults(in: code, for: [.calendar]) } }
 
         XCTAssertEqual(faults("/usr/bin/open \"$file\""), ["calls /usr/bin/open, which its sandbox refuses. Call `open` in its place."])
         for code in ["shortcuts view \"$name\"", "run(\"shortcuts\", [\"view\", name])"] {
@@ -105,17 +105,17 @@ final class SpotCheckTests: XCTestCase {
         for code in ["#!/bin/sh\nopen \"$url\"\n", "open x-apple.systempreferences:com.apple.BluetoothSettings", "open class Panel {}", "shortcuts list", "is_open \"$1\""] {
             XCTAssertEqual(faults(code), [], code)
         }
-        XCTAssertEqual(SandboxDoor.shut(for: [.calendar, .open]).flatMap { $0.faults(in: "shortcuts view a") }, [])
+        XCTAssertEqual(SandboxDoor.shut(for: [.calendar, .open]).flatMap { $0.faults(in: "shortcuts view a", for: [.calendar, .open]) }, [])
     }
 
     func testAProgramThatReachesTheNetworkWithoutTheUseIsAFault() {
         let code = "curl -s https://example.com | nc host 80\n"
 
-        XCTAssertEqual(SandboxDoor.shut(for: []).flatMap { $0.faults(in: code) }, [
+        XCTAssertEqual(SandboxDoor.shut(for: []).flatMap { $0.faults(in: code, for: []) }, [
             "calls curl, which its sandbox refuses. Add network to its uses, or make no such call.",
             "calls nc, which its sandbox refuses. Add network to its uses, or make no such call."
         ])
-        XCTAssertEqual(SandboxDoor.shut(for: [.network]).flatMap { $0.faults(in: code) }, [])
+        XCTAssertEqual(SandboxDoor.shut(for: [.network]).flatMap { $0.faults(in: code, for: [.network]) }, [])
     }
 
     func testAPlaceThatTheAuthorCannotChooseGetsANoteAndNoFault() async throws {

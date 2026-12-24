@@ -47,14 +47,9 @@ struct SandboxDoor: @unchecked Sendable {
         calls: [
             Call("NSPasteboard", pattern: /\bNSPasteboard(?:\.general|\(name:)/, instead: "openspot clipboard"),
             Call("/usr/bin/pbcopy", pattern: /\/usr\/bin\/pbcopy\b/, instead: "pbcopy"),
-            Call("/usr/bin/pbpaste", pattern: /\/usr\/bin\/pbpaste\b/, instead: "pbpaste")
+            Call("/usr/bin/pbpaste", pattern: /\/usr\/bin\/pbpaste\b/, instead: "pbpaste"),
+            Call("pbpaste", pattern: /(?:^|[^\w.\/-])pbpaste(?![\w-])/, use: .clipboardRead)
         ]
-    )
-
-    private static let clipboardRead = SandboxDoor(
-        rules: [],
-        opening: [.clipboardRead],
-        calls: [Call("pbpaste", pattern: /(?:^|[^\w.\/-])pbpaste(?![\w-])/, use: .clipboardRead)]
     )
 
     private static let bluetooth = SandboxDoor(
@@ -69,7 +64,7 @@ struct SandboxDoor: @unchecked Sendable {
         calls: [Call("osascript", pattern: /osascript[\s\S]*?(?:tell app|\bApplication\()|(?:tell app|\bApplication\()[\s\S]*?osascript/)]
     )
 
-    static let all = [network, launch, registration, clipboard, clipboardRead, bluetooth, appleEvents]
+    static let all = [network, launch, registration, clipboard, bluetooth, appleEvents]
 
     let rules: [String]
     let opening: Set<SpotUse>
@@ -87,8 +82,8 @@ struct SandboxDoor: @unchecked Sendable {
         shut(for: spot.unlimitedUses).filter { $0.opening != [.network] || !spot.uses.contains(.network) }
     }
 
-    func faults(in code: String) -> [String] {
-        calls.filter { code.contains($0.pattern) }.map { call in
+    func faults(in code: String, for uses: Set<SpotUse>) -> [String] {
+        calls.filter { $0.use.map(uses.contains) != true && code.contains($0.pattern) }.map { call in
             let way = call.instead.map { "Call `\($0)` in its place." } ?? call.use.map { "Add \($0.rawValue) to its uses, or make no such call." } ?? "Add \(opening.map(\.rawValue).sorted().joined(separator: " or ")) to its uses, or make no such call."
             return "calls \(call.name), which its sandbox refuses. \(way)"
         }
