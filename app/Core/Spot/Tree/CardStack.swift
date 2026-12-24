@@ -17,6 +17,10 @@ public struct CardStack: Equatable, Sendable {
         pages = Array(stack.children.filter { nodes[$0]?.kind == .box }.prefix(Self.limit))
     }
 
+    public var hasPages: Bool {
+        pages.count > 1
+    }
+
     public func index(of shown: Shown?) -> Int {
         guard let shown, !pages.isEmpty else { return 0 }
         return pages.firstIndex(of: shown.page) ?? min(shown.index, pages.count - 1)

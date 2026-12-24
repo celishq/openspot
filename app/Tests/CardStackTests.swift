@@ -40,6 +40,24 @@ final class CardStackTests: PanelCase {
         XCTAssertNil(Frame(text: "frame=\nclass=gap-inner\n\nbox=pages\n\ntext=a\nparent=pages\nvalue=A\n").face.stack)
     }
 
+    func testACardDrawsItsOwnFaceOnlyOnTheSizesThatItsFrameHas() async throws {
+        try await openPanel()
+        let entry = try XCTUnwrap(model.visible.first { $0.id == "alerts" })
+        let plain = try XCTUnwrap(model.visible.first { $0.id == "one" })
+        let row = SpotsModel.Entry(spot: entry.spot, item: SpotItem(title: "Row", run: "row"))
+
+        XCTAssertEqual(entry.face(on: entry.size)?.stack?.hasPages, true)
+        XCTAssertNil(plain.face(on: plain.size))
+        XCTAssertNil(row.face(on: .strip))
+    }
+
+    func testAStackOfOnePageHasNoPagesToTurn() {
+        let one = Frame(text: "frame=\nclass=gap-inner\n\nbox=pages\nrole=stack\n\nbox=a\nparent=pages\n").face.stack
+
+        XCTAssertEqual(one?.pages, ["a"])
+        XCTAssertEqual(one?.hasPages, false)
+    }
+
     func testTheArrowsStepThePagesAndLeaveTheStackAtItsEnds() async throws {
         try await openPanel()
         let card = model.selection

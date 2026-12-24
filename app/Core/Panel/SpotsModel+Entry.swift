@@ -113,6 +113,11 @@ extension SpotsModel {
             run?.cardState ?? fixedState
         }
 
+        @MainActor public func face(on size: SpotSize) -> ViewTree? {
+            guard item == nil || item?.card != nil, state.face.draws(on: size) else { return nil }
+            return state.face
+        }
+
         @MainActor public var isOn: Bool {
             run?.isOn ?? fixedState.isActive
         }
