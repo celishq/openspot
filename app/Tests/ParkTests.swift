@@ -68,6 +68,29 @@ final class ParkTests: PanelCase {
         XCTAssertEqual(model.textSelections, selections + 1)
     }
 
+    func testALinkPastedInASheetIsGoneAfterAReopenAndOtherTextStays() async throws {
+        try await openOther()
+        model.search("https://shop.example/p/1")
+        clickOutside()
+        reopen()
+        XCTAssertEqual(model.openSheetID, "other")
+        XCTAssertEqual(model.searchText, "")
+
+        model.search("oth")
+        clickOutside()
+        reopen()
+        XCTAssertEqual(model.searchText, "oth")
+    }
+
+    func testALinkPastedInASheetIsGoneOnceTheSheetClosesAndOpensAgain() async throws {
+        try await openOther()
+        model.search("https://shop.example/p/1")
+        model.closeSheet(moving: true)
+        try await wait("the panel") { self.model.openSheetID == nil }
+        try await openOther()
+        XCTAssertEqual(model.searchText, "")
+    }
+
     func testAReopenAfterTheRestoreTimeOpensAnEmptySearch() async throws {
         model.search("ban")
         try await openOther()

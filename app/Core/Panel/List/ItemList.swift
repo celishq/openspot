@@ -137,6 +137,12 @@ public struct ItemList: Equatable, Sendable {
     }
 
     @discardableResult
+    mutating func dropLink() -> Bool {
+        guard search == .local, Clipboard.link(in: query) != nil else { return false }
+        return search("")
+    }
+
+    @discardableResult
     public mutating func beginFinding(_ text: String) -> Bool {
         guard text != query, search == .local else { return false }
         typed = .local(text, isFinding: true)
@@ -154,7 +160,7 @@ public struct ItemList: Equatable, Sendable {
     public func found() -> Found {
         SearchRanks.meter?.add()
         let narrowings = narrowed()
-        return Found(query: query, base: all, recent: recent, narrowings: narrowings, rows: rows(of: narrowings.last?.matches ?? []))
+        return Found(query: query, base: all, recent: recent, narrowings: narrowings, rows: rows(of: matches(of: narrowings)))
     }
 
     public mutating func take(_ found: Found) {
@@ -322,8 +328,10 @@ public struct ItemList: Equatable, Sendable {
 
     @discardableResult
     public mutating func reveal(run: String) -> Bool {
+        let holdsRun = all.contains { $0.run == run && $0.isSelectable }
+        if holdsRun { dropLink() }
         if select(run: run) { return true }
-        guard search == .local, !query.isEmpty, all.contains(where: { $0.run == run && $0.isSelectable }) else { return false }
+        guard search == .local, !query.isEmpty, holdsRun else { return false }
         search("")
         return select(run: run)
     }
@@ -516,7 +524,7 @@ public struct ItemList: Equatable, Sendable {
             return show(found)
         }
         narrowings = narrowed()
-        show(narrowings.last?.matches ?? [])
+        show(matches(of: narrowings))
     }
 
     private func onHand() -> [Int]? {
@@ -524,6 +532,11 @@ public struct ItemList: Equatable, Sendable {
         guard isSearching else { return nil }
         let matches = SearchQuery(text: query).ranking(searchIndex, among: Array(all.indices)) { weights.weight(of: all[$0].run) }.sorted()
         return matches.isEmpty && !shown.isEmpty ? nil : matches
+    }
+
+    private func matches(of narrowings: [Narrowing]) -> [Int] {
+        let linked = searchIndex.holding(link: query)
+        return linked.isEmpty ? narrowings.last?.matches ?? [] : linked
     }
 
     private func narrowed() -> [Narrowing] {

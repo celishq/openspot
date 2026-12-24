@@ -87,7 +87,7 @@ struct SpotFieldView: View {
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
                     .allowsHitTesting(false)
-                SpotFieldLink(model: model, lines: lines, width: textWidth)
+                SpotFieldLink(model: model, isFocused: isFocused, lines: lines, width: textWidth)
                     .frame(width: textWidth, height: height, alignment: .leading)
                     .transaction { $0.animation = nil }
                     .modifier(SpotPileFade(model: model, isOn: !isInSheet, width: textWidth, pileLeft: Self.attachmentLeft - fieldTextLeft))
@@ -123,16 +123,11 @@ struct SpotFieldView: View {
         .modifier(WindowDragGrip(isOn: !isInSheet && !model.isArranging))
         .background(alignment: .topLeading) {
             if !isGlass {
-                Color.clear
-                    .frame(width: Self.rect.width, height: height)
-                    .transaction { $0.animation = nil }
-                    .contentShape(Rectangle())
-                    .onContinuousHover(coordinateSpace: .spotWindow) { phase in
-                        if case .active = phase { model.point(at: .field) }
-                        let isOver = if case .active(let point) = phase { dragsPanel(at: point) } else { false }
-                        if isOver != isOverGrip { isOverGrip = isOver }
-                    }
-                    .offset(x: Self.rect.minX, y: Self.rect.minY)
+                SpotFieldArea(rect: CGRect(origin: Self.rect.origin, size: CGSize(width: Self.rect.width, height: height)), isOn: !isInSheet) { phase in
+                    if case .active = phase { model.point(at: .field) }
+                    let isOver = if case .active(let point) = phase { dragsPanel(at: point) } else { false }
+                    if isOver != isOverGrip { isOverGrip = isOver }
+                }
             }
         }
         .modifier(FieldPlace(isShown: model.isShown))
@@ -179,18 +174,19 @@ struct SpotFieldView: View {
     }
 
     private var searchText: some View {
-            SpotSearchText(model: model, sheetWord: isOpen ? sheetWord : nil, lines: lines, width: textWidth)
+            SpotSearchText(model: model, isFocused: isFocused, sheetWord: isOpen ? sheetWord : nil, lines: lines, width: textWidth)
                 .textFieldStyle(.plain)
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                     if !isInSheet { model.takeFieldRoom(max(0, height - SpotType.inputLine)) }
                 }
                 .focused($isFocused)
+                .padding(.horizontal, isInSheet && isFocused ? -SpotTokens.fieldCaretRoom : 0)
     }
 
     private var promptLayer: some View {
         let top = isInSheet ? Self.sheetTop(top: model.fieldTop) : SpotTokens.halo
-        let left = fieldTextLeft
+        let left = fieldTextLeft + SpotTokens.fieldPromptGap
         return promptWords
             .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
             .offset(x: left, y: top)

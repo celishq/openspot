@@ -44,6 +44,7 @@ extension SpotsModel {
         guard !kept.startsClean(at: runs.clock.now(), within: config.restoreTime) else { return startClean() }
         guard kept.isParked else { return }
         guard flow.current.map(restores) ?? true else { return startClean() }
+        dropLinks()
         if let id = openSheetID, let run = runsByID[id], !run.isOpen { run.open {} }
         if !flow.pages.isEmpty { startSession() }
         if !searchText.isEmpty { textSelections += 1 }

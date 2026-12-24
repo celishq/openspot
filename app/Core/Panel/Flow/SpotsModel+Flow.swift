@@ -163,8 +163,13 @@ extension SpotsModel {
         }
     }
 
+    func dropLinks() {
+        for spot in Set(flow.pages.map(\.spot)) { runsByID[spot]?.dropLink() }
+    }
+
     func endFlow() {
         for page in flow.pages where page.route != nil { runsByID[page.spot]?.show(FlowSheet(spot: page.spot)) }
+        dropLinks()
         flow.clear()
         showEdges()
     }

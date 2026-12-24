@@ -3,7 +3,7 @@ import Foundation
 extension SpotRun {
     struct PageState {
         let state: SpotState
-        let rows: ItemList
+        var rows: ItemList
         let panel: SheetParts?
     }
 
@@ -36,6 +36,12 @@ extension SpotRun {
             show(need: .change, event: .panel)
         }
         return kept != nil
+    }
+
+    func dropLink() {
+        var next = rows
+        if next.dropLink() { list = next }
+        for index in pageStates.indices { pageStates[index].state.rows.dropLink() }
     }
 
     var cardState: SpotState {

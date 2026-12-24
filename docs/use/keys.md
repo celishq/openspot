@@ -45,6 +45,8 @@ To get more time, choose up to 30 seconds in Settings › General › Time to un
 To go on where you left off, click outside the panel, then open it again within 90 seconds. Esc and `⌘W` end what you were
 doing, so the next open starts on an empty search.
 
+A link that you pasted into the search of a spot's list isn't kept when you leave the spot.
+
 To change the time, choose from 30 seconds to 1 hour in Settings › General › Keep your place.
 
 To go further back, use these keys:

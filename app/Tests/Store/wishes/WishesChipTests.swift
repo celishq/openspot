@@ -50,6 +50,23 @@ final class WishesChipTests: AttachmentCase {
         XCTAssertEqual(model.openItems?.shown.last?.title, "Share list")
     }
 
+    func testALinkYouHavePastedInTheSheetShowsItsWishInPlaceOfAddWish() async throws {
+        let data = try XCTUnwrap(ScriptProcess.environment(base: model.runs.environment, app: "", dataName: "wishes")["OPENSPOT_DATA"])
+        let book = URL(fileURLWithPath: data).appendingPathComponent("Wishes.md")
+        try FileManager.default.createDirectory(at: book.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "# Wishes\n\n## Home\n\n- [Desk lamp](https://shop.example/lamp?id=4)\n- [Rug](https://shop.example/rug)\n".write(to: book, atomically: true, encoding: .utf8)
+        try FileManager.default.copyItem(at: Repo.spot("wishes"), to: spots.appendingPathComponent("wishes.spot"))
+        await open()
+        model.press("wishes")
+        try await wait("the wishes") { self.shownWishes == ["Desk lamp", "Rug"] }
+
+        model.search("https://shop.example/lamp?id=4&utm_source=mail")
+
+        try await wait("only the wish of the link") { self.shownWishes == ["Desk lamp"] }
+        XCTAssertEqual(model.openItems?.selectedItem?.title, "Desk lamp")
+        XCTAssertNil(model.createAction)
+    }
+
     func testTheFootOfAWishNamesRemoveAndItsKeyTakesTheWishOutAtOnceUntilUndo() async throws {
         let data = try XCTUnwrap(ScriptProcess.environment(base: model.runs.environment, app: "", dataName: "wishes")["OPENSPOT_DATA"])
         let book = URL(fileURLWithPath: data).appendingPathComponent("Wishes.md")
