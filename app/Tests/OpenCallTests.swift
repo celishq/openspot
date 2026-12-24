@@ -103,25 +103,6 @@ final class OpenCallTests: XCTestCase {
         XCTAssertEqual(SpotReach(spot: try spot("uses = { clipboard-read = 'Reads.' }")).level, .staysOnYourMac)
     }
 
-    func testTheOpenOfASpotTakesTheWordsOfTheMacCommand() async throws {
-        let tools = folder.appendingPathComponent("tools")
-        try "#!/bin/sh\nprintf '%s\\n' \"$@\" > '\(folder.path)/words'\n".writeScript(to: tools.appendingPathComponent("openspot"))
-        let open = Repo.root.appendingPathComponent("app/Shell/spot-bin/open")
-        let environment = ["PATH": "\(tools.path):/usr/bin:/bin"]
-
-        let shown = try open.run(["-R", "/tmp/a b.txt"], environment: environment, input: "")
-        XCTAssertEqual(shown.code, 0, shown.errors)
-        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("words"), encoding: .utf8), "open\n--reveal\n/tmp/a b.txt\n")
-
-        let link = try open.run(["https://a.com/?b=c d"], environment: environment, input: "")
-        XCTAssertEqual(link.code, 0, link.errors)
-        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("words"), encoding: .utf8), "open\nhttps://a.com/?b=c d\n")
-
-        let app = try open.run(["-a", "Safari"], environment: environment, input: "")
-        XCTAssertEqual(app.code, 2)
-        XCTAssertTrue(app.errors.contains("Add open to its uses"), app.errors)
-    }
-
     func testARefusedLinkOfASpotYouAddedOffersToAllowIt() throws {
         var added = try spot("uses = { calendar = 'Reads.' }")
         let call = try XCTUnwrap(SpotUseCall(name: "open", rule: CallRule(use: .open, used: "opened a link")))

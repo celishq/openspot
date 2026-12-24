@@ -1,10 +1,10 @@
 #!/bin/sh
-if [ -n "${OPENSPOT_MAC_OPEN-}" ]; then
+if [ -n "${OPENSPOT_MAC_PATH-}" ]; then
   for word; do
     case "$word" in
       -R | --reveal | /* | "~"* | file:* | x-apple.systempreferences:*) ;;
       -* | *:*)
-        PATH=$OPENSPOT_MAC_OPEN
+        PATH=$OPENSPOT_MAC_PATH
         exec open "$@"
         ;;
     esac
