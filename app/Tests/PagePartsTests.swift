@@ -29,6 +29,12 @@ final class PagePartsTests: XCTestCase {
         XCTAssertEqual(open.map(\.title), ["Menu Bar", "Float", "Open", "Toggle"])
     }
 
+    func testAMenuBarRowSaysWhenTheSpotShowsThereOnlyWhileItRuns() {
+        let toggle = SettingRow(spot: "cafe", name: "Cafe", key: "menubar", title: "", value: nil, kind: .toggle, section: nil, icon: "", detail: "While It Runs")
+
+        XCTAssertEqual(SpotOpenRow.place(.menuBar, toggle: toggle).title, "Menu Bar While It Runs")
+    }
+
     func testTheSettingsHoldOnlyTheSpotsOwnFields() {
         XCTAssertEqual(rows.ownRows(of: "cafe").map(\.key), ["display"])
     }

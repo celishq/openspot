@@ -77,6 +77,10 @@ public struct SpotChoices: Equatable, Sendable {
         choice(of: id)?.commands
     }
 
+    func isInMenuBar(of id: String) -> Bool? {
+        choice(of: id)?.isInMenuBar
+    }
+
     public var menuBar: Set<String> {
         Set(choices.filter { $0.isInMenuBar == true }.map(\.id))
     }

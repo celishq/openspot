@@ -14,6 +14,7 @@ public struct MenuBarMark: Equatable, Sendable {
     public enum Content: Equatable, Sendable {
         case counts([Count])
         case text(String)
+        case left(TimeLeft, title: String)
         case ring(fill: Double, title: String)
         case bars([Double?], title: String)
         case status(String)
@@ -41,7 +42,11 @@ public struct MenuBarMark: Equatable, Sendable {
         symbol = reading.symbol
         tone = value.tone
         isStale = reading.isStale
-        summary = "\(reading.label): \(value.title)"
+        summary = value.title.isEmpty ? reading.label : "\(reading.label): \(value.title)"
+        if let left = value.left {
+            content = .left(left, title: value.title)
+            return
+        }
         switch reading.kind {
         case .rows:
             let rows = value.rows ?? []

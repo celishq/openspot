@@ -46,6 +46,8 @@ struct NodeFace: View {
         switch node.kind {
         case .box where isOnCard && tree.stack?.id == node.id: NodeStack(node: node, style: style, tree: tree)
         case .box: NodeBox(children: node.children, style: style, tree: tree)
+        case .text where node.left != nil:
+            if let left = node.left { SpotTimeLeft(left: left).foregroundStyle((style.ink == nil ? colour : nil).map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground)) }
         case .text, .item: NodeText(title: node.title ?? node.value, detail: node.detail, tone: node.tone, icon: node.icon, colour: style.ink == nil ? colour : nil)
         case .picture where node.isMark:
             let fits = style.width != nil

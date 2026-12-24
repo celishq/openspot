@@ -253,6 +253,7 @@ A `text` is words. A class sets its font, such as `font-title` or `font-detail`.
 | Key          | Value    | Default     | Is                                                |
 | ------------ | -------- | ----------- | ------------------------------------------------- |
 | `value`      | text     | none        | The words.                                        |
+| `until`      | a time   | none        | An ISO 8601 time to [count down](#a-countdown) to, in place of `value`. |
 | `color`      | a colour | the theme's | Their colour.                                     |
 | `selectable` | bool     | `false`     | `true` lets people [select](#selected-blocks) it. |
 
@@ -280,6 +281,7 @@ A `number` is one value, or the sum of its children.
 | `detail`     | text                              | none                    | A line under a bar or a big ring's value, such as `2:10 left`. |
 | `value`      | a number                          | the sum of its children | The value. A series takes one for each point, and `-` for a gap. |
 | `max`        | a number                          | none                    | The value of a full ring or bar, which needs it unless it has two parts or more. |
+| `until`      | a time                            | none                    | An ISO 8601 time to [count down](#a-countdown) to, in place of `value`. Not with a `variant`. |
 | `unit`       | text                              | none                    | The unit, as in `84%`.                 |
 | `display`    | text                              | none                    | Words in place of the value. Empty, it shows none. |
 | `variant`    | `ring`, `bar`, `list` or `series` | words                   | A ring, a bar, its parts as items, or a bar for each point. |
@@ -318,6 +320,25 @@ color=good
 ```
 
 A ring, a bar or a list also splits into parts with no child: give one `value=`, and one `color=`, for each part.
+
+#### A countdown
+
+A `text` or a `number` with `until` shows the time left, such as `3:42` or `1:03:42`, and Openspot counts it down each second
+while it shows, so your spot runs nothing. Its last minute shows in the warning colour, and it stops at `0:00`.
+
+```ini
+frame=
+active=true
+
+number=tea
+class=card:flex menubar:flex
+title=Tea
+until=2026-11-24T09:25:00+01:00
+```
+
+- A still picture, such as a tile of the Hub, shows the time of its end instead.
+- In the menu bar, a number shows its `title` before the time.
+- To act at the end, add a [timer](commands-keep.md#timer-add) for the same time.
 
 ## Pictures
 

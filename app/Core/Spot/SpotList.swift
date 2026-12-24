@@ -118,7 +118,7 @@ struct SpotList {
                 openKey: keys.first { $0.spot == script.id && $0.act == .open }?.trigger.text,
                 floatKey: keys.first { $0.spot == script.id && $0.act == .float }?.trigger.text,
                 places: SpotPlace.allCases.filter(script.offers).map(\.key),
-                inMenuBar: config.arrangement.menuBar.contains(script.id),
+                inMenuBar: script.isInMenuBar(by: config.arrangement),
                 state: printed.state,
                 uses: printed.uses,
                 needs: printed.needs,

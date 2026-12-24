@@ -212,6 +212,7 @@ public struct Spot: Equatable, Sendable {
             hasCard: hasCard,
             chosen: Set(self.actions.map(\.id)),
             shipsOff: self.isBuiltIn ? nil : self.shipsOff,
+            startsInMenuBar: self.startsInMenuBar,
             takesAlias: self.isFound,
             folder: self.folder
         )
@@ -266,6 +267,10 @@ public struct Spot: Equatable, Sendable {
         var spot = self
         spot.isAttachmentHidden = true
         return spot
+    }
+
+    func isInMenuBar(by choices: SpotChoices) -> Bool {
+        offers(.menuBar) && (choices.isInMenuBar(of: self.id) ?? self.startsInMenuBar)
     }
 
     func isOn(by setting: String?) -> Bool {

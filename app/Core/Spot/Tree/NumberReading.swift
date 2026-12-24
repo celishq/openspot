@@ -8,6 +8,7 @@ public struct NumberReading: Equatable, Sendable {
     public let max: Double?
     public let parts: [NumberPart]
     public let look: NumberLook
+    public let left: TimeLeft?
 
     init(block: TextBlock) {
         let look = NumberLook(block: block)
@@ -22,6 +23,7 @@ public struct NumberReading: Equatable, Sendable {
         let shown = display ?? (isSplit ? Self.sum(of: lines) : nil) ?? lines.last { Double($0)?.isFinite == true } ?? lines.last ?? ""
         self.unit = unit
         self.look = look
+        left = look == .stat ? TimeLeft(block: block) : nil
         self.points = numbers
         self.max = max
         bare = shown

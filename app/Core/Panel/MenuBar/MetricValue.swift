@@ -35,6 +35,7 @@ public struct MetricValue: Equatable, Sendable {
     public let number: NumberReading?
     public let rows: [Row]?
     public let isHidden: Bool
+    public let left: TimeLeft?
 
     public init(
         title: String,
@@ -43,7 +44,8 @@ public struct MetricValue: Equatable, Sendable {
         tone: Tone? = nil,
         number: NumberReading? = nil,
         rows: [Row]? = nil,
-        isHidden: Bool = false
+        isHidden: Bool = false,
+        left: TimeLeft? = nil
     ) {
         self.title = title
         self.detail = detail
@@ -52,6 +54,7 @@ public struct MetricValue: Equatable, Sendable {
         self.number = number
         self.rows = rows
         self.isHidden = isHidden
+        self.left = left
     }
 
     public init?(output: Frame) {
@@ -60,6 +63,10 @@ public struct MetricValue: Equatable, Sendable {
         guard let block = output.metric else {
             guard output.errors.isEmpty || !rows.isEmpty else { return nil }
             self.init(title: rows.isEmpty ? "–" : String(rows.count), rows: rows.isEmpty ? nil : rows, isHidden: rows.isEmpty)
+            return
+        }
+        if let left = output.valueKind == .number ? NumberReading(block: block).left : TimeLeft(block: block) {
+            self.init(title: block.value("title") ?? "", symbol: Icon(text: block.value("icon"))?.symbol, left: left)
             return
         }
         let number = output.valueKind == .number || output.valueKind == .series ? NumberReading(block: block) : nil

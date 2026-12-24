@@ -58,7 +58,7 @@ public final class SpotRuns {
     @ObservationIgnored private var order: [String] = []
 
     @ObservationIgnored private var panel: Set<String> = []
-    @ObservationIgnored private var menuBar: Set<String> = []
+    @ObservationIgnored private(set) var menuBar: Set<String> = []
     public private(set) var menuBarMarks: [(id: String, mark: MenuBarMark)] = []
     public private(set) var previewedMark: String?
     @ObservationIgnored public private(set) var acts: [(id: String, call: ScriptCall)] = []
@@ -198,6 +198,7 @@ public final class SpotRuns {
             drop(run)
         }
         let isOffChanged = off != self.off
+        let turnedOn = self.off.subtracting(off)
         self.off = off
         scripts.forEach { run(for: $0).scanned(stamps[$0.id]) }
         showMarks()
@@ -210,6 +211,7 @@ public final class SpotRuns {
         onChannelChange(.takers)
         showSearchRows()
         if isOffChanged { scheduleTimers() }
+        for run in scripts.map(run(for:)) where turnedOn.contains(run.spot.id) && run.spot.startsInMenuBar && menuBar.contains(run.spot.id) { run.show(need: .change, tells: false) }
     }
 
     func restart(_ ids: Set<String>) {
@@ -358,7 +360,7 @@ public final class SpotRuns {
     func showMarks(of id: String? = nil) {
         if let id, !isInMenuBar(id) { return }
         let marks: [(id: String, mark: MenuBarMark)] = order.compactMap { id in
-            guard let run = byID[id], isInMenuBar(id) else { return nil }
+            guard let run = byID[id], isInMenuBar(id), !run.spot.startsInMenuBar || run.isOn || id == previewedMark else { return nil }
             guard run.reading.hasBar else { return (id, MenuBarMark(icon: run.spot.symbol, name: run.spot.name)) }
             return MenuBarMark(reading: run.reading).map { (id, $0) }
         }

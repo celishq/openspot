@@ -25,6 +25,37 @@ final class PlacesTests: PanelCase {
         XCTAssertEqual(host.floats, ["shelf"])
     }
 
+    func testASpotThatStartsInTheMenuBarShowsThereOnlyWhileItIsActive() async throws {
+        let active = folder.appendingPathComponent("active").path
+        try script("tea", toml: "title = 'Tea'\nplaces = ['card', 'menubar']\nmenubar = true\n[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\nactive=%s\\n\\ntext=left\\nclass=menubar:flex\\nvalue=3:42\\n' \"$(cat '\(active)')\"")
+        try "true".write(toFile: active, atomically: true, encoding: .utf8)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        try await wait("the mark of the active spot") { self.model.menuBarMarks.map(\.mark.content) == [.text("3:42")] }
+
+        try "false".write(toFile: active, atomically: true, encoding: .utf8)
+        model.runsByID["tea"]?.show(need: .change, tells: false)
+
+        try await wait("no mark once it is idle") { self.model.menuBarMarks.isEmpty }
+    }
+
+    func testTheSwitchOfASpotThatStartsInTheMenuBarIsOnUntilThePersonTurnsItOff() async throws {
+        try script("tea", toml: "title = 'Tea'\nplaces = ['card', 'menubar']\nmenubar = true", "printf 'frame=\\nactive=true\\n'")
+        await model.reload()
+        let row = { try XCTUnwrap(try XCTUnwrap(try self.entry("tea").spot.rows).rows(in: self.model.config, secrets: [:]).first { $0.key == "menubar" }) }
+        XCTAssertEqual(try row().value, "true")
+        XCTAssertEqual(try row().title, "Show in the menu bar")
+        XCTAssertEqual(try row().detail, "While It Runs")
+        XCTAssertEqual(model.runs.menuBar, ["tea"])
+
+        _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: false, of: "tea") }
+        await model.reload()
+
+        XCTAssertEqual(try row().value, "false")
+        XCTAssertEqual(model.runs.menuBar, [])
+    }
+
     func testAnOldConfigThatOpensASpotInAWindowLoadsAndItsSheetOpensInThePanel() async throws {
         try script("shelf", toml: "title = 'Shelf'\nplaces = ['card']", "printf 'item=a\\ntitle=Apple\\n'")
         try FileManager.default.createDirectory(at: model.files.config.url.deletingLastPathComponent(), withIntermediateDirectories: true)

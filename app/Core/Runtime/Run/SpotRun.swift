@@ -237,7 +237,10 @@ public final class SpotRun {
         }
     }
     public private(set) var isOn = false {
-        didSet { runs.showRunning() }
+        didSet {
+            runs.showRunning()
+            runs.showMarks(of: spot.id)
+        }
     }
     @ObservationIgnored var hasJob = false {
         didSet { settleOn() }

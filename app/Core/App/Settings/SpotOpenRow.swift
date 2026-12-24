@@ -28,7 +28,7 @@ public enum SpotOpenRow: Identifiable, Equatable, Sendable {
     }
 
     public var title: String {
-        place?.name ?? key?.title ?? ""
+        place.map { [$0.name, toggle?.detail].compactMap(\.self).joined(separator: " ") } ?? key?.title ?? ""
     }
 
     public var id: String {
