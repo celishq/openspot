@@ -135,7 +135,7 @@ final class ManifestSchemaTests: XCTestCase {
 
         let inputs = CommandSlot.schema(of: timer.slots)
         XCTAssertEqual(inputs["required"] as? [String], ["time", "action"])
-        XCTAssertEqual(Set((inputs["properties"] as? [String: Any])?.keys ?? [:].keys), ["time", "action", "input"])
+        XCTAssertEqual(Set((inputs["properties"] as? [String: Any])?.keys ?? [:].keys), ["id", "time", "action", "input"])
         let options = try XCTUnwrap(CommandSlot.schema(of: stats.slots)["properties"] as? [String: [String: Any]])
         XCTAssertEqual(options["days"]?["type"] as? String, "string")
         XCTAssertEqual(options["json"]?["type"] as? String, "boolean")

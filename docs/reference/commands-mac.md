@@ -607,6 +607,7 @@ time.
 | `--later`   | How many hours `later` waits: 3 by default.                               |
 | `--weekend` | The day the weekend starts: `saturday` by default.                        |
 
+- A length of hours, minutes and seconds, such as `90s`, `1h 30m` or `half an hour`, also prints its `seconds`.
 - Six or eight digits are a date in the order of the region.
 - With no words, it reads each line of stdin and prints a block for each, with `words=`.
 - It prints nothing when the words are more than a date.

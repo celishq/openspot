@@ -6,7 +6,7 @@ final class DateReadTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_794_402_300)
 
     private func read(_ words: String, languages: [String] = ["en"], region: String = "en_US") -> String {
-        block(words, languages: languages, region: region).split(separator: "\n").filter { !$0.hasPrefix("at=") }.map { "\($0)\n" }.joined()
+        block(words, languages: languages, region: region).split(separator: "\n").filter { !$0.hasPrefix("at=") && !$0.hasPrefix("seconds=") }.map { "\($0)\n" }.joined()
     }
 
     private func block(_ words: String, at moment: Date? = nil, choices: TimeChoices = TimeChoices(), languages: [String] = ["en"], region: String = "en_US") -> String {
@@ -60,6 +60,24 @@ final class DateReadTests: XCTestCase {
         XCTAssertEqual(read("in 2 hours"), "item=2026-11-11 16:05\ntime=true\n")
         XCTAssertEqual(read("2d"), "item=2026-11-13\ntime=false\n")
         XCTAssertEqual(read("in 1 month"), "item=2026-12-11\ntime=false\n")
+    }
+
+    func testALengthOfHoursMinutesAndSecondsSaysHowLongItIs() {
+        let lengths = [
+            "90s": 90, "10m5s": 605, "1h 30m 5s": 5405, "1h30": 5400, "1.5 hours": 5400, "10-minute": 600, "2 hours and 30 minutes": 9000,
+            "half an hour": 1800, "half hour": 1800, "an hour and a half": 5400, "2 and a half hours": 9000, "an hour and 5 minutes": 3900,
+            "quarter of an hour": 900, "three quarters of an hour": 2700, "in 25 minutes": 1500
+        ]
+        for (words, seconds) in lengths {
+            XCTAssertEqual(block(words).split(separator: "\n").last, "seconds=\(seconds)", words)
+        }
+        for words in ["2d", "tomorrow 3pm", "2h ago", "a second", "10m tea", "10 m5"] {
+            XCTAssertFalse(block(words).contains("seconds="), words)
+        }
+    }
+
+    func testALengthWithSecondsEndsToTheSecond() {
+        XCTAssertEqual(at("90s", at: now.addingTimeInterval(7)), ISO8601DateFormatter.string(from: now.addingTimeInterval(97), timeZone: berlin, formatOptions: .withInternetDateTime))
     }
 
     func testDigitsNameADateInTheOrderOfTheRegion() {
@@ -140,6 +158,6 @@ final class DateReadTests: XCTestCase {
     func testWithNoWordsEachLineOfStdinGetsABlockOfItsOwn() {
         let text = DateCall.blocks(of: "tomorrow\nbuy milk\n2h\n", now: now, zone: berlin, languages: ["en"], locale: Locale(identifier: "en_US"))
 
-        XCTAssertEqual(text, "words=tomorrow\nitem=2026-11-12\ntime=false\nat=2026-11-12T08:00:00+01:00\n\nwords=buy milk\n\nwords=2h\nitem=2026-11-11 16:05\ntime=true\nat=2026-11-11T16:05:00+01:00\n")
+        XCTAssertEqual(text, "words=tomorrow\nitem=2026-11-12\ntime=false\nat=2026-11-12T08:00:00+01:00\n\nwords=buy milk\n\nwords=2h\nitem=2026-11-11 16:05\ntime=true\nat=2026-11-11T16:05:00+01:00\nseconds=7200\n")
     }
 }
