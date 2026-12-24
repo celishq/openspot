@@ -184,6 +184,7 @@ public final class SpotsModel {
     @ObservationIgnored var showLength: TimeInterval?
     @ObservationIgnored var heldArrivals: [(value: Thing, id: String, until: Date?)] = []
     @ObservationIgnored let attachmentEnd: Delay
+    @ObservationIgnored let landingEnd: Delay
     @ObservationIgnored let attachmentPose: DueWatch
     public var isWarming = false
     public var isAsking = false
@@ -414,6 +415,7 @@ public final class SpotsModel {
         toasts = Toasts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
         attachmentEnd = Delay(clock: runs.clock)
+        landingEnd = Delay(clock: runs.clock)
         attachmentPose = DueWatch(clock: runs.clock)
         self.runs.secrets = files.secrets
         self.runs.fetch = runs.fetch.sharing(files.fetch.choice)

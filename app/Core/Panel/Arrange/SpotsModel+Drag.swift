@@ -24,6 +24,7 @@ extension SpotsModel {
 
     func pickUp(_ drag: SpotDrag, as next: SpotCarry, at corner: CGPoint? = nil, also: () -> Void = {}) {
         stopDragWait()
+        landingEnd.cancel()
         letGo = nil
         tip = nil
         if let corner { lift.origin = corner }
@@ -94,7 +95,7 @@ extension SpotsModel {
         guard let landed = drag.moved(to: cell), let placement = landed.placement else { return putBack(drag) }
         let settle: () -> Void = { [self] in
             gesture = nil
-            landing = drag.id
+            startLanding(of: drag.id)
             hub.session.lift(nil)
             rest(overPanelAt: placement)
         }
@@ -129,7 +130,7 @@ extension SpotsModel {
         pointerMove = nil
         change(.move, {
             gesture = nil
-            landing = drag.id
+            startLanding(of: drag.id)
             updateVisible()
             if !drag.isGuest { selection = .card(drag.index) }
             if var held = carry, drag.origin != .panel, !onPanel {
@@ -181,9 +182,15 @@ extension SpotsModel {
                 hub.session.arrivals.removeAll { $0.id == id }
                 lift.origin = held.home
                 carry = held
+                startLanding(of: id)
                 updateVisible()
             }, completion: { self.endLanding(of: id) })
         }
+    }
+
+    private func startLanding(of id: String) {
+        landing = id
+        landingEnd.after(.seconds(host.length(of: .move)), leeway: .zero) { [weak self] in self?.endLanding(of: id) }
     }
 
     func endLanding(of id: String) {

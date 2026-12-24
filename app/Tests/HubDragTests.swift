@@ -98,6 +98,20 @@ final class HubDragTests: PanelCase {
         XCTAssertEqual(model.resize?.id, "wide")
     }
 
+    func testTheLiftedCopyGoesWhenTheMotionsTimeIsUpThoughItsEndIsNeverReported() async throws {
+        try await openHub()
+        let cell = try freeCell
+        model.dragItem("wide", to: point(at: cell))
+        host.heldEnds = []
+        defer { host.heldEnds = nil }
+
+        model.dropItem(at: point(at: cell))
+
+        XCTAssertEqual(model.carried, "wide")
+        try await wait("the copy to go") { self.model.carried == nil && self.model.landing == nil && self.model.hub.session.lifted == nil }
+        XCTAssertEqual(place(of: "wide")?.cell, cell)
+    }
+
     func testATileLiftsTheCardItShowsFromItsOwnPlaceAtItsOwnSizeAndGrowsToItsSizeOverThePanel() async throws {
         try await openHub()
         model.show(layout: .grid)
@@ -498,6 +512,7 @@ final class HubDragTests: PanelCase {
     func testCancelOfTheQuestionInstallsNothingAndSendsTheCardHome() async throws {
         _ = try await dropWatch()
         host.heldEnds = []
+        host.motionLength = { _ in 60 }
 
         model.hubStore?.dismissAsk()
 
