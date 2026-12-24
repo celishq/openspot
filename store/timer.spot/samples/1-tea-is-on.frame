@@ -1,0 +1,148 @@
+frame=
+detail=
+active=true
+
+box=card
+class=sheet:hidden menubar:hidden grow justify-between gap-1
+
+text=card-name
+parent=card
+class=font-title truncate small:hidden
+value=Tea
+
+box=card-foot
+parent=card
+class=flex-row items-center justify-between gap-2 small:grow small:justify-center
+
+text=card-end
+parent=card-foot
+class=font-detail text-secondary truncate small:hidden
+value=+1 more
+
+text=card-left
+parent=card-foot
+class=font-detail tabular-nums px-2 py-0.5 rounded-full bg-current/15 shrink-0
+value=3:42
+
+number=bar
+class=hidden menubar:flex
+title=Tea
+value=3:42
+
+field=search
+variant=search
+placeholder=Type a timer, such as 10m tea
+class=card:hidden
+
+box=list
+role=list
+recents=false
+class=card:hidden
+
+text=kept-head
+parent=list
+class=font-section
+value=Timers
+
+box=kept
+parent=list
+
+item=tea
+parent=kept
+title=Tea
+detail=Ends 15:40
+icon=timer
+close=false
+
+number=tea.left
+parent=tea
+value=3:42
+
+button=press
+parent=tea
+title=Pause
+close=false
+
+button=extend
+parent=tea
+title=Add 5 Minutes
+icon=goforward.5
+scope=item
+close=false
+
+button=cancel
+parent=tea
+title=Cancel
+icon=xmark.circle
+shortcut=cmd+backspace
+scope=item
+close=false
+
+item=laundry
+parent=kept
+title=Laundry
+detail=Paused
+icon=pause.circle
+close=false
+
+number=laundry.left
+parent=laundry
+display=21:05
+
+button=press
+parent=laundry
+title=Resume
+close=false
+
+button=extend
+parent=laundry
+title=Add 5 Minutes
+icon=goforward.5
+scope=item
+close=false
+
+button=cancel
+parent=laundry
+title=Cancel
+icon=xmark.circle
+shortcut=cmd+backspace
+scope=item
+close=false
+
+text=presets-head
+parent=list
+class=font-section
+value=Start
+
+box=presets
+parent=list
+
+item=preset.0
+parent=presets
+title=5 minutes
+icon=play.circle
+data.words=5m
+
+button=press
+parent=preset.0
+title=Start
+
+item=preset.1
+parent=presets
+title=10 minutes
+icon=play.circle
+data.words=10m
+
+button=press
+parent=preset.1
+title=Start
+
+item=preset.2
+parent=presets
+title=25 minutes
+icon=play.circle
+data.words=25m
+
+button=press
+parent=preset.2
+title=Start

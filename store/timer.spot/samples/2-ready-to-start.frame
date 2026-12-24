@@ -1,0 +1,51 @@
+frame=
+detail=Start a timer
+active=false
+
+field=search
+variant=search
+placeholder=Type a timer, such as 10m tea
+class=card:hidden
+
+box=list
+role=list
+recents=false
+class=card:hidden
+
+text=presets-head
+parent=list
+class=font-section
+value=Start
+
+box=presets
+parent=list
+
+item=preset.0
+parent=presets
+title=5 minutes
+icon=play.circle
+data.words=5m
+
+button=press
+parent=preset.0
+title=Start
+
+item=preset.1
+parent=presets
+title=10 minutes
+icon=play.circle
+data.words=10m
+
+button=press
+parent=preset.1
+title=Start
+
+item=preset.2
+parent=presets
+title=25 minutes
+icon=play.circle
+data.words=25m
+
+button=press
+parent=preset.2
+title=Start
