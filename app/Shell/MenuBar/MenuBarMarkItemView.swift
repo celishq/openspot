@@ -4,7 +4,7 @@ import SwiftUI
 struct MenuBarMarkItemView: View {
     let mark: MenuBarMark
     var pulses = false
-    var onResize: () -> Void = {}
+    var onResize: (CGFloat) -> Void = { _ in }
 
     private var markColour: Color {
         SpotToneWords.colour(of: mark.tone)?.color ?? .primary
@@ -25,7 +25,7 @@ struct MenuBarMarkItemView: View {
         .opacity(mark.isStale ? SpotTheme.stale : 1)
         .symbolEffect(.pulse, options: .nonRepeating, isActive: pulses)
         .fixedSize(horizontal: true, vertical: false)
-        .onGeometryChange(for: CGFloat.self, of: \.size.width) { _ in onResize() }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { onResize($0) }
     }
 
     @ViewBuilder

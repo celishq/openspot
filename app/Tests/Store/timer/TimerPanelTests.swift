@@ -140,6 +140,16 @@ final class TimerPanelTests: PanelCase {
         try await wait("the timer in the menu bar again") { self.marks == ["Tea"] }
     }
 
+    func testAClickOnTheMenuBarItemHangsTheSheetWithTheTimer() async throws {
+        try await command("/timer 15s")
+        try await wait("the timer") { self.marks == [""] }
+
+        model.openFromMenuBar("timer")
+
+        try await wait("the hung sheet") { self.host.hangs == ["timer"] && self.model.runs.floating.contains("timer") }
+        try await wait("its rows") { self.model.runsByID["timer"]?.list.shown.contains { $0.title == "15 seconds" } == true }
+    }
+
     func testTwoTimersRunAtOnceAndTheNextToEndLeads() async throws {
         try await command("/timer 20m laundry")
         try await wait("the first") { self.marks == ["Laundry"] }
