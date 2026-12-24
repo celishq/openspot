@@ -37,7 +37,7 @@ extension Theme {
             backdrop = Backdrop(style: choices.word("look", "backdrop") ?? .blur, reach: choices.word("look", "reach") ?? .tiles, exact: exact)
             let halo = Double(SpotTokens.halo)
             hintBlock = space.rowGap + Double(SpotTokens.hintPillHeight)
-            sevenRowHeight = 2 * halo + Double(SpotTokens.rows + 1) * space.cell + Double(SpotTokens.rows) * space.rowGap + hintBlock
+            sevenRowHeight = 2 * halo + Double(SpotTokens.leastRows + 1) * space.cell + Double(SpotTokens.leastRows) * space.rowGap + hintBlock
             sheetMaxHeight = sevenRowHeight - 2 * halo - hintBlock
             sheetFieldDrop = space.padding + space.glyph + space.rowGap
             sheetRowsTop = sheetFieldDrop + space.listRow + space.rowGap

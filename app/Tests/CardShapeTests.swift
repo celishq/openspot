@@ -108,6 +108,22 @@ final class CardShapeTests: PanelCase {
         XCTAssertEqual(model.visible.count, 8)
     }
 
+    func testAFullPanelRefusesACardAndKeepsEachOther() async throws {
+        let others = try await openAFullPanel(rows: SpotTokens.mostRows)
+        try script("extra", toml: "title = 'Extra'\nsize = 'strip'", "")
+        try await model.reload()
+        try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: "extra") }
+        try await model.reload()
+        model.openHub()
+
+        XCTAssertEqual(model.addToPanel("extra"), .full)
+        XCTAssertEqual(model.top("extra"), .full)
+
+        XCTAssertEqual(Set(model.visible.map(\.id)), Set(["alerts"] + others))
+        XCTAssertFalse(model.isOnPanel(try XCTUnwrap(model.card(id: "extra"))))
+        XCTAssertTrue(model.freeCells.isEmpty)
+    }
+
     func testTheCopyOfThePanelInTheWindowTakesItsOwnRowsAndNoRoomBelow() async throws {
         model.take(roomBelow: 300)
         _ = try await openAFullPanel()

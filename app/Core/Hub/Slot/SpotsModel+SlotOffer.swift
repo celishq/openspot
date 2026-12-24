@@ -36,7 +36,7 @@ extension SpotsModel {
         asOnePress {
             guard let offer = hub.session.slotOffer, let id = id ?? offer.highlighted else { return }
             hub.session.slotOffer = nil
-            _ = place(id, at: offer.cell)
+            add(id, at: offer.cell)
         }
     }
 

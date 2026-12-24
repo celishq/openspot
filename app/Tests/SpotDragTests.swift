@@ -81,6 +81,14 @@ final class SpotDragTests: XCTestCase {
         XCTAssertEqual(moved.layout.count, 7)
     }
 
+    func testAGuestHasNoPlaceOnAFullPanel() {
+        let two = PanelLayout(columns: 4, rows: 2)
+        let full = two.place((0..<2).map { PanelSpot(size: .strip, cell: PanelCell(row: $0, column: 0)) })
+        let guest = SpotDrag(guest: "z", origin: .list, size: .small, placements: full, panel: two, choices: SpotSize.all)
+
+        XCTAssertNil(guest.moved(to: PanelCell(row: 0, column: 0)))
+    }
+
     func testAPointOnThePanelOrJustPastItHoldsTheDropAndAFarOneDoesNot() {
         let start = placements([PanelSpot(size: .small, cell: PanelCell(row: 6, column: 0))])
         let drag = SpotDrag(id: "a", index: 0, placements: start, panel: panel, choices: SpotSize.all)

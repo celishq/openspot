@@ -17,7 +17,7 @@ To move a card, hold `⌘` and drag it. To take it off, hold `⌘` and click its
 
 When you drop a card on a smaller space, it shrinks to fit. When it's bigger, it pushes the others along, and the
 panel grows by a row when they need one. While you arrange, a free row shows under your last card, so you can always add one
-more, up to 28 rows. A panel taller than your screen scrolls.
+more, up to 28 rows. A full panel takes no new card until you take one off. A panel taller than your screen scrolls.
 
 ## Arrange everything at once
 

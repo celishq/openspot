@@ -255,7 +255,7 @@ final class SpotsModelDragTests: PanelCase {
         try await model.reloadOnPanel()
 
         XCTAssertEqual(model.visible.count, 30)
-        XCTAssertGreaterThan(model.placements.map(\.row).max() ?? 0, SpotTokens.rows - 1)
+        XCTAssertGreaterThan(model.placements.map(\.row).max() ?? 0, SpotTokens.leastRows - 1)
         XCTAssertTrue(model.leftOut.isEmpty)
         XCTAssertEqual(model.placements.indices.map { $0 }, model.placements.map(\.index))
     }

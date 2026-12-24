@@ -47,7 +47,7 @@ public final class Store {
     @ObservationIgnored let clock: RunClock
     @ObservationIgnored private let tools: SwiftBuild
     @ObservationIgnored let changed: @MainActor () async -> Void
-    @ObservationIgnored private let installed: @MainActor (String, PanelCell?) async -> [String]
+    @ObservationIgnored private let installed: @MainActor (String, PanelCell?) async -> PanelPlace
     @ObservationIgnored private var askCell: PanelCell?
     @ObservationIgnored private var isAnswerDue = false
     @ObservationIgnored private var isDeclined = false
@@ -57,7 +57,7 @@ public final class Store {
 
     public init(
         places: AppPlaces, clock: RunClock = RunClock(), tools: URL = URL(fileURLWithPath: "/usr/bin", isDirectory: true), changed: @escaping @MainActor () async -> Void = {},
-        installed: @escaping @MainActor (String, PanelCell?) async -> [String] = { _, _ in [] }, toast: @escaping @MainActor (ToastNote) -> Void = { _ in },
+        installed: @escaping @MainActor (String, PanelCell?) async -> PanelPlace = { _, _ in .placed }, toast: @escaping @MainActor (ToastNote) -> Void = { _ in },
         listed: @escaping @MainActor () -> Void = {}
     ) {
         self.places = places
@@ -421,10 +421,9 @@ public final class Store {
         switch await Self.run(work) {
         case .success(let said):
             await changed()
-            let off = if let id { await installed(id, cell) } else { [String]() }
+            let isFull = if let id { await installed(id, cell) == .full } else { false }
             await read()
-            let moved = off.isEmpty ? "" : " Moved \(off.joined(separator: ", ")) off the panel."
-            toast(ToastNote(words: said.trimmingCharacters(in: .newlines) + moved))
+            toast(ToastNote(words: said.trimmingCharacters(in: .newlines) + (isFull ? " \(PanelPlace.fullWords)" : "")))
             return true
         case .failure(let error):
             toast(.failure(SpotsModel.reason(error)))

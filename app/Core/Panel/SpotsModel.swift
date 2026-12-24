@@ -122,7 +122,7 @@ public final class SpotsModel {
         let shown = SpotPlacement.height(of: placements)
         let cards = content.isFixed && isArranging ? max(open.height, shown) : shown
         if isHubOpen, gesture == nil { hub.take(panelRows: open.rows) }
-        let height = PanelHeight(cards: cards, fieldRoom: roomAboveCards, roomBelow: isHubOpen ? max(cards - SpotTokens.height(rows: SpotTokens.rows), 0) : roomBelow, isFixed: content.isFixed)
+        let height = PanelHeight(cards: cards, fieldRoom: roomAboveCards, roomBelow: isHubOpen ? max(cards - SpotTokens.height(rows: SpotTokens.leastRows), 0) : roomBelow, isFixed: content.isFixed)
         if height != panelHeight { panelHeight = height }
         takeShade()
     }
@@ -335,7 +335,7 @@ public final class SpotsModel {
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
     public internal(set) var freeCells: [PanelCell] = []
-    public private(set) var openPanel = PanelLayout(rows: SpotTokens.rows)
+    public private(set) var openPanel = PanelLayout(rows: SpotTokens.leastRows)
     var offPanelSpots = 0
     public internal(set) var isPanelFixed = true
     public var tip: SpotTip?

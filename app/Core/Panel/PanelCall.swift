@@ -185,9 +185,8 @@ enum PanelCall: NounCall {
             await app.spotsChanged()
             let name = await app.panelSpots().first { $0.id == id }?.name ?? id
             switch await app.top(id, selects: selects) {
-            case .placed(let off) where off.isEmpty: return "\(name) is at the top of the panel.\n"
-            case .placed(let off): return "\(name) is at the top of the panel. Moved \(off.joined(separator: ", ")) off the panel.\n"
-            case .tooLarge: throw SpotError.failed(1, "\(name) is larger than the panel.")
+            case .placed: return "\(name) is at the top of the panel.\n"
+            case .full: throw SpotError.failed(1, "\(PanelPlace.fullWords) To make room for \(name), run `openspot panel off <id>`.")
             case .unknown: throw SpotError.failed(1, "You have no spot `\(id)` to put on top. Run `openspot panel list` to see each one.")
             }
         }

@@ -74,7 +74,7 @@ public struct SpotDrag: Equatable, Sendable {
         guard !isGuest else {
             let size = panel.size(of: start, at: cell, among: [], choices: choices)
             let room = panel.room(for: [PanelSpot(size: size, cell: cell)], among: homeLayout)
-            guard let placement = room.guests.first else { return nil }
+            guard room.others.count == homeLayout.count, let placement = room.guests.first else { return nil }
             next.layout = room.others
             next.placement = placement.reindexed(index)
             return next

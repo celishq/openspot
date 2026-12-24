@@ -2,12 +2,11 @@ import Foundation
 
 public struct PanelLayout: Equatable, Sendable {
     public static let widths = [4, 6, 8]
-    public static let mostRows = 28
 
     public let columns: Int
     public let rows: Int
 
-    public init(columns: Int = SpotTokens.columns, rows: Int = PanelLayout.mostRows) {
+    public init(columns: Int = SpotTokens.columns, rows: Int = SpotTokens.mostRows) {
         self.columns = columns
         self.rows = rows
     }
@@ -72,14 +71,9 @@ public struct PanelLayout: Equatable, Sendable {
             .first { fits($0, at: cell, in: taken) } ?? size
     }
 
-    public func fit(_ size: SpotSize, at cell: PanelCell, among others: [SpotPlacement], choices: [SpotSize]) -> SpotSize? {
-        let fitted = self.size(of: size, at: cell, among: others, choices: choices)
-        return fits(fitted, at: cell, in: occupancy(of: others)) ? fitted : nil
-    }
-
     public func opened(around placements: [SpotPlacement], for size: SpotSize = .small) -> PanelLayout {
         let foot = placements.map { $0.row + $0.size.rows }.max() ?? 0
-        return PanelLayout(columns: columns, rows: min(max(SpotTokens.rows, foot + size.rows), rows))
+        return PanelLayout(columns: columns, rows: min(max(SpotTokens.leastRows, foot + size.rows), rows))
     }
 
     public func freeCells(around placements: [SpotPlacement]) -> [PanelCell] {

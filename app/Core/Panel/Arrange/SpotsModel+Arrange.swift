@@ -26,7 +26,14 @@ extension SpotsModel {
 
     @discardableResult
     public func addToPanel(_ id: String) -> PanelPlace {
-        asOnePress { place(id, at: firstFreeCell, selects: false) }
+        asOnePress { add(id, at: firstFreeCell) }
+    }
+
+    @discardableResult
+    func add(_ id: String, at cell: PanelCell, ending: () -> Void = {}, landed: @escaping @MainActor () -> Void = {}) -> PanelPlace {
+        let place = place(id, at: cell, ending: ending, landed: landed)
+        if place == .full { toast(.failure(PanelPlace.fullWords)) }
+        return place
     }
 
     var firstFreeCell: PanelCell {
@@ -35,15 +42,10 @@ extension SpotsModel {
 
     func place(_ id: String, at first: PanelCell, selects: Bool = false, ending: () -> Void = {}, landed: @escaping @MainActor () -> Void = {}) -> PanelPlace {
         guard let entry = card(id: id), arranges(entry) else { return .unknown }
-        guard let (others, laid) = addition(of: entry, at: first) else { return .tooLarge }
-        let placed = Set(laid.map(\.index))
-        let off = others.indices.filter { !placed.contains($0) }.map { others[$0] }
-        saveLayout(laid, as: .add, of: others + [entry], selecting: id, ending: ending, landed: landed, also: { choices in
-            choices.set(isOnPanel: true, of: id)
-            for spot in off { choices.set(isOnPanel: false, of: spot.id) }
-        })
+        guard let (others, laid) = addition(of: entry, at: first) else { return .full }
+        saveLayout(laid, as: .add, of: others + [entry], selecting: id, ending: ending, landed: landed, also: { $0.set(isOnPanel: true, of: id) })
         if selects { _ = showCard(id) }
-        return .placed(off: off.map(\.spot.name))
+        return .placed
     }
 
     func addition(of entry: Entry, at first: PanelCell) -> (others: [Entry], laid: [SpotPlacement])? {
@@ -51,7 +53,7 @@ extension SpotsModel {
         let size = panel.size(of: entry.ownSize, at: first, among: [], choices: sizes(of: entry))
         let spots = others.map { $0.panelSpot(in: panel) } + [PanelSpot(size: size, cell: first)]
         let laid = panel.place(spots, first: [others.count])
-        return laid.contains(where: { $0.index == others.count }) ? (others, laid) : nil
+        return laid.count == spots.count ? (others, laid) : nil
     }
 
     @discardableResult
