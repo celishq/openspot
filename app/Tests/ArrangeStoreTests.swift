@@ -97,7 +97,7 @@ final class ArrangeStoreTests: PanelCase {
         }
 
         model.show(tab: .store)
-        watch("store page") { _ = store.page; _ = store.shown; _ = store.about }
+        watch("store page") { _ = store.page; _ = store.shown; _ = store.installedPage }
         watch("store list") { _ = store.cards; _ = store.offered; _ = store.sources }
         watch("hub") { _ = self.model.hub.items; _ = self.model.hub.store; _ = self.model.hub.pickedItem; _ = self.model.isStoreHeld }
 
@@ -432,7 +432,7 @@ final class ArrangeStoreTests: PanelCase {
         model.openStorePage("alpha")
 
         XCTAssertEqual(model.settingsBook.page, .spotOf("alpha"))
-        try await wait("the about of alpha", until: { model.hubStore?.about?.id == "alpha" })
+        try await wait("the about of alpha", until: { model.hubStore?.installedPage?.id == "alpha" })
     }
 
     func testTheHubStaysOpenWithItsPageWhileSystemSettingsIsInFront() async throws {

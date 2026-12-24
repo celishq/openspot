@@ -82,6 +82,28 @@ final class HubTabTests: PanelCase {
         }
     }
 
+    func testASpotPickedWhileAReleaseOpensOverItShowsItsPage() async throws {
+        try await openHub()
+        model.closeHub(givesPanel: true)
+        let (gate, hold) = AsyncStream.makeStream(of: Void.self)
+        let opening = Task {
+            try await model.showStore(proposal: "next", title: "Next") {
+                for await _ in gate {}
+                throw SpotError.fault("no release")
+            }
+        }
+        try await wait("the release that opens") { self.hub.opening != nil }
+        try await wait("the store under it") { self.hub.tab == .store && self.hub.pickedItem != nil }
+        let covered = try XCTUnwrap(hub.picked)
+
+        model.pick(covered)
+
+        XCTAssertNil(hub.opening)
+        try await wait("the page of the spot under it") { self.model.hubStore?.page?.id == covered }
+        hold.finish()
+        _ = await opening.result
+    }
+
     func testAnOpenThatNamesNoTabReopensTheTabYouLeft() async throws {
         try await openHub()
         model.show(tab: .store)
