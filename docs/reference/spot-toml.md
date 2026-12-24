@@ -379,8 +379,9 @@ button, a field or an item, the id of a button or a field with no `action=`, and
 | `icon`                                    | Text         | The spot's icon | The icon beside the title.                                |
 | <a id="inputsname"></a>`inputs.<name>`    | [An input](#an-input) | None   | A value the action takes. [Ask for details in a form](../act/forms.md) shows how people fill it in. |
 | <a id="outputsname"></a>`outputs.<name>`  | [An input](#an-input) | None   | A value the action gives back, as a key of its [`out=` answer](protocol.md#the-answer). |
-| `close`                                   | Bool         | `true`          | `false` keeps the panel open after the action runs.       |
+| `close`                                   | Bool         | `true`          | The panel closes at the press. `false` keeps it open, as an action that shows a form or pushes a page needs. |
 | <a id="confirm"></a>`confirm`             | Text         | None            | The words of a [toast that waits](#the-wait-of-confirm) before the action runs, written as what will happen. |
+| `wait`                                    | Text         | None            | What a toast says, such as `"Getting the page"`, when a press that closed the panel still runs after 3 seconds. |
 | `destructive`                             | Bool         | `false`         | `true` shows the action in red in the `⌘K` menu, for one that deletes or removes, such as Uninstall…. |
 | <a id="dry-run"></a>`dry-run`             | Bool         | `false`         | `true` lets an agent run the action [as a read first](#a-dry-run). |
 | <a id="takes"></a>`takes`                 | List of text | None            | The kinds of value that the action's input takes: `image`, `video`, `audio`, `text`, `link`, `color`, `file`, `folder`, `spot`, a file ending such as `png`, or `*` for any file. See [How it takes it](../connect/attachments.md#how-it-takes-it). |
@@ -444,8 +445,10 @@ first.
 ### A sheet on an attachment
 
 When an attachment or a drop runs an action, Openspot closes the panel first, so a paste or a key goes to the app in
-front. With `close = false`, Return opens your sheet on the value instead:
+front. An action that shows a form or a page then fails, since both need the panel. With `close = false`, Return opens
+your sheet on the value instead:
 
+- A spot with `places = []` has no sheet of its own, so its action runs, and can push a page while the panel stays.
 - Until the sheet closes, each of its calls gets the value as the action would, and the attachment's app as
   `input.openspot.app=`. With every value at hand, your spot calls the action itself.
 - The sheet shows Loading… until `show` answers.

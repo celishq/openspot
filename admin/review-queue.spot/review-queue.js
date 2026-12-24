@@ -110,10 +110,10 @@ async function frame(releases, env) {
     { box: "items", role: "list" },
     { button: "approve", parent: "items", title: "Approve", shortcut: "cmd+return", wait: "Approving", close: "false" },
     { button: "reject", parent: "items", title: "Reject", shortcut: "cmd+backspace", close: "false" },
-    { button: "reveal", parent: "items", title: "Show in Finder", shortcut: "cmd+shift+r" },
+    { button: "reveal", parent: "items", title: "Show in Finder", shortcut: "cmd+shift+r", close: "false" },
     { button: "remove", parent: "items", title: "Remove from Store", close: "false" },
-    ...rows.map((release) => ({ item: release.event, parent: "items", title: nameOf(release), detail: `${ageOf(release)} · ${originOf(release)}`, icon: "shippingbox", ...marks[release.verdict], hides: "remove" })),
-    ...store.filter((spot) => spot.store).map((spot) => ({ item: spot.id, parent: "items", title: spot.name, detail: "In the Store", icon: "bag", hides: ["approve", "reject", "reveal"] })),
+    ...rows.map((release) => ({ item: release.event, parent: "items", title: nameOf(release), detail: `${ageOf(release)} · ${originOf(release)}`, icon: "shippingbox", ...marks[release.verdict], hides: "remove", close: "false" })),
+    ...store.filter((spot) => spot.store).map((spot) => ({ item: spot.id, parent: "items", title: spot.name, detail: "In the Store", icon: "bag", hides: ["approve", "reject", "reveal"], close: "false" })),
   ]
 }
 

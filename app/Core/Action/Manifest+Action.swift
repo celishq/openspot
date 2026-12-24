@@ -3,7 +3,7 @@ import Foundation
 extension Manifest {
     public struct Action: Equatable, Sendable {
         static let table = "actions"
-        static let keys: Set<String> = ["title", "detail", "icon", "confirm", "value"]
+        static let keys: Set<String> = ["title", "detail", "icon", "confirm", "wait", "value"]
         static let appKeys: Set<String> = ["offers", "shortcut", "close", "when"]
         static let attachments = "attachments"
         static let takesKey = "takes"
@@ -21,6 +21,7 @@ extension Manifest {
         public let detail: String?
         public private(set) var icon: String?
         public let confirm: String?
+        public let wait: String?
         public let dryRun: Bool
         public let inputs: [Parameter]
         public let outputs: [Parameter]
@@ -105,6 +106,7 @@ extension Manifest {
             detail = texts["detail"]
             icon = texts["icon"]
             confirm = texts["confirm"]
+            wait = texts["wait"]
             value = texts["value"]
             dryRun = flags[Self.dryRunKey] ?? false
             changes = flags[Self.changesKey] ?? false

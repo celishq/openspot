@@ -36,7 +36,7 @@ final class MainCommandTests: PanelCase {
 
     func testReturnShowsTheFormThatTheOneCommandPrintsBeforeItRuns() async throws {
         try "#!/bin/sh\ncase \"$1\" in show) printf 'item=one\\ntitle=Berlin\\n' ;; plan) grep -q '^input.hour=.' || { printf 'form=plan\\ntitle=Plan a call\\n\\nfield=hour\\ntitle=Hour\\ntype=number\\n'; exit 0; }; \(TestSpot.notify) 'Ran plan' ;; esac\n"
-            .writeScript(to: spots.spotFile("cities"), toml: "title = 'Cities'\n[actions.plan]\ntitle = 'Plan a call'\ninputs.hour = 'number'\n\(TestSpot.sheet)")
+            .writeScript(to: spots.spotFile("cities"), toml: "title = 'Cities'\n[actions.plan]\ntitle = 'Plan a call'\ninputs.hour = 'number'\nclose = false")
         await model.reload()
         model.isShown = true
         model.panelWillShow()

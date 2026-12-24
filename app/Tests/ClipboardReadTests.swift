@@ -16,8 +16,8 @@ final class ClipboardReadTests: XCTestCase {
         api = CommandAPI(mac: Mac(clipboard: board), places: .test(["OPENSPOT_CONFIG": folder.path]), runs: runs)
     }
 
-    private func call(_ arguments: [String]) async throws -> CommandAnswer {
-        let request = CommandRequest(arguments: ["clipboard", "read"] + arguments, folder: folder.path)
+    private func call(_ arguments: [String], verb: String = "read") async throws -> CommandAnswer {
+        let request = CommandRequest(arguments: ["clipboard", verb] + arguments, folder: folder.path)
         let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request))
         return await work()
     }
@@ -35,6 +35,35 @@ final class ClipboardReadTests: XCTestCase {
 
         XCTAssertEqual([fresh.output, late.output, old.output, plain.output, next.output], ["https://a.com/x\n", "https://a.com/x\n", "", "https://a.com/x\n", "two\nlines"])
         XCTAssertEqual([fresh.code, old.code], [0, 0])
+    }
+
+    func testASecretThatLeavesGivesBackTheEarlierCopyWithItsAge() async throws {
+        board.copy("mine")
+        _ = try await call(["--within", "120"])
+        clock.advance(by: 100)
+        _ = try await call(["--text", "tok-123", "--secret"], verb: "copy")
+        XCTAssertEqual(board.text(), "tok-123")
+
+        clock.advance(by: Clipboard.secretHold)
+
+        XCTAssertEqual(board.text(), "mine")
+        try await wait("the age of the earlier copy") { self.runs.copyWatch.age() == 160 }
+    }
+
+    func testASecretStillLeavesAfterAPasteOverIt() async throws {
+        for expiresUnderPaste in [false, true] {
+            board.copy("mine")
+            _ = try await call(["--text", "tok-123", "--secret"], verb: "copy")
+            if expiresUnderPaste { clock.advance(by: Clipboard.secretHold - 0.2) }
+            _ = try await call(["--text", "x"], verb: "paste")
+            try await wait("the hold") { self.clock.isSleeping(for: Clipboard.pasteHold) }
+            clock.advance(by: Clipboard.pasteHold)
+            if !expiresUnderPaste {
+                try await wait("the secret back") { self.board.text() == "tok-123" }
+                clock.advance(by: Clipboard.secretHold)
+            }
+            try await wait("the earlier copy") { self.board.text() == "mine" }
+        }
     }
 
     func testBlocksPrintEachKindOfCopyAsLinesOfItsKind() async throws {

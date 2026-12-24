@@ -72,16 +72,13 @@ extension SettingsBook {
     private func lend(_ secret: String, saying words: String) {
         guard let model, let board = model.runs.api?.mac.clipboard else { return }
         do {
-            copiedSecret = try Clipboard(board: board).copy(secret: secret, clock: model.runs.clock)
+            let loans = model.runs.clipboardLoans
+            let seen = loans.begin()
+            loans.keep(secret: try Clipboard(board: board).lend(secret: secret), seen: seen, on: board)
             say(words)
         } catch {
             model.toast(.failure(Self.reason(error)))
         }
-    }
-
-    func forgetCopiedSecret() {
-        if let loan = copiedSecret { _ = model?.runs.api?.mac.clipboard?.end(loan) }
-        copiedSecret = nil
     }
 
     public func choices(at places: [Int]) -> [[String]] {

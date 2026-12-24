@@ -41,7 +41,7 @@ public struct CommandAction: Equatable, Sendable {
     }
 
     static func act(_ act: PeekAct, name: String, title: String) -> CommandAction {
-        CommandAction(kind: .act(act, name: name), title: title, scope: .item, after: .close)
+        CommandAction(kind: .act(act, name: name), title: title, scope: .item, after: AfterPress(close: nil, act: act))
     }
 
     static func group(_ name: String, title: String) -> CommandAction {
@@ -111,7 +111,7 @@ public struct CommandAction: Equatable, Sendable {
     }
 
     init(kind: Kind, title: String, key: ActionKey? = nil, scope: Scope, of action: Manifest.Action) {
-        self.init(kind: kind, title: title, key: key, scope: scope, after: action.after, confirm: action.confirm, isDestructive: action.isDestructive)
+        self.init(kind: kind, title: title, key: key, scope: scope, after: action.after, confirm: action.confirm, wait: action.wait, isDestructive: action.isDestructive)
     }
 
     private init(

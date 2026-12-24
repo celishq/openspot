@@ -20,11 +20,6 @@ final class OpenCall {
     enum Mark {
         case picture
         case page
-        case closed
-    }
-
-    var keepsPanel: Bool {
-        !marks.isEmpty
     }
 
     init(_ request: SpotRun.Call, waits: Bool = false, started: Date) {

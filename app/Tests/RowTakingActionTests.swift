@@ -110,7 +110,7 @@ final class RowTakingActionTests: AttachmentCase {
     }
 
     func testAnActionOfASpotWithNoPlaceThatPushesAPageOpensItsSheetFromTheMenuOfASearchRow() async throws {
-        try script("gone", toml: "title = 'Gone'\nplaces = []\n[actions.uninstall]\ntitle = 'Uninstall…'\ntakes = ['app']\ninputs.app = { type = '[file]', required = true }\n", """
+        try script("gone", toml: "title = 'Gone'\nplaces = []\n[actions.uninstall]\ntitle = 'Uninstall…'\nclose = false\ntakes = ['app']\ninputs.app = { type = '[file]', required = true }\n", """
         route=$(grep '^input\\.openspot\\.route=' | sed 's/^input\\.openspot\\.route=//')
         case "$1:$route" in
           uninstall:*) '\(client.path)' route push files --title 'Uninstall Zed' ;;

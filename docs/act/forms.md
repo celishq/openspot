@@ -15,6 +15,7 @@ icon = "note.text"
 [actions.add]
 title = "Add note"
 icon = "plus"
+close = false
 inputs.note = { type = "text", description = "What to note" }
 inputs.urgent = "bool"
 ```
@@ -37,6 +38,9 @@ esac
 
 A press on Add note gives no note, so the script prints the form. Return moves from Note to Urgent, and `⌘` Return
 saves. Openspot then runs `notes.sh add` again with each value on stdin, such as `input.note=Call the bank`.
+
+A press closes the panel at once, so an action that can print a form needs `close = false`. Without it, the panel stays
+closed, and a toast says what to add.
 
 The `type` of a field decides how it looks, such as a switch for a `bool` or a menu for a `choice`.
 [Fields](../reference/blocks.md#fields) lists each type and key.

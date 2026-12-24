@@ -7,9 +7,9 @@ enum SessionCall: NounCall {
     private static let panel = "moves the panel"
 
     static let noun = CommandNoun("session", verbs: [
-        CommandVerb("open", "<id>", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { $0.one.map(Self.open) },
-        CommandVerb("back", "[steps]", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { Self.step($0, by: -1) },
-        CommandVerb("forward", "[steps]", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { Self.step($0, by: 1) },
+        CommandVerb("open", "<id>", rule: CallRule(inShow: .changes(panel), flags: [.needsApp, .needsPanel])) { $0.one.map(Self.open) },
+        CommandVerb("back", "[steps]", rule: CallRule(inShow: .changes(panel), flags: [.needsApp, .needsPanel])) { Self.step($0, by: -1) },
+        CommandVerb("forward", "[steps]", rule: CallRule(inShow: .changes(panel), flags: [.needsApp, .needsPanel])) { Self.step($0, by: 1) },
     ])
 
     private static func step(_ words: CallWords, by sign: Int) -> SessionCall? {

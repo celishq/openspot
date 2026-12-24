@@ -50,7 +50,7 @@ What a function returns decides what Openspot shows:
 | A string                | The lines in it, as a script prints them.                            |
 | Another object          | The action's outputs, as an `out=` block: each key is one output.    |
 | `true`                  | The line `true`.                                                     |
-| Nothing, or `false`     | Nothing. The panel closes after a press.                             |
+| Nothing, or `false`     | Nothing.                                                             |
 
 - A function can also return a promise of any of these. An array as a value of a key repeats the key, once per value.
 - `children` holds the blocks inside a block, such as `{ box: "row", children: [{ text: "left", value: "Left" }] }`.

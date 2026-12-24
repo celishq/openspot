@@ -241,19 +241,18 @@ final class DrawSpotTests: XCTestCase {
         try write("Flows", id: "flows", age: 120)
         try write("Plan", id: "plan", age: 60)
         let sheet = try await opened(spot)
-        var closes = 0
-        sheet.onReport = { report in
-            if case .done = report { closes += 1 }
-        }
 
-        sheet.pick(try row("flows", in: sheet), closes: true) { _ in }
-        try await wait("the close of the first pick") { closes == 1 }
+        runs.isPanelClosing = true
+        sheet.pick(try row("flows", in: sheet), as: Press(after: .close))
+        runs.panelClosed()
+        runs.panelOpened()
+        sheet.open {}
         try await wait("the rows of the next turn") { sheet.list.shown.first?.run == "1:new" }
         XCTAssertEqual(sheet.calls.count, 1)
 
-        sheet.pick(try row("plan", in: sheet), closes: true) { _ in }
-        try await wait("the close of the second pick") { closes == 2 }
-        XCTAssertEqual(sheet.calls.count, 1)
+        sheet.pick(try row("plan", in: sheet), as: Press(after: .close))
+        XCTAssertEqual(sheet.calls.count, 2)
+        try await wait("the end of the second pick") { sheet.calls.count == 1 }
     }
 
     func testADeleteTakesEachImageOfTheBoardToTheTrash() async throws {

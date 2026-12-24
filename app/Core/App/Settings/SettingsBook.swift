@@ -44,7 +44,6 @@ public final class SettingsBook {
     @ObservationIgnored private(set) var building: Task<Void, Never>?
     @ObservationIgnored private(set) var builds = 0
     @ObservationIgnored private var isAhead = false
-    @ObservationIgnored var copiedSecret: ClipboardLoan?
 
     public init() {
         chop.book = self

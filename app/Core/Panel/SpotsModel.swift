@@ -689,7 +689,10 @@ public final class SpotsModel {
             stopRecording()
             closeMenu()
             endArranging(moving: false)
-            if isPanelOverHub { return lowerPanel() }
+            if isPanelOverHub {
+                runs.isPanelClosing = false
+                return lowerPanel()
+            }
             shutHub()
             isShown = false
             takeEntryKey()
@@ -728,7 +731,6 @@ public final class SpotsModel {
     }
 
     public func quit() {
-        settingsBook.forgetCopiedSecret()
         channels.stop()
         runs.quit()
         switch changeAtQuit {
@@ -776,8 +778,6 @@ public final class SpotsModel {
             self.move(move, in: id)
         case .refused(let item):
             shakes[Self.shakeKey(of: item, in: id), default: 0] += 1
-        case .done:
-            if isHubOpen { finishPick() } else if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
         case .form(let form):
             showPageForm(form, of: id)
         case .pressForm(let form, let action):

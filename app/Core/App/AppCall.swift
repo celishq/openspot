@@ -19,7 +19,7 @@ enum AppCall: NounCall {
             if words.none { return Self.quit }
             return words.one.flatMap { $0.isEmpty || $0.hasPrefix("-") ? nil : Self.quitApp($0) }
         },
-        CommandVerb("settings", "[--at <where>]", rule: CallRule(inShow: .changes("opens a window"), flags: .needsApp)) { words in
+        CommandVerb("settings", "[--at <where>]", rule: CallRule(inShow: .changes("opens a window"), flags: [.needsApp, .needsPanel])) { words in
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }
             return Self.settings(at: fit.value("--at"))
         },

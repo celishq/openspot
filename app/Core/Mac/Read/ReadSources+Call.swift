@@ -31,7 +31,7 @@ extension ReadSources {
         let asks = asks ?? !context.isInShow
         return CommandAnswer.work {
             var sources = try Mac.part(mac.sources, "reads")
-            if let board, let runs { sources.copy = { await Clipboard(board: board).selection(runs: runs) } }
+            if let board, let runs { sources.copy = { await Clipboard(board: board).selection(loans: runs.clipboardLoans, clock: runs.clock) } }
             return try await read(sources, asks).map(\.text).joined(separator: "\n")
         }
     }

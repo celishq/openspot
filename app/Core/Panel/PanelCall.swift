@@ -11,7 +11,7 @@ enum PanelCall: NounCall {
     case top(String, selects: Bool)
     case off(String)
 
-    private static let rule = CallRule(use: .app, used: "drove the panel", inShow: .changes("moves the panel"), flags: .needsApp)
+    private static let rule = CallRule(use: .app, used: "drove the panel", inShow: .changes("moves the panel"), flags: [.needsApp, .needsPanel])
     private static let read = CallRule(flags: .needsApp)
     private static let pace = 80
     private static let within: TimeInterval = 10
@@ -39,7 +39,7 @@ enum PanelCall: NounCall {
         CommandVerb("wait", "<key>=<value>... [--within <age>]", rule: read) { words in
             Self.wait(words.rest)
         },
-        CommandVerb("edit", "[--tab <tab>]", rule: CallRule(inShow: .changes("opens the panel"))) { words in
+        CommandVerb("edit", "[--tab <tab>]", rule: CallRule(inShow: .changes("opens the panel"), flags: .needsPanel)) { words in
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }
             guard let tab = fit.value("--tab").map(HubTab.init(rawValue:)) else { return Self.edit(nil) }
             return tab.map { Self.edit($0) }
@@ -47,11 +47,11 @@ enum PanelCall: NounCall {
         CommandVerb("list", "[--json]") { words in
             words.fit.flatMap { $0.rest.isEmpty ? Self.list($0.form) : nil }
         },
-        CommandVerb("top", "<id> [--select]", rule: CallRule(inShow: .changes("changes the panel"))) { words in
+        CommandVerb("top", "<id> [--select]", rule: CallRule(inShow: .changes("changes the panel"), flags: .needsPanel)) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.top(fit.rest[0], selects: fit.has("--select"))
         },
-        CommandVerb("off", "<id>", rule: CallRule(inShow: .changes("changes the panel"))) { words in
+        CommandVerb("off", "<id>", rule: CallRule(inShow: .changes("changes the panel"), flags: .needsPanel)) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.off(fit.rest[0])
         },

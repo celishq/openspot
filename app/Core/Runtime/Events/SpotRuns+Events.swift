@@ -175,6 +175,7 @@ extension SpotRuns {
         let wasOpen = isPanelOpen
         isPanelOpen = true
         if !wasOpen { wanted = [] }
+        isPanelClosing = false
         if !wasOpen { byID.values.forEach { $0.panelOpened() } }
         if !wasOpen { lookAtClipboard() }
         updateClock()

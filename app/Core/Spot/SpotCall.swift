@@ -68,17 +68,17 @@ public enum SpotCall: NounCall {
             return Self.allow(fit.rest[0], use: fit.rest[1])
         },
         CommandVerb("remove", "<id>", rule: CallRule(use: .spots, used: "removed a spot", inShow: .changes(folder))) { $0.one.map(Self.remove) },
-        CommandVerb("open", "<id> [--select] [--query <text>]", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { words in
+        CommandVerb("open", "<id> [--select] [--query <text>]", rule: CallRule(inShow: .changes(panel), flags: [.needsApp, .needsPanel])) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return fit.has("--select") ? Self.show(fit.rest[0]) : Self.open(fit.rest[0], query: fit.value("--query"))
         },
-        CommandVerb("push", "<id> [page] [--replace] [--title <words>]", rule: CallRule(inShow: .changes(panel))) { $0.fit.flatMap(push) },
+        CommandVerb("push", "<id> [page] [--replace] [--title <words>]", rule: CallRule(inShow: .changes(panel), flags: .needsPanel)) { $0.fit.flatMap(push) },
         CommandVerb("pop", "<id> [--all]", rule: CallRule(inShow: .changes("moves the panel"))) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.pop(fit.rest[0], all: fit.has("--all"))
         },
         CommandVerb("choose", "<id>", rule: CallRule(inShow: .changes(window))) { $0.one.map(Self.choose) },
-        act(.edit, rule: CallRule(use: .spots, used: "opened the file of a spot", inShow: .changes(window))),
+        act(.edit, rule: CallRule(use: .spots, used: "opened the file of a spot", inShow: .changes(window), flags: .needsPanel)),
         act(.prompt, rule: CallRule(use: .spots, used: "copied a prompt to change a spot", inShow: .changes(window))),
         act(.share, rule: CallRule(use: .spots, used: "shared a spot", inShow: .changes(window))),
         act(.stop, rule: CallRule(use: .spots, used: "stopped the work of a spot", inShow: .changes(window))),

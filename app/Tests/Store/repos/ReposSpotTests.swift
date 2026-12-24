@@ -107,6 +107,7 @@ final class ReposSpotTests: RepoSpotsCase {
             XCTAssertEqual(opened, "-a \(cursor.path) \(item.run)\n")
             XCTAssertFalse(first.frameActions.contains { $0.title.hasPrefix("Use ") })
             XCTAssertEqual(change.scope, .spot)
+            XCTAssertEqual(change.after, .stay)
             XCTAssertEqual(form.soleChoice?.options.map(\.title), ["Cursor", "Zed", "Finder"])
             XCTAssertEqual(try self.read("setting-editor", in: folder), zed.path)
             XCTAssertEqual(then.openTitle, "Open in Zed")

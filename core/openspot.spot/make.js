@@ -3,7 +3,7 @@ export default {
   search(input) {
     const text = input["openspot.query"].trim()
     if (!text) return
-    return [{ item: text, title: "Make a spot", detail: text, icon: "plus" }]
+    return [{ item: text, title: "Make a spot", detail: text, icon: "plus", close: false }]
   },
   /** A pick hands the words to New spot, which opens its sheet with them in its field. */
   async press(input, env) {

@@ -46,13 +46,8 @@ final class CopyWatch {
         seen?.isRead = true
     }
 
-    func lend() -> SeenCopy? {
-        look()
-        return seen
-    }
-
-    func take(back earlier: SeenCopy?, over end: () -> Int?) {
-        guard let count = end(), var earlier else { return }
+    func restore(_ earlier: SeenCopy?, at count: Int?) {
+        guard let count, var earlier else { return }
         earlier.count = count
         seen = earlier
     }

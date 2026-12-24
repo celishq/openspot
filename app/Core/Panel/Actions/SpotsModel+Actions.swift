@@ -103,8 +103,9 @@ extension SpotsModel {
     }
 
     private func press(_ part: SpotPart, of run: SpotRun?) {
-        if run?.press(part) == false { return }
-        if PanelClose(part.after, of: run?.spot) == .atPress { hidePanel() }
+        guard run == nil || run?.panel != nil else { return }
+        let press = Press(part)
+        close(on: press) { run?.press(part, as: press) }
     }
 
     @discardableResult
@@ -148,8 +149,9 @@ extension SpotsModel {
         } else if action == .peek {
             togglePeek()
         } else if case .act(let act, _) = action.kind {
-            hidePanel()
-            act.perform(on: runs.api, by: target.entry.spot) { [weak self] in self?.toast(.failure($0)) }
+            close(on: Press(action), shutsHub: true) {
+                act.perform(on: runs.api, by: target.entry.spot) { [weak self] in self?.toast(.failure($0)) }
+            }
         } else if case .group = action.kind {
             return
         } else if action == .alias {
@@ -157,7 +159,7 @@ extension SpotsModel {
         } else if action == .hide {
             hideSelectedRow()
         } else if case .take(let spot, let name) = action.kind, let files = target.files {
-            if runsByID[spot]?.drop(files, as: name) == true { settleGive(on: spot) }
+            give(files, to: spot, as: name)
         } else if case .take(let spot, let name) = action.kind {
             let chip = target.chip.map { _ in target.entry.id }
             guard let value = target.thing,
@@ -181,13 +183,17 @@ extension SpotsModel {
         } else if action == .open {
             presentSheet(of: target.entry.id)
         } else if case .command(let command) = action.kind {
-            hidePanel(after: action.after)
-            runsByID[target.entry.id]?.pressKey(command)
+            let press = Press(action)
+            close(on: press, shutsHub: true) { runsByID[target.entry.id]?.pressKey(command, as: press) }
         } else {
-            let close = PanelClose(action.after, of: target.entry.spot)
-            if close == .atPress, let item = target.item { return pick(item, of: target.entry, action: action) }
-            if close == .atPress { hidePanel() }
-            perform(action, on: target, closes: close == .atAnswer)
+            let press = Press(action)
+            guard target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] else {
+                if press.closes, let item = target.item { return pick(item, of: target.entry, action: action) }
+                hidePanel(after: press.after)
+                return perform(action, on: target)
+            }
+            guard press.closes else { return perform(action, on: target) }
+            close(on: press) { run.run(action, item: target.item, as: press) }
         }
     }
 
@@ -199,14 +205,14 @@ extension SpotsModel {
         if after == .close, isShown { host.dismiss() }
     }
 
-    func perform(_ action: CommandAction, on target: Target, closes: Bool = false) {
+    func perform(_ action: CommandAction, on target: Target) {
         guard target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] else {
             runsByID[target.entry.id]?.run(action, item: target.item)
             return
         }
         let wait = waitLine.start(action.wait, or: "Loading", on: target.item?.run)
         Task { [weak self] in
-            let answer = await run.answer(to: action, item: target.item, closes: closes)
+            let answer = await run.answer(to: action, item: target.item)
             self?.waitLine.end(wait)
             guard case .form(let form) = answer, let self, isShown else { return }
             show(.form(form), of: action, on: target, prefill: "")

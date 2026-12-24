@@ -153,6 +153,9 @@
         "value" : {
           "type" : "string"
         },
+        "wait" : {
+          "type" : "string"
+        },
         "when" : {
           "type" : "string"
         }

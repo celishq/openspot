@@ -6,7 +6,7 @@ extension SpotRun {
     }
 
     var stackPageMove: FlowMove? {
-        state.face.stack?.shown(at: stackPage).flatMap { state.face.node($0.page) }.flatMap { FlowMove(item: $0.block) }
+        state.face.stack?.shown(at: stackPage).flatMap { state.face.node($0.page) }.flatMap { FlowMove(PeekAct(block: $0.block)) }
     }
 
     @discardableResult

@@ -2,13 +2,23 @@ import Foundation
 
 extension ClipboardCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
+        guard let work = settledWork(in: context) else { return nil }
+        return { [runs = context.runs] in
+            await runs?.clipboardLoans.settle()
+            return await work()
+        }
+    }
+
+    private func settledWork(in context: CallContext) -> CommandAPI.Work? {
         let mac = context.mac.clipboard
         switch self {
         case .copy(let given, true):
-            return CommandAnswer.work { [folder = context.folder, stdin = context.stdin, runs = context.runs] in
+            guard let runs = context.runs else { return CommandAnswer.notRunning("clipboard copy --secret") }
+            return CommandAnswer.work { [folder = context.folder, stdin = context.stdin] in
                 guard case .text(let text) = await Self.value(of: given, in: folder, stdin: stdin), !text.isEmpty else { return "" }
-                let loan = try Clipboard(board: try Mac.part(mac, "clipboard")).copy(secret: text, clock: runs?.clock ?? RunClock())
-                await runs?.keep(secret: loan)
+                let board = try Mac.part(mac, "clipboard")
+                let seen = await runs.clipboardLoans.begin()
+                await runs.clipboardLoans.keep(secret: try Clipboard(board: board).lend(secret: text), seen: seen, on: board)
                 return ""
             }
         case .copy(.input, false):
@@ -33,7 +43,7 @@ extension ClipboardCall {
         case .paste(let given?):
             guard let runs = context.runs else { return CommandAnswer.notRunning("clipboard paste") }
             return CommandAnswer.work { [folder = context.folder, stdin = context.stdin] in
-                try await Clipboard(board: try Mac.part(mac, "clipboard")).paste(await Self.value(of: given, in: folder, stdin: stdin), runs: runs)
+                try await Clipboard(board: try Mac.part(mac, "clipboard")).paste(await Self.value(of: given, in: folder, stdin: stdin), loans: runs.clipboardLoans)
                 return ""
             }
         case .read(nil, false):

@@ -520,6 +520,7 @@ final class CaffeinateSpotTests: SpotRunsCase {
         try await wait("the button to start") { run.spot.frameActions.contains { $0.id == "start" } }
         let start = try XCTUnwrap(run.spot.frameActions.first { $0.id == "start" })
         XCTAssertEqual(start.placeholder, "Minutes, such as 45")
+        XCTAssertEqual(start.after, .stay)
         return start
     }
 
@@ -560,24 +561,23 @@ final class CaffeinateSpotTests: SpotRunsCase {
 
     func testAPickThatClosesThePanelClosesItOnTheRowsItHad() async throws {
         let sheet = try sheet()
-        var rowsAtClose: [[String]] = []
-        sheet.onReport = { report in
-            if case .done = report { rowsAtClose.append(sheet.list.all.map(\.run)) }
-        }
         try await wait("the rows") { sheet.list.all.first?.run == "1800" }
         let before = sheet.list.all.map(\.run)
 
-        sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "0" }), closes: true) { _ in }
-        try await wait("the close of the pick") { rowsAtClose.count == 1 }
+        runs.isPanelClosing = true
+        sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "0" }), as: Press(after: .close))
+        try await wait("the end of the pick") { !sheet.calls.contains { $0.kind == .work } }
+        XCTAssertEqual(sheet.list.all.map(\.run), before)
         runs.panelClosed()
         runs.panelOpened()
         sheet.open {}
         try await wait("the rows with Turn off") { sheet.list.all.first?.run == "off" }
         let awake = sheet.list.all.map(\.run)
-        sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "off" }), closes: true) { _ in }
-        try await wait("the close of Turn off") { rowsAtClose.count == 2 }
+        runs.isPanelClosing = true
+        sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "off" }), as: Press(after: .close))
+        try await wait("the end of Turn off") { !sheet.calls.contains { $0.kind == .work } }
 
-        XCTAssertEqual(rowsAtClose, [before, awake])
+        XCTAssertEqual(sheet.list.all.map(\.run), awake)
     }
 
     func testTurnOffEndsCaffeinateAndItsJob() async throws {
