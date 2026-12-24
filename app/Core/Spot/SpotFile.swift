@@ -122,7 +122,7 @@ public struct SpotFile: Equatable, Sendable {
         command.localKeys = manifest.localKeys
         command.remoteSpot = manifest.remoteSpot
         command.shipsOff = manifest.enabled == false
-        command.isInMenuBarWhileActive = manifest.menuBar == Manifest.menuBarActive
+        command.startsInMenuBar = manifest.menuBar == true
         command.floatsAtTextCursor = manifest.floatAt == "text-cursor"
         command.floatKey = manifest.floatKey
         if manifest.offersSizes, !sizes.isEmpty { command.sizes = sizes }

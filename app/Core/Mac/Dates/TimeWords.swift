@@ -44,7 +44,7 @@ public struct TimeWords: Sendable {
         let words = text.split(whereSeparator: \.isWhitespace)
         for start in words.indices.dropFirst() {
             let tail = words[start...].joined(separator: " ")
-            if let moment = TimeWords(tail, languages: languages, locale: locale).moment(now: now, zone: zone) {
+            if TimeLength(Self.plain(tail))?.countsSeconds != true, let moment = TimeWords(tail, languages: languages, locale: locale).moment(now: now, zone: zone) {
                 return (moment, words[..<start].joined(separator: " "))
             }
         }

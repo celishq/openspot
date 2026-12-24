@@ -37,6 +37,7 @@ final class TimerSpotTests: XCTestCase {
             ("1.5 hours of deep work", "5400 Deep work"), ("10", "600"), ("10 tea", "600 Tea"),
             ("1h30m tea", "5400 Tea"), ("10m5s", "605"), ("1h30", "5400"), ("1h 30 tea", "5400 Tea"), ("2 and a half hours", "9000"),
             ("an hour and a half", "5400"), ("half hour nap", "1800 Nap"), ("quarter of an hour", "900"), ("three quarters of an hour", "2700"),
+            ("90 sec. eggs", "90 Eggs"), ("30 seconds; tea", "30 Tea"), ("10m!", "600"), ("10m: tea", "600 Tea"), ("tea (10m)", "600 Tea"), ("set a timer for 10 minutes.", "600"),
             ("set a timer for 5 minutes", "300"), ("set a 5 minute timer for eggs", "300 Eggs"), ("start a timer 10m tea", "600 Tea")
         ]
 
@@ -56,6 +57,20 @@ final class TimerSpotTests: XCTestCase {
         context.evaluateScript("var titles; presets(env).then((all) => { titles = all.map(presetRow).map((row) => row.title + '|' + row['data.words']).join(',') })")
 
         XCTAssertEqual(context.evaluateScript("titles")?.toString(), "5 minutes|5m,Tea|4m tea")
+    }
+
+    func testTypingFindsEveryPresetAndTheTilesTakeTheNineKeys() throws {
+        let context = try context()
+        context.evaluateScript("""
+        env.settings.presets = Array.from({ length: 12 }, (_, index) => `${index + 1}m p${index + 1}`).join(", ")
+        env.timer = { list: async () => "" }
+        var typed, tiles
+        page(env, "p12").then((blocks) => { typed = blocks.at(-1).children.map((row) => row.title).join() })
+        page(env).then((blocks) => { tiles = blocks.at(-1).children.length })
+        """)
+
+        XCTAssertEqual(context.evaluateScript("typed")?.toString(), "P12")
+        XCTAssertEqual(context.evaluateScript("tiles")?.toInt32(), 9)
     }
 
     func testAPresetTileShowsOneNumberAndItsNameOrUnit() throws {

@@ -212,7 +212,7 @@ public struct Spot: Equatable, Sendable {
             hasCard: hasCard,
             chosen: Set(self.actions.map(\.id)),
             shipsOff: self.isBuiltIn ? nil : self.shipsOff,
-            isInMenuBarWhileActive: self.isInMenuBarWhileActive,
+            startsInMenuBar: self.startsInMenuBar,
             takesAlias: self.isFound,
             folder: self.folder
         )
@@ -270,7 +270,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     func isInMenuBar(by choices: SpotChoices, over defaults: SpotChoices) -> Bool {
-        offers(.menuBar) && choices.isInMenuBar(self.id, over: defaults, whileActive: self.isInMenuBarWhileActive)
+        offers(.menuBar) && choices.isInMenuBar(self.id, over: defaults, unchosen: self.startsInMenuBar)
     }
 
     func isOn(by setting: String?) -> Bool {

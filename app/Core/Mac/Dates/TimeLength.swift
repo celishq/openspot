@@ -4,18 +4,22 @@ struct TimeLength: Equatable, Sendable {
     private static let limit = 1e9
 
     let seconds: Int
+    let countsSeconds: Bool
 
     init?(_ words: String) {
         var rest = Substring(Self.spelled(words.hasPrefix("in ") ? String(words.dropFirst(3)) : words))
         var total = 0.0
+        var units: Set<Character> = []
         while !rest.isEmpty {
             guard let part = rest.prefixMatch(of: /(\d+(?:[.,]\d+)?)[ -]*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)(?!\p{L})(?:(?: and |, ?| )(?=\d))?/),
                   let count = Double(part.1.replacing(",", with: ".")) else { return nil }
             total += count * (part.2.hasPrefix("h") ? 3600 : part.2.hasPrefix("m") ? 60 : 1)
+            units.formUnion(part.2.prefix(1))
             rest = rest[part.range.upperBound...]
         }
         guard !words.isEmpty, total < Self.limit else { return nil }
         seconds = Int(total.rounded())
+        countsSeconds = units.contains("s")
     }
 
     private static func spelled(_ words: String) -> String {

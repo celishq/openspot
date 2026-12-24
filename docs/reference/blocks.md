@@ -402,7 +402,8 @@ confirm=Clearing all.
 #### Where a button shows
 
 - On a card, `shortcut=cmd+return`, `shortcut=backspace` and `shortcut=cmd+1` to `cmd+9` take the key while the card is
-  selected. Return still opens the card, so no button takes Return alone.
+  selected. Return still opens the card, so no button takes Return alone. The key
+  of a selected card goes before the same key that people gave a spot in the panel.
 - On a card, a button with `grow` or a fill, such as `bg-accent`, fills its room and shows its key while the card is
   selected. Any other button is a chip, and the hint names its key.
 - In a sheet, a button whose `parent` is an item and that fills, with `grow` or a fill, shows in a row at the sheet's

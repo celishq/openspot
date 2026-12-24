@@ -77,8 +77,8 @@ public struct SpotChoices: Equatable, Sendable {
         choice(of: id)?.commands
     }
 
-    func isInMenuBar(_ spot: String, over defaults: SpotChoices, whileActive: Bool) -> Bool {
-        isOn(.menuBar, of: spot, over: defaults, unchosen: whileActive) == true
+    func isInMenuBar(_ spot: String, over defaults: SpotChoices, unchosen: Bool) -> Bool {
+        isOn(.menuBar, of: spot, over: defaults, unchosen: unchosen) == true
     }
 
     func only(_ id: String) -> SpotChoices {

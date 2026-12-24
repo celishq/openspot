@@ -8,13 +8,13 @@ class=sheet:hidden menubar:hidden strip:hidden square:hidden large:hidden grow j
 
 text=tiny-left
 parent=tiny
-class=font-display small:h-6 wide:h-8 small:text-center
-value=3:42
+class=font-display small:h-6 wide:h-8 small:text-center text-secondary
+value=21:05
 
 text=tiny-name
 parent=tiny
 class=font-detail text-secondary truncate small:text-center
-value=Tea
+value=Laundry
 
 box=face
 class=sheet:hidden menubar:hidden small:hidden wide:hidden grow gap-inner
@@ -30,17 +30,17 @@ class=strip:grow large:grow
 text=face-name
 parent=face-words
 class=font-title truncate
-value=Tea
+value=Laundry
 
 text=face-end
 parent=face-words
 class=font-detail text-secondary truncate
-value=Ends 15:40 · +1
+value=Paused · +1
 
 text=face-left
 parent=face-top
-class=font-display shrink-0 h-14 strip:h-10 strip:w-28 large:w-36 strip:text-right large:text-right
-value=3:42
+class=font-display shrink-0 h-14 strip:h-10 strip:w-28 large:w-36 strip:text-right large:text-right text-secondary
+value=21:05
 
 box=face-buttons
 parent=face
@@ -49,10 +49,10 @@ class=square:hidden strip:hidden flex-row gap-inner
 button=face-toggle
 parent=face-buttons
 class=grow
-title=Pause
+title=Resume
 action=toggle
 shortcut=cmd+1
-data.timer=tea
+data.timer=laundry
 close=false
 
 button=face-stop
@@ -61,7 +61,7 @@ class=grow bg-bad
 title=Stop
 action=stop
 shortcut=cmd+2
-data.timer=tea
+data.timer=laundry
 close=false
 
 number=bar
@@ -80,12 +80,12 @@ class=card:hidden menubar:hidden gap-1
 text=lead-words
 parent=lead
 class=font-detail text-secondary text-center truncate
-value=Tea · Ends 15:40
+value=Laundry · Paused
 
 text=lead-left
 parent=lead
-class=font-display h-24 text-center
-value=3:42
+class=font-display h-24 text-center text-secondary
+value=21:05
 
 box=lead-buttons
 parent=lead
@@ -94,10 +94,10 @@ class=flex-row gap-inner
 button=lead-toggle
 parent=lead-buttons
 class=grow
-title=Pause
+title=Resume
 action=toggle
 shortcut=cmd+1
-data.timer=tea
+data.timer=laundry
 close=false
 
 button=lead-stop
@@ -106,14 +106,15 @@ class=grow bg-bad
 title=Stop
 action=stop
 shortcut=cmd+2
-data.timer=tea
+data.timer=laundry
 close=false
 
-button=extend
-title=Add 5 Minutes
+button=lead-extend
+title=Add 5 Minutes to Laundry
 icon=goforward.5
 scope=spot
-data.timer=tea
+action=extend
+data.timer=laundry
 close=false
 
 box=list
@@ -121,31 +122,31 @@ role=list
 recents=false
 class=card:hidden
 
-item=laundry
+item=tea
 parent=list
-title=Laundry
-detail=Paused
-icon=pause.circle
+title=Tea
+detail=Ends 15:40
+icon=timer
 close=false
 
-number=laundry.left
-parent=laundry
-display=21:05
+number=tea.left
+parent=tea
+value=3:42
 
 button=press
-parent=laundry
-title=Resume
+parent=tea
+title=Pause
 close=false
 
 button=extend
-parent=laundry
+parent=tea
 title=Add 5 Minutes
 icon=goforward.5
 scope=item
 close=false
 
 button=stop
-parent=laundry
+parent=tea
 title=Stop
 icon=xmark.circle
 shortcut=cmd+backspace

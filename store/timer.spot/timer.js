@@ -34,16 +34,17 @@ function bare(text) {
 
 /** What `openspot date read` says of each line, by the line. */
 async function read(lines, env) {
-  const blocks = lines.length ? openspot.blocks(await env.date.read(undefined, { stdin: lines.join("\n") }).catch(() => "")) : []
+  const blocks = lines.length ? openspot.blocks(await env.date.read(undefined, { stdin: lines.join("\n") })) : []
   return new Map(blocks.map((block) => [block.words, block]))
 }
 
 /** Each run of words that could be a length, the longest first, with the words around it. */
 function runsOf(text) {
-  const words = text.replace(/,(?=\s|$)/g, "").split(" ")
+  const words = text.split(" ")
+  const bareWords = words.map((word) => word.replace(/^[("'[]+|[.,;:!?)"'\]]+$/g, ""))
   const sizes = Array.from({ length: Math.min(words.length, longestLength) }, (_, index) => index + 1).reverse()
   return sizes.flatMap((size) => words.slice(size - 1).map((_, start) => (
-    { run: words.slice(start, start + size).join(" "), rest: [...words.slice(0, start), ...words.slice(start + size)].join(" ") }
+    { run: bareWords.slice(start, start + size).join(" "), rest: [...words.slice(0, start), ...words.slice(start + size)].join(" ") }
   )))
 }
 
@@ -155,9 +156,10 @@ class Timer {
   }
 }
 
-/** The timers, the next to end first and the paused ones last. */
+/** The timers, the one with the least time left first, so that a pause keeps its place and the same key resumes it. */
 async function timers(env) {
-  return openspot.blocks(await env.timer.list()).filter((block) => block.item).map(Timer.from)
+  const now = Date.now()
+  return openspot.blocks(await env.timer.list()).filter((block) => block.item).map(Timer.from).sort((one, other) => one.leftAt(now) - other.leftAt(now))
 }
 
 /** The change that runs now. The next one waits for it, so two quick presses never act on the same old timer. */
@@ -226,11 +228,11 @@ function timerRow(timer, env) {
   }
 }
 
-/** The presets of the settings, each with its words, up to one for each key from `⌘1` to `⌘9`. */
+/** The presets of the settings, each with its words, in their order. */
 async function presets(env) {
   const all = String(env.settings.presets ?? "").split(",").map((words) => words.trim())
   const found = await lengthsOf(all.map(bare), env)
-  return all.map((words, index) => ({ words, timer: found[index] && new Timer(found[index]) })).filter(({ timer }) => timer && timer.seconds <= longest).slice(0, 9)
+  return all.map((words, index) => ({ words, timer: found[index] && new Timer(found[index]) })).filter(({ timer }) => timer && timer.seconds <= longest)
 }
 
 /** The row of a preset, which shows while you type. */
@@ -272,14 +274,14 @@ function leadButtons(place, timer) {
 }
 
 /** The timer that ends first, big at the top of the sheet. */
-function lead(timer, env) {
+function lead(timer, isOnly, env) {
   return [
     { box: "lead", class: "card:hidden menubar:hidden gap-1", children: [
       { text: "lead-words", class: "font-detail text-secondary text-center truncate", value: `${timer.title} · ${endWords(timer, env)}` },
       { text: "lead-left", class: `font-display h-24 text-center${timer.end ? "" : " text-secondary"}`, ...timeOf(timer) },
       { box: "lead-buttons", class: "flex-row gap-inner", children: leadButtons("lead", timer) },
     ] },
-    { button: "extend", title: "Add 5 Minutes", icon: "goforward.5", scope: "spot", "data.timer": timer.id, close: "false" },
+    { button: "lead-extend", title: isOnly ? "Add 5 Minutes" : `Add 5 Minutes to ${timer.title}`, icon: "goforward.5", scope: "spot", action: "extend", "data.timer": timer.id, close: "false" },
   ]
 }
 
@@ -287,9 +289,9 @@ function lead(timer, env) {
 function restingSheet(kept, some, env) {
   const [first, ...others] = kept
   return [
-    ...(first ? lead(first, env) : []),
+    ...(first ? lead(first, !others.length, env) : []),
     ...(others.length ? [{ box: "list", role: "list", recents: "false", class: "card:hidden", children: others.map((timer) => timerRow(timer, env)) }] : []),
-    ...(some.length ? [{ box: "presets", class: "card:hidden menubar:hidden grid grid-cols-3 gap-inner", children: presetTiles("sheet", some, first ? 3 : 1).slice(0, first ? 7 : 9) }] : []),
+    ...(some.length ? [{ box: "presets", class: "card:hidden menubar:hidden grid grid-cols-3 gap-inner", children: presetTiles("sheet", some.slice(0, first ? 7 : 9), first ? 3 : 1) }] : []),
   ]
 }
 
@@ -345,7 +347,7 @@ function emptyCard(some) {
   ]
 }
 
-/** The time of the timer that ends first in the menu bar, after its name. */
+/** The time of the running timer that ends first in the menu bar, after its name. */
 function menuBar(first) {
   const name = first.name.length > 20 ? `${first.name.slice(0, 19).trim()}…` : first.name
   return { number: "bar", class: "hidden menubar:flex", ...(name ? { title: name } : {}), ...timeOf(first) }
@@ -355,10 +357,11 @@ function menuBar(first) {
 async function page(env, text = "") {
   const [kept, some] = [await timers(env), await presets(env)]
   const [first] = kept
+  const running = kept.find((timer) => timer.end)
   return [
-    { frame: "", class: "sheet:gap-section", detail: first ? "" : "Start a timer", active: String(kept.some((timer) => timer.end)) },
+    { frame: "", class: "sheet:gap-section", detail: first ? "" : "Start a timer", active: String(Boolean(running)) },
     ...(first ? timerCard(kept, env) : emptyCard(some)),
-    ...(first?.end ? [menuBar(first)] : []),
+    ...(running ? [menuBar(running)] : []),
     { field: "search", variant: "search", placeholder: "Type a timer, such as 10m tea", class: "card:hidden" },
     ...(text.trim() ? await typedSheet(text, kept, some, env) : restingSheet(kept, some, env)),
   ]

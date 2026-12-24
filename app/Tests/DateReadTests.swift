@@ -160,4 +160,11 @@ final class DateReadTests: XCTestCase {
 
         XCTAssertEqual(text, "words=tomorrow\nitem=2026-11-12\ntime=false\nat=2026-11-12T08:00:00+01:00\n\nwords=buy milk\n\nwords=2h\nitem=2026-11-11 16:05\ntime=true\nat=2026-11-11T16:05:00+01:00\nseconds=7200\n")
     }
+
+    func testSecondsAtTheEndOfATitleAreNoTime() {
+        for title in ["Listen to 80s", "Buy size 5 s", "Play the 60s", "Wait 90 seconds"] {
+            XCTAssertNil(TimeWords(title, languages: ["en"], locale: Locale(identifier: "en_US")).found(now: now, zone: berlin), title)
+        }
+        XCTAssertEqual(TimeWords("Call mom in 2h", languages: ["en"], locale: Locale(identifier: "en_US")).found(now: now, zone: berlin)?.rest, "Call mom")
+    }
 }

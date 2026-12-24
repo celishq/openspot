@@ -83,7 +83,7 @@ extension SpotsModel {
         let parts = openParts
         let partKey = KeyRow.any { [self] key in
             guard let part = parts?.parts.first(where: { $0.key == key }) else { return nil }
-            pressPart(part)
+            if !key.isRepeat { pressPart(part) }
             return true
         }
         if let parts, !parts.showsRows {

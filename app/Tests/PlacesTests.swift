@@ -25,28 +25,28 @@ final class PlacesTests: PanelCase {
         XCTAssertEqual(host.floats, ["shelf"])
     }
 
-    func testASpotThatIsInTheMenuBarWhileActiveShowsThereOnlyWhileItIsActive() async throws {
-        let active = folder.appendingPathComponent("active").path
-        try script("tea", toml: "title = 'Tea'\nplaces = ['card', 'menubar']\nmenubar = 'active'\n[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\nactive=%s\\n\\ntext=left\\nclass=menubar:flex\\nvalue=3:42\\n' \"$(cat '\(active)')\"")
-        try "true".write(toFile: active, atomically: true, encoding: .utf8)
+    func testASpotThatStartsInTheMenuBarShowsThereOnlyWhileItsFrameHasABlockForIt() async throws {
+        let block = folder.appendingPathComponent("block").path
+        try script("tea", toml: "title = 'Tea'\nplaces = ['card', 'menubar']\nmenubar = true\n[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\nactive=true\\n\\n'; cat '\(block)'")
+        try "text=left\nclass=menubar:flex\nvalue=3:42\n".write(toFile: block, atomically: true, encoding: .utf8)
         await model.reload()
+        XCTAssertTrue(model.menuBarMarks.isEmpty)
         model.isShown = true
         model.panelWillShow()
-        try await wait("the mark of the active spot") { self.model.menuBarMarks.map(\.mark.content) == [.text("3:42")] }
+        try await wait("the mark of its block") { self.model.menuBarMarks.map(\.mark.content) == [.text("3:42")] }
 
-        try "false".write(toFile: active, atomically: true, encoding: .utf8)
+        try "".write(toFile: block, atomically: true, encoding: .utf8)
         model.runsByID["tea"]?.show(need: .change, tells: false)
 
-        try await wait("no mark once it is idle") { self.model.menuBarMarks.isEmpty }
+        try await wait("no mark without the block") { self.model.menuBarMarks.isEmpty }
     }
 
-    func testTheSwitchOfASpotThatIsInTheMenuBarWhileActiveIsOnUntilThePersonTurnsItOff() async throws {
-        try script("tea", toml: "title = 'Tea'\nplaces = ['card', 'menubar']\nmenubar = 'active'", "printf 'frame=\\nactive=true\\n'")
+    func testTheSwitchOfASpotThatStartsInTheMenuBarIsOnUntilThePersonTurnsItOff() async throws {
+        try script("tea", toml: "title = 'Tea'\nplaces = ['card', 'menubar']\nmenubar = true", "printf 'frame=\\nactive=true\\n'")
         await model.reload()
         let row = { try XCTUnwrap(try XCTUnwrap(try self.entry("tea").spot.rows).rows(in: self.model.config, secrets: [:]).first { $0.key == "menubar" }) }
         XCTAssertEqual(try row().value, "true")
         XCTAssertEqual(try row().title, "Show in the menu bar")
-        XCTAssertEqual(try row().detail, "While It Runs")
         XCTAssertEqual(model.runs.menuBar, ["tea"])
 
         _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: false, of: "tea") }

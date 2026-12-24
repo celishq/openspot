@@ -128,6 +128,56 @@ final class TimerPanelTests: PanelCase {
         try await wait("the later end") { self.kept.count == 1 && (self.kept.first?.at).map { abs($0.timeIntervalSince(end) - 300) < 3 } == true }
     }
 
+    private func startTwo() async throws {
+        try await command("/timer 10m tea")
+        try await wait("the first") { self.marks == ["Tea"] }
+        try await command("/timer 20m laundry")
+        try await wait("both") { self.kept.count == 2 }
+        try await openSheet()
+        try await wait("the time in the sheet") { self.words("lead-words")?.hasPrefix("Tea") == true && self.titles.contains("Laundry") }
+    }
+
+    private func end(_ name: String) -> Date? {
+        kept.first { $0.inputs.contains { $0.name == "name" && $0.value == name } }?.at
+    }
+
+    func testWithTwoTimersEachMenuRowAddsFiveMinutesToTheOneItNames() async throws {
+        try await startTwo()
+        let (tea, laundry) = (try XCTUnwrap(end("Tea")), try XCTUnwrap(end("Laundry")))
+
+        XCTAssertTrue(key("k"))
+        model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Add 5 Minutes" }))
+        try await wait("the later laundry") { self.end("Laundry").map { abs($0.timeIntervalSince(laundry) - 300) < 3 } == true }
+        XCTAssertEqual(end("Tea"), tea)
+
+        XCTAssertTrue(key("k"))
+        model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Add 5 Minutes to Tea" }, "\(model.menu?.shown.map(\.title) ?? [])"))
+        try await wait("the later tea") { self.end("Tea").map { abs($0.timeIntervalSince(tea) - 300) < 3 } == true }
+    }
+
+    func testAPausedTimerKeepsTheLeadSoTheSameKeyResumesIt() async throws {
+        try await startTwo()
+
+        XCTAssertTrue(key("1"))
+        try await wait("the paused lead") { self.words("lead-words") == "Tea · Paused" && self.marks == ["Laundry"] }
+
+        XCTAssertTrue(key("1"))
+        try await wait("both run") { self.marks == ["Tea"] && self.kept.allSatisfy { $0.at != nil } }
+    }
+
+    func testAHeldKeyStartsOneTimer() async throws {
+        try await openSheet()
+
+        XCTAssertTrue(key("1"))
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "1", isCommand: true, isRepeat: true)))
+        try await wait("the timer") { self.words("lead-words")?.hasPrefix("5 minutes") == true }
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "3", isCommand: true, isRepeat: true)))
+
+        XCTAssertTrue(key("1"))
+        try await wait("the pause after it") { self.words("lead-words") == "5 minutes · Paused" }
+        XCTAssertEqual(kept.count, 1)
+    }
+
     func testTheKeysOfTheLargeCardStartAPresetThenStopIt() async throws {
         _ = try model.files.config.change {
             $0.arrangement.set(isOnPanel: true, of: "timer")

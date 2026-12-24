@@ -4,7 +4,7 @@ title = "Timer"
 icon = "timer"
 detail = "Count down to anything"
 places = ["card", "menubar"]
-menubar = "active"
+menubar = true
 keywords = ["countdown", "focus", "break", "tea", "cooking", "minutes"]
 
 [on]
