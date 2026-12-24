@@ -75,7 +75,7 @@ final class WindowsSpotTests: RepoSpotsCase {
     ]
 
     private func windows(in folder: URL, board: String = "", openspot: String = "echo \"$*\" >> '%@/calls'") async throws -> (ScriptProcess, SpotFrames) {
-        try "#!/bin/sh\n[ \"$1\" = notify ] && { shift; echo \"$*\" >> '\(folder.path)/toasts'; exit 0; }\n[ \"$1 $2\" = 'file open' ] && { echo \"$3\" >> '\(folder.path)/opened'; exit 0; }\n\(openspot.replacingOccurrences(of: "%@", with: folder.path))\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
+        try "#!/bin/sh\n[ \"$1\" = notify ] && { shift; echo \"$*\" >> '\(folder.path)/toasts'; exit 0; }\n[ \"$1\" = open ] && { echo \"$2\" >> '\(folder.path)/opened'; exit 0; }\n\(openspot.replacingOccurrences(of: "%@", with: folder.path))\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
         let script = staying(try await Self.standInProgram.value, as: "windows", home: folder, variables: ["BOARD": board, "OPENSPOT_DATA": folder.path])
         return (script, SpotFrames(script.start()))
     }

@@ -65,6 +65,45 @@ final class HubTabTests: PanelCase {
         XCTAssertEqual(hub.tab, .store)
     }
 
+    func testAReleaseOpensRightAfterAnotherOneWasJudged() async throws {
+        try await openHub()
+        for id in ["clock", "paste"] {
+            let next = folder.appendingPathComponent("next", isDirectory: true)
+            try "#!/bin/sh\necho two\n".writeScript(to: next.appendingPathComponent("\(id).spot/\(id).sh"), toml: "title = 'Next \(id)'")
+            let file = folder.appendingPathComponent("\(id).spot")
+            try SpotPackage(paths: ["\(id).spot"], in: next).zip(to: file)
+            let source = try StoreSource(file: file)
+
+            _ = try await model.showStore(proposal: id, title: id) { source }
+
+            XCTAssertEqual(hub.pickedItem?.proposal?.state, .waiting, id)
+            XCTAssertEqual(hub.picked, id)
+            hub.change(id, to: .judged(.approved))
+        }
+    }
+
+    func testASpotPickedWhileAReleaseOpensOverItShowsItsPage() async throws {
+        try await openHub()
+        model.closeHub(givesPanel: true)
+        let (gate, hold) = AsyncStream.makeStream(of: Void.self)
+        let opening = Task {
+            try await model.showStore(proposal: "next", title: "Next") {
+                for await _ in gate {}
+                throw SpotError.fault("no release")
+            }
+        }
+        try await wait("the release that opens") { self.hub.opening != nil }
+        try await wait("the store under it") { self.hub.tab == .store && self.hub.pickedItem != nil }
+        let covered = try XCTUnwrap(hub.picked)
+
+        model.pick(covered)
+
+        XCTAssertNil(hub.opening)
+        try await wait("the page of the spot under it") { self.model.hubStore?.page?.id == covered }
+        hold.finish()
+        _ = await opening.result
+    }
+
     func testAnOpenThatNamesNoTabReopensTheTabYouLeft() async throws {
         try await openHub()
         model.show(tab: .store)

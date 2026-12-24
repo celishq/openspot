@@ -19,6 +19,7 @@ final class AgendaExampleTests: RepoSpotsCase {
         let path = folder.path
         try """
         #!/bin/sh
+        [ "$1" = open ] && { echo "$2" > '\(path)/opened'; exit 0; }
         input=$(cat)
         printf 'act|%s|%s\\n' "$*" "$input" >> '\(path)/calls'
         key=$3

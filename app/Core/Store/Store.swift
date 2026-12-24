@@ -22,8 +22,8 @@ public final class Store {
         }
     }
     public private(set) var ask: StoreAsk?
-    public internal(set) var about: SpotPage?
-    @ObservationIgnored var aboutOpening: String?
+    public internal(set) var installedPage: SpotPage?
+    @ObservationIgnored var installedPageOpening: String?
     public private(set) var shown: SampleChoice?
     public private(set) var fetching: Set<String> = []
     public internal(set) var publishing: Set<String> = []
@@ -95,12 +95,12 @@ public final class Store {
         [.mine] + sources.map { .source($0) }
     }
 
-    public func showAbout(_ id: String) async {
-        aboutOpening = id
+    public func showInstalledPage(_ id: String) async {
+        installedPageOpening = id
         let next = await StorePlace.mine.readPage(id, in: places, opened: nil, tools: tools, now: clock.now())
-        guard aboutOpening == id else { return }
-        aboutOpening = nil
-        if next != about { about = next }
+        guard installedPageOpening == id else { return }
+        installedPageOpening = nil
+        if next != installedPage { installedPage = next }
     }
 
     public func show(_ id: String?, search text: String?) async -> Bool {

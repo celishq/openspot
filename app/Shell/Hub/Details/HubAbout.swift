@@ -8,7 +8,7 @@ struct HubAbout: PageView {
 
     var body: some View {
         let store = model.hubStore
-        let page = store?.about.flatMap { $0.id == item.id ? $0 : nil }
+        let page = store?.installedPage.flatMap { $0.id == item.id ? $0 : nil }
         if let page {
             if page.history.isSigned {
                 SignedHistorySection(history: page.history)

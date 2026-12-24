@@ -1,0 +1,6 @@
+#!/bin/sh
+if [ $# -gt 0 ]; then
+  echo "pbcopy takes no $1 in a spot. Call pbcopy alone, which copies its input." >&2
+  exit 2
+fi
+exec openspot clipboard copy

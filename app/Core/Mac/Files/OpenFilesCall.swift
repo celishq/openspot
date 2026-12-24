@@ -55,7 +55,7 @@ struct OpenFilesCall: NounCall {
                 return path.url
             }
             let act = try Mac.part(act, "Finder")
-            await act(urls)
+            try await act(urls)
             return ""
         }
     }

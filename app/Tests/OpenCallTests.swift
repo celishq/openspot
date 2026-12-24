@@ -103,23 +103,22 @@ final class OpenCallTests: XCTestCase {
         XCTAssertEqual(SpotReach(spot: try spot("uses = { clipboard-read = 'Reads.' }")).level, .staysOnYourMac)
     }
 
-    func testTheOpenOfASpotTakesTheWordsOfTheMacCommand() async throws {
-        let tools = folder.appendingPathComponent("tools")
-        try "#!/bin/sh\nprintf '%s\\n' \"$@\" > '\(folder.path)/words'\n".writeScript(to: tools.appendingPathComponent("openspot"))
-        let open = Repo.root.appendingPathComponent("app/Shell/spot-bin/open")
-        let environment = ["PATH": "\(tools.path):/usr/bin:/bin"]
+    func testASpotThatMayReachAnySiteOpensALinkAsItsSandboxLetsIt() async throws {
+        let any = try await answer(["open", "https://example.com/"], from: try spot("uses = { calendar = 'Reads.', network = 'Reads the web.' }"))
+        let listed = try await answer(["open", "https://example.com/"], from: try spot("[uses]\ncalendar = 'Reads.'\n[uses.network]\n\"a.com\" = \"Reads it.\""))
 
-        let shown = try open.run(["-R", "/tmp/a b.txt"], environment: environment, input: "")
-        XCTAssertEqual(shown.code, 0, shown.errors)
-        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("words"), encoding: .utf8), "open\n--reveal\n/tmp/a b.txt\n")
+        XCTAssertEqual(any.code, 0, any.errors)
+        XCTAssertNotEqual(listed.code, 0)
+        XCTAssertEqual(opened.all, ["https://example.com/"])
+    }
 
-        let link = try open.run(["https://a.com/?b=c d"], environment: environment, input: "")
-        XCTAssertEqual(link.code, 0, link.errors)
-        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("words"), encoding: .utf8), "open\nhttps://a.com/?b=c d\n")
+    func testAnOpenThatMacOSRefusesFails() async throws {
+        let api = CommandAPI(mac: Mac(openFiles: { _ in throw SpotError.fault("macOS can't open it.") }), places: .test(["OPENSPOT_CONFIG": folder.path]), runs: runs)
 
-        let app = try open.run(["-a", "Safari"], environment: environment, input: "")
-        XCTAssertEqual(app.code, 2)
-        XCTAssertTrue(app.errors.contains("Add open to its uses"), app.errors)
+        let answer = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["open", "nothing-opens-this:a"], folder: folder.path)))()
+
+        XCTAssertEqual(answer.code, 1)
+        XCTAssertTrue(answer.errors.contains("macOS can't open it."), answer.errors)
     }
 
     func testARefusedLinkOfASpotYouAddedOffersToAllowIt() throws {

@@ -58,8 +58,8 @@ targets:
     platform: macOS
     sources:
       - path: Shell
-        excludes: [spot-bin]
-      - path: Shell/spot-bin
+        excludes: [SandboxCommands]
+      - path: Shell/SandboxCommands
         type: folder
         buildPhase: resources
       - path: Logos

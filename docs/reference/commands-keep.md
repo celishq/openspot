@@ -224,9 +224,10 @@ open "https://example.com"
 - A target is a file, a folder, an app or a link.
 - `-R`, or `--reveal`, shows the files in Finder.
 - It opens a pane of System Settings too, such as `x-apple.systempreferences:com.apple.Localization-Settings.extension`.
-- A spot that reads people's things opens a link only with [`open`](spot-toml.md#uses) in its uses. Files, apps and
-  System Settings need no use.
-- In such a spot without the use, `open` takes only `-R`. No other flag of the macOS command works.
+- A spot that reads people's things opens a link only with [`open`](spot-toml.md#uses) in its uses, or `network` for any
+  site. Files, apps and System Settings need no use.
+- Any other flag of the macOS command, such as `-a`, works where your spot may open a link. macOS then opens the file
+  itself, so it must be one that your spot can read.
 - [Paths](#paths) says what a path names.
 
 </details>
