@@ -115,12 +115,11 @@ extension SpotsModel {
         holdsRows = false
         let isFixed = content.isFixed
         if isPanelFixed != isFixed { isPanelFixed = isFixed }
-        let top: CGFloat = 0
         if isFixed, let placed = gesture?.placed {
             let shown = Set(visible.map(\.id))
             let isWhole = drag?.isGuest != true || next.allSatisfy { shown.contains($0.id) || leftOut.contains($0.id) }
             if isWhole, placed.panel == panel, next.filter({ shown.contains($0.id) }) == visible {
-                lay(placed.layout, top: top)
+                lay(placed.layout)
                 return
             }
             if drag?.isGuest != true { dropGesture() }
@@ -131,9 +130,8 @@ extension SpotsModel {
         let empty = isFixed ? Set(placedAll.map(\.index).filter { hasEmptyShape(next[$0]) }) : []
         let isOpened = isFixed && !isArranging
         homePlacements = isOpened ? placedAll : nil
-        let grown = placedAll.filter { !empty.contains($0.index) }.map { ($0.index, next[$0.index].size.rows) }
-        let opened = isOpened ? panel.opening(placedAll, rows: Dictionary(uniqueKeysWithValues: grown)) : placedAll
-        let laid = empty.isEmpty ? opened : panel.closing(opened, dropping: empty)
+        let rows = placedAll.map { ($0.index, empty.contains($0.index) ? 0 : next[$0.index].size.rows) }
+        let laid = isOpened ? panel.showing(placedAll, rows: Dictionary(uniqueKeysWithValues: rows)) : placedAll
         let shown = laid.map { next[$0.index] }
         if shown != visible { visible = shown }
         if isFixed {
@@ -144,9 +142,9 @@ extension SpotsModel {
             countOffPanelSpots(placed: placed)
         }
         let placed = withArrivals(laid.enumerated().map { $0.element.reindexed($0.offset) })
-        guard isFixed, let moved = drag?.among(placed) else { return lay(placed, top: top) }
+        guard isFixed, let moved = drag?.among(placed) else { return lay(placed) }
         gesture = .move(moved)
-        lay(moved.layout, top: top)
+        lay(moved.layout)
     }
 
     private func withArrivals(_ placements: [SpotPlacement]) -> [SpotPlacement] {
@@ -160,10 +158,8 @@ extension SpotsModel {
         return entry.item == nil && entry.size.rows == 2 ? SpotSize(columns: panel.columns, rows: 2) : panel.row
     }
 
-    private func lay(_ next: [SpotPlacement], top: CGFloat) {
-        laidOutTop = top
-        let dropped = next.map { $0.dropped(by: top) }
-        if dropped != placements { placements = dropped } else { takePlacements() }
+    private func lay(_ next: [SpotPlacement]) {
+        if next != placements { placements = next } else { takePlacements() }
     }
 
     func mayMove(_ id: String) -> Bool {

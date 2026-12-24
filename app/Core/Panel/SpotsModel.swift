@@ -61,7 +61,6 @@ public final class SpotsModel {
     }
     public internal(set) var visible: [Entry] = []
     @ObservationIgnored private var cardGlyphs: [String] = []
-    @ObservationIgnored var laidOutTop: CGFloat = 0
     @ObservationIgnored var growingSheet: String?
     @ObservationIgnored public var changeAtQuit: StateChange?
     @ObservationIgnored var spotList = ItemList()
@@ -126,8 +125,8 @@ public final class SpotsModel {
     func takePlacements() {
         let free = panel.freeCells(around: homePlacements ?? placements)
         if free != freeCells { freeCells = free }
-        let shown = content.isFixed && isArranging ? panel.height + laidOutTop : SpotPlacement.height(of: placements)
-        let whole = SpotTokens.contentHeight(panelHeight: max(shown, laidOutTop), room: roomAboveCards)
+        let shown = content.isFixed && isArranging ? panel.height : SpotPlacement.height(of: placements)
+        let whole = SpotTokens.contentHeight(panelHeight: shown, room: roomAboveCards)
         let height = min(whole, windowHeight - scrollFoot)
         if height != panelHeight { panelHeight = height }
         let scrolls = !content.isFixed || whole > windowHeight

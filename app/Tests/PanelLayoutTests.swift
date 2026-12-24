@@ -97,7 +97,7 @@ final class PanelLayoutTests: XCTestCase {
             PanelSpot(size: .strip, cell: PanelCell(row: 3, column: 0))
         ])
 
-        let closed = layout.closing(placements, dropping: [1])
+        let closed = layout.showing(placements, rows: [1: 0])
 
         XCTAssertEqual(closed.map(\.index), [0, 2])
         XCTAssertEqual(closed.map(\.row), [0, 1])
@@ -110,33 +110,33 @@ final class PanelLayoutTests: XCTestCase {
             PanelSpot(size: .strip, cell: PanelCell(row: 2, column: 0))
         ])
 
-        let closed = layout.closing(placements, dropping: [0])
+        let closed = layout.showing(placements, rows: [0: 0])
 
         XCTAssertEqual(closed.map(\.index), [1, 2])
         XCTAssertEqual(closed.map(\.row), [0, 1])
     }
 
-    private func rows(_ homes: [SpotPlacement], opening rows: [Int: Int]) -> [[Int]] {
-        layout.opening(homes, rows: rows).map { [$0.index, $0.row, $0.size.rows] }
+    private func rows(_ homes: [SpotPlacement], showing rows: [Int: Int]) -> [[Int]] {
+        layout.showing(homes, rows: rows).map { [$0.index, $0.row, $0.size.rows] }
     }
 
     func testACardThatPrintsMoreRowsMovesTheRowsUnderItDownPastTheLastRowAndLeavesNoneOut() {
         let homes = layout.place((0..<7).map { PanelSpot(size: .strip, cell: PanelCell(row: $0, column: 0)) })
 
-        XCTAssertEqual(rows(homes, opening: [0: 2]), [[0, 0, 2], [1, 2, 1], [2, 3, 1], [3, 4, 1], [4, 5, 1], [5, 6, 1], [6, 7, 1]])
+        XCTAssertEqual(rows(homes, showing: [0: 2]), [[0, 0, 2], [1, 2, 1], [2, 3, 1], [3, 4, 1], [4, 5, 1], [5, 6, 1], [6, 7, 1]])
     }
 
     func testTwoCardsThatGrowEachOpenTheirOwnRows() {
         let homes = layout.place((0..<3).map { PanelSpot(size: .strip, cell: PanelCell(row: $0, column: 0)) })
 
-        XCTAssertEqual(rows(homes, opening: [0: 2, 1: 3]), [[0, 0, 2], [1, 2, 3], [2, 5, 1]])
+        XCTAssertEqual(rows(homes, showing: [0: 2, 1: 3]), [[0, 0, 2], [1, 2, 3], [2, 5, 1]])
     }
 
     func testACardThatGrowsTakesTheFreeRowsUnderItFirst() {
         let homes = layout.place([PanelSpot(size: .strip, cell: PanelCell(row: 0, column: 0)), PanelSpot(size: .strip, cell: PanelCell(row: 2, column: 0))])
 
-        XCTAssertEqual(rows(homes, opening: [0: 2]), [[0, 0, 2], [1, 2, 1]])
-        XCTAssertEqual(rows(homes, opening: [0: 3]), [[0, 0, 3], [1, 3, 1]])
+        XCTAssertEqual(rows(homes, showing: [0: 2]), [[0, 0, 2], [1, 2, 1]])
+        XCTAssertEqual(rows(homes, showing: [0: 3]), [[0, 0, 3], [1, 3, 1]])
     }
 
     func testTwoCardsOfOneRowThatGrowShareTheRowsTheyOpen() {
@@ -146,12 +146,31 @@ final class PanelLayoutTests: XCTestCase {
             PanelSpot(size: .strip, cell: PanelCell(row: 1, column: 0))
         ])
 
-        XCTAssertEqual(rows(homes, opening: [0: 2, 1: 2]), [[0, 0, 2], [1, 0, 2], [2, 2, 1]])
+        XCTAssertEqual(rows(homes, showing: [0: 2, 1: 2]), [[0, 0, 2], [1, 0, 2], [2, 2, 1]])
     }
 
-    func testACardThatPrintsFewerRowsMovesNoOther() {
-        let homes = layout.place([PanelSpot(size: .large, cell: PanelCell(row: 0, column: 0)), PanelSpot(size: .strip, cell: PanelCell(row: 2, column: 0))])
+    func testACardThatPrintsFewerRowsClosesItsGapAndKeepsARowThatAnotherCardShares() {
+        let alone = layout.place([PanelSpot(size: .large, cell: PanelCell(row: 0, column: 0)), PanelSpot(size: .strip, cell: PanelCell(row: 2, column: 0))])
+        let beside = layout.place([
+            PanelSpot(size: .square, cell: PanelCell(row: 0, column: 0)),
+            PanelSpot(size: .square, cell: PanelCell(row: 0, column: 2)),
+            PanelSpot(size: .strip, cell: PanelCell(row: 2, column: 0))
+        ])
 
-        XCTAssertEqual(rows(homes, opening: [0: 1]), [[0, 0, 1], [1, 2, 1]])
+        XCTAssertEqual(rows(alone, showing: [0: 1]), [[0, 0, 1], [1, 1, 1]])
+        XCTAssertEqual(rows(beside, showing: [0: 1]), [[0, 0, 1], [1, 0, 2], [2, 2, 1]])
+    }
+
+    func testACardThatGrowsAboveAnEmptyCardMovesTheRestByItsOwnRowsAlone() {
+        let homes = layout.place((0..<3).map { PanelSpot(size: .strip, cell: PanelCell(row: $0, column: 0)) })
+
+        XCTAssertEqual(rows(homes, showing: [0: 2, 1: 0]), [[0, 0, 2], [2, 2, 1]])
+        XCTAssertEqual(rows(homes, showing: [0: 0, 1: 2]), [[1, 0, 2], [2, 2, 1]])
+    }
+
+    func testTheFreeRowsAPersonLeftStayWhenAnotherCardIsEmpty() {
+        let homes = layout.place([0, 1, 4].map { PanelSpot(size: .strip, cell: PanelCell(row: $0, column: 0)) })
+
+        XCTAssertEqual(rows(homes, showing: [0: 0]), [[1, 0, 1], [2, 3, 1]])
     }
 }

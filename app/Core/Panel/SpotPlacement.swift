@@ -5,32 +5,24 @@ public struct SpotPlacement: Equatable, Sendable {
     public let row: Int
     public let column: Int
     public let size: SpotSize
-    let drop: CGFloat
-    let height: CGFloat?
 
-    public init(index: Int, row: Int, column: Int, size: SpotSize, drop: CGFloat = 0, height: CGFloat? = nil) {
+    public init(index: Int, row: Int, column: Int, size: SpotSize) {
         self.index = index
         self.row = row
         self.column = column
         self.size = size
-        self.drop = drop
-        self.height = height
     }
 
     public var cell: PanelCell {
         PanelCell(row: row, column: column)
     }
 
-    func dropped(by points: CGFloat) -> SpotPlacement {
-        points == 0 ? self : SpotPlacement(index: index, row: row, column: column, size: size, drop: drop + points, height: height)
-    }
-
     func moved(down rows: Int) -> SpotPlacement {
-        rows == 0 ? self : SpotPlacement(index: index, row: row + rows, column: column, size: size, drop: drop, height: height)
+        SpotPlacement(index: index, row: row + rows, column: column, size: size)
     }
 
     func reindexed(_ next: Int) -> SpotPlacement {
-        SpotPlacement(index: next, row: row, column: column, size: size, drop: drop, height: height)
+        SpotPlacement(index: next, row: row, column: column, size: size)
     }
 
     public func direction(awayFrom open: SpotPlacement) -> (columns: Int, rows: Int) {
@@ -43,9 +35,9 @@ public struct SpotPlacement: Equatable, Sendable {
     public var rect: CGRect {
         CGRect(
             x: CGFloat(column) * (SpotTokens.cell + SpotTokens.columnGap),
-            y: CGFloat(row) * (SpotTokens.cell + SpotTokens.rowGap) + drop,
+            y: CGFloat(row) * (SpotTokens.cell + SpotTokens.rowGap),
             width: SpotTokens.width(columns: size.columns),
-            height: height ?? SpotTokens.height(rows: size.rows)
+            height: SpotTokens.height(rows: size.rows)
         )
     }
 
