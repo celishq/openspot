@@ -169,7 +169,7 @@ extension SpotsModel {
             }
         } else if action.kind == .playback {
             peekPane.isPaused.toggle()
-        } else if place.isDetached {
+        } else if place == .float {
             if target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] {
                 Task { [weak self] in
                     guard case .form(let form) = await run.answer(to: action, item: target.item), let self else { return }

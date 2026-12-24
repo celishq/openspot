@@ -5,5 +5,6 @@ public enum ViewPlace: Equatable, Sendable {
     case sample
     case preview
     case sheet(String)
-    case detached(String)
+    case float(String)
+    case desktop
 }

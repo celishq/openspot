@@ -27,7 +27,7 @@ struct SpotFloatView: View {
         .onChange(of: dropTarget) { dropWords = dropTarget.flatMap { model.dropWords(SpotPanelDrop.paths, on: $0) } }
         .onChange(of: size, initial: true) { onSize(size) }
         .environment(\.spotIsShown, true)
-        .environment(\.spotViewPlace, SpotViewPlace(model: model, place: .detached(id)))
+        .environment(\.spotViewPlace, SpotViewPlace(model: model, place: .float(id)))
         .environment(\.spotViewDates, entry?.spot.viewDates ?? [:])
         .id(SpotLoadedTheme.shared.layout)
     }

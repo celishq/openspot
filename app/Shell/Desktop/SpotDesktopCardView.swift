@@ -13,7 +13,7 @@ struct SpotDesktopCardView: View {
         if let entry = model.card(id: id) {
             SpotCardView(
                 entry: entry, size: size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false,
-                model: model, place: .detached(id), onTap: { model.pressDesktopCard(id) }
+                model: model, place: .desktop, onTap: { model.pressDesktopCard(id) }
             )
             .gesture(DragGesture(minimumDistance: SpotTokens.dragStart, coordinateSpace: .global).onChanged { _ in onDrag() }.onEnded { _ in onDrop() })
             .overlay(alignment: .bottomTrailing) { DesktopHandle(size: size, isOffered: model.sizes(of: entry).count > 1, hover: hover) }

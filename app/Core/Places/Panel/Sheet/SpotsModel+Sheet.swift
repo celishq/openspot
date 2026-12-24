@@ -158,9 +158,9 @@ extension SpotsModel {
     public func close(_ place: ViewPlace) {
         asOnePress {
             switch place {
-            case .card, .sample, .preview: break
+            case .card, .sample, .preview, .desktop: break
             case .sheet(let id): if openSheetID == id { closeSheet(moving: true) }
-            case .detached(let id): if runs.floating.contains(id) { land(id) }
+            case .float(let id): if runs.floating.contains(id) { land(id) }
             }
         }
     }
@@ -385,8 +385,8 @@ extension SpotsModel {
                 return
             }
             noteRun()
-            let press = place.isDetached ? .stays : action.map(Press.init) ?? Press(item, of: entry.spot)
-            if place.isDetached {
+            let press = place == .float ? .stays : action.map(Press.init) ?? Press(item, of: entry.spot)
+            if place == .float {
                 if action == nil, item.records { return self.press(entry.id) }
                 remember(item, of: entry)
                 runsByID[entry.id]?.list.select(run: item.run)

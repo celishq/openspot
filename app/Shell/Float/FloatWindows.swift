@@ -3,10 +3,9 @@ import Observation
 import OpenspotCore
 
 @MainActor
-final class DetachedWindows {
+final class FloatWindows {
     private let model: SpotsModel
     private var floats: [String: SpotFloatPanel] = [:]
-    private var accessDrag: AccessDragPanel?
 
     init(model: SpotsModel) {
         self.model = model
@@ -33,31 +32,11 @@ final class DetachedWindows {
         }
     }
 
-    func alert(_ ask: AccessGrant) {
-        let alert = NSAlert()
-        alert.messageText = ask.ask
-        alert.informativeText = ask.message
-        alert.addButton(withTitle: ask.allow)
-        alert.addButton(withTitle: "Not Now")
-        let answer = { [model] (response: NSApplication.ModalResponse) in
-            if response == .alertFirstButtonReturn { model.nextGrantStep() } else { model.endGrant() }
-        }
-        guard let window = NSApp.keyWindow, window.isVisible, !(window is SpotsPanel) else { return answer(alert.runModal()) }
-        alert.beginSheetModal(for: window, completionHandler: answer)
-    }
-
-    func showAccessDrag(into access: MacAccess?) {
-        guard access != accessDrag?.access else { return }
-        accessDrag?.putAway()
-        accessDrag = access.map(AccessDragPanel.make)
-        accessDrag?.follow(SpotsModel.settingsApp)
-    }
-
     func land(_ id: String) {
         floats.removeValue(forKey: id)?.orderOut(nil)
     }
 
-    func floatTakesDrop(at point: NSPoint) -> Bool {
+    func takesDrop(at point: NSPoint) -> Bool {
         floats.values.contains { $0.isVisible && $0.frame.contains(point) }
     }
 }
