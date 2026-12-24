@@ -78,10 +78,18 @@ extension SpotsModel {
         }
 
         @MainActor public var size: SpotSize {
-            item == nil ? spot.shape.shaping(homeSize) : homeSize
+            item == nil ? spot.shape.shaping(ownSize) : ownSize
         }
 
-        @MainActor public var homeSize: SpotSize {
+        @MainActor var isEmpty: Bool {
+            item == nil && spot.shape.isEmpty
+        }
+
+        @MainActor func panelSpot(in panel: PanelLayout) -> PanelSpot {
+            PanelSpot(size: ownSize, cell: cell(in: panel), rows: isEmpty ? 0 : size.rows)
+        }
+
+        @MainActor public var ownSize: SpotSize {
             guard item == nil else { return sizeChoice ?? spot.size }
             let size = [sizeChoice, defaultSize].lazy.compactMap(\.self).first(where: spot.sizes.contains) ?? spot.size
             return spot.fault != nil && size == .small ? .wide : size

@@ -105,18 +105,20 @@ extension SpotsModel {
     }
 
     public func moveSpot(_ id: String, to cell: PanelCell) {
-        let laid = laidPanel()
-        guard let index = laid.spots.firstIndex(where: { $0.id == id }),
-              let layout = panel.moved(index, to: cell, size: laid.spots[index].homeSize, in: laid.placements),
-              layout != laid.placements else { return }
-        saveLayout(layout, as: .move, of: laid.spots, selecting: id)
+        let spots = cards.filter(\.isOnPanel)
+        let own = cardPlaces(of: spots).own
+        guard let here = own.first(where: { spots[$0.index].id == id }),
+              let layout = panel.moved(here.index, to: cell, size: here.size, in: own),
+              layout != own else { return }
+        saveLayout(layout, as: .move, of: spots, selecting: id)
     }
 
     public func prefer(_ size: SpotSize, for id: String) {
-        let laid = laidPanel()
-        guard let here = laid.placements.first(where: { laid.spots[$0.index].id == id }),
-              let layout = panel.moved(here.index, to: here.cell, size: size, in: laid.placements) else { return }
-        saveLayout(layout, as: .resize, of: laid.spots, selecting: id, also: { $0.set(size: size, of: id) })
+        let spots = cards.filter(\.isOnPanel)
+        let own = cardPlaces(of: spots).own
+        guard let here = own.first(where: { spots[$0.index].id == id }),
+              let layout = panel.moved(here.index, to: here.cell, size: size, in: own) else { return }
+        saveLayout(layout, as: .resize, of: spots, selecting: id, also: { $0.set(size: size, of: id) })
     }
 
     public func set(columns: Int) {
@@ -142,7 +144,7 @@ extension SpotsModel {
         save(change) { next in
             for (entry, placement) in changes {
                 if entry.cell(in: panel) != placement.cell { next.set(cell: placement.cell, of: entry.id, columns: count) }
-                if entry.homeSize != placement.size { next.set(size: placement.size, of: entry.id) }
+                if entry.ownSize != placement.size { next.set(size: placement.size, of: entry.id) }
             }
             also(&next)
         }

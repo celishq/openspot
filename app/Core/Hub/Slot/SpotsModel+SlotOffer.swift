@@ -4,7 +4,7 @@ extension SpotsModel {
     public func offerSlot(_ cell: PanelCell) {
         asOnePress {
             guard isHubOpen, freeCells.contains(cell) else { return }
-            let placed = Set(laidPanel().spots.map(\.id))
+            let placed = Set(placedCards().map(\.id))
             let spots = cards
                 .filter { arranges($0) && !placed.contains($0.id) }
                 .sorted { $0.spot.comesBefore($1.spot) }

@@ -131,7 +131,7 @@ final class CardShapeTests: PanelCase {
 
         let cells = (["alerts"] + others).map { model.card(id: $0)?.cell(in: model.panel)?.row }
         XCTAssertEqual(cells, [0, 2, 3, 4, 5, 6])
-        XCTAssertEqual(model.card(id: "alerts")?.homeSize, .strip)
+        XCTAssertEqual(model.card(id: "alerts")?.ownSize, .strip)
     }
 
     func testRowsOutsideOneToFourIsAFault() {

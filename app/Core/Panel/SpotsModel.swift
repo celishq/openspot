@@ -106,7 +106,7 @@ public final class SpotsModel {
     public internal(set) var fieldRoom: CGFloat = 0
     public private(set) var openRoom: CGFloat = 0
     public private(set) var panelScrolls = false
-    @ObservationIgnored var homePlacements: [SpotPlacement]?
+    @ObservationIgnored var ownPlacements: [SpotPlacement]?
 
     public func take(openRoom room: CGFloat) {
         guard room != openRoom else { return }
@@ -123,7 +123,7 @@ public final class SpotsModel {
     }
 
     func takePlacements() {
-        let free = panel.freeCells(around: homePlacements ?? placements)
+        let free = panel.freeCells(around: ownPlacements ?? placements)
         if free != freeCells { freeCells = free }
         let shown = content.isFixed && isArranging ? panel.height : SpotPlacement.height(of: placements)
         let whole = SpotTokens.contentHeight(panelHeight: shown, room: roomAboveCards)
@@ -502,7 +502,7 @@ public final class SpotsModel {
             config.arrangement.arrange(chosen.map(\.id))
             for card in chosen {
                 config.arrangement.set(isOnPanel: card.isOnPanel, of: card.id)
-                config.arrangement.set(size: card.homeSize, of: card.id)
+                config.arrangement.set(size: card.ownSize, of: card.id)
             }
         }
     }

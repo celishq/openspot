@@ -8,7 +8,7 @@ extension SpotsModel {
             if !leavingCards.contains(id) { run?.landState() }
             return
         }
-        let leaves = card(id: id).map(hasEmptyShape) == true
+        let leaves = card(id: id).map(isHidden) == true
         if leaves { leavingCards.insert(id) }
         asOnePress {
             change(isShown ? .move : nil, { updateVisible() }, completion: { [weak self] in
@@ -29,11 +29,10 @@ extension SpotsModel {
 
     private func movesShape(of id: String) -> Bool {
         guard content.isFixed, let entry = card(id: id), entry.isOnPanel, !leftOut.contains(id) else { return false }
-        let laid = visible.firstIndex { $0.id == id }.flatMap { index in placements.first { $0.index == index } }
-        return hasEmptyShape(entry) ? laid != nil : laid?.size != (isArranging ? entry.homeSize : entry.size)
+        return placement(of: id)?.size != cardPlaces(of: [entry]).shown.first?.size
     }
 
-    func hasEmptyShape(_ entry: Entry) -> Bool {
-        entry.item == nil && entry.spot.shape.isEmpty && !isArranging
+    func isHidden(_ entry: Entry) -> Bool {
+        entry.isEmpty && !isArranging
     }
 }

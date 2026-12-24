@@ -124,18 +124,13 @@ extension SpotsModel {
             }
             if drag?.isGuest != true { dropGesture() }
         }
-        let placedAll = isFixed
-            ? panel.place(next.map { PanelSpot(size: $0.homeSize, cell: $0.cell(in: panel)) })
-            : panel.list(next.map(searchSize))
-        let empty = isFixed ? Set(placedAll.map(\.index).filter { hasEmptyShape(next[$0]) }) : []
-        let isOpened = isFixed && !isArranging
-        homePlacements = isOpened ? placedAll : nil
-        let rows = placedAll.map { ($0.index, empty.contains($0.index) ? 0 : next[$0.index].size.rows) }
-        let laid = isOpened ? panel.showing(placedAll, rows: Dictionary(uniqueKeysWithValues: rows)) : placedAll
+        let places = isFixed ? cardPlaces(of: next) : nil
+        ownPlacements = isArranging ? nil : places?.own
+        let laid = places?.shown ?? panel.list(next.map(searchSize))
         let shown = laid.map { next[$0.index] }
         if shown != visible { visible = shown }
-        if isFixed {
-            let placed = Set(placedAll.map { next[$0.index].id })
+        if let places {
+            let placed = Set(places.own.map { next[$0.index].id })
             let left = Set(next.map(\.id)).subtracting(placed)
             if left != leftOut { leftOut = left }
             runs.take(panel: placed)
@@ -165,7 +160,7 @@ extension SpotsModel {
     func mayMove(_ id: String) -> Bool {
         guard let entry = entry(id) else { return false }
         guard !trimmedQuery.isEmpty else {
-            return entry.isOnPanel != (visible.contains { $0.id == id } || leftOut.contains(id) || entry.isOnPanel && hasEmptyShape(entry))
+            return entry.isOnPanel != (visible.contains { $0.id == id } || leftOut.contains(id) || entry.isOnPanel && isHidden(entry))
         }
         return entry.isFound || entry.spot.joinsSearch
     }

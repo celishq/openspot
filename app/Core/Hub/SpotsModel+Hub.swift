@@ -324,7 +324,7 @@ extension SpotsModel {
 
     func takeHubItems() {
         guard isHubOpen else { return }
-        let placed = Set(laidPanel().spots.map(\.id))
+        let placed = Set(placedCards().map(\.id))
         let waiting = Dictionary(settingsBook.spots.waiting.map { ($0.id, $0.fix) }) { first, _ in first }
         let updates = Set(hubStore?.updates.map(\.id) ?? [])
         let mine = hubStore?.mine ?? [:]
