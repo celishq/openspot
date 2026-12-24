@@ -128,6 +128,16 @@ final class GlobalKeyTests: XCTestCase {
         XCTAssertEqual(try SpotsFolder(url: folder).scan().offered([shelf, cups, notes, sheet, gone]), [shelf, cups, sheet])
     }
 
+    func testAKeyOfAnActionThatNeedsAFileIsNotHeld() throws {
+        let folder = try temporaryFolder()
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("shelf"), toml: "[actions.keep]\ntitle = 'Keep'\ninputs.files = { type = '[file]', required = true }\n[actions.clear]\ntitle = 'Clear'")
+        let shortcut = try XCTUnwrap(Shortcut(text: "ctrl+up"))
+        let keep = GlobalKey(spot: "shelf", command: "keep", shortcut: shortcut)
+        let clear = GlobalKey(spot: "shelf", command: "clear", shortcut: shortcut)
+
+        XCTAssertEqual(try SpotsFolder(url: folder).scan().offered([keep, clear]), [clear])
+    }
+
     func testSavingThePanelKeepsTheKeys() throws {
         let folder = try temporaryFolder()
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))

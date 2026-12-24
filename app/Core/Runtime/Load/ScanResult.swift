@@ -52,7 +52,7 @@ public struct ScanResult: Equatable, Sendable {
         switch act {
         case .open: scripts.contains { $0.id == id && !$0.isOff }
         case .float: scripts.contains { $0.id == id && !$0.isOff && $0.offers(.float) }
-        case .command(let command): scripts.contains { $0.id == id && !$0.isOff && $0.commands.contains { $0.id == command } }
+        case .command(let command): scripts.contains { $0.id == id && !$0.isOff && $0.pressableCommands.contains { $0.id == command } }
         }
     }
 

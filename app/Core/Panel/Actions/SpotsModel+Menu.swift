@@ -173,7 +173,7 @@ extension SpotsModel {
         let opens: [CommandAction] = spot.keepsHistory ? [.open] : []
         let bound = boundHistory(of: spot).flatMap { entry($0) }
         let history: [CommandAction] = bound.map { [.history(titled: $0.spot.name)] } ?? (runsByID[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : [])
-        let commands = spot.commands.filter { $0.id != spot.mainCommand && !$0.lacksInput }.map(CommandAction.command)
+        let commands = spot.pressableCommands.filter { $0.id != spot.mainCommand }.map(CommandAction.command)
         return opens + history + commands + aliases + hides
     }
 
