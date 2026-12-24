@@ -268,6 +268,39 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.target, "openspot/updates/key.update")
     }
 
+    private func scriptAppSpots() throws {
+        let folder = core.appendingPathComponent("openspot.spot")
+        let wall = "[settings]\nwall = { type = 'bool', title = 'Wall', default = false }"
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("rooms.sh"), toml: "title = 'Rooms'\nplaces = ['card', 'search']\n\n\(wall)")
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("maker.sh"), toml: "title = 'Maker'\nedits = 'spots'\n\n\(wall)")
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("plain.sh"), toml: "title = 'Plain'")
+    }
+
+    func testTheSettingsListAPageForEachSpotOfTheAppWithSettings() async throws {
+        try scriptAppSpots()
+        await read()
+
+        model.openHub(at: .settings)
+
+        let own = model.hub.items.filter { $0.id.hasPrefix("openspot/") }
+        XCTAssertEqual(own.map(\.title), ["Rooms"])
+        XCTAssertNil(own.first?.panelAct)
+        XCTAssertFalse(model.hub.installed.contains { $0.id == "openspot/rooms" })
+    }
+
+    func testTheSettingsOfASpotOfTheAppOpenAtItsPageInTheSettingsTab() async throws {
+        try scriptAppSpots()
+        await read()
+
+        for place in ["spot/openspot/rooms", "row/openspot/rooms/wall"] {
+            try land(place)
+
+            XCTAssertEqual(model.hub.tab, .settings, place)
+            XCTAssertEqual(model.hub.pickedItem?.title, "Rooms", place)
+            XCTAssertEqual(book.page, .spotOf("openspot/rooms"), place)
+        }
+    }
+
     func testTheSearchLeavesOutARowThatNoPageShows() async throws {
         try scriptUpdates()
         try script("cups", toml: "title = 'Cups'", "")

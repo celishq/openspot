@@ -33,8 +33,8 @@ What a spot keeps, such as your clipboard history, is the same everywhere, so a 
 
 ## Keep a wallpaper for each setup
 
-In the Settings of Setups, turn on Keep a wallpaper for each setup. Then change the wallpaper as you always do. Each setup
-remembers the one it had when you left it, and brings it back when you return.
+In Settings, choose Setups and turn on Keep a wallpaper for each setup. Then change the wallpaper as you always do. Each
+setup remembers the one it had when you left it, and brings it back when you return.
 
 - It works for a picture. A moving wallpaper, or a folder of pictures that change, isn't kept, so you pick it again yourself.
 - It changes the desktop you're on. If your desktops in Mission Control have different wallpapers, the others stay as they are.

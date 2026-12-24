@@ -12,7 +12,7 @@ struct HubItemIcon: View {
             HubAccountIcon(model: model, side: side)
         case .page(let section):
             IconTile(symbol: section.symbol, color: SpotTheme.settings(section), side: side)
-        case .spot(let spot), .store(let spot):
+        case .spot(let spot), .store(let spot), .pageOf(let spot):
             SpotIcon(spot: spot, side: side)
         case .row(let row):
             IconTile(symbol: row.icon, color: row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(row.spot, symbol: nil), side: side)
