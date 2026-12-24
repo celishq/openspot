@@ -6,6 +6,8 @@ public protocol AppWindows: AnyObject {
     func hang(_ entry: SpotsModel.Entry)
     func land(_ id: String)
     func showDesktop(_ cards: [DesktopCard])
+    var wallpapers: [Wallpaper] { get }
+    func show(_ wallpapers: [Wallpaper]) -> Bool
     func openStore(file: URL)
     func alert(_ ask: AccessGrant)
     func showAccessDrag(into access: MacAccess?)
@@ -22,6 +24,10 @@ extension AppWindows {
     }
 
     public func showDesktop(_ cards: [DesktopCard]) {}
+
+    public var wallpapers: [Wallpaper] { [] }
+
+    public func show(_ wallpapers: [Wallpaper]) -> Bool { true }
 
     public func openStore(file: URL) {}
 

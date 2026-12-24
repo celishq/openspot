@@ -51,7 +51,7 @@ public struct Config: Equatable, Sendable {
         kept = document
         kept.tables = []
         Self.gone.forEach { kept.remove($0) }
-        let known = ["spots", "keys", "settings", KeptAction.table, KeptSpotServer.table, "stores", SearchChoices.hiddenTable]
+        let known = ["spots", "keys", "settings", KeptAction.table, KeptSpotServer.table, Wallpaper.table, "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
         let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", Self.columnsKey, SearchChoices.orderKey, ActionOrder.section, Self.setupKey, Alias.section]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
@@ -62,6 +62,9 @@ public struct Config: Equatable, Sendable {
         settings = document.tables(named: "settings").compactMap { setting(of: $0) }
         actions = document.tables(named: KeptAction.table).compactMap { table in
             KeptAction(table) ?? unread(table, "config.toml: an action needs a spot and an id.")
+        }
+        setup.wallpapers = document.tables(named: Wallpaper.table).compactMap { table in
+            Wallpaper(table) ?? unread(table, "config.toml: a wallpaper needs a display and a picture.")
         }
         spotServers = document.tables(named: KeptSpotServer.table).compactMap { table in
             KeptSpotServer(table) ?? unread(table, "config.toml: a spot server needs a host, such as \"example.com\".")
@@ -152,7 +155,7 @@ public struct Config: Equatable, Sendable {
         var document = kept
         document.keep(setup.theme.map(ConfigDocument.Value.string), as: AppSetting.theme.rawValue) { if case .string = $0 { true } else { false } }
         document.keep(setup.columns.map(ConfigDocument.Value.integer), as: Self.columnsKey) { if case .integer(let count) = $0 { PanelLayout.widths.contains(count) } else { false } }
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + spotServers.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + setup.unread + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + setup.wallpapers.map(\.table) + spotServers.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + setup.unread + kept.tables
         return document.text
     }
 

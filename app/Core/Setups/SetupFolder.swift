@@ -55,6 +55,8 @@ public struct SetupFolder: Sendable {
             if config.read().setupName == nil { try config.change { $0.set(setupName: scan().nameNow) } }
             let scan = scan()
             let free = NameRule.free(base) { scan.find($0) != nil }
+            var part = part
+            part.wallpapers = []
             try write(part, as: free)
             return free
         }
@@ -161,6 +163,7 @@ public struct SetupFolder: Sendable {
                     part.arrangement.name([spot])
                     part.set(setting: ReservedSetting.enabled, of: spot, to: "false")
                 }
+                part.share(settingsOf: Config.setupSpot, with: now.setup)
                 change = SetupChange(name: name, left: left, from: now.setup, to: part, secrets: copiesSecrets ? [] : secretChanges(to: name), spots: installed + core)
                 try allow(change)
                 try write(now.setup, as: left)

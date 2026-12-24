@@ -58,6 +58,7 @@ commands = { note = "n" }
 | `[[keys]]`     | A shortcut of a spot: its `spot` and its `key`, such as `"ctrl+option+k"`, `"option"` for a tap, or `"shake"`. It opens the spot's float, or its sheet with `open = true`, or runs the action that `command` names. |
 | `[[settings]]` | A setting of a spot: its `spot`, `key` and `value`.                                     |
 | `[[actions]]`  | An action you added, changed or removed: its `spot`, `id`, `title`, `icon`, `value` and `removed`. |
+| `[[wallpapers]]` | The wallpaper of the setup on one display: the `display` and the path of the `picture`. Openspot writes it when Setups keeps wallpapers. |
 
 These tables, the spots, the theme and the columns belong to the setup in use. Every other setup is a file of its own in the
 `setups` folder beside `config.toml`.

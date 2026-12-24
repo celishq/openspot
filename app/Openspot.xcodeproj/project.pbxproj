@@ -1428,6 +1428,7 @@
 		8E9FBDC7ECBB09A1EBBB4C81 /* SpotNumberSeries.swift in Sources */ = {isa = PBXBuildFile; fileRef = 793A1CC4302AA316232FDE66 /* SpotNumberSeries.swift */; };
 		8E9FCDD3D71AAFE80B15CECB /* HookAnswers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CA84671D202BE266DFCB65 /* HookAnswers.swift */; };
 		8EAD575A20C44973CD4FCEF6 /* SpotSamplesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6B0ADF5DCF13F5A17F8022 /* SpotSamplesTests.swift */; };
+		8ECB69179D079FA673D17EDB /* Wallpaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51FD063D912B08929527C392 /* Wallpaper.swift */; };
 		8ED75C0ED8D29B62488FC3A0 /* MenuBarMarkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DB7CB8C3CCE963DE5C497B3 /* MenuBarMarkTests.swift */; };
 		8EDA670C97DD1D2E4AD1E38D /* SpotFileProofTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 408F900A946497C62ADB79C4 /* SpotFileProofTests.swift */; };
 		8EDBB66918D4CEED1BE4CE40 /* SpotSolidSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D3AB63DEEEAB889B6453455 /* SpotSolidSwitch.swift */; };
@@ -1748,6 +1749,7 @@
 		AB05BAF4BF6C3CE8B787DDF5 /* SpotSlashMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83D1841FD2FFC2774171F795 /* SpotSlashMark.swift */; };
 		AB1FE9FDE848D75259EBF68A /* AliasTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EA9EEE25FFBCB6CEAA52BC0 /* AliasTests.swift */; };
 		AB2B861739FAF3874AEE2578 /* SpotEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B6B6B1C2443EA50BFC2D52F /* SpotEvent.swift */; };
+		AB2D99367686A76FFF0411D3 /* NSScreen+Wallpaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4412AC875F4823E080B0FC9 /* NSScreen+Wallpaper.swift */; };
 		AB30749ABD394FF25955CDC0 /* TimelineReel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29917491124C379F317A27A4 /* TimelineReel.swift */; };
 		AB3565B676231BFE2B03EEBA /* HubRejectButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 598DD2B7EDF5F88E432CA18D /* HubRejectButton.swift */; };
 		AB691D2FED655A16952FB52D /* ChopPictureStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B139BA6735538EC0B4CDD30 /* ChopPictureStore.swift */; };
@@ -3525,6 +3527,7 @@
 		51D69E7CCEFEB7FFF0FEB4EB /* SpotsModel+Proposals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsModel+Proposals.swift"; sourceTree = "<group>"; };
 		51DBC9B32C783376E0F2C10A /* SpotFloatPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotFloatPanel.swift; sourceTree = "<group>"; };
 		51F882A117431F99EA48E450 /* SettingsKeyMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsKeyMenu.swift; sourceTree = "<group>"; };
+		51FD063D912B08929527C392 /* Wallpaper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wallpaper.swift; sourceTree = "<group>"; };
 		520D59D23F0B3D2876F37810 /* Spot+Handlers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Spot+Handlers.swift"; sourceTree = "<group>"; };
 		5236FEC61F630791138A7637 /* KeyRecording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyRecording.swift; sourceTree = "<group>"; };
 		5250A4E31B0E2761BA25C0B0 /* ForgetSpotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForgetSpotTests.swift; sourceTree = "<group>"; };
@@ -4748,6 +4751,7 @@
 		D42B22CD9BED63C37689B6EB /* SpotNumberDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotNumberDetail.swift; sourceTree = "<group>"; };
 		D42FD5DCC48EE1F96911E844 /* SpotPulse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotPulse.swift; sourceTree = "<group>"; };
 		D43A224FBCCA5915F7F86045 /* SpotRun+Give.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotRun+Give.swift"; sourceTree = "<group>"; };
+		D4412AC875F4823E080B0FC9 /* NSScreen+Wallpaper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSScreen+Wallpaper.swift"; sourceTree = "<group>"; };
 		D44991F59651A175AB94FB7C /* SheetHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetHost.swift; sourceTree = "<group>"; };
 		D44B9B0F4AEF09FE626F3DE5 /* SettingsView+Look.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView+Look.swift"; sourceTree = "<group>"; };
 		D45941AA1300184EA46E4ED4 /* PanelLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelLayout.swift; sourceTree = "<group>"; };
@@ -6567,6 +6571,7 @@
 				17942C027B1B29BF051A5ABE /* SetupFolder.swift */,
 				D37FEE35FC437E6BB42CEA31 /* SetupScan.swift */,
 				1992ED97C812ABE8D6A51DE6 /* SpotsModel+Setup.swift */,
+				51FD063D912B08929527C392 /* Wallpaper.swift */,
 				3C68F0105597837F3D66D623 /* Share */,
 			);
 			path = Setups;
@@ -7536,6 +7541,7 @@
 				2D6DB9ABEAC51DB166568651 /* DesktopMenuItem.swift */,
 				B1D120FE4F7C50CF3D9A1329 /* DesktopWindows.swift */,
 				41DD1D9DAA37A72F4F46B941 /* NSScreen+Desktop.swift */,
+				D4412AC875F4823E080B0FC9 /* NSScreen+Wallpaper.swift */,
 				45447AE84C820DFD634A63AF /* SpotDesktopCardView.swift */,
 				A7EA88F545A1B6365B435DF8 /* SpotDesktopPanel.swift */,
 			);
@@ -10857,6 +10863,7 @@
 				8F1FE1AC4F1304DB08EC8DC6 /* ViewTree+States.swift in Sources */,
 				9684D49D9AA905A3DF52039A /* ViewTree.swift in Sources */,
 				5303CD471397B1D2DF9A11FB /* WaitLine.swift in Sources */,
+				8ECB69179D079FA673D17EDB /* Wallpaper.swift in Sources */,
 				DE4928C9B06A4E4B078973ED /* WebPictures.swift in Sources */,
 				4BA593177216BBD5B3F91B12 /* WindowCall.swift in Sources */,
 				52909953CF2A2A83306C3CBC /* WindowChange.swift in Sources */,
@@ -11040,6 +11047,7 @@
 				4691F0F3F98E01ED573A438D /* NSEvent+Key.swift in Sources */,
 				6F8077401872DC62DB64A7F3 /* NSPanel+Content.swift in Sources */,
 				C36D60234B3915E9F272514B /* NSScreen+Desktop.swift in Sources */,
+				AB2D99367686A76FFF0411D3 /* NSScreen+Wallpaper.swift in Sources */,
 				859C8ADDE3B61FEF45CAB6F3 /* NSTextView+Line.swift in Sources */,
 				3900FB072CB279FD4EEA3674 /* NSWindow+Edge.swift in Sources */,
 				4A5F1E4CF5526F7E62FCA758 /* NSWindow+Text.swift in Sources */,

@@ -18,6 +18,14 @@ extension OpenspotApp: AppWindows {
         desktop.show(cards)
     }
 
+    var wallpapers: [Wallpaper] {
+        NSScreen.screens.compactMap(\.wallpaper)
+    }
+
+    func show(_ wallpapers: [Wallpaper]) -> Bool {
+        wallpapers.map { wallpaper in NSScreen.screens.first { $0.desktop?.id == wallpaper.display }?.show(wallpaper) ?? true }.allSatisfy(\.self)
+    }
+
     func openStore(file: URL) {
         Task { _ = await model.showStore(source: file.path) }
     }

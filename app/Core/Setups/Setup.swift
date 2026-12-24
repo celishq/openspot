@@ -1,13 +1,14 @@
 import Foundation
 
 public struct Setup: Equatable, Sendable {
-    static let tables: Set<String> = ["spots", "keys", "settings", KeptAction.table]
+    static let tables: Set<String> = ["spots", "keys", "settings", KeptAction.table, Wallpaper.table]
 
     public var arrangement = SpotChoices()
     public var keys: [GlobalKey] = []
     public internal(set) var settings: [KeptSetting] = []
     public internal(set) var actions: [KeptAction] = []
     public internal(set) var theme: String?
+    public internal(set) var wallpapers: [Wallpaper] = []
     var columns: Int?
     var unread: [ConfigDocument.Table] = []
 
@@ -40,6 +41,15 @@ public struct Setup: Equatable, Sendable {
         } else if let new {
             settings.append(new)
         }
+    }
+
+    mutating func keep(_ shown: [Wallpaper]) {
+        let displays = Set(shown.map(\.display))
+        wallpapers = wallpapers.filter { !displays.contains($0.display) } + shown.filter { $0.picture != nil }
+    }
+
+    mutating func share(settingsOf spot: String, with other: Setup) {
+        settings = settings.filter { $0.spot != spot } + other.settings.filter { $0.spot == spot }
     }
 
     func isOn(_ spot: Spot) -> Bool {

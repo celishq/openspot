@@ -394,6 +394,9 @@ uses = { app = "Reads and switches your setups.", spots = "Gets the spots that a
 [scripts.setups.on]
 "openspot.sheet.open" = true
 
+[scripts.setups.settings]
+wallpaper = { type = "bool", title = "Keep a wallpaper for each setup", icon = "photo", description = "Brings back your picture when you switch", default = false }
+
 [scripts.setups.actions.next]
 title = "Next Setup"
 close = false

@@ -81,6 +81,14 @@ final class FakeHost: SpotsHost {
         timelineSpots.append(spot)
     }
 
+    var wallpapers: [Wallpaper] = []
+    var hasPictures = true
+
+    func show(_ wallpapers: [Wallpaper]) -> Bool {
+        if hasPictures { self.wallpapers = wallpapers }
+        return hasPictures
+    }
+
     func showDesktop(_ cards: [DesktopCard]) {
         desktops.append(cards)
     }
