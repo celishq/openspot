@@ -1,10 +1,13 @@
 #!/bin/sh
 set -u
+. "$(dirname "$0")/store-ids.sh"
 root=$(cd "$(dirname "$0")/.." && pwd)
 cli=$1
 into=${2:-}
+shift $(($# < 2 ? $# : 2))
 logs=$root/.temp/sign-store
 [ -x "$cli" ] || { echo "FAIL no openspot command at $cli."; exit 1; }
+ids=$(store_ids "$root/store" "$@") || { echo "FAIL $ids Nothing is signed."; exit 1; }
 rm -rf "$logs"
 mkdir -p "$logs"
 source=$root
@@ -15,8 +18,7 @@ if [ -n "$into" ]; then
   cp -R "$root/store" "$source/"
 fi
 due=
-for spot in "$source"/store/*.spot; do
-  name=$(basename "$spot" .spot)
+for name in $ids; do
   "$cli" spot verify "${into:-$root}/store/$name.spot" >"$logs/$name.log" 2>&1 || due="$due $name"
 done
 due=${due# }
@@ -26,8 +28,8 @@ due=${due# }
   exit 1
 }
 failed=0
-for spot in "$source"/store/*.spot; do
-  name=$(basename "$spot" .spot)
+for name in $ids; do
+  spot=$source/store/$name.spot
   dest=${into:-$root}/store
   mkdir -p "$dest"
   log=$logs/$name.log

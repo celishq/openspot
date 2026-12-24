@@ -1,7 +1,7 @@
 import XCTest
 
 final class PublishStoreTests: XCTestCase {
-    private func publish(failing: String? = nil, unsigned: String? = nil, signed: Bool = false) throws -> (root: URL, code: Int32, output: String, calls: [String]) {
+    private func publish(failing: String? = nil, unsigned: String? = nil, signed: Bool = false, only ids: [String] = []) throws -> (root: URL, code: Int32, output: String, calls: [String]) {
         let root = try temporaryFolder()
         let store = root.appendingPathComponent("store", isDirectory: true)
         for id in ["clock", "paste", "ports"] {
@@ -14,7 +14,7 @@ final class PublishStoreTests: XCTestCase {
         try "#!/bin/sh\necho \"$*\" >> '\(calls.path)'\n\(unproven)\(fails)echo \"Published $(basename \"$3\" .spot) Version 1 to localhost.\"\n".writeScript(to: cli)
         let script = Repo.root.appendingPathComponent("scripts/publish-store.sh")
 
-        let ran = try URL(fileURLWithPath: "/bin/sh").run([script.path, store.path] + (signed ? ["signed"] : []), environment: ["PATH": "/usr/bin:/bin", "OPENSPOT_CLI": cli.path], in: root)
+        let ran = try URL(fileURLWithPath: "/bin/sh").run([script.path, store.path] + [signed ? "signed" : ""] + ids, environment: ["PATH": "/usr/bin:/bin", "OPENSPOT_CLI": cli.path], in: root)
 
         let lines = ((try? String(contentsOf: calls, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
         return (root, ran.code, ran.output, lines)
@@ -54,5 +54,21 @@ final class PublishStoreTests: XCTestCase {
             "ok   clock: Published clock Version 1 to localhost.", "FAIL paste: Openspot cannot reach the store.", "ok   ports: Published ports Version 1 to localhost."
         ])
         XCTAssertEqual(try String(contentsOf: ran.root.appendingPathComponent(".temp/publish-store/paste.log"), encoding: .utf8), "Openspot cannot reach the store.\n")
+    }
+
+    func testAListPublishesOnlyItsSpotsEvenWhenAnotherIsNotSigned() throws {
+        let ran = try publish(unsigned: "paste", signed: true, only: ["ports", "clock"])
+        let store = ran.root.appendingPathComponent("store").path
+
+        XCTAssertEqual(ran.code, 0, ran.output)
+        XCTAssertEqual(ran.calls, ["verify \(store)/ports.spot", "verify \(store)/clock.spot", "publish \(store)/ports.spot --store", "publish \(store)/clock.spot --store"].map { "spot \($0)" })
+    }
+
+    func testAListWithAnUnknownSpotPublishesNothing() throws {
+        let ran = try publish(only: ["clock", "nope"])
+
+        XCTAssertEqual(ran.code, 1)
+        XCTAssertEqual(ran.calls, [])
+        XCTAssertEqual(ran.output, "FAIL The store has no spot nope. Nothing is published.\n")
     }
 }

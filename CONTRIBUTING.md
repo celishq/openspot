@@ -54,6 +54,21 @@ account, with no build, and publishes nothing when the signature of a spot in `s
 them first with `make store-sign TO=production`, and commit the result. Signing first runs the tests of each
 spot it is about to sign, and signs nothing when one fails.
 
+To sign or publish only some spots, give both commands the same list, such as `S="rss wishes"`. A spot outside the list
+is neither checked nor changed.
+
+To see what is left to do in production, run `make store-status`. It gives each store spot one status:
+
+| Status                | Means                                                                               |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| `to sign`             | The source changed after it was signed, or was never signed. Run `make store-sign`. |
+| `not built`           | Its program isn't in this checkout. `make store-sign` builds it.                    |
+| `to publish`          | The Store doesn't have the signed version. Run `make store-publish`.                |
+| `behind`              | The Store has a newer version than this checkout.                                   |
+| `waiting`             | An admin of the Store hasn't judged the version yet.                                |
+| `approved`            | The signed version is in the Store.                                                 |
+| `rejected`, `removed` | The Store doesn't show the version. The reason follows, when there is one.          |
+
 Write a failing test first, then the code that passes it. Before you open a pull request, make sure this passes:
 
 ```sh
