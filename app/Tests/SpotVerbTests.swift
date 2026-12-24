@@ -919,7 +919,8 @@ final class SpotVerbTests: PanelCase {
         XCTAssertTrue(model.act(.delete, on: "clock"))
         try endRemoval()
 
-        try await wait("the Trash") { FileManager.default.fileExists(atPath: self.trashFolder.appendingPathComponent("clock.spot/clock.sh").path) }
+        try await wait("the end of the removal") { model.trashing.isEmpty }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: trashFolder.appendingPathComponent("clock.spot/clock.sh").path))
         XCTAssertEqual(try model.files.lock.entries().map(\.paths), [])
         let again = try await call(["store", "get", "clock"])
         XCTAssertEqual(again.code, 0, again.errors)
