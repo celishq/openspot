@@ -321,7 +321,7 @@ color=good
 
 A ring, a bar or a list also splits into parts with no child: give one `value=`, and one `color=`, for each part.
 
-#### A countdown
+### A countdown
 
 A `text` or a `number` with `until` shows the time left, such as `3:42` or `1:03:42`, and Openspot counts it down each second
 while it shows, so your spot runs nothing. Its last minute shows in the warning colour, and it stops at `0:00`.
