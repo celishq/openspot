@@ -79,11 +79,6 @@ extension SpotsModel {
         return CardSource(rect: hub.panelRect(of: card.rect), scale: 1, isInDetails: true)
     }
 
-    private func inPanel(_ point: CGPoint) -> CGPoint {
-        let origin = panelOrigin(scrollOffset: panelScroll)
-        return CGPoint(x: point.x - origin.x, y: point.y - origin.y)
-    }
-
     private func cell(at point: CGPoint, for drag: SpotDrag) -> PanelCell? {
         guard let carry else { return nil }
         let inPanel = inPanel(point)

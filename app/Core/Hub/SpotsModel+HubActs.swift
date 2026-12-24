@@ -96,14 +96,12 @@ extension SpotsModel {
     }
 
     private func openPaneMenu(at point: CGPoint) {
-        let scale = hub.scale
-        let origin = panelOrigin(scrollOffset: panelScroll)
-        let inPanel = CGPoint(x: point.x / scale - origin.x, y: point.y / scale - origin.y)
-        guard hub.isPaneShown, hub.paneHolds(CGPoint(x: point.x / scale, y: point.y / scale)), let placement = placements.first(where: { $0.rect.contains(inPanel) }) else { return }
-        let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
+        let onCanvas = CGPoint(x: point.x / hub.scale, y: point.y / hub.scale)
+        let inPanel = inPanel(onCanvas)
+        guard hub.isPaneShown, hub.paneHolds(onCanvas), let placement = placements.first(where: { $0.rect.contains(inPanel) }) else { return }
         hub.session.hasListFocus = false
         selection = .card(placement.index)
-        hub.session.menuRow = CGRect(x: card.minX * scale, y: card.minY * scale, width: card.width * scale, height: card.height * scale)
+        hub.session.menuRow = inPane(placement.rect)
         hub.session.menuPointer = point
         openMenu(on: Target(entry: visible[placement.index], item: nil))
     }
