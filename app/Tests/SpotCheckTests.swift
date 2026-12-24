@@ -46,15 +46,16 @@ final class SpotCheckTests: XCTestCase {
 
     func testACallThatTheSandboxOfTheSpotRefusesIsAFaultThatNamesWhatToCall() async throws {
         let shell = folder.appendingPathComponent("tea.spot/tea.sh")
-        try "#!/bin/sh\nlsappinfo list >/dev/null\nprintf a | pbcopy\necho item=a\necho title=A\n".writeScript(to: shell, toml: "main = 'tea.sh'")
-        try "#!/bin/sh\nlsappinfo list >/dev/null\necho item=a\necho title=A\n".writeScript(to: folder.appendingPathComponent("mint.spot/mint.sh"), toml: "main = 'mint.sh'\nuses = { overlay = 'Shows a window.' }")
+        try "#!/bin/sh\nlsappinfo list >/dev/null\nprintf a | pbcopy\npbpaste\nprintf a | /usr/bin/pbcopy\necho item=a\necho title=A\n".writeScript(to: shell, toml: "main = 'tea.sh'")
+        try "#!/bin/sh\nlsappinfo list >/dev/null\npbpaste | pbcopy\necho item=a\necho title=A\n".writeScript(to: folder.appendingPathComponent("mint.spot/mint.sh"), toml: "main = 'mint.sh'\nuses = { overlay = 'Shows a window.', clipboard-read = 'Reads it.' }")
         try "#!/bin/sh\n/usr/bin/true pbcopy\necho item=a\necho title=A\n".writeScript(to: folder.appendingPathComponent("rum.spot/rum.sh"), toml: "main = 'rum.sh'\nuses = { full-access = 'Copies.' }")
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
         XCTAssertEqual(findings.filter { $0.fault.contains("sandbox") }, [
             SpotCheck.Finding(spot: "tea", file: shell.path, fault: "Tea calls lsappinfo, which its sandbox refuses. Call `openspot apps list` in its place."),
-            SpotCheck.Finding(spot: "tea", file: shell.path, fault: "Tea calls pbcopy, which its sandbox refuses. Call `openspot clipboard copy` in its place.")
+            SpotCheck.Finding(spot: "tea", file: shell.path, fault: "Tea calls /usr/bin/pbcopy, which its sandbox refuses. Call `pbcopy` in its place."),
+            SpotCheck.Finding(spot: "tea", file: shell.path, fault: "Tea calls pbpaste, which its sandbox refuses. Add clipboard-read to its uses, or make no such call.")
         ])
     }
 
@@ -92,7 +93,7 @@ final class SpotCheckTests: XCTestCase {
     }
 
     func testAReadingSpotThatOpensALinkOrAnAppByItselfHearsHowToDoIt() {
-        func faults(_ code: String) -> [String] { SandboxDoor.shut(for: [.calendar]).flatMap { $0.faults(in: code) } }
+        func faults(_ code: String) -> [String] { SandboxDoor.shut(for: [.calendar]).flatMap { $0.faults(in: code, for: [.calendar]) } }
 
         XCTAssertEqual(faults("/usr/bin/open \"$file\""), ["calls /usr/bin/open, which its sandbox refuses. Call `open` in its place."])
         for code in ["shortcuts view \"$name\"", "run(\"shortcuts\", [\"view\", name])"] {
@@ -104,17 +105,17 @@ final class SpotCheckTests: XCTestCase {
         for code in ["#!/bin/sh\nopen \"$url\"\n", "open x-apple.systempreferences:com.apple.BluetoothSettings", "open class Panel {}", "shortcuts list", "is_open \"$1\""] {
             XCTAssertEqual(faults(code), [], code)
         }
-        XCTAssertEqual(SandboxDoor.shut(for: [.calendar, .open]).flatMap { $0.faults(in: "shortcuts view a") }, [])
+        XCTAssertEqual(SandboxDoor.shut(for: [.calendar, .open]).flatMap { $0.faults(in: "shortcuts view a", for: [.calendar, .open]) }, [])
     }
 
     func testAProgramThatReachesTheNetworkWithoutTheUseIsAFault() {
         let code = "curl -s https://example.com | nc host 80\n"
 
-        XCTAssertEqual(SandboxDoor.shut(for: []).flatMap { $0.faults(in: code) }, [
+        XCTAssertEqual(SandboxDoor.shut(for: []).flatMap { $0.faults(in: code, for: []) }, [
             "calls curl, which its sandbox refuses. Add network to its uses, or make no such call.",
             "calls nc, which its sandbox refuses. Add network to its uses, or make no such call."
         ])
-        XCTAssertEqual(SandboxDoor.shut(for: [.network]).flatMap { $0.faults(in: code) }, [])
+        XCTAssertEqual(SandboxDoor.shut(for: [.network]).flatMap { $0.faults(in: code, for: [.network]) }, [])
     }
 
     func testAPlaceThatTheAuthorCannotChooseGetsANoteAndNoFault() async throws {

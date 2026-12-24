@@ -176,16 +176,4 @@ final class SheetFocusTests: XCTestCase {
         XCTAssertTrue(sheet.moveLine(by: 1))
         XCTAssertNil(sheet.selectedPart)
     }
-
-
-    func testASearchFieldInALayoutTakesItsPlaceInTheTreeAndTheSheetHasNoFieldRow() throws {
-        let text = "frame=\nclass=gap-inner\n\ntext=intro\nvalue=Saved\n\nfield=find\nvariant=search\nclass=bg-tile\n\nbox=list\nrole=list\n\ntext=a\nparent=list\nvalue=A\n"
-        let sheet = try panel(text)
-
-        XCTAssertTrue(sheet.placesSearch)
-        XCTAssertEqual(sheet.top, SheetTop(header: 0, hasField: false))
-        XCTAssertEqual(sheet.tree.children, ["intro", "find", "list"])
-        XCTAssertEqual(sheet.tree.node("find")?.isSearch, true)
-        XCTAssertEqual(Frame(text: text).search, .local)
-    }
 }

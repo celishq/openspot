@@ -1,0 +1,6 @@
+#!/bin/sh
+if [ $# -gt 0 ]; then
+  echo "pbpaste takes no $1 in a spot. Call pbpaste alone, which prints the text on the clipboard." >&2
+  exit 2
+fi
+exec openspot clipboard read

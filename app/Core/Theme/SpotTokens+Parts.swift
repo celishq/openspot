@@ -513,6 +513,7 @@ extension SpotTokens {
     public static let cornerWordPadding: CGFloat = 6
     public static let headingFace = 24.0
     public static let leadFace = 15.0
+    public static let displayFace = 80.0
     public static let headingLeading: CGFloat = 5
     public static let leadLeading: CGFloat = 3.5
     public static let stepTextPull: CGFloat = 5

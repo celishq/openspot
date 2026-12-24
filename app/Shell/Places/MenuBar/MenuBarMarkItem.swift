@@ -22,11 +22,17 @@ final class MenuBarMarkItem {
         guard self.mark != mark || self.pulses != pulses else { return }
         self.mark = mark
         self.pulses = pulses
-        host.rootView = MenuBarMarkItemView(mark: mark, pulses: pulses)
-        let width = ceil(host.fittingSize.width)
-        if item.length != width { item.length = width }
-        host.frame = NSRect(x: 0, y: 0, width: width, height: item.button?.bounds.height ?? 0)
+        host.rootView = MenuBarMarkItemView(mark: mark, pulses: pulses) { [weak self] width in
+            Task { @MainActor in self?.fit(width) }
+        }
+        fit(host.fittingSize.width)
         item.button?.toolTip = mark.summary
         item.button?.setAccessibilityLabel(mark.summary)
+    }
+
+    private func fit(_ natural: CGFloat) {
+        let width = ceil(natural)
+        if item.length != width { item.length = width }
+        host.frame = NSRect(x: 0, y: 0, width: width, height: item.button?.bounds.height ?? 0)
     }
 }

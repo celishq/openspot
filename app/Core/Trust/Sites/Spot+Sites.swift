@@ -34,7 +34,7 @@ extension Spot {
     }
 
     var callableUses: Set<SpotUse> {
-        self.uses.union(opensFreely() ? [.open] : [])
+        self.uses.union(SandboxDoor.opens(with: unlimitedUses) ? [.open] : [])
     }
 
     func clipboardRefusal(_ request: SpotCaller.Request?) -> String? {

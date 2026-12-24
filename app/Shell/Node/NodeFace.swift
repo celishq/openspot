@@ -18,8 +18,10 @@ struct NodeFace: View {
         if style.isHidden != true {
             touched(content(style, colour: colour)
                 .environment(\.spotNode.variants, node.kind == .button ? given : variants)
-                .modifier(NodeLook(style: style, drawsFill: !takesLook, colour: colour)))
+                .modifier(NodeLook(style: style, drawsFill: !takesLook, colour: colour))
+                .modifier(NodeRing(node: node, style: style, isLive: touch != nil)))
                 .padding(.horizontal, -tree.cardReach(of: node, in: variants))
+                .geometryGroup()
                 .layoutValue(key: NodeSlot.self, value: style)
         }
     }
@@ -46,6 +48,14 @@ struct NodeFace: View {
         switch node.kind {
         case .box where isOnCard && tree.stack?.id == node.id: NodeStack(node: node, style: style, tree: tree)
         case .box: NodeBox(children: node.children, style: style, tree: tree)
+        case .text where node.countdown != nil:
+            if let countdown = node.countdown {
+                if style.ink == nil, let colour {
+                    SpotCountdown(countdown: countdown).foregroundStyle(colour)
+                } else {
+                    SpotCountdown(countdown: countdown)
+                }
+            }
         case .text, .item: NodeText(title: node.title ?? node.value, detail: node.detail, tone: node.tone, icon: node.icon, colour: style.ink == nil ? colour : nil)
         case .picture where node.isMark:
             let fits = style.width != nil
@@ -53,7 +63,6 @@ struct NodeFace: View {
                 .frame(minWidth: isOnCard || fits ? nil : SpotTokens.partSymbolWidth, maxWidth: .infinity, maxHeight: .infinity)
         case .picture: NodePicture(icon: node.icon, size: node.naturalSize, ink: style.ink.map(NodeLook.colour(of:)))
         case .button where !node.children.isEmpty: NodeButton(node: node, look: nil, label: AnyView(NodeBox(children: node.children, style: style, tree: tree)))
-        case .field where node.isSearch: NodeSearch()
         case .toggle: NodeSwitch(node: node, look: SpotPart.Look(style: style), colour: colour)
         case .choice: NodeChoice(node: node, look: SpotPart.Look(style: style))
         case .field, .slider, .hotkey: NodeField(node: node, look: SpotPart.Look(style: style))

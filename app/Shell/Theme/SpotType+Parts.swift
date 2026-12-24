@@ -9,6 +9,7 @@ extension SpotType {
     static let leastViewScale: CGFloat = 0.5
     static let leastNumberScale: CGFloat = 0.5
     static let leastBigNumberScale: CGFloat = 0.2
+    static let leastDisplayScale: CGFloat = 0.1
     static let slotNumberSize: CGFloat = 28
     static let slotNumberShare: CGFloat = 0.8
     static let roundSymbolShare: CGFloat = 0.32

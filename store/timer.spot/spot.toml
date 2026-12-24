@@ -1,0 +1,37 @@
+id = "timer"
+main = "timer.js"
+title = "Timer"
+icon = "timer"
+detail = "Count down to anything"
+places = ["card", "menubar"]
+menubar = true
+keywords = ["countdown", "focus", "break", "tea", "cooking", "minutes"]
+
+[on]
+"openspot.panel.open" = true
+"openspot.sheet.open" = true
+"openspot.sheet.text" = true
+command = ["timer"]
+search = true
+
+[actions.start]
+title = "Start a Timer"
+icon = "timer"
+close = false
+inputs.words = { type = "text", description = "How long and what for, such as 10m tea" }
+
+[actions.extend]
+
+[actions.toggle]
+
+[actions.stop]
+
+[actions.ring]
+inputs.id = { type = "text", required = true }
+inputs.name = "text"
+inputs.seconds = { type = "number", required = true }
+inputs.left = "number"
+inputs.end = "text"
+
+[settings]
+presets = { type = "text", title = "Presets", description = "The timers that wait in the sheet, split by commas, such as 4m tea, 25m", icon = "list.bullet", default = "5m, 10m, 25m" }

@@ -13,6 +13,8 @@ struct NodeLook: ViewModifier {
         Group {
             if style.fitsText, let lines = style.truncates ? 1 : style.lineLimit {
                 content.modifier(NodeFit(lines: lines))
+            } else if style.font == .display {
+                content.lineLimit(1).minimumScaleFactor(SpotType.leastDisplayScale)
             } else {
                 content
             }
@@ -50,13 +52,7 @@ struct NodeLook: ViewModifier {
     }
 
     private var shape: SpotRoundShape {
-        switch style.corner {
-        case .card: SpotRoundShape(radius: SpotTokens.cardRadius)
-        case .inner: SpotRoundShape(surface.inner())
-        case .tile: SpotRoundShape(radius: (style.width?.points(of: 0) ?? SpotTokens.pageFoundTile) * SpotTokens.pageTileCorner)
-        case .full: SpotRoundShape(radius: .infinity)
-        case .some(.none), nil: SpotRoundShape(radius: 0)
-        }
+        SpotRoundShape(style.edge(on: surface))
     }
 
     private var insets: EdgeInsets {
@@ -80,6 +76,7 @@ struct NodeLook: ViewModifier {
         case .value: SpotType.value
         case .heading: SpotType.heading
         case .lead: SpotType.lead
+        case .display: SpotType.display
         }
     }
 

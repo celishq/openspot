@@ -172,10 +172,7 @@ public final class ScriptProcess: @unchecked Sendable {
             environment["NO_PROXY"] = nil
             environment["no_proxy"] = nil
         }
-        if let fenced, !SandboxDoor.opens(with: fenced.uses), let shell = environment["OPENSPOT_SH"] {
-            let tools = URL(fileURLWithPath: shell).deletingLastPathComponent().appendingPathComponent("spot-bin").path
-            environment["PATH"] = "\(tools):\(environment["PATH"] ?? "")"
-        }
+        if let fenced { environment = SandboxCommands(uses: fenced.uses).environment(over: environment) }
         let fence = fenced?.words(in: environment) ?? []
         let errors = errorOutput
         signal(SIGPIPE, SIG_IGN)

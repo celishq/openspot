@@ -576,6 +576,9 @@
         "main" : {
           "type" : "string"
         },
+        "menubar" : {
+          "type" : "boolean"
+        },
         "on" : {
           "$ref" : "#/$defs/on"
         },
@@ -1219,6 +1222,9 @@
     },
     "main" : {
       "type" : "string"
+    },
+    "menubar" : {
+      "type" : "boolean"
     },
     "on" : {
       "$ref" : "#/$defs/on"

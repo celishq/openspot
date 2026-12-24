@@ -389,7 +389,7 @@ extension SpotsModel {
     }
 
     func takePick() {
-        if hub.isPickStale { showPicked() }
+        if hub.isPickStale, hub.opening == nil { showPicked() }
     }
 
     private func showPicked() {
@@ -408,9 +408,9 @@ extension SpotsModel {
         case .spot:
             settingsBook.show(page ?? .spotOf(item.id))
             settingsBook.readSettingItems(of: item.id)
-            readAbout(item.id)
+            showInstalledPage(item.id)
             storeWatch?.see(item.id)
-        case .store: showAbout(item.id)
+        case .store: showStorePage(item.id)
         }
     }
 
@@ -436,12 +436,12 @@ extension SpotsModel {
         store.fetch(id)
     }
 
-    private func readAbout(_ id: String) {
-        guard let store = hubStore, store.about?.id != id else { return }
-        Task { await store.showAbout(id) }
+    private func showInstalledPage(_ id: String) {
+        guard let store = hubStore, store.installedPage?.id != id else { return }
+        Task { await store.showInstalledPage(id) }
     }
 
-    private func showAbout(_ id: String) {
+    private func showStorePage(_ id: String) {
         guard let store = hubStore, store.page?.id != id, !store.showKept(id) else { return }
         Task { _ = await store.show(id, search: nil) }
     }

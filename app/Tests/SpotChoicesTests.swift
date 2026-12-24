@@ -142,9 +142,9 @@ final class SpotChoicesTests: XCTestCase {
 
         let config = file.read()
         XCTAssertEqual(config.faults, [])
-        XCTAssertEqual(config.arrangement.menuBar, ["cups"])
+        XCTAssertEqual(config.arrangement.isOn(.menuBar, of: "cups", over: SpotChoices()), true)
         XCTAssertEqual(config.arrangement.size(of: "apps"), .small)
-        XCTAssertEqual(Config(text: "[[spots]]\nid = \"cups\"\ntray = true\n").arrangement.menuBar, ["cups"])
+        XCTAssertEqual(Config(text: "[[spots]]\nid = \"cups\"\ntray = true\n").arrangement.isOn(.menuBar, of: "cups", over: SpotChoices()), true)
     }
 
     func testAFileOfTheOldNamesKeepsWhereEachSpotShowsAndIsWrittenInTheNewOnes() {
@@ -172,7 +172,7 @@ final class SpotChoicesTests: XCTestCase {
 
         for config in [old, new] {
             XCTAssertEqual(config.faults, [])
-            XCTAssertEqual(config.arrangement.menuBar, ["cups"])
+            XCTAssertEqual(config.arrangement.isOn(.menuBar, of: "cups", over: SpotChoices()), true)
             XCTAssertEqual(config.arrangement.isOn(.attachment, of: "tab", over: SpotChoices()), false)
             XCTAssertEqual(config.arrangement.isOn(.attachment, of: "cups", over: SpotChoices()), true)
             XCTAssertEqual(config.arrangement.isOn(.menu, of: "cups", over: SpotChoices()), false)
@@ -245,5 +245,16 @@ final class SpotChoicesTests: XCTestCase {
         var config = Config()
         config.arrangement = mine
         XCTAssertTrue(config.text.contains("key = \"cmd+n\""))
+    }
+
+    func testAShippedDefaultCountsForTheMenuBarAsItDoesInSettings() {
+        let on = Config(text: "[[spots]]\nid = \"cups\"\ntray = true\n").arrangement
+        let off = Config(text: "[[spots]]\nid = \"cups\"\ntray = false\n").arrangement
+        let none = SpotChoices()
+
+        XCTAssertTrue(none.isInMenuBar("cups", over: on, unchosen: false))
+        XCTAssertFalse(off.isInMenuBar("cups", over: on, unchosen: true))
+        XCTAssertTrue(none.isInMenuBar("cups", over: none, unchosen: true))
+        XCTAssertFalse(none.isInMenuBar("cups", over: none, unchosen: false))
     }
 }

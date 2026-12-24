@@ -1,7 +1,7 @@
 import Foundation
 
 extension SpotsModel {
-    public static let cardKeys = [ActionKey(name: "return", isCommand: true), ActionKey(name: "backspace")]
+    public static let cardKeys = [ActionKey(name: "return", isCommand: true), ActionKey(name: "backspace")] + (1...9).map { ActionKey(name: String($0), isCommand: true) }
 
     func pressCardButton(with key: ActionKey) -> Bool {
         guard let run = selectedCardRun, let button = cardButtons(of: run).first(where: { $0.part.key == key })?.part else { return false }

@@ -75,6 +75,7 @@ These keys go at the top of the file, before the first table. Only `main` is req
 | <a id="sheet"></a>`sheet`        | Bool         | `true`            | `false` says your spot has [no sheet](#a-spot-with-no-sheet), so it has no float and no Open in its `⌘K` menu. |
 | <a id="float-at"></a>`float-at`  | Text         | `"pointer"`       | Where your spot's float opens: `"pointer"`, or `"text-cursor"`, beside the text cursor of the front app, or at the pointer when the app doesn't say where its cursor is. |
 | <a id="enabled"></a>`enabled`    | Bool         | `true`            | `false` installs your spot turned off, so it runs nothing and shows only in the Hub, marked Off, until people turn on Use in its Settings. Give it to a spot that keeps what people do, such as what they copy. |
+| <a id="menubar"></a>`menubar`    | Bool         | `false`           | `true` starts your spot in the menu bar, where it shows only while its frame has a [`menubar:flex`](classes.md#prefixes) block, such as while a timer runs. Needs `"menubar"` in `places`. People can turn it off in Settings. |
 | <a id="id"></a>`id`              | Text         | The folder's name | Openspot writes it on the first share, and it stays when you rename the folder. See [The .spot file](spot-file.md). |
 | <a id="protocol"></a>`protocol`  | Number       | `1`               | The [version of the protocol](protocol.md#versions) the spot speaks.             |
 
@@ -84,7 +85,7 @@ These keys go at the top of the file, before the first table. Only `main` is req
   isn't in Arrange, and the search finds it by name only when it has an action with a `title`.
 - `"search"` puts the items of `show` in the panel's search; see [Answer as people type](../react/typing.md). With
   `"search"` alone, the search shows the items but not the spot.
-- `"menubar"` puts the spot in the menu bar, off until people turn it on.
+- `"menubar"` puts the spot in the menu bar, off until people turn it on, unless the spot has [`menubar = true`](#menubar).
 - `"attachment"` lets the spot [put what people work on in the field](../connect/a-source.md). With `"attachment"` alone, it
   has no card. Your spot runs when the panel opens, to put a value there.
 
@@ -225,7 +226,7 @@ names each one, with why, and the review shows each:
 ## [uses.open]
 
 A spot that reads nothing of people's opens any link with no use. A spot that reads needs `open = "why"` in `[uses]`,
-since a link can carry what it read. `[uses.open]` in its place names each site whose pages your spot opens, with why:
+or `network` for any site, since a link can carry what it read. `[uses.open]` in its place names each site whose pages your spot opens, with why:
 
 ```toml
 [uses.open]

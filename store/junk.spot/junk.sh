@@ -373,11 +373,11 @@ EOF
     openspot route close </dev/null
     ;;
   reveal)
-    openspot file open "$(value openspot.item.data.path)" </dev/null
+    open "$(value openspot.item.data.path)" </dev/null
     ;;
   log)
     touch "$OPENSPOT_DATA/removed.log"
-    openspot file open "$OPENSPOT_DATA/removed.log" </dev/null
+    open "$OPENSPOT_DATA/removed.log" </dev/null
     ;;
   rescan)
     scan

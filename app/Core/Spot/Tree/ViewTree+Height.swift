@@ -76,6 +76,7 @@ extension ViewTree {
         case .detail: type.detail
         case .heading: SpotTokens.headingFace
         case .lead: SpotTokens.leadFace
+        case .display: SpotTokens.displayFace
         case .metric, .value: nil
         case nil: type.body
         }

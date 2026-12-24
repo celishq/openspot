@@ -102,11 +102,7 @@ extension SpotRun {
         guard lines.failure == nil, lines.errors.isEmpty else { return false }
         call.hasAnswer = true
         if query == list.query {
-            if !spot.showsState { takeHeader(lines) }
-            changeList {
-                $0.take(shape(of: lines))
-                $0.answer(lines.items, to: query)
-            }
+            takeTyped(lines, to: query)
             Task { await prepare(firstScreen(of: lines.items), []) }
         }
         finish(call, end, errors: errors)
@@ -157,11 +153,7 @@ extension SpotRun {
         case .search(let query):
             await prepare(firstScreen(of: lines.items), [])
             guard query == list.query else { return }
-            if !spot.showsState { takeHeader(lines) }
-            changeList {
-                $0.take(shape(of: lines))
-                $0.answer(lines.items, to: query)
-            }
+            takeTyped(lines, to: query)
         }
         if answers { answerArrived() }
         showAgainIfAsked()
@@ -291,6 +283,17 @@ extension SpotRun {
         var next = rows
         change(&next)
         list = next
+    }
+
+    private func takeTyped(_ lines: Frame, to query: String) {
+        if !spot.showsState { takeHeader(lines) }
+        let takeRows = {
+            self.changeList {
+                $0.take(self.shape(of: lines))
+                $0.answer(lines.items, to: query)
+            }
+        }
+        if lines.tree.isWritten { takePanel(lines, generation: nil, keeping: nil, rows: takeRows) } else { takeRows() }
     }
 
     private func takePanel(_ lines: Frame, generation: Int?, keeping: String?, rows: () -> Void) {

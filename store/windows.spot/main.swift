@@ -29,7 +29,7 @@ func moved(status: Int32, text: String, call: String) {
     guard let link = lines.first(where: { $0.hasPrefix("link=") }).map({ String($0.dropFirst(5)) }) else {
         return ask(["notify", lines.last ?? "Openspot cannot move the window."], call: call)
     }
-    ask(["file", "open", link], call: call)
+    ask(["open", link], call: call)
 }
 
 /// Runs `openspot` with these words, then ends the call.

@@ -1,4 +1,15 @@
 #!/bin/sh
+if [ -n "${OPENSPOT_MAC_PATH-}" ]; then
+  for word; do
+    case "$word" in
+      -R | --reveal) ;;
+      -*)
+        PATH=$OPENSPOT_MAC_PATH
+        exec open "$@"
+        ;;
+    esac
+  done
+fi
 for word; do
   shift
   case "$word" in

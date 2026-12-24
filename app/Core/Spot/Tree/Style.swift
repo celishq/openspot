@@ -40,7 +40,7 @@ public struct Style: Equatable, Sendable {
     }
 
     public enum Font: Equatable, Sendable {
-        case title, detail, metric, value, section, heading, lead
+        case title, detail, metric, value, section, heading, lead, display
     }
 
     public enum Weight: Equatable, Sendable {
@@ -66,6 +66,7 @@ public struct Style: Equatable, Sendable {
 
     public enum Variant: String, CaseIterable, Hashable, Sendable {
         case sheet, card, menubar, notification, attachments, peek, hint
+        case menubarSheet = "menubar:sheet"
         case small, wide, square, strip, large
         case hover, pressed, selected, focus
         case dark, light

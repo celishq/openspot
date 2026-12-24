@@ -70,6 +70,27 @@ final class SpotTimersTests: PanelCase {
         XCTAssertFalse(line.contains("late"), line)
     }
 
+    func testATimerAddedAgainWithItsIDTakesItsPlace() async throws {
+        let first = try await call(["timer", "add", "--id", "tea", time(in: 30), "wake", "value=first"], as: "later")
+        let second = try await call(["timer", "add", "--id", "tea", time(in: 60), "wake", "value=second"], as: "later")
+        let others = try await call(["timer", "add", "--id", "tea", time(in: 90), "wake", "value=third"], as: "other")
+        XCTAssertEqual([first.output, second.output, others.output], ["tea\n", "tea\n", "tea\n"])
+        let list = try await call(["timer", "list"], as: "later")
+        XCTAssertEqual(list.output.components(separatedBy: "item=").count, 2)
+
+        clock.advance(by: 60)
+
+        try await wait("the second call") { self.lines("later").count == 1 }
+        XCTAssertTrue(lines("later")[0].hasPrefix("wake second|"))
+    }
+
+    func testAnIDOfATimerIsOneShortWord() async throws {
+        let answer = try await call(["timer", "add", "--id", "a b", time(in: 30), "wake"], as: "later")
+
+        XCTAssertEqual(answer.code, 2)
+        XCTAssertTrue(answer.errors.contains("1 to 64 letters"), answer.errors)
+    }
+
     func testARemovedTimerNeverFires() async throws {
         let gone = try await add(in: 30, "gone")
         _ = try await add(in: 60, "kept")

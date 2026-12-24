@@ -11,22 +11,30 @@ public struct FocusRing: Equatable, Sendable {
         self.hugsControl = hugsControl
     }
 
-    public init(part: SpotPart, look: SpotPart.Look?, hasLabel: Bool = false, surface: SurfaceEdge) {
+    public init(around shape: SurfaceEdge, hugsControl: Bool = false) {
         let gap = SpotTokens.focusGap
-        let around = CGSize(width: gap, height: gap)
-        let box = FocusRing(edge: surface.inner(by: SpotTokens.padding - gap), outset: around)
+        self.init(edge: SurfaceEdge(radius: shape.radius + gap), outset: CGSize(width: gap, height: gap), hugsControl: hugsControl)
+    }
+
+    public init?(style: Style, surface: SurfaceEdge) {
+        guard style.drawsShape else { return nil }
+        self.init(around: style.edge(on: surface))
+    }
+
+    public init(part: SpotPart, look: SpotPart.Look?, surface: SurfaceEdge) {
+        let box = FocusRing(around: surface.inner())
         let row = FocusRing(edge: surface.inner(), outset: CGSize(width: SpotTokens.controlPadding, height: 0))
         if part.isTiledNumber(as: look) {
             self.init(edge: surface.inner(), outset: .zero, hugsControl: true)
-        } else if hasLabel || part.isEditable || look == .tile {
+        } else if part.isEditable || look == .tile {
             self = box
         } else if case .round = part.press {
-            self.init(edge: SurfaceEdge(radius: .infinity), outset: around, hugsControl: true)
+            self.init(around: SurfaceEdge(radius: .infinity), hugsControl: true)
         } else if part.press != .line {
             self = row
         } else {
             switch look {
-            case .chip: self.init(edge: SurfaceEdge(radius: .infinity), outset: around, hugsControl: true)
+            case .chip: self.init(around: SurfaceEdge(radius: .infinity), hugsControl: true)
             case .bare: self = row
             default: self = box
             }

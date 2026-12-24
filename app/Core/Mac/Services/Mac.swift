@@ -24,8 +24,8 @@ public struct Mac: Sendable {
     public var frames: URL?
     public var theme: URL?
     public var openText: (@MainActor @Sendable (URL) async -> Void)?
-    public var openFiles: (@MainActor @Sendable ([URL]) async -> Void)?
-    public var revealFiles: (@MainActor @Sendable ([URL]) async -> Void)?
+    public var openFiles: (@MainActor @Sendable ([URL]) async throws -> Void)?
+    public var revealFiles: (@MainActor @Sendable ([URL]) async throws -> Void)?
     public var locale: @Sendable () -> Locale
 
     public init(
@@ -52,8 +52,8 @@ public struct Mac: Sendable {
         frames: URL? = Bundle.main.url(forResource: "Frames", withExtension: nil),
         theme: URL? = ThemeFolder.builtInURL,
         openText: (@MainActor @Sendable (URL) async -> Void)? = nil,
-        openFiles: (@MainActor @Sendable ([URL]) async -> Void)? = nil,
-        revealFiles: (@MainActor @Sendable ([URL]) async -> Void)? = nil,
+        openFiles: (@MainActor @Sendable ([URL]) async throws -> Void)? = nil,
+        revealFiles: (@MainActor @Sendable ([URL]) async throws -> Void)? = nil,
         locale: @escaping @Sendable () -> Locale = { .autoupdatingCurrent }
     ) {
         self.locale = locale

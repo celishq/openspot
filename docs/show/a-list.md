@@ -133,7 +133,7 @@ When people press Apple, a list with one item slides in: Color, Red. `⌘[` goes
 To print a long list in parts, add `"openspot.sheet.more" = true` to `[on]`. Near the end of the list, Openspot runs that
 word with the id of the last item as `input.openspot.after`, and your spot prints the next items.
 [Events](../reference/protocol.md#events) also has `openspot.sheet.text`, for a spot that searches
-its items itself.
+its items itself. The frame it prints takes the place of your sheet until people change the text.
 
 ## See also
 

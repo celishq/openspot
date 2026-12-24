@@ -18,7 +18,7 @@ extension Store {
         guard started > newestRead else { return }
         newestRead = started
         let pageCard = page.flatMap { home(of: $0.id)?.card }
-        let aboutCard = about.flatMap { mineCard($0.id) }
+        let installedPageCard = installedPage.flatMap { mineCard($0.id) }
         reads += 1
         if sources != shelf.sources { sources = shelf.sources }
         if states != shelf.states { states = shelf.states }
@@ -36,7 +36,7 @@ extension Store {
         pages = pages.filter { id, kept in home(of: id)?.card == kept.card }
         readAhead()
         if let id = page?.id, opening == nil, home(of: id)?.card != pageCard { await load(id) }
-        if let id = aboutOpening { await showAbout(id) } else if let about, mineCard(about.id) != aboutCard { await showAbout(about.id) }
+        if let id = installedPageOpening { await showInstalledPage(id) } else if let installedPage, mineCard(installedPage.id) != installedPageCard { await showInstalledPage(installedPage.id) }
     }
 
     func readIfChanged() async {

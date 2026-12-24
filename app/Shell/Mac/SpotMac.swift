@@ -34,7 +34,11 @@ final class SpotMac: MacEvents {
             pickColor: { await SpotColorPick.pick() },
             pickFolder: { await FileDialog.folder() },
             openText: { SpotTextEditor.open($0) },
-            openFiles: { $0.forEach { NSWorkspace.shared.open($0) } },
+            openFiles: { urls in
+                for url in urls where !NSWorkspace.shared.open(url) {
+                    throw SpotError.fault("macOS did not open \(url.isFileURL ? url.path : url.absoluteString).")
+                }
+            },
             revealFiles: { NSWorkspace.shared.activateFileViewerSelecting($0) }
         )
     }

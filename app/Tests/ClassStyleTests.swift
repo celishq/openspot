@@ -80,6 +80,7 @@ final class ClassStyleTests: XCTestCase {
         let words = Style(classes: "font-section font-semibold text-right truncate line-clamp-2 tabular-nums")
         XCTAssertEqual(words.font, .section)
         XCTAssertEqual(Style(classes: "font-heading").font, .heading)
+        XCTAssertEqual(Style(classes: "font-display").font, .display)
         XCTAssertEqual(Style(classes: "font-subheading").font, .lead)
         XCTAssertEqual(words.weight, .semibold)
         XCTAssertEqual(words.textAlignment, .right)
@@ -162,5 +163,15 @@ final class ClassStyleTests: XCTestCase {
         _ = cache.style(of: "p-1")
         _ = cache.style(of: "p-2")
         XCTAssertLessThanOrEqual(cache.count, 2)
+    }
+
+    func testAClassForTheSheetOfTheMenuBarHoldsOnlyInItsWindow() {
+        let style = Style(classes: "menubar:sheet:hidden")
+
+        XCTAssertEqual(style, Style(classes: "sheet:menubar:hidden"))
+        XCTAssertEqual(style.resolved(for: [.sheet, .menubarSheet]).isHidden, true)
+        XCTAssertNil(style.resolved(for: [.sheet]).isHidden)
+        XCTAssertNil(style.resolved(for: [.menubar]).isHidden)
+        XCTAssertEqual(style.unknown, [])
     }
 }

@@ -127,7 +127,7 @@ public struct ViewTree: Equatable, Sendable {
     }
 
     static func id(of block: TextBlock, in kinds: [BlockKind]) -> String? {
-        guard block.fields.first?.key != BlockKind.button.word || block.value("scope") == nil else { return nil }
+        guard block.fields.first?.key != BlockKind.button.word || block.value("scope") == nil, !Frame.isSearch(block) else { return nil }
         return patchID(of: block, in: kinds)
     }
 
@@ -254,7 +254,7 @@ public struct ViewTree: Equatable, Sendable {
         }
         let listedRows = isWritten ? listed : written == nil ? Set(nodes.keys).union(rowIDs.map(\.id)) : []
         faults += order.filter { !listedRows.contains($0) && nodes[$0]?.kind == .item }.map(BlockKind.placedItemFault(of:))
-        for (id, node) in nodes where node.isSearch || node.part?.isPressable == true && (!isWritten || listed.contains(id)) {
+        for (id, node) in nodes where node.part?.isPressable == true && (!isWritten || listed.contains(id)) {
             nodes[id]?.part = nil
         }
         for id in order {

@@ -215,7 +215,7 @@ final class SpotsModelConfigTests: PanelCase {
         model.moveSpot("c", to: PanelCell(row: 6, column: 0))
 
         let written = Config(text: disk.text ?? "")
-        XCTAssertEqual(written.arrangement.menuBar, ["z"])
+        XCTAssertEqual(written.arrangement.isOn(.menuBar, of: "z", over: SpotChoices()), true)
         XCTAssertEqual(written.arrangement.pinned, ["b", "y", "w", "a", "c"])
         XCTAssertEqual(written.arrangement.size(of: "a"), .small)
         XCTAssertEqual(written.arrangement.cells(of: "b"), [4: PanelCell(row: 5, column: 0)])

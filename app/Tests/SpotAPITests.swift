@@ -214,11 +214,11 @@ final class SpotAPITests: XCTestCase {
 
     func testMenuBarPutsASpotInAndTakesItOut() async throws {
         _ = try await answer(["setting", "set", "--spot", "cups", "menubar", "true"])
-        XCTAssertEqual(file.read().arrangement.menuBar, ["cups"])
+        XCTAssertEqual(file.read().arrangement.isOn(.menuBar, of: "cups", over: SpotChoices()), true)
 
         _ = try await answer(["setting", "set", "--spot", "cups", "menubar", "false"])
 
-        XCTAssertEqual(file.read().arrangement.menuBar, [])
+        XCTAssertEqual(file.read().arrangement.isOn(.menuBar, of: "cups", over: SpotChoices()), false)
         let changes = await app.changes
         XCTAssertEqual(changes, 2)
     }

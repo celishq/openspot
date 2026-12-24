@@ -64,4 +64,19 @@ final class FocusRingTests: XCTestCase {
         XCTAssertEqual(try ring(of: "tiled"), try ring(of: "gauge"))
         XCTAssertEqual(try ring(of: "bare"), try ring(of: "row"))
     }
+
+    func testTheRingOfAFilledBlockIsItsOwnShapeGrownByTheGapOnEachSide() {
+        let gap = SpotTokens.focusGap
+
+        for corner in ["", "rounded-inner", "rounded-card", "rounded-full"] {
+            let style = Style(classes: "bg-tile \(corner)")
+            let shape = style.edge(on: .sheet)
+            let ring = FocusRing(style: style, surface: .sheet)
+
+            XCTAssertEqual(ring?.edge.radius, shape.radius + gap, corner)
+            XCTAssertEqual(ring?.outset, CGSize(width: gap, height: gap), corner)
+        }
+        XCTAssertNil(FocusRing(style: Style(classes: "p-2"), surface: .sheet))
+        XCTAssertNil(FocusRing(style: Style(classes: "bg-transparent"), surface: .sheet))
+    }
 }

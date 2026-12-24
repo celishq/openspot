@@ -14,10 +14,10 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
     public let children: [String]
     public internal(set) var part: SpotPart?
     public let value: String?
+    public let countdown: Countdown?
     public let icon: Icon?
     public let source: String?
     public let values: [String: [String]]
-    public let isSearch: Bool
 
     public var style: Style {
         kept.style
@@ -80,9 +80,9 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
         kept = styles.kept(style, classes: classes, grows: style.grows)
         self.children = children
         value = block.value("value")
+        countdown = kind == .text ? Countdown(block: block) : nil
         icon = kind == .picture ? Icon(text: value) : part?.icon
         source = partKind?.source
-        isSearch = kind == .field && block.value(BlockKind.variantKey) == Frame.searchType
         values = source == nil ? [:] : Dictionary(grouping: block.fields, by: \.key).mapValues { $0.map(\.value) }
     }
 }

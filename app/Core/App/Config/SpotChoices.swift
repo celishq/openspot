@@ -88,8 +88,8 @@ public struct SpotChoices: Equatable, Sendable {
         choice(of: id)?.commands
     }
 
-    public var menuBar: Set<String> {
-        Set(choices.filter { $0.isInMenuBar == true }.map(\.id))
+    func isInMenuBar(_ spot: String, over defaults: SpotChoices, unchosen: Bool) -> Bool {
+        isOn(.menuBar, of: spot, over: defaults, unchosen: unchosen) == true
     }
 
     public var desktop: Set<String> {
@@ -172,10 +172,10 @@ public struct SpotChoices: Equatable, Sendable {
         change(id) { $0.isInMenuBar = isInMenuBar }
     }
 
-    public func isOn(_ place: SpotPlace, of id: String, over defaults: SpotChoices) -> Bool? {
+    public func isOn(_ place: SpotPlace, of id: String, over defaults: SpotChoices, unchosen: Bool? = nil) -> Bool? {
         guard place != .panel, let key = Self.key(of: place) else { return nil }
         let chosen = choice(of: id)?[keyPath: key] ?? defaults.choice(of: id)?[keyPath: key]
-        return place.isOnByDefault ? chosen != false : chosen == true
+        return chosen ?? unchosen ?? place.isOnByDefault
     }
 
     func chosen(_ place: SpotPlace, of id: String) -> Bool? {

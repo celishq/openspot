@@ -175,7 +175,7 @@ final class SettingListTests: XCTestCase {
 
         XCTAssertEqual(menuBar.code, 1)
         XCTAssertEqual(menuBar.errors, "notes does not name \"menubar\" in its places, so it cannot show in the menu bar.\n")
-        XCTAssertEqual(places.config.read().arrangement.menuBar, [])
+        XCTAssertEqual(places.config.read().arrangement.isOn(.menuBar, of: "notes", over: SpotChoices()), false)
     }
 
     func testATextThatIsTheSavedOneIsNoDraft() {

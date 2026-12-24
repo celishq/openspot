@@ -114,7 +114,6 @@ private struct SheetContentView: View {
         .frame(width: rect.width, height: rect.height, alignment: .topLeading)
         .overlay(alignment: .topLeading) { fileDrag }
         .environment(\.spotViewPlace, SpotViewPlace(model: model, place: .sheet(entry.id)))
-        .environment(\.spotSearchTitle, state.title)
         .environment(\.spotViewDates, entry.spot.viewDates)
     }
 

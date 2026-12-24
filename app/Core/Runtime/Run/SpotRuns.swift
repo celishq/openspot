@@ -14,6 +14,7 @@ public final class SpotRuns {
     }
     public private(set) var openID: String?
     public private(set) var floating: Set<String> = []
+    private var hung: Set<String> = []
     @ObservationIgnored public private(set) var appearance = Style.Variant.dark
     public var dragged = FileKinds() {
         didSet {
@@ -58,7 +59,7 @@ public final class SpotRuns {
     @ObservationIgnored private var order: [String] = []
 
     @ObservationIgnored private var panel: Set<String> = []
-    @ObservationIgnored private var menuBar: Set<String> = []
+    @ObservationIgnored private(set) var menuBar: Set<String> = []
     @ObservationIgnored private(set) var desktop: Set<String> = []
     public internal(set) var desktopInSight: Set<String> = []
     public private(set) var menuBarMarks: [(id: String, mark: MenuBarMark)] = []
@@ -202,6 +203,7 @@ public final class SpotRuns {
             drop(run)
         }
         let isOffChanged = off != self.off
+        let turnedOn = self.off.subtracting(off)
         self.off = off
         scripts.forEach { run(for: $0).scanned(stamps[$0.id]) }
         showMarks()
@@ -214,6 +216,7 @@ public final class SpotRuns {
         onChannelChange(.takers)
         showSearchRows()
         if isOffChanged { scheduleTimers() }
+        for run in scripts.map(run(for:)) where turnedOn.contains(run.spot.id) && run.spot.startsInMenuBar && menuBar.contains(run.spot.id) { run.show(need: .change, tells: false) }
     }
 
     func restart(_ ids: Set<String>) {
@@ -235,6 +238,7 @@ public final class SpotRuns {
         byID[id] = nil
         turns[id] = nil
         if run.isOpen { onReport(id, .closed) }
+        hung.remove(id)
         if floating.remove(id) != nil { onReport(id, .landed) }
         run.close()
         run.endWaitToasts()
@@ -285,14 +289,16 @@ public final class SpotRuns {
         if pushed.isWaiting(for: id) { Task { [weak self] in self?.settlePushed(of: id) } }
     }
 
-    public func float(_ id: String) {
+    public func float(_ id: String, isHung: Bool = false) {
         guard let run = byID[id], floating.insert(id).inserted else { return }
+        if isHung { hung.insert(id) }
         run.floated()
         run.showPlace()
     }
 
     public func land(_ id: String) {
         guard floating.remove(id) != nil else { return }
+        hung.remove(id)
         byID[id]?.showPlace()
         byID[id]?.leftPlace()
         updateClock()
@@ -306,7 +312,12 @@ public final class SpotRuns {
     }
 
     func variants(of id: String) -> Set<Style.Variant> {
-        [.sheet, appearance]
+        hung.contains(id) ? [.sheet, .menubarSheet, appearance] : [.sheet, appearance]
+    }
+
+    func hangsEmpty(_ id: String) -> Bool {
+        guard hung.contains(id), floating.contains(id), let run = byID[id], let panel = run.panel else { return false }
+        return panel.tree.isWritten && !run.list.holdsItems && panel.tree.shown(in: panel.variants).isEmpty
     }
 
     public func closeOpen() {
@@ -363,7 +374,7 @@ public final class SpotRuns {
         if let id, !isInMenuBar(id) { return }
         let marks: [(id: String, mark: MenuBarMark)] = order.compactMap { id in
             guard let run = byID[id], isInMenuBar(id) else { return nil }
-            guard run.reading.hasBar else { return (id, MenuBarMark(icon: run.spot.symbol, name: run.spot.name)) }
+            guard run.reading.hasBar else { return run.spot.startsInMenuBar && id != previewedMark ? nil : (id, MenuBarMark(icon: run.spot.symbol, name: run.spot.name)) }
             return MenuBarMark(reading: run.reading).map { (id, $0) }
         }
         guard !marks.elementsEqual(menuBarMarks, by: { $0.id == $1.id && $0.mark == $1.mark }) else { return }

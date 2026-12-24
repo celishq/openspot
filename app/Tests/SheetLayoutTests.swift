@@ -45,15 +45,15 @@ final class SheetLayoutTests: XCTestCase {
         XCTAssertGreaterThan(SpotTokens.sheetRect(ListLines(rows: 3)).height, three)
     }
 
-    func testASheetWithRowsKeepsNoRoomOverItsPartsForAPlacedSearch() throws {
+    func testASheetWithASearchKeepsRoomForItsFieldOverItsParts() throws {
         let numbers = "number=cpu\nvariant=series\nclass=h-20\nvalue=1\nvalue=2\n\nbox=list\nrole=list\n\ntext=a\nparent=list\nvalue=A\n"
         let still = try XCTUnwrap(SheetParts(output: output("frame=\nclass=gap-inner\n\n" + numbers)))
         let searched = try XCTUnwrap(SheetParts(output: output("frame=\nclass=gap-inner\n\nfield=find\nvariant=search\n\n" + numbers)))
 
         XCTAssertFalse(still.top.hasField)
-        XCTAssertFalse(searched.top.hasField)
+        XCTAssertTrue(searched.top.hasField)
         XCTAssertEqual(still.height, SpotTokens.partsMaxHeight)
-        XCTAssertEqual(searched.height, SpotTokens.partsMaxHeight)
+        XCTAssertEqual(searched.height, SpotTokens.partsMaxHeight - SpotTokens.partFieldRoom)
     }
 
     func testABlockThatDoesNotGrowKeepsTheHeightOfItsLines() throws {

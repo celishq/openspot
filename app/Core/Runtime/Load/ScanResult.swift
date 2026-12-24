@@ -56,8 +56,13 @@ public struct ScanResult: Equatable, Sendable {
         }
     }
 
-    public func offering(_ place: SpotPlace, _ ids: Set<String>) -> Set<String> {
-        Set(scripts.filter { ids.contains($0.id) && $0.offers(place) }.map(\.id))
+    func desktop(by choices: SpotChoices) -> Set<String> {
+        let chosen = choices.desktop
+        return Set(scripts.filter { chosen.contains($0.id) && $0.offers(.desktop) }.map(\.id))
+    }
+
+    func menuBar(by choices: SpotChoices, over defaults: SpotChoices) -> Set<String> {
+        Set(scripts.filter { $0.isInMenuBar(by: choices, over: defaults) }.map(\.id))
     }
 
     public func allowing(_ entries: [SpotLock.Entry]) -> ScanResult {

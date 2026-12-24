@@ -7,6 +7,7 @@ public struct StillSheet: Equatable, Sendable {
     public init(output: Frame, variants: Set<Style.Variant> = [.sheet, .dark]) {
         var list = ItemList(items: output.items)
         list.take(perLine: output.columns)
+        list.take(prompt: output.searchPrompt)
         var panel = SheetParts(output: output, variants: variants, row: list.selectedItem?.run)
         panel.fit(list)
         self.panel = panel

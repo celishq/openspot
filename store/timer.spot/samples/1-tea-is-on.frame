@@ -1,0 +1,228 @@
+frame=
+class=sheet:gap-section
+detail=
+active=true
+
+box=tiny
+class=sheet:hidden menubar:hidden strip:hidden square:hidden large:hidden grow justify-center
+
+text=tiny-left
+parent=tiny
+class=font-display small:h-6 wide:h-8 small:text-center text-secondary
+value=21:05
+
+text=tiny-name
+parent=tiny
+class=font-detail text-secondary truncate small:text-center
+value=Laundry
+
+box=face
+class=sheet:hidden menubar:hidden small:hidden wide:hidden grow gap-inner
+
+box=face-top
+parent=face
+class=grow justify-between gap-2 strip:flex-row strip:items-center large:flex-row
+
+box=face-words
+parent=face-top
+class=strip:grow large:grow
+
+text=face-name
+parent=face-words
+class=font-title truncate
+value=Laundry
+
+text=face-end
+parent=face-words
+class=font-detail text-secondary truncate
+value=Paused · +1
+
+text=face-left
+parent=face-top
+class=font-display shrink-0 h-14 strip:h-10 strip:w-28 large:w-36 strip:text-right large:text-right text-secondary
+value=21:05
+
+box=face-buttons
+parent=face
+class=square:hidden strip:hidden flex-row gap-inner
+
+button=face-toggle
+parent=face-buttons
+class=grow
+title=Resume
+action=toggle
+shortcut=cmd+1
+data.timer=laundry
+close=false
+
+button=face-stop
+parent=face-buttons
+class=grow bg-bad
+title=Stop
+action=stop
+shortcut=cmd+2
+data.timer=laundry
+close=false
+
+number=bar
+class=hidden menubar:flex
+title=Tea
+value=3:42
+
+field=search
+variant=search
+placeholder=Search or type 10m tea
+
+box=lead
+class=card:hidden menubar:hidden gap-1
+
+text=lead-words
+parent=lead
+class=font-detail text-secondary text-center truncate
+value=Laundry · Paused
+
+text=lead-left
+parent=lead
+class=font-display h-24 text-center text-secondary
+value=21:05
+
+box=lead-buttons
+parent=lead
+class=flex-row gap-inner
+
+button=lead-toggle
+parent=lead-buttons
+class=grow
+title=Resume
+action=toggle
+shortcut=cmd+1
+data.timer=laundry
+close=false
+
+button=lead-stop
+parent=lead-buttons
+class=grow bg-bad
+title=Stop
+action=stop
+shortcut=cmd+2
+data.timer=laundry
+close=false
+
+button=lead-extend
+title=Add 5 Minutes to Laundry
+icon=goforward.5
+scope=spot
+action=extend
+data.timer=laundry
+close=false
+
+box=list
+role=list
+recents=false
+class=card:hidden
+
+item=tea
+parent=list
+title=Tea
+detail=Ends 15:40
+icon=timer
+close=false
+
+number=tea.left
+parent=tea
+value=3:42
+
+button=press
+parent=tea
+title=Pause
+close=false
+
+button=extend
+parent=tea
+title=Add 5 Minutes
+icon=goforward.5
+scope=item
+close=false
+
+button=stop
+parent=tea
+title=Stop
+icon=xmark.circle
+shortcut=cmd+backspace
+scope=item
+close=false
+
+box=presets
+class=card:hidden menubar:hidden menubar:sheet:hidden grid grid-cols-3 gap-inner
+
+button=sheet-preset-0
+parent=presets
+title=Start 5 minutes
+class=grow bg-tile rounded-inner py-1.5 strip:py-0.5 justify-center
+action=start
+data.words=5m
+shortcut=cmd+3
+close=false
+
+text=sheet-preset-0-count
+parent=sheet-preset-0
+class=font-display h-7 strip:h-5 text-center
+value=5
+
+text=sheet-preset-0-unit
+parent=sheet-preset-0
+class=font-detail text-secondary text-center truncate card:selected:hidden
+value=min
+
+text=sheet-preset-0-key
+parent=sheet-preset-0
+class=font-detail text-secondary text-center hidden card:selected:flex
+value=⌘3
+
+button=sheet-preset-1
+parent=presets
+title=Start 10 minutes
+class=grow bg-tile rounded-inner py-1.5 strip:py-0.5 justify-center
+action=start
+data.words=10m
+shortcut=cmd+4
+close=false
+
+text=sheet-preset-1-count
+parent=sheet-preset-1
+class=font-display h-7 strip:h-5 text-center
+value=10
+
+text=sheet-preset-1-unit
+parent=sheet-preset-1
+class=font-detail text-secondary text-center truncate card:selected:hidden
+value=min
+
+text=sheet-preset-1-key
+parent=sheet-preset-1
+class=font-detail text-secondary text-center hidden card:selected:flex
+value=⌘4
+
+button=sheet-preset-2
+parent=presets
+title=Start 25 minutes
+class=grow bg-tile rounded-inner py-1.5 strip:py-0.5 justify-center
+action=start
+data.words=25m
+shortcut=cmd+5
+close=false
+
+text=sheet-preset-2-count
+parent=sheet-preset-2
+class=font-display h-7 strip:h-5 text-center
+value=25
+
+text=sheet-preset-2-unit
+parent=sheet-preset-2
+class=font-detail text-secondary text-center truncate card:selected:hidden
+value=min
+
+text=sheet-preset-2-key
+parent=sheet-preset-2
+class=font-detail text-secondary text-center hidden card:selected:flex
+value=⌘5
