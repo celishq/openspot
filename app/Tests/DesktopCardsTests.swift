@@ -101,6 +101,59 @@ final class DesktopCardsTests: PanelCase {
         XCTAssertEqual(after, ["Remove from Desktop"])
     }
 
+    func testAMovedCardKeepsItsPlaceAfterTheAppStartsAgainAndLeavesNoMarkOnThePanel() async throws {
+        try script("clock", toml: "title = 'Clock'", TestSpot.frame)
+        try await put("clock")
+        let cells = model.entries.first { $0.id == "clock" }?.cells
+        let place = DesktopPlace(display: "A-1", cell: PanelCell(row: 3, column: 5))
+
+        model.moveDesktopCards(to: ["clock": place])
+
+        XCTAssertEqual(host.desktops.last?.first?.place, place)
+        XCTAssertEqual(model.entries.first { $0.id == "clock" }?.cells, cells)
+        relaunch()
+        await model.reload()
+        XCTAssertEqual(host.desktops.last?.first?.place, place)
+    }
+
+    func testACardGoesOverTheWindowsAndBackBehindThemAndKeepsThat() async throws {
+        try script("clock", toml: "title = 'Clock'", TestSpot.frame)
+        try await put("clock")
+        XCTAssertEqual(host.desktops.last?.first?.isInFront, false)
+
+        model.bringDesktopCard("clock", toFront: true)
+
+        XCTAssertEqual(host.desktops.last?.first?.isInFront, true)
+        relaunch()
+        await model.reload()
+        XCTAssertEqual(host.desktops.last?.first?.isInFront, true)
+        model.bringDesktopCard("clock", toFront: false)
+        XCTAssertEqual(host.desktops.last?.first?.isInFront, false)
+    }
+
+    func testTheMenuOfADesktopCardHoldsItsActionsAndNoneThatNeedsThePanel() async throws {
+        try script("clock", toml: "title = 'Clock'\n[actions.wind]\ntitle = 'Wind'\n[settings]\ncity = 'text'\n\(TestSpot.sheet)", logs("clock"))
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/place.sh"), toml: "title = 'Place'\n\n[actions.take]\ntitle = 'Remove from Desktop'\noffers = ['actions on-desktop']")
+        try await put("clock")
+
+        let rows = model.desktopMenu(of: "clock").flatMap { $0 }
+
+        let titles = rows.map(\.title)
+        XCTAssertTrue(Set(["Wind", "Remove from Desktop"]).isSubset(of: titles), "\(titles)")
+        XCTAssertFalse(rows.contains { [.hide, .alias, .open, .history].contains($0.action?.kind) }, "\(titles)")
+        model.pressDesktopMenu(try XCTUnwrap(rows.first { $0.title == "Wind" }), of: "clock")
+        try await wait("the action to run") { self.log("clock").contains("wind") }
+    }
+
+    func testASharedSetupLeavesOutWhichDisplayACardSitsOn() {
+        var setup = Setup()
+        setup.arrangement.set(.desktop, isOn: true, of: "clock")
+        setup.arrangement.set(desktopPlace: DesktopPlace(display: "A-1", cell: PanelCell(row: 1, column: 1)), of: "clock")
+
+        XCTAssertNil(setup.sent.arrangement.desktopPlace(of: "clock"))
+        XCTAssertEqual(setup.sent.arrangement.desktop, ["clock"])
+    }
+
     func testEachSetupKeepsItsOwnDesktopCards() {
         var setup = Setup()
         setup.arrangement.set(.desktop, isOn: true, of: "clock")

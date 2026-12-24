@@ -19,19 +19,28 @@ final class DesktopWindows {
     }
 
     func layOut() {
-        let frames = NSScreen.screens.first.map { DesktopGrid(area: $0.visibleFrame).frames(of: cards) } ?? [:]
+        let frames = layout.frames
         for id in panels.keys where frames[id] == nil { panels.removeValue(forKey: id)?.orderOut(nil) }
         for card in cards {
             guard let frame = frames[card.id] else { continue }
             if let panel = panels[card.id] {
-                panel.move(to: frame, size: card.size)
+                panel.show(card, at: frame)
             } else {
-                let panel = SpotDesktopPanel.make(model: model, card: card, frame: frame)
+                let panel = SpotDesktopPanel.make(model: model, card: card, frame: frame) { [weak self] in self?.drop(card.id, at: $0) }
                 panels[card.id] = panel
                 panel.orderFrontRegardless()
             }
         }
         look()
+    }
+
+    private var layout: DesktopLayout {
+        DesktopLayout(screens: NSScreen.screens.compactMap(\.desktop), cards: cards)
+    }
+
+    private func drop(_ id: String, at frame: CGRect) {
+        if let places = layout.moved(id, to: frame) { model.moveDesktopCards(to: places) }
+        layOut()
     }
 
     private func look() {

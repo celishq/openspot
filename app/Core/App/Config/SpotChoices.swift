@@ -9,6 +9,8 @@ public struct SpotChoices: Equatable, Sendable {
         public var areItemsInSearch: Bool?
         public var isInMenuBar: Bool?
         public var isOnDesktop: Bool?
+        public var desktopPlace: DesktopPlace?
+        public var isDesktopFront: Bool?
         public var key: ActionKey?
         public var cells: [Int: PanelCell]?
         public var commands: [String: String]?
@@ -86,6 +88,14 @@ public struct SpotChoices: Equatable, Sendable {
         Set(choices.filter { $0.isOnDesktop == true }.map(\.id))
     }
 
+    public func desktopPlace(of id: String) -> DesktopPlace? {
+        choice(of: id)?.desktopPlace
+    }
+
+    public func isDesktopFront(of id: String) -> Bool {
+        choice(of: id)?.isDesktopFront == true
+    }
+
     func only(_ id: String) -> SpotChoices {
         SpotChoices(choices: choice(of: id).map { [$0] } ?? [])
     }
@@ -109,6 +119,8 @@ public struct SpotChoices: Equatable, Sendable {
             var renamed = Choice(id: new, size: choice.size, isOnPanel: choice.isOnPanel, isInSearch: choice.isInSearch, isInMenuBar: choice.isInMenuBar, key: choice.key)
             renamed.areItemsInSearch = choice.areItemsInSearch
             renamed.isOnDesktop = choice.isOnDesktop
+            renamed.desktopPlace = choice.desktopPlace
+            renamed.isDesktopFront = choice.isDesktopFront
             renamed.cells = choice.cells
             renamed.commands = choice.commands
             return renamed
@@ -139,6 +151,18 @@ public struct SpotChoices: Equatable, Sendable {
             cells[columns] = cell
             choice.cells = cells.isEmpty ? nil : cells
         }
+    }
+
+    public mutating func set(desktopPlace: DesktopPlace, of id: String) {
+        change(id) { $0.desktopPlace = desktopPlace }
+    }
+
+    public mutating func set(isDesktopFront: Bool, of id: String) {
+        change(id) { $0.isDesktopFront = isDesktopFront ? true : nil }
+    }
+
+    mutating func forgetDesktopPlaces() {
+        for index in choices.indices { choices[index].desktopPlace = nil }
     }
 
     public mutating func set(isInSearch: Bool, of id: String) {
@@ -186,6 +210,8 @@ public struct SpotChoices: Equatable, Sendable {
                 ("id", .string(choice.id)),
                 ("size", (choice.size?.name).map { .string($0) })
             ] + Self.switches.map { ($0.key, choice[keyPath: $0.field].map { .boolean($0) }) } + [
+                ("desktop-place", (choice.desktopPlace?.text).map { .string($0) }),
+                ("desktop-front", choice.isDesktopFront.map { .boolean($0) }),
                 ("key", (choice.key?.text).map { .string($0) }),
                 ("places", choice.cells.map { cells in .table(Dictionary(uniqueKeysWithValues: cells.map { (String($0.key), .string("\($0.value.row) \($0.value.column)")) })) }),
                 ("commands", choice.commands.map { .table($0.mapValues { .string($0) }) })

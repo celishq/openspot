@@ -335,6 +335,11 @@ public struct Config: Equatable, Sendable {
         for (key, field) in SpotChoices.switches {
             if case .boolean(let isOn)? = table[key] { choice[keyPath: field] = isOn }
         }
+        if case .boolean(let isFront)? = table["desktop-front"] { choice.isDesktopFront = isFront }
+        if let value = table["desktop-place"] {
+            if case .string(let text) = value { choice.desktopPlace = DesktopPlace(text: text) }
+            if choice.desktopPlace == nil { faults.append("config.toml: \(id) desktop-place takes a display, a row and a column.") }
+        }
         if case .string(let text)? = table["key"] {
             choice.key = ActionKey(text: text)
             if choice.key == nil { faults.append("config.toml: \(id) cannot use the key \(text).") }
@@ -367,7 +372,7 @@ public struct Config: Equatable, Sendable {
         case nil: break
         default: faults.append("config.toml: \(id) commands takes a word for each command, such as commands = { snooze = \"sz\" }, or \"\" to remove it.")
         }
-        for key in table.keys.sorted() where !ReservedSetting.choiceKeys.union(["id", "size", "window", "letter", "key", "side", "places", "commands"]).contains(key) {
+        for key in table.keys.sorted() where !ReservedSetting.choiceKeys.union(["id", "size", "window", "letter", "key", "side", "places", "commands", "desktop-place", "desktop-front"]).contains(key) {
             faults.append("config.toml: \(key) is not a setting of a spot.")
         }
         return choice

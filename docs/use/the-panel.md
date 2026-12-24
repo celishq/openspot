@@ -46,6 +46,10 @@ is selected, then let go.
 To put a card on your desktop, press `⌘K` on it and choose Put on Desktop. It sits behind your windows, and stays on the panel
 too. To see it, show the desktop.
 
+To move it, drag it. It snaps to the nearest free place, and each display keeps its own cards.
+
+To keep it in front of your windows, right-click it and choose Move to Front. Its menu also has the card's other actions.
+
 To take it off, choose Remove from Desktop. You can also turn Desktop on or off under Open It in the spot's Settings.
 
 ## Hide a spot's actions
