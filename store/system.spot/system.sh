@@ -53,7 +53,7 @@ main() {
   event=$1
   case $event in
     show | openspot.system.load | openspot.power.change | openspot.device.connect | openspot.disk.mount) ;;
-    bluetooth) openspot file open "x-apple.systempreferences:com.apple.BluetoothSettings"; return 0 ;;
+    bluetooth) open "x-apple.systempreferences:com.apple.BluetoothSettings"; return 0 ;;
     *) return 0 ;;
   esac
   printf 'frame=\nclass=gap-inner\n\nbox=gauges\nclass=grid grid-cols-5 gap-inner wide:grow square:grow strip:grow large:grow wide:flex-row wide:justify-between square:grid-cols-2 strip:grid-cols-2 large:grid-cols-2 sheet:grid-cols-2\n\n'

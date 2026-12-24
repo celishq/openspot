@@ -148,7 +148,7 @@ failure=
 
 case "$1" in
   settings)
-    openspot file open "$settings"
+    open "$settings"
     ;;
   copy)
     value input.output | openspot clipboard copy
