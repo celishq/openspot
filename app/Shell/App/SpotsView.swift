@@ -36,19 +36,19 @@ struct SpotsView: View {
                     .modifier(PanelUnderField(room: model.roomAboveCards))
                     .padding(.horizontal, SpotTokens.halo)
                     .padding(.top, SpotTokens.panelTop)
-                    .padding(.bottom, Self.panelBottom)
+                    .padding(.bottom, Self.panelBottom + model.scrollFoot)
                     .background { WindowDragArea(isOn: !model.isArranging) }
             }
-            .scrollDisabled(model.isPanelFixed)
+            .scrollDisabled(!model.panelScrolls)
             .scrollPosition($scroll)
             .modifier(PanelSelectionFollow(model: model, scroll: $scroll))
             .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }, action: { _, offset in
                 model.panelScrolled(to: offset)
             })
             .modifier(SpotScrollEdgeTracker(edges: Binding(get: { fade.edges }, set: { fade.edges = $0 })))
-            .modifier(PanelFadeMask(fade: fade, height: cardHeight, start: model.fieldRect.maxY))
+            .modifier(PanelFadeMask(fade: fade, height: cardHeight, start: model.fieldRect.maxY, viewHeight: model.windowHeight))
             .fade(coversPanel ? 0 : 1) { SheetMorph.sheetOpacity(at: $0) }
-            .modifier(WindowSpan(panel: model.panel))
+            .modifier(WindowSpan(panel: model.panel, height: model.windowHeight))
             SpotHintLine(model: model, surfaceIsOut: surfaceIsOut, motion: motion)
                 .modifier(SpotShownFade(isShown: model.isShown))
                 .id(model.panel.columns)
@@ -72,7 +72,7 @@ struct SpotsView: View {
             if model.isMenuOpen {
                 Color.clear
                     .contentShape(Rectangle())
-                    .modifier(WindowSpan(panel: model.panel))
+                    .modifier(WindowSpan(panel: model.panel, height: model.windowHeight))
                     .onTapGesture { model.leaveMenu() }
             }
         }
@@ -80,7 +80,7 @@ struct SpotsView: View {
         .contentShape(Rectangle().inset(by: model.isHubOpen ? SpotTokens.halo - SpotTokens.cornerMark : 0))
         .coordinateSpace(.spotWindow)
         .allowsHitTesting(!model.transition.isMoving)
-        .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
+        .frame(width: SpotTokens.windowWidth, height: model.windowHeight, alignment: .topLeading)
         .overlayPreferenceValue(SpotMenuAnchor.self, alignment: .topLeading) { item in
             if drawsMenu {
                 SpotMenuLayer(model: model, item: item, fieldIsInSheet: fieldIsInSheet)
@@ -128,7 +128,7 @@ struct SpotsView: View {
         guard sheetID != nil, !isInstall else { return nil }
         let origin = model.panelOrigin(scrollOffset: model.cardScroll)
         let panel = SpotTokens.windowFrame
-        let window = CGRect(x: panel.minX - origin.x, y: SpotTokens.halo - origin.y, width: panel.width, height: panel.height - SpotTokens.halo)
+        let window = CGRect(x: panel.minX - origin.x, y: SpotTokens.halo - origin.y, width: panel.width, height: model.windowHeight - SpotTokens.halo)
         return SheetPush(open: card?.placement, sheet: sheetRect.offsetBy(dx: -origin.x, dy: -origin.y), window: window, foot: model.pushFoot.moved(by: -SpotTokens.halo - origin.y))
     }
 
@@ -193,9 +193,10 @@ private struct PanelFadeMask: ViewModifier {
     let fade: SpotScrollFade
     let height: CGFloat
     let start: CGFloat
+    let viewHeight: CGFloat
 
     func body(content: Content) -> some View {
-        content.mask(fade.edges.gradient(height: height, start: start))
+        content.mask(fade.edges.gradient(height: height, start: start, viewHeight: viewHeight))
     }
 }
 
@@ -223,9 +224,9 @@ private struct PanelSelectionFollow: ViewModifier {
         let top = model.panelTop + spot.rect.minY
         let window = ScrollWindow(
             top: model.fieldRect.maxY + SpotTokens.scrollFadeLength,
-            bottom: SpotTokens.windowHeight - SpotsView.panelBottom - SpotTokens.scrollFadeLength,
-            viewHeight: SpotTokens.windowHeight,
-            contentHeight: model.panelTop + SpotPlacement.height(of: model.placements) + SpotsView.panelBottom
+            bottom: model.windowHeight - model.scrollFoot - SpotsView.panelBottom - SpotTokens.scrollFadeLength,
+            viewHeight: model.windowHeight,
+            contentHeight: model.panelTop + SpotPlacement.height(of: model.placements) + SpotsView.panelBottom + model.scrollFoot
         )
         let offset = window.offset(showing: top...(top + SpotTokens.height(rows: spot.size.rows)), from: model.panelScroll)
         guard offset != model.panelScroll else { return }

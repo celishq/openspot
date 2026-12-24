@@ -115,4 +115,43 @@ final class PanelLayoutTests: XCTestCase {
         XCTAssertEqual(closed.map(\.index), [1, 2])
         XCTAssertEqual(closed.map(\.row), [0, 1])
     }
+
+    private func rows(_ homes: [SpotPlacement], opening rows: [Int: Int]) -> [[Int]] {
+        layout.opening(homes, rows: rows).map { [$0.index, $0.row, $0.size.rows] }
+    }
+
+    func testACardThatPrintsMoreRowsMovesTheRowsUnderItDownPastTheLastRowAndLeavesNoneOut() {
+        let homes = layout.place((0..<7).map { PanelSpot(size: .strip, cell: PanelCell(row: $0, column: 0)) })
+
+        XCTAssertEqual(rows(homes, opening: [0: 2]), [[0, 0, 2], [1, 2, 1], [2, 3, 1], [3, 4, 1], [4, 5, 1], [5, 6, 1], [6, 7, 1]])
+    }
+
+    func testTwoCardsThatGrowEachOpenTheirOwnRows() {
+        let homes = layout.place((0..<3).map { PanelSpot(size: .strip, cell: PanelCell(row: $0, column: 0)) })
+
+        XCTAssertEqual(rows(homes, opening: [0: 2, 1: 3]), [[0, 0, 2], [1, 2, 3], [2, 5, 1]])
+    }
+
+    func testACardThatGrowsTakesTheFreeRowsUnderItFirst() {
+        let homes = layout.place([PanelSpot(size: .strip, cell: PanelCell(row: 0, column: 0)), PanelSpot(size: .strip, cell: PanelCell(row: 2, column: 0))])
+
+        XCTAssertEqual(rows(homes, opening: [0: 2]), [[0, 0, 2], [1, 2, 1]])
+        XCTAssertEqual(rows(homes, opening: [0: 3]), [[0, 0, 3], [1, 3, 1]])
+    }
+
+    func testTwoCardsOfOneRowThatGrowShareTheRowsTheyOpen() {
+        let homes = layout.place([
+            PanelSpot(size: .wide, cell: PanelCell(row: 0, column: 0)),
+            PanelSpot(size: .wide, cell: PanelCell(row: 0, column: 2)),
+            PanelSpot(size: .strip, cell: PanelCell(row: 1, column: 0))
+        ])
+
+        XCTAssertEqual(rows(homes, opening: [0: 2, 1: 2]), [[0, 0, 2], [1, 0, 2], [2, 2, 1]])
+    }
+
+    func testACardThatPrintsFewerRowsMovesNoOther() {
+        let homes = layout.place([PanelSpot(size: .large, cell: PanelCell(row: 0, column: 0)), PanelSpot(size: .strip, cell: PanelCell(row: 2, column: 0))])
+
+        XCTAssertEqual(rows(homes, opening: [0: 1]), [[0, 0, 1], [1, 2, 1]])
+    }
 }

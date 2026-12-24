@@ -4,7 +4,7 @@ import Observation
 extension SpotsModel {
 
     public func sizes(of entry: Entry) -> [SpotSize] {
-        entry.item == nil ? entry.spot.shape.offeredSizes(of: entry.spot.sizes) : [entry.size]
+        entry.item == nil ? entry.spot.sizes : [entry.size]
     }
 
     func enterArrange(motion: PanelMotion?, _ mode: () -> Void) {
@@ -105,16 +105,18 @@ extension SpotsModel {
     }
 
     public func moveSpot(_ id: String, to cell: PanelCell) {
-        guard let here = placement(of: id),
-              let layout = panel.moved(here.index, to: cell, size: here.size, in: placements),
-              layout != placements else { return }
-        saveLayout(layout, as: .move, selecting: id)
+        let laid = laidPanel()
+        guard let index = laid.spots.firstIndex(where: { $0.id == id }),
+              let layout = panel.moved(index, to: cell, size: laid.spots[index].homeSize, in: laid.placements),
+              layout != laid.placements else { return }
+        saveLayout(layout, as: .move, of: laid.spots, selecting: id)
     }
 
     public func prefer(_ size: SpotSize, for id: String) {
-        guard let here = placement(of: id),
-              let layout = panel.moved(here.index, to: here.cell, size: size, in: placements) else { return }
-        saveLayout(layout, as: .resize, selecting: id, also: { $0.set(size: size, of: id) })
+        let laid = laidPanel()
+        guard let here = laid.placements.first(where: { laid.spots[$0.index].id == id }),
+              let layout = panel.moved(here.index, to: here.cell, size: size, in: laid.placements) else { return }
+        saveLayout(layout, as: .resize, of: laid.spots, selecting: id, also: { $0.set(size: size, of: id) })
     }
 
     public func set(columns: Int) {
@@ -140,7 +142,7 @@ extension SpotsModel {
         save(change) { next in
             for (entry, placement) in changes {
                 if entry.cell(in: panel) != placement.cell { next.set(cell: placement.cell, of: entry.id, columns: count) }
-                if entry.size != placement.size { next.set(size: entry.spot.shape.keptSize(of: placement.size, in: entry.spot.sizes), of: entry.id) }
+                if entry.homeSize != placement.size { next.set(size: placement.size, of: entry.id) }
             }
             also(&next)
         }

@@ -21,7 +21,7 @@ struct SpotPanelView: View {
         let placements = model.placements
         let drag = model.drag
         let frame = model.panel
-        let height = model.query.isEmpty ? frame.height : SpotPlacement.height(of: placements)
+        let height = max(model.query.isEmpty ? frame.height : 0, SpotPlacement.height(of: placements))
         let cards = placements.map { placement in
             let entry = model.visible[placement.index]
             let isLifted = drag?.id == entry.id

@@ -48,8 +48,8 @@ extension SpotsModel {
 
     func addition(of entry: Entry, at first: PanelCell) -> (others: [Entry], laid: [SpotPlacement])? {
         let others = laidPanel().spots.filter { $0.id != entry.id }
-        let size = panel.size(of: entry.size, at: first, among: [], choices: sizes(of: entry))
-        let spots = others.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) } + [PanelSpot(size: size, cell: first)]
+        let size = panel.size(of: entry.homeSize, at: first, among: [], choices: sizes(of: entry))
+        let spots = others.map { PanelSpot(size: $0.homeSize, cell: $0.cell(in: panel)) } + [PanelSpot(size: size, cell: first)]
         let laid = panel.place(spots, first: [others.count])
         return laid.contains(where: { $0.index == others.count }) ? (others, laid) : nil
     }
@@ -81,7 +81,7 @@ extension SpotsModel {
 
     func laidPanel() -> (spots: [Entry], placements: [SpotPlacement]) {
         let shown = cards.filter(\.isOnPanel)
-        let laid = panel.place(shown.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) })
+        let laid = panel.place(shown.map { PanelSpot(size: $0.homeSize, cell: $0.cell(in: panel)) })
         return (laid.map { shown[$0.index] }, laid.enumerated().map { $0.element.reindexed($0.offset) })
     }
 }

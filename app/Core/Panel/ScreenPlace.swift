@@ -83,6 +83,10 @@ public struct ScreenPlace: Sendable {
         return front() ?? (isAppInFront ? panel : nil)
     }
 
+    func area(holding window: CGRect) -> CGRect? {
+        screen(window: window, pointer: window.origin)?.area
+    }
+
     private func screen(window: CGRect?, pointer: CGPoint) -> Screen? {
         if let window, let holding = screens.max(by: { Self.share(of: window, on: $0) < Self.share(of: window, on: $1) }),
            Self.share(of: window, on: holding) > 0 {

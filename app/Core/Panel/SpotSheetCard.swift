@@ -27,7 +27,7 @@ public struct SpotSheetCard {
 
     public func isSeen(scrollOffset: CGFloat, panelHeight: CGFloat) -> Bool {
         let middle = frame(scrollOffset: scrollOffset).midY
-        let bottom = min(panelHeight, SpotTokens.windowHeight) - SpotTokens.halo - SpotTokens.hintBlock
+        let bottom = panelHeight - SpotTokens.halo - SpotTokens.hintBlock
         return middle >= panelTop + min(placement.rect.minY, 0) && middle <= bottom
     }
 }

@@ -25,6 +25,10 @@ public struct SpotPlacement: Equatable, Sendable {
         points == 0 ? self : SpotPlacement(index: index, row: row, column: column, size: size, drop: drop + points, height: height)
     }
 
+    func moved(down rows: Int) -> SpotPlacement {
+        rows == 0 ? self : SpotPlacement(index: index, row: row + rows, column: column, size: size, drop: drop, height: height)
+    }
+
     func reindexed(_ next: Int) -> SpotPlacement {
         SpotPlacement(index: next, row: row, column: column, size: size, drop: drop, height: height)
     }

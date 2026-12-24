@@ -105,13 +105,33 @@ public final class SpotsModel {
     public internal(set) var backdropSheet: SpotRun?
     public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0, room: 0)
     public internal(set) var fieldRoom: CGFloat = 0
+    public private(set) var openRoom: CGFloat = 0
+    public private(set) var panelScrolls = false
+    @ObservationIgnored var homePlacements: [SpotPlacement]?
+
+    public func take(openRoom room: CGFloat) {
+        guard room != openRoom else { return }
+        openRoom = room
+        takePlacements()
+    }
+
+    public var windowHeight: CGFloat {
+        SpotTokens.windowHeight + openRoom
+    }
+
+    public var scrollFoot: CGFloat {
+        isPanelFixed ? 0 : openRoom
+    }
 
     func takePlacements() {
-        let free = panel.freeCells(around: placements)
+        let free = panel.freeCells(around: homePlacements ?? placements)
         if free != freeCells { freeCells = free }
         let shown = content.isFixed && isArranging ? panel.height + laidOutTop : SpotPlacement.height(of: placements)
-        let height = SpotTokens.contentHeight(panelHeight: max(shown, laidOutTop), room: roomAboveCards)
+        let whole = SpotTokens.contentHeight(panelHeight: max(shown, laidOutTop), room: roomAboveCards)
+        let height = min(whole, windowHeight - scrollFoot)
         if height != panelHeight { panelHeight = height }
+        let scrolls = !content.isFixed || whole > windowHeight
+        if scrolls != panelScrolls { panelScrolls = scrolls }
         takeShade()
     }
     public var selection = PanelSelection.card(0) {
@@ -483,7 +503,7 @@ public final class SpotsModel {
             config.arrangement.arrange(chosen.map(\.id))
             for card in chosen {
                 config.arrangement.set(isOnPanel: card.isOnPanel, of: card.id)
-                config.arrangement.set(size: card.size, of: card.id)
+                config.arrangement.set(size: card.homeSize, of: card.id)
             }
         }
     }

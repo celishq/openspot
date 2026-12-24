@@ -92,7 +92,7 @@ extension SpotTokens {
 
     public static func contentHeight(panelHeight: CGFloat, room: CGFloat) -> CGFloat {
         let cards = panelHeight > 0 ? rowGap + panelHeight : 0
-        return min(2 * halo + cell + room + cards + hintBlock, windowHeight)
+        return 2 * halo + cell + room + cards + hintBlock
     }
 
     static func corner(for size: SpotSize) -> CGFloat {

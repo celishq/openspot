@@ -78,8 +78,12 @@ extension SpotsModel {
         }
 
         @MainActor public var size: SpotSize {
+            item == nil ? spot.shape.shaping(homeSize) : homeSize
+        }
+
+        @MainActor public var homeSize: SpotSize {
             guard item == nil else { return sizeChoice ?? spot.size }
-            let size = spot.shape.shaping([sizeChoice, defaultSize].lazy.compactMap(\.self).first(where: spot.sizes.contains) ?? spot.size)
+            let size = [sizeChoice, defaultSize].lazy.compactMap(\.self).first(where: spot.sizes.contains) ?? spot.size
             return spot.fault != nil && size == .small ? .wide : size
         }
 
@@ -119,6 +123,7 @@ extension SpotsModel {
 
         @MainActor public func face(on size: SpotSize) -> ViewTree? {
             guard item == nil || item?.card != nil, state.face.draws(on: size) else { return nil }
+            guard item != nil || (spot.shape.rows ?? 1) <= size.rows else { return nil }
             return state.face
         }
 

@@ -503,9 +503,22 @@ function answerBlock(alert, parent, place) {
   return { button: `${idAt(place, alert)}.answer`, parent, class: "grow bg-accent", title: answerTitle, action: `route push ${alert.key}`, shortcut: place.keys.main, close: "false" }
 }
 
-/** Whether a button of an alert sends fields that don't show at the place, which leaves it out. */
+/** The most blocks of a sender's own view that the two rows of the card hold. */
+const viewLimit = 3
+
+/** Whether the sender's own view of an alert shows on the card. A longer one shows only on the sheet. */
+function fitsCard(alert) {
+  return Boolean(alert.view) && openspot.blocks(alert.view).length <= viewLimit
+}
+
+/** Whether an alert is answered on its page, since its fields or its view don't show at the place. */
+function isForPage(alert, place) {
+  return Boolean(alert.form && !place.showsForm) || Boolean(place === places.card && alert.view && !fitsCard(alert))
+}
+
+/** Whether a button of an alert answers what doesn't show at the place, which leaves it out. */
 function waitsForPage(alert, button, place) {
-  return Boolean(alert.form) && !place.showsForm && button.role !== "cancel"
+  return isForPage(alert, place) && button.role !== "cancel"
 }
 
 /** The buttons that answer an alert at a place, the main one last, and first on its page. An alert that only tells has
@@ -519,7 +532,7 @@ function answerButtons(alert, parent, place) {
     return { button: `${id}.${button.id}`, parent, class: style, title: button.title, shortcut: place.keys[button.role], ...buttonData(alert, button, place) }
   })
   if (place === places.page) return [blocks.at(-1), ...blocks.slice(0, -1)]
-  return alert.form ? [...blocks, answerBlock(alert, parent, place)] : blocks
+  return isForPage(alert, place) ? [...blocks, answerBlock(alert, parent, place)] : blocks
 }
 
 /** The blocks that the view of an alert takes, each with the keys that change only its look, so a sender's block runs nothing. */
@@ -553,16 +566,13 @@ function ownView(alert, parent, place) {
     if (waitsForPage(alert, button, place)) return []
     return [{ ...own, shortcut: place.keys[button.role], ...buttonData(alert, button, place) }]
   })
-  return alert.form && !place.showsForm ? [...blocks, answerBlock(alert, parent, place)] : blocks
+  return isForPage(alert, place) ? [...blocks, answerBlock(alert, parent, place)] : blocks
 }
 
 // Card
 
-/** The rows of the card: two for an ask, one for a tell, and more for a larger view, up to four. */
-function rowsOf(alert) {
-  if (alert.view) return Math.min(4, 1 + Math.ceil(openspot.blocks(alert.view).length / 3))
-  return isAsk(alert) ? 2 : 1
-}
+/** The rows of the card, the same for every alert, so the cards under it hold still while one takes another's place. */
+const cardRows = 2
 
 /** The longest question that leaves room for the detail under it, in characters: one line of `titleClass` on a
  * card four columns wide. */
@@ -590,20 +600,20 @@ function headLine(alert, parent, title) {
   ].filter(Boolean)
 }
 
-/** The page of an alert on the card: its head line, then its question or title, with its detail under one of one line
- * when the page has room, or the sender's own view, then the buttons of an ask. The hint names the key that dismisses a tell. */
-function cardFace(alert, rows, isOnly) {
+/** The page of an alert on the card: its head line, then its question or title, with its detail under one of one
+ * line, or the sender's own view when it fits, then the buttons of an ask. The hint names the key that dismisses a tell. */
+function cardFace(alert, isOnly) {
   const id = alert.key
   const top = `${id}.top`
   const buttons = `${id}.buttons`
-  const isAlone = !isAsk(alert) && rows === 1
-  const title = alert.view ? null : { text: `${id}.title`, parent: top, class: `${titleClass} ${isAlone ? "truncate" : "line-clamp-2"}`, value: alert.title }
+  const ownsCard = fitsCard(alert)
+  const title = ownsCard ? null : { text: `${id}.title`, parent: top, class: `${titleClass} line-clamp-2`, value: alert.title }
   return [
-    { box: id, parent: "alerts", action: isOnly ? undefined : `route push ${id}`, class: `grow gap-inner ${isAlone ? "justify-center" : "justify-between"}` },
-    { box: top, parent: id, class: isAlone ? "gap-0.5" : "gap-1" },
+    { box: id, parent: "alerts", action: isOnly ? undefined : `route push ${id}`, class: "grow gap-inner justify-between" },
+    { box: top, parent: id, class: "gap-1" },
     ...headLine(alert, top, title),
-    ...(alert.view ? [...ownView(alert, id, places.card), ...(isAsk(alert) ? [] : answerButtons(alert, id, places.card))] : [
-      !isAlone && alert.detail && alert.title.length <= oneLine ? { text: `${id}.detail`, parent: top, class: "font-detail text-secondary truncate", value: alert.detail } : null,
+    ...(ownsCard ? [...ownView(alert, id, places.card), ...(isAsk(alert) ? [] : answerButtons(alert, id, places.card))] : [
+      alert.detail && alert.title.length <= oneLine ? { text: `${id}.detail`, parent: top, class: "font-detail text-secondary truncate", value: alert.detail } : null,
       isAsk(alert) ? { box: buttons, parent: id, class: "flex-row gap-inner" } : null,
       ...answerButtons(alert, isAsk(alert) ? buttons : id, places.card),
     ]),
@@ -726,16 +736,15 @@ function guide() {
 
 // Frame
 
-/** The frame of the alerts: on the card a page for each in a stack, as tall as the tallest page, and on the sheet the
+/** The frame of the alerts: on the card a page for each in a stack, and on the sheet the
  * page of the only one, or the list of them. */
 function alertsFrame(alerts) {
-  const rows = Math.max(...alerts.map(rowsOf))
   const [only] = alerts
   const isOnly = alerts.length === 1
   return [
-    { ...(isOnly ? sheetHead(only) : { frame: "", detail: `${alerts.length} waiting`, class: "gap-inner" }), rows: String(rows) },
+    { ...(isOnly ? sheetHead(only) : { frame: "", detail: `${alerts.length} waiting`, class: "gap-inner" }), rows: String(cardRows) },
     { box: "alerts", role: "stack", class: "grow gap-section sheet:hidden" },
-    ...alerts.flatMap((alert) => cardFace(alert, rows, isOnly)),
+    ...alerts.flatMap((alert) => cardFace(alert, isOnly)),
     ...(isOnly ? sheetBlocks(only) : alertList(alerts)),
   ]
 }

@@ -30,7 +30,7 @@ extension SpotsModel {
     private func movesShape(of id: String) -> Bool {
         guard content.isFixed, let entry = card(id: id), entry.isOnPanel, !leftOut.contains(id) else { return false }
         let laid = visible.firstIndex { $0.id == id }.flatMap { index in placements.first { $0.index == index } }
-        return hasEmptyShape(entry) ? laid != nil : laid?.size != entry.size
+        return hasEmptyShape(entry) ? laid != nil : laid?.size != (isArranging ? entry.homeSize : entry.size)
     }
 
     func hasEmptyShape(_ entry: Entry) -> Bool {

@@ -61,6 +61,7 @@ extension SpotsPanel {
         drag = nil
         guides?.hide()
         keep(panelFrame.keptTop)
+        takeRoom()
         return wasPressed
     }
 

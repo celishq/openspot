@@ -14,6 +14,7 @@ public struct PanelFrame: Sendable, Equatable {
     }
 
     public var keptTop: CGPoint?
+    public private(set) var openRoom: CGFloat = 0
     public private(set) var reached: CGRect?
     private var reachRest: CGRect?
     private var placedOrigin = CGPoint.zero
@@ -32,7 +33,21 @@ public struct PanelFrame: Sendable, Equatable {
     }
 
     public func contentFrame(in frame: CGRect, offset: CGPoint, size: CGSize) -> CGRect {
-        reachRest ?? CGRect(x: frame.minX + offset.x, y: frame.maxY - offset.y - size.height, width: size.width, height: size.height)
+        reachRest.map(closed) ?? CGRect(x: frame.minX + offset.x, y: frame.maxY - offset.y - size.height, width: size.width, height: size.height)
+    }
+
+    private func closed(_ rest: CGRect) -> CGRect {
+        CGRect(x: rest.minX, y: rest.minY + openRoom, width: rest.width, height: rest.height - openRoom)
+    }
+
+    public mutating func open(frame: CGRect, screens: [ScreenPlace.Screen]) -> Change? {
+        guard reachRest == nil else { return nil }
+        let home = closed(frame)
+        guard let area = ScreenPlace(screens: screens).area(holding: home) else { return nil }
+        let room = max(home.minY + SpotTokens.halo - area.minY, 0).rounded(.down)
+        guard room != openRoom else { return nil }
+        openRoom = room
+        return Change(frame: CGRect(x: home.minX, y: home.minY - room, width: home.width, height: home.height + room), offset: .zero)
     }
 
     public func hasRoomRight(of sheet: CGRect, for width: CGFloat, frame: CGRect, area: CGRect?) -> Bool {
@@ -67,12 +82,12 @@ public struct PanelFrame: Sendable, Equatable {
     public mutating func layOut(size: CGSize, frame: CGRect) -> Change? {
         let rest = reachRest ?? frame
         reachRest = nil
-        return Change(frame: CGRect(x: rest.midX - size.width / 2, y: rest.maxY - size.height, width: size.width, height: size.height), offset: .zero)
+        return Change(frame: CGRect(x: rest.midX - size.width / 2, y: rest.maxY - size.height - openRoom, width: size.width, height: size.height + openRoom), offset: .zero)
     }
 
     public mutating func place(window: CGRect?, frame: CGRect, screens: [ScreenPlace.Screen], pointer: CGPoint) -> Change? {
-        guard let origin = ScreenPlace(screens: screens).origin(of: frame.size, keptTop: keptTop, window: window, pointer: pointer) else { return nil }
-        return Change(origin: origin)
+        guard let origin = ScreenPlace(screens: screens).origin(of: closed(frame).size, keptTop: keptTop, window: window, pointer: pointer) else { return nil }
+        return Change(origin: CGPoint(x: origin.x, y: origin.y - openRoom))
     }
 
     public mutating func placed(at origin: CGPoint) {
@@ -89,9 +104,9 @@ public struct PanelFrame: Sendable, Equatable {
     }
 
     public mutating func resetPlace(frame: CGRect, screens: [ScreenPlace.Screen], pointer: CGPoint) -> Change? {
-        let rest = rest(in: frame)
-        guard let origin = ScreenPlace(screens: screens).origin(of: rest.size, window: rest, pointer: pointer) else { return nil }
-        return moveRest(to: origin, frame: frame)
+        let home = closed(rest(in: frame))
+        guard let origin = ScreenPlace(screens: screens).origin(of: home.size, window: home, pointer: pointer) else { return nil }
+        return moveRest(to: CGPoint(x: origin.x, y: origin.y - openRoom), frame: frame)
     }
 
     public mutating func moveRest(to origin: CGPoint, frame: CGRect) -> Change? {

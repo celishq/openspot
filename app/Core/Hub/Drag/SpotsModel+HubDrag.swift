@@ -43,16 +43,16 @@ extension SpotsModel {
         guard let item = hub.items.first(where: { $0.id == id }) else { return nil }
         if item.isYours || item.isInstalled {
             guard let entry = self.card(id: id), arranges(entry) else { return nil }
-            let carry = SpotCarry(entry: entry, size: entry.size, look: nil, at: start, of: source)
+            let carry = SpotCarry(entry: entry, size: entry.homeSize, look: nil, at: start, of: source)
             if let index = visible.firstIndex(where: { $0.id == id }) {
                 return (SpotDrag(id: id, origin: .list, index: index, placements: placements, panel: panel, choices: sizes(of: entry)), carry)
             }
-            return (SpotDrag(guest: id, origin: .list, size: entry.size, placements: placements, panel: panel, choices: sizes(of: entry)), carry)
+            return (SpotDrag(guest: id, origin: .list, size: entry.homeSize, placements: placements, panel: panel, choices: sizes(of: entry)), carry)
         }
         guard case .store(let spot) = item.kind, !hub.proposals.contains { $0.item == id }, !hub.isInstalling(id) else { return nil }
         let entry = Entry(spot: spot, run: nil)
-        let carry = SpotCarry(entry: entry, size: entry.size, look: sampleCard(of: spot, id: id).state, at: start, of: source)
-        return (SpotDrag(guest: id, origin: .store, size: entry.size, placements: placements, panel: panel, choices: sizes(of: entry)), carry)
+        let carry = SpotCarry(entry: entry, size: entry.homeSize, look: sampleCard(of: spot, id: id).state, at: start, of: source)
+        return (SpotDrag(guest: id, origin: .store, size: entry.homeSize, placements: placements, panel: panel, choices: sizes(of: entry)), carry)
     }
 
     private func source(of id: String, at start: CGPoint) -> CardSource? {

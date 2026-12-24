@@ -36,13 +36,28 @@ public struct PanelLayout: Equatable, Sendable {
         return (laid.filter { $0.index < count }.map { $0.reindexed(placements[$0.index].index) }, laid.filter { $0.index >= count })
     }
 
+    public func opening(_ placements: [SpotPlacement], rows shown: [Int: Int]) -> [SpotPlacement] {
+        var next = placements
+        for place in placements.indices.sorted(by: { (placements[$0].row, placements[$0].column) < (placements[$1].row, placements[$1].column) }) {
+            let card = next[place]
+            guard let rows = shown[card.index], rows != card.size.rows else { continue }
+            let foot = card.row + card.size.rows
+            let columns = card.column..<(card.column + card.size.columns)
+            let under = next.filter { $0.index != card.index && columns.overlaps($0.column..<($0.column + $0.size.columns)) && $0.row >= foot }
+            let shift = max(card.row + rows - (under.map(\.row).min() ?? .max), 0)
+            next = next.map { $0.index != card.index && $0.row >= foot ? $0.moved(down: shift) : $0 }
+            next[place] = SpotPlacement(index: card.index, row: card.row, column: card.column, size: SpotSize(columns: card.size.columns, rows: rows))
+        }
+        return next
+    }
+
     public func closing(_ placements: [SpotPlacement], dropping gone: Set<Int>) -> [SpotPlacement] {
         let kept = placements.filter { !gone.contains($0.index) }
         let freed = Set(placements.filter { gone.contains($0.index) }.flatMap { $0.row..<($0.row + $0.size.rows) })
             .filter { row in !kept.contains { $0.row <= row && row < $0.row + $0.size.rows } }
         return kept.map { placement in
             let lift = freed.filter { $0 < placement.row }.count
-            return lift == 0 ? placement : SpotPlacement(index: placement.index, row: placement.row - lift, column: placement.column, size: placement.size, drop: placement.drop, height: placement.height)
+            return placement.moved(down: -lift)
         }
     }
 

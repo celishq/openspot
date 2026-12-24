@@ -69,7 +69,9 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 | `wait`     | text             | a spinner and Saving… | What Save says while your script reads what a form sent. |
 | `rows`     | 1 to 4           | the card's size  | The height of the card, in rows, at the width of its [size](spot-toml.md#size). |
 
-- The card grows or shrinks when a frame changes `rows`.
+- The card grows or shrinks when a frame changes `rows`. The cards under it move down, and the panel grows with them until
+  it fills the screen, then scrolls. No card leaves the panel, and each comes back to its place when the card shrinks.
+- Arrange shows the card at its own size, with its title where more rows don't fit.
 - A `frame=` with no `title`, `detail` or `icon` takes no room on the panel when no block follows it, or when each block
   that follows has the class `card:hidden`. Arrange shows the card as a dashed outline. See
   [Show the card only when it has something](../show/the-card.md#show-the-card-only-when-it-has-something).

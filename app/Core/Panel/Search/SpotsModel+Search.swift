@@ -126,10 +126,14 @@ extension SpotsModel {
             if drag?.isGuest != true { dropGesture() }
         }
         let placedAll = isFixed
-            ? panel.place(next.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) })
+            ? panel.place(next.map { PanelSpot(size: $0.homeSize, cell: $0.cell(in: panel)) })
             : panel.list(next.map(searchSize))
         let empty = isFixed ? Set(placedAll.map(\.index).filter { hasEmptyShape(next[$0]) }) : []
-        let laid = empty.isEmpty ? placedAll : panel.closing(placedAll, dropping: empty)
+        let isOpened = isFixed && !isArranging
+        homePlacements = isOpened ? placedAll : nil
+        let grown = placedAll.filter { !empty.contains($0.index) }.map { ($0.index, next[$0.index].size.rows) }
+        let opened = isOpened ? panel.opening(placedAll, rows: Dictionary(uniqueKeysWithValues: grown)) : placedAll
+        let laid = empty.isEmpty ? opened : panel.closing(opened, dropping: empty)
         let shown = laid.map { next[$0.index] }
         if shown != visible { visible = shown }
         if isFixed {
@@ -159,7 +163,7 @@ extension SpotsModel {
     private func lay(_ next: [SpotPlacement], top: CGFloat) {
         laidOutTop = top
         let dropped = next.map { $0.dropped(by: top) }
-        if dropped != placements { placements = dropped }
+        if dropped != placements { placements = dropped } else { takePlacements() }
     }
 
     func mayMove(_ id: String) -> Bool {
