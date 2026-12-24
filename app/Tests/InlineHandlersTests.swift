@@ -217,7 +217,7 @@ final class InlineHandlersTests: SpotRunsCase {
         export default {
           async sum(input, env) {
             const solved = await env.version()
-            return { sum: solved, kinds: `${typeof env.notify} ${typeof env.clipboard}` }
+            return { sum: solved, kinds: `${typeof env.notify} ${typeof env.calendar}` }
           },
         }
         """)

@@ -108,10 +108,22 @@ final class SandboxTests: SpotRunsCase {
         return try sheet()
     }
 
-    func testASpotWithNoNetworkLooksUpNoNameOpensNoURLAndReachesNoOtherSpotsFolders() async throws {
+    func testASpotThatReadsNothingOpensButLooksUpNoNameAndReachesNoOtherSpotsFolders() async throws {
         let result = try await result(of: doors())
 
+        XCTAssertEqual(result, "open own")
+    }
+
+    func testASpotThatReadsYourThingsOpensNothingByItself() async throws {
+        let result = try await result(of: doors(uses: "calendar"))
+
         XCTAssertEqual(result, "own")
+    }
+
+    func testASpotThatReadsYourThingsAndNamesOpenOpens() async throws {
+        let result = try await result(of: doors(uses: "calendar,open"))
+
+        XCTAssertEqual(result, "open own")
     }
 
     func testASpotWithTheNetworkLooksUpNamesAndOpensButStillReachesNoPasteboardOrSharedFolder() async throws {
@@ -174,14 +186,14 @@ final class SandboxTests: SpotRunsCase {
         return try await result(of: sheet())
     }
 
-    func testASpotWithNoUseNeitherRegistersAsAnAppNorOpensOne() async throws {
-        let result = try await appDoors()
+    func testASpotThatReadsYourThingsNeitherRegistersAsAnAppNorOpensOne() async throws {
+        let result = try await appDoors(uses: "calendar")
 
         XCTAssertEqual(result, "none")
     }
 
-    func testASpotWithTheOverlayUseRegistersAsAnAppAndStillOpensNone() async throws {
-        let result = try await appDoors(uses: "overlay")
+    func testAReadingSpotWithTheOverlayUseRegistersAsAnAppAndStillOpensNone() async throws {
+        let result = try await appDoors(uses: "overlay,calendar")
 
         XCTAssertEqual(result.trimmingCharacters(in: .whitespaces), "registered")
     }

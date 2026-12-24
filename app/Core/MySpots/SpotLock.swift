@@ -274,7 +274,7 @@ public struct SpotLock: Equatable, Sendable {
         let scan = try SpotsFolder(url: folder).scan()
         let names = Set(paths.map { SpotID(path: $0).name })
         let scripts = scan.scripts.filter { script in names.contains(SpotID(script.id).name) }
-        let uses = SpotUse.allCases.filter { use in scripts.contains { $0.uses.contains(use) } }
+        let uses = SpotUse.allCases.filter { !SpotUse.free.contains($0) }.filter { use in scripts.contains { $0.uses.contains(use) } }
         let review: Result<SpotCanDo, SpotError>
         do {
             guard let spot else { throw unread ?? SpotError.fault("This file holds no spot.") }

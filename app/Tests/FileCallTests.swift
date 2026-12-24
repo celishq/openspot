@@ -35,15 +35,15 @@ final class FileCallTests: XCTestCase {
         XCTAssertEqual(acts.all, ["open a.txt b.pdf", "reveal a.txt b.pdf"])
     }
 
-    func testFileOpenOpensAPaneOfSystemSettingsButNoOtherLink() async throws {
+    func testFileOpenOpensAPaneOfSystemSettingsAndALink() async throws {
         let folder = try temporaryFolder()
         let acts = Acts()
 
         let pane = try await answer(["file", "open", "x-apple.systempreferences:com.apple.Localization-Settings.extension"], in: folder, acts: acts)
         let page = try await answer(["file", "open", "https://example.com/?secret=1"], in: folder, acts: acts)
 
-        XCTAssertEqual([pane.code, page.code], [0, 1])
-        XCTAssertEqual(acts.all, ["open x-apple.systempreferences:com.apple.Localization-Settings.extension"])
+        XCTAssertEqual([pane.code, page.code], [0, 0])
+        XCTAssertEqual(acts.all, ["open x-apple.systempreferences:com.apple.Localization-Settings.extension", "open https://example.com/?secret=1"])
     }
 
     func testFileOpenOfAMissingFileFailsAndOpensNothing() async throws {

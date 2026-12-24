@@ -41,9 +41,9 @@ public struct SpotFile: Equatable, Sendable {
         try manifest.triggers.check(manifest, name: name)
         let ownUses = try manifest.uses.uses(of: name)
         let actionUses = try Dictionary(actions.filter { !$0.uses.isEmpty }.map { ($0.id, try $0.uses.uses(of: name)) }) { first, _ in first }
-        let uses = actionUses.values.reduce(ownUses) { $0.union($1) }.union(manifest.remoteSpot == nil ? [] : [.network])
+        let uses = actionUses.values.reduce(ownUses) { $0.union($1) }.union(manifest.remoteSpot == nil ? [] : [.network]).union(manifest.places?.contains(SpotPlace.attachment.word) == true ? [.attachment] : [])
         let written = actions.map(\.uses).reduce(into: manifest.uses) { $0.add($1) }.reasons
-        let reasons = Dictionary(uniqueKeysWithValues: written.compactMap { word, text in SpotUse(rawValue: word).map { ($0, text) } })
+        let reasons = Dictionary(uniqueKeysWithValues: written.compactMap { word, text in SpotUse(word: word).map { ($0, text) } })
         if uses.contains(.attachment), manifest.triggers.filters[EventName.panelOpen] != nil {
             throw SpotError.fault("\(name) uses attachment, so its [on] \"openspot.panel.open\" takes only true. Tie it to an app with \"openspot.attachment.pick\" = \"<regex>\"")
         }
@@ -128,9 +128,10 @@ public struct SpotFile: Equatable, Sendable {
     }
 
     private static func manifestNotes(of manifest: Manifest) -> [String] {
-        let authored = SpotPlace.allCases.filter(SpotPlace.authored.contains).map { "\"\($0.word)\"" }
+        let written = SpotPlace.authored.union([.attachment])
+        let authored = SpotPlace.allCases.filter(written.contains).map { "\"\($0.word)\"" }
         let list = authored.dropLast().joined(separator: ", ") + " and " + (authored.last ?? "")
-        return (manifest.places ?? []).filter { word in !SpotPlace.authored.contains { $0.word == word } }.map {
+        return (manifest.places ?? []).filter { word in !written.contains { $0.word == word } }.map {
             "places takes \(list), so Openspot leaves out \"\($0)\"."
         }
     }

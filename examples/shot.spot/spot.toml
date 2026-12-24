@@ -7,7 +7,6 @@ stay = true
 
 [uses]
 screen = "Takes a picture of the screen."
-clipboard = "Copies the picture."
 overlay = "Shows the editor of the picture."
 
 [actions.shoot]

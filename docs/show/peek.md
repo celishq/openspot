@@ -12,7 +12,6 @@ title = "Swatches"
 icon = "paintpalette"
 
 [uses]
-clipboard = "Copies a colour you pick."
 paste = "Pastes a colour into the app you work in."
 
 [actions.rename]

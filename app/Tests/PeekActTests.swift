@@ -72,14 +72,14 @@ final class PeekActTests: PanelCase {
         try await wait("the spot's run") { (try? String(contentsOf: self.folder.appendingPathComponent("runs"), encoding: .utf8)) == "rename|red\n" }
     }
 
-    func testACopyBySpotThatDoesNotUseTheClipboardIsRefused() async throws {
+    func testACopyNeedsNoUse() async throws {
         try await openColors(uses: "{}")
         let (copy, target) = try action("Copy RGB")
 
         model.run(copy, on: target)
 
-        try await wait("the refusal") { self.host.toasts.contains { $0.note.words.contains("clipboard") } }
-        XCTAssertEqual(board.count(), 0)
+        try await wait("the copy") { self.board.count() == 1 }
+        XCTAssertFalse(host.toasts.contains { $0.note.words.contains("stopped") })
     }
 
     func testAButtonWhoseIdHoldsAnotherAsItsStartIsTheSubmenuOfIt() async throws {

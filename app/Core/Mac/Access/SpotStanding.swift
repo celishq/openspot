@@ -29,7 +29,7 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
         maybe = every.subtracting(needs)
         self.id = id ?? spot.id
         self.spot = spot
-        uses = spot.uses.sorted { $0.rawValue < $1.rawValue }.map { UseNeeds(id: $0, needs: ordered($0.needs), maybe: ordered($0.mayNeed)) }
+        uses = spot.uses.subtracting(SpotUse.free).sorted { $0.rawValue < $1.rawValue }.map { UseNeeds(id: $0, needs: ordered($0.needs), maybe: ordered($0.mayNeed)) }
         accesses = MacAccess.allCases.filter(every.contains)
         var times: [SpotUse: Date] = [:]
         for (call, date) in last {

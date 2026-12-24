@@ -75,6 +75,8 @@ public final class SpotRuns {
     @ObservationIgnored let sleepLook: DueWatch
     @ObservationIgnored let sleepLimit: DueWatch
     @ObservationIgnored var sleepHold: SleepHold?
+    @ObservationIgnored var joinAsks: Set<String> = []
+    @ObservationIgnored var onJoin: (Spot, Spot) -> Void = { _, _ in }
     @ObservationIgnored public var onHeldRun: (String) -> Void = { _ in }
     @ObservationIgnored var onChannelChange: (ChannelChange) -> Void = { _ in }
     @ObservationIgnored var pushed = PushedRuns()
@@ -517,7 +519,7 @@ public final class SpotRuns {
 
     func refused(_ refusal: UseRefusal) {
         guard usage.refused(refusal, at: clock.now()) else { return }
-        onReport(refusal.spot, .toast(ToastNote(words: refusal.toast)))
+        onReport(refusal.spot, .toast(ToastNote(words: refusal.toast, fix: refusal.fix)))
     }
 
     private func track(_ process: ScriptProcess, of spot: String, caller: SpotCaller) {

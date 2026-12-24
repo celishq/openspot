@@ -22,12 +22,12 @@ final class SpotUseTableTests: XCTestCase {
     }
 
     func testEachUseThatASpotCanNameHasOneRow() throws {
-        XCTAssertEqual(Set(try rows().keys), Set(SpotUse.allCases.filter { !SpotUse.appOnly.contains($0) }.map(\.rawValue)))
+        XCTAssertEqual(Set(try rows().keys), Set(SpotUse.named.map(\.rawValue)))
     }
 
     func testTheRowOfAUseNamesEachCallThatTheUseOpens() throws {
         let rows = try rows()
-        for use in SpotUse.allCases where !SpotUse.appOnly.contains(use) {
+        for use in SpotUse.named {
             let cell = rows[use.rawValue].map { $0.count > 2 ? $0[2] : "" } ?? ""
             for call in calls(of: use) {
                 XCTAssertTrue(cell.contains("`\(call.name.dropFirst("openspot ".count))`"), "the row of \(use.rawValue) does not name \(call.name)")
@@ -37,7 +37,7 @@ final class SpotUseTableTests: XCTestCase {
 
     func testTheRowOfAUseNamesEachPermissionThatItsCallsNeed() throws {
         let rows = try rows()
-        for use in SpotUse.allCases where !SpotUse.appOnly.contains(use) {
+        for use in SpotUse.named {
             let cell = rows[use.rawValue].map { $0.count > 3 ? $0[3] : "" } ?? ""
             for access in Set(calls(of: use).flatMap { $0.rule.needs.union($0.rule.mayNeed) }) {
                 XCTAssertTrue(cell.contains(access.title), "the row of \(use.rawValue) does not name \(access.title)")

@@ -1,4 +1,4 @@
-.PHONY: help build run quit preview verify test perf memory film shots eval-agent eval-compare docs-images settings-fit logos demo samples dev-state dev-sign dev-revoke account examples admin spots spots-install store-sign store-publish release release-build
+.PHONY: help build run quit preview verify test perf memory film shots eval-agent eval-compare docs-images settings-fit logos demo samples dev-state dev-sign dev-revoke account examples admin spots spots-install store-test store-sign store-publish release release-build
 
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300
 GENERATE := cd app && xcodegen generate >/dev/null
@@ -27,6 +27,7 @@ help:
 	@echo "make spots                          lists the spots of store, examples and admin by their ids"
 	@echo "make spots-install [S=<id>]         adds one of them to the Debug build, or every store spot"
 	@echo "make demo D=attachment|toast|signing  sets up a demo"
+	@echo "make store-test [S=<id>]            runs the tests of a store spot, or of each one"
 	@echo "make store-sign TO=production|local signs each store spot, in place as the installed app's account, or into .temp/store-sign as the Debug build's"
 	@echo "make store-publish TO=production|local  publishes each store spot"
 	@echo "make release V=1.2.3 | release-build V=1.2.3  publishes a release, or only builds its DMG"
@@ -69,11 +70,15 @@ verify:
 	sh scripts/check-presses.sh
 	sh scripts/spot-tests.sh
 	$(GENERATE)
-	$(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) test
+	flags=$$(sh scripts/store-tests.sh skip) && $(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) $$flags test
 
 test:
 	$(GENERATE)
 	$(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) -only-testing:OpenspotTests/$(T) test
+
+store-test:
+	$(GENERATE)
+	flags=$$(sh scripts/store-tests.sh only $(or $(S),$(patsubst store/%.spot,%,$(wildcard store/*.spot)))) && $(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) $$flags test
 
 perf:
 	sh scripts/motion-perf.sh $(N)

@@ -8,7 +8,7 @@ extension SpotCheck {
             guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
             let calls = file.pathExtension == "js" ? scriptCalls(in: text) : shellCalls(in: text)
             for words in calls {
-                guard let call = SpotUseCall(arguments: words, of: script.id), !script.uses.contains(call.use), CommandLineCall.valuedUse(of: words).map(script.uses.contains) != true else { continue }
+                guard let call = SpotUseCall(arguments: words, of: script.id), !script.grants(call), CommandLineCall.valuedUse(of: words).map(script.uses.contains) != true else { continue }
                 let name = words.prefix(2).joined(separator: " ")
                 guard seen.insert("\(name) \(call.use.rawValue)").inserted else { continue }
                 let fault = "\(script.name) calls `openspot \(name)`, which needs \(call.use.rawValue) in the uses of its spot.toml. Add it there, or call no such command."

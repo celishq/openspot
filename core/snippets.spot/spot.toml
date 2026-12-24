@@ -5,9 +5,6 @@ detail = "Copy text you use often"
 size = "small"
 places = ["card", "search"]
 
-[uses]
-clipboard = "Copies a snippet."
-
 [actions.new]
 inputs.content = { type = "text", description = "Text to keep" }
 inputs.title = "text"

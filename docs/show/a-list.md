@@ -49,10 +49,10 @@ close=false
 EOF
     ;;
   press)
-    openspot file open "$(value openspot.item.data.path)"
+    open "$(value openspot.item.data.path)"
     ;;
   reveal)
-    openspot file open --reveal "$(value openspot.item.data.path)"
+    open -R "$(value openspot.item.data.path)"
     ;;
   trash)
     mv "$(value openspot.item.data.path)" "$HOME/.Trash/"

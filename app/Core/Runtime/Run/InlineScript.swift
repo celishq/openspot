@@ -37,7 +37,7 @@ final class InlineScript: @unchecked Sendable {
     private let spot: Spot
     private let bound: [String: Spot]
     private let shapes: [String: CallShape]
-    private lazy var commands = UseCommand.spec(for: spot.uses, nouns: api?.nouns ?? CommandNoun.all, isBuiltIn: spot.isBuiltIn)
+    private lazy var commands = UseCommand.spec(for: spot.callableUses, nouns: api?.nouns ?? CommandNoun.all, isBuiltIn: spot.isBuiltIn)
     private let dataName: String?
     private let base: [String: String]
     private let api: CommandAPI?

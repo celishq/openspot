@@ -28,7 +28,7 @@ final class SpotPageFileTests: XCTestCase {
     }
 
     func testASignedFileShowsWhatItHoldsAndWhoSignedItAndRunsNothing() throws {
-        let spot = try cups("title = 'Cups'\ndetail = 'Counts cups'\nviews = ['liquid.swift']\nuses = { clipboard = '' }")
+        let spot = try cups("title = 'Cups'\ndetail = 'Counts cups'\nviews = ['liquid.swift']\nuses = { power = '' }")
         try Data("import SwiftUI\n".utf8).write(to: spot.appendingPathComponent("liquid.swift"))
         try spot.signSpot()
 
@@ -38,7 +38,7 @@ final class SpotPageFileTests: XCTestCase {
         XCTAssertEqual(page.spot.subtitle, "Counts cups")
         XCTAssertEqual(page.history.version, 1)
         XCTAssertEqual(page.signer?.hasPrefix("@tester·"), true)
-        XCTAssertEqual((page.canDo?.facts ?? []).map(\.words), ["Copies to your clipboard"])
+        XCTAssertEqual((page.canDo?.facts ?? []).map(\.words), ["Keeps your Mac awake"])
         XCTAssertEqual(SpotCanDo.Row.runs.none, "Only when you use it")
         XCTAssertEqual(page.shown.count, 1)
         XCTAssertEqual(page.samples.card.state.face, .empty)

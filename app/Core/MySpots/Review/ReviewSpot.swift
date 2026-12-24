@@ -14,6 +14,7 @@ public struct ReviewSpot: Equatable, Sendable {
     public let uses: [SpotUse]
     public let lines: [ReviewLine]
     public let level: SpotLevel
+    public let sentence: String
     public let canDo: SpotCanDo
     public let warnings: [CanDoFact]
     private let text: String
@@ -37,7 +38,7 @@ public struct ReviewSpot: Equatable, Sendable {
         let release = Self.release(proof, over: spot.roots.first.flatMap { root in folder.flatMap { SpotProof(installedIn: $0.appendingPathComponent(root)) } })
         subtitle = release.isOtherAccount ? Self.otherKeySubtitle
             : !programs.isEmpty ? "Holds a program that you cannot read" : primary.subtitle ?? (runs.isEmpty ? quiet : "Runs by itself")
-        let uses = SpotUse.allCases.filter { use in scan.scripts.contains { $0.uses.contains(use) } }
+        let uses = SpotUse.allCases.filter { !SpotUse.free.contains($0) }.filter { use in scan.scripts.contains { $0.uses.contains(use) } }
         self.uses = uses
         let present = folder.map { folder in spot.files.map { ($0.path, folder.appendingPathComponent($0.path)) }.filter { FileManager.default.fileExists(atPath: $0.1.path) } } ?? []
         let manifests = present.compactMap { path, url in (try? Manifest(beside: url).script(path)).map { (path, $0) } }
@@ -49,14 +50,15 @@ public struct ReviewSpot: Equatable, Sendable {
         let isUnchecked = lacksTools && !spot.needsCompile
         let reach = SpotReach(joining: scan.scripts.map { SpotReach(spot: $0, drawsUnchecked: isUnchecked) })
         level = reach.level
+        sentence = reach.line(runsByItself: !ran.isEmpty)
         let sites = Self.listed(.network, in: scan.scripts)
-        let pages = Self.listed(.browser, in: scan.scripts)
+        let pages = Self.listed(.open, in: scan.scripts)
         let installedSites = Set(manifests.flatMap { ($0.1.listed[.network] ?? [:]).keys })
-        let installedPages = Set(manifests.flatMap { ($0.1.listed[.browser] ?? [:]).keys })
+        let installedPages = Set(manifests.flatMap { ($0.1.listed[.open] ?? [:]).keys })
         let installedRemoteHosts = Set(manifests.compactMap { $0.1.remoteSpot?.host })
         let remoteSpots = scan.scripts.compactMap(\.remoteSpot)
         let added = replaced.isEmpty ? [] : uses.filter { !installed.contains($0) }.map(\.rawValue) + hosts.filter { !installedHosts.contains($0) }.map(\.addition) + (sites ?? [:]).keys.sorted().filter { !installedSites.contains($0) }.map { "sends to \($0)" } + (pages ?? [:]).keys.sorted().filter { !installedPages.contains($0) }.map { "opens pages of \($0)" } + remoteSpots.filter { !installedRemoteHosts.contains($0.host) }.map { "runs on \($0.host)" }
-        let found = CodeFind.finds(in: spot, uses: Set(uses), id: primary.id)
+        let found = CodeFind.finds(in: spot, id: primary.id) { call in scan.scripts.contains { $0.grants(call) } }
         let canAlso = found.map { $0.line.replacingOccurrences(of: "`", with: "") }
         let bindings = Self.bindings(in: scan, folder: folder, core: core)
         let readme = spot.readme
@@ -81,15 +83,16 @@ public struct ReviewSpot: Equatable, Sendable {
         ].filter { !$0.words.isEmpty }
         trust = Self.sections(of: lines, in: ReviewSection.confirmed)
         let reasons = scan.scripts.reduce(into: [SpotUse: String]()) { all, script in all.merge(script.reasons) { kept, _ in kept } }
-        warnings = uses.filter { $0 == .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) } + ran.compactMap(\.warning)
+        warnings = uses.filter { $0 == .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) }
+            + (level == .sharesYourData ? [CanDoFact("shares", symbol: level.symbol, words: level.title, detail: sentence)] : []) + ran.compactMap(\.warning)
         let isFull = uses.contains(.fullAccess) || reach.isFull
-        let shown = isFull ? [] : Self.folders(reach.folders) + uses.filter { $0.row == .reads }.map { CanDoFact(use: $0, reason: reasons[$0]) }
+        let shown = isFull ? [] : Self.folders(reach.folders) + uses.filter { $0.row == .reads && ($0 != .clipboardRead || reach.readUses.contains($0)) }.map { CanDoFact(use: $0, reason: reasons[$0]) }
             + (reach.readsChannels ? [CanDoFact("channels", symbol: "paperplane", words: "Messages of the channels you pick", row: .reads)] : [])
         let reached = isFull ? [] : remoteSpots.map { CanDoFact("remote.\($0.host)", symbol: "server.rack", words: $0.host, detail: "Runs this spot, and gets what you give it.", row: .sends) }
             + uses.filter { $0.row == .sends }.flatMap { use in
                 switch use {
                 case .network where sites != nil: Self.sites(sites, as: "site", symbol: "network")
-                case .browser where pages != nil: Self.sites(pages, as: "page", symbol: use.symbol)
+                case .open where pages != nil: Self.sites(pages, as: "page", symbol: use.symbol)
                 default: [CanDoFact(use: use, reason: reasons[use])]
                 }
             }
@@ -99,7 +102,9 @@ public struct ReviewSpot: Equatable, Sendable {
             CanDoFact("full", symbol: SpotLevel.fullAccess.symbol, words: "Anywhere", row: .sends),
         ] : []
         let running = ran.map { CanDoFact($0.subject, symbol: "clock.arrow.circlepath", words: $0.line, row: .runs) }
-        let also = uses.filter { $0.row == .also && $0 != .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) }
+        let handed = scan.scripts.filter(\.handsClipboard).map(\.clipboardPress)
+        let also = handed.map { CanDoFact("handed.clipboard", symbol: SpotUse.clipboardRead.symbol, words: "Gets your clipboard when you press \($0)", detail: reasons[.clipboardRead]) }
+            + uses.filter { $0.row == .also && $0 != .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) }
             + (reach.readsChannels && !isFull ? [CanDoFact("channels.answer", symbol: "arrowshape.turn.up.left", words: "Answers the messages of those channels")] : [])
             + (needs.isEmpty ? [] : [CanDoFact("needs-tools", symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
             + (drawing.isEmpty || !isUnchecked || isFull ? [] : [CanDoFact("draws-unchecked", symbol: "paintbrush", words: "Draws its own view, which Openspot can't check")])
@@ -107,7 +112,7 @@ public struct ReviewSpot: Equatable, Sendable {
         let findings = found.filter { $0.isShown(with: Set(uses)) }.map { CanDoFact("code.\($0.subject)", symbol: $0.symbol, words: $0.sentence, row: $0.row) }
         canDo = SpotCanDo(everything + shown + reached + running + also + findings, besides: uses.map { CanDoFact(use: $0, reason: reasons[$0]) })
         text = [
-            ([primary.name, reach.line(runsByItself: !ran.isEmpty)] + release.lines + (added.isEmpty ? [] : ["This version adds: \(added.joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
+            ([primary.name, sentence] + release.lines + (added.isEmpty ? [] : ["This version adds: \(added.joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
             programs.isEmpty ? nil : Self.section(
                 "Program that Openspot cannot show",
                 programs + ["It can do all that you can. Add it only if you trust the sender."]

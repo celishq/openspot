@@ -16,7 +16,7 @@ struct CommandFacts: Equatable, Sendable {
     let who: Who
 
     init(_ verb: CommandVerb) {
-        use = verb.rule.use
+        use = verb.rule.use.flatMap { SpotUse.free.contains($0) ? nil : $0 }
         read = verb.rule.inShow == .free ? .works : verb.takesDryRun ? .dryRun : .fails
         who = verb.rule.onlyPerson != nil ? .you : verb.rule.flags.contains(.reachesKey) ? .openspot : .spots
     }

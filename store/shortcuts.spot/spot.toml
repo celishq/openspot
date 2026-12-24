@@ -7,7 +7,6 @@ places = ["card", "search"]
 
 [uses]
 clipboard = "Copies the output of a shortcut."
-clipboard-read = "Hands what you copied to the shortcut you run with it."
 
 [on]
 "openspot.panel.open" = true
@@ -19,6 +18,7 @@ takes = ["*"]
 inputs.files = { type = "[file]", required = true }
 
 [actions.clipboard]
+uses = { clipboard-read = "Hands what you copied to the shortcut you run with it." }
 
 [actions.edit]
 

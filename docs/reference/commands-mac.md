@@ -56,7 +56,7 @@ openspot screen shot
 | `window frame`         | `windows`   | Works     | Any spot |
 | `window move`          | `windows`   | Fails     | Any spot |
 | `window list`          | `windows`   | Works     | Any spot |
-| `color pick`           | `color`     | Fails     | Any spot |
+| `color pick`           | None        | Fails     | Any spot |
 | `power lid-closed`     | `power`     | Fails     | Any spot |
 | `power readings`       | None        | Works     | Any spot |
 | `bluetooth devices`    | `bluetooth` | Works     | Any spot |

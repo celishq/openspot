@@ -227,7 +227,7 @@ main = "new.sh"
 title = "New spot"
 icon = "plus"
 detail = "Make your own spot"
-uses = { clipboard = "Copies the prompt.", timeline = "Keeps each prompt you send.", spots = "Makes and changes your spots.", full-access = "Runs the agent you pick, with its own account, the network and your files." }
+uses = { spots = "Makes and changes your spots.", full-access = "Runs the agent you pick, with its own account, the network and your files." }
 edits = "spots"
 
 [scripts.new.on]
@@ -357,7 +357,7 @@ title = "Themes"
 icon = "paintpalette"
 detail = "Change the look"
 keywords = ["theme", "look"]
-uses = { app = "Changes the theme.", clipboard = "Copies a theme." }
+uses = { app = "Changes the theme." }
 
 [scripts.themes.on]
 "openspot.sheet.open" = true
@@ -429,7 +429,7 @@ title = "Things"
 icon = "doc.on.doc"
 detail = "Open, copy or paste anything"
 places = []
-uses = { clipboard = "Copies a thing.", paste = "Types a thing into your app.", browser = "Opens a link." }
+uses = { paste = "Types a thing into your app.", open = "Opens a link." }
 
 [scripts.things.actions.file]
 title = "Copy"
@@ -509,7 +509,6 @@ title = "Timeline"
 icon = "clock.arrow.circlepath"
 detail = "What your spots kept, over time"
 keywords = ["timeline", "history"]
-uses = { timeline = "Opens, pauses and deletes from your Timeline." }
 
 [scripts.timeline.on]
 command = ["timeline"]

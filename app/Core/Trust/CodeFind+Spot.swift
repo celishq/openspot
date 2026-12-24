@@ -37,7 +37,7 @@ extension CodeFind {
         }
     }
 
-    static func finds(in spot: SpotPackage, uses: Set<SpotUse>, id: String) -> [CodeFind] {
+    static func finds(in spot: SpotPackage, id: String, grants: (SpotUseCall) -> Bool) -> [CodeFind] {
         let shipped = spot.files.filter(\.runs)
         let texts = shipped.compactMap(\.text)
         func has(_ pattern: String) -> Bool {
@@ -59,7 +59,7 @@ extension CodeFind {
         if has(#"\bAV(AudioEngine|AudioRecorder|CaptureDevice|CaptureSession)\b"#) { lines.append(CodeFind(subject: "capture", line: "Record from the microphone or camera", sentence: "The microphone or camera", symbol: "mic", row: .reads)) }
         if has(#"\bProcess\(\)|\bNSTask\b|\bposix_spawn\b"#) { lines.append(CodeFind(subject: "process", line: "Start other programs", sentence: "Starts other programs", symbol: "terminal")) }
         for arguments in texts.flatMap(WrittenCalls.calls) {
-            guard let needed = SpotUseCall(arguments: arguments, of: id), !uses.contains(needed.use) else { continue }
+            guard let needed = SpotUseCall(arguments: arguments, of: id), !grants(needed) else { continue }
             let line = "Call `openspot \(arguments.prefix(2).joined(separator: " "))` without `\(needed.use.rawValue)` in the uses of its `spot.toml`"
             if !lines.contains(where: { $0.line == line }) { lines.append(CodeFind(subject: "undeclared.\(needed.use.rawValue)", line: line, sentence: "\(needed.use.deed) without saying so", symbol: "exclamationmark.triangle", isUndeclared: true)) }
         }

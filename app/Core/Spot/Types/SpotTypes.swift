@@ -21,7 +21,7 @@ struct SpotTypes: Sendable {
 
     var commands: [UseCommand] {
         let bindings = Set(spot.bindings.map(\.name))
-        return UseCommand.all(for: spot.uses).filter { !bindings.contains($0.noun) }
+        return UseCommand.all(for: spot.callableUses).filter { !bindings.contains($0.noun) }
     }
 
     var settings: [Manifest.Parameter] {
@@ -53,8 +53,8 @@ struct SpotTypes: Sendable {
         for event in spot.events {
             lines.append("  \(Self.quoted(event.name)): \(Self.object(event.values, present: Self.isPresent))")
         }
-        lines += ["}", "", "export interface Env {", "  settings: Settings", "  locale: string", "  currency: string", "  emit<E extends keyof Events>(event: E, values: Events[E]): Promise<void>", "  open(spot: string): Promise<void>", "  words(id: string, words: string, detail: string, options?: { parent?: string, class?: string }): Record<string, string>[]", "  group(id: string, title: string, parent?: string): Record<string, string>[]", "  item(block: Record<string, unknown> & { item: string }, press?: string): Record<string, unknown>[]","  cache: { get(name: string): Promise<{ value: string, age: number } | null>, set(name: string, value: string): Promise<void> }", "  fetch(url: string, options?: { method?: string, headers?: Record<string, string>, body?: string }): Promise<{ ok: boolean, status: number, url: string, headers: { get(name: string): string | null }, text(): Promise<string>, json(): Promise<any> }>"]
-        for (noun, verbs) in Dictionary(grouping: commands, by: \.noun).sorted(by: { $0.key < $1.key }) {
+        lines += ["}", "", "export interface Env {", "  settings: Settings", "  locale: string", "  currency: string", "  emit<E extends keyof Events>(event: E, values: Events[E]): Promise<void>", "  open(target: string, options?: { reveal?: boolean }): Promise<void>", "  words(id: string, words: string, detail: string, options?: { parent?: string, class?: string }): Record<string, string>[]", "  group(id: string, title: string, parent?: string): Record<string, string>[]", "  item(block: Record<string, unknown> & { item: string }, press?: string): Record<string, unknown>[]","  cache: { get(name: string): Promise<{ value: string, age: number } | null>, set(name: string, value: string): Promise<void> }", "  fetch(url: string, options?: { method?: string, headers?: Record<string, string>, body?: string }): Promise<{ ok: boolean, status: number, url: string, headers: { get(name: string): string | null }, text(): Promise<string>, json(): Promise<any> }>"]
+        for (noun, verbs) in Dictionary(grouping: commands.filter { $0.noun != "open" }, by: \.noun).sorted(by: { $0.key < $1.key }) {
             lines.append("  \(Self.quoted(noun)): {")
             for verb in verbs {
                 lines.append("    \(verb.method.isEmpty ? "" : Self.quoted(verb.method))<B extends boolean = false>(\(Self.parameters(of: verb.slots))): Promise<B extends true ? Uint8Array : string>")

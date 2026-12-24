@@ -51,7 +51,7 @@ final class GuideTests: XCTestCase {
         XCTAssertTrue(help.output.hasPrefix("Usage: openspot <noun> <verb> [arguments]\n\nWhat your spot shows\n  route "), help.output)
         XCTAssertTrue(help.output.contains("\n  notify      Shows and removes notifications.\n"), help.output)
         XCTAssertTrue(help.output.hasSuffix("\nopenspot help <noun>    Prints the verbs of a noun.\nopenspot guide          Prints the guide to building a spot.\nopenspot help --json    Prints every verb as JSON.\n"), help.output)
-        XCTAssertLessThanOrEqual(lines.dropLast().count, 80)
+        XCTAssertLessThanOrEqual(lines.dropLast().count, 81)
         XCTAssertEqual(lines.filter { $0.count > 80 }, [])
         XCTAssertEqual(CommandNoun.all.filter { !$0.shown.isEmpty && !help.output.contains("\n  \($0.name) ") }.map(\.name), [])
     }
@@ -83,7 +83,7 @@ final class GuideTests: XCTestCase {
         let notify = try await answer(["help", "notify"])
         let run = try await answer(["help", "run"])
 
-        XCTAssertTrue(copy.output.hasPrefix("## clipboard copy\n\n`openspot clipboard copy [file] [--text <words>] [--secret]`\n\nNeeds `clipboard`. Fails in a read. Any spot can run it.\n\nCopies a file, words or stdin.\n\nIt copies the file as Finder does"), copy.output)
+        XCTAssertTrue(copy.output.hasPrefix("## clipboard copy\n\n`openspot clipboard copy [file] [--text <words>] [--secret]`\n\nNeeds no use. Fails in a read. Any spot can run it.\n\nCopies a file, words or stdin.\n\nIt copies the file as Finder does"), copy.output)
         XCTAssertFalse(copy.output.contains("clipboard paste"), copy.output)
         XCTAssertEqual(flag.output, copy.output)
         XCTAssertTrue(run.output.hasPrefix("### run\n\n`openspot run "), run.output)

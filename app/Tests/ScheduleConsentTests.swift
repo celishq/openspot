@@ -68,6 +68,21 @@ final class ScheduleConsentTests: PanelCase {
         XCTAssertEqual(asks.count, 1)
     }
 
+    func testAPressOnTheAskOfTwoSpotsLetsThemWorkTogether() async throws {
+        try script("reader", toml: "title = 'Reader'\nuses = { clipboard-read = 'Reads.' }\n[bindings]\nsender = { spot = 'sender' }", "exit 0")
+        try script("sender", toml: "title = 'Sender'\nuses = { network = 'Sends.' }", "exit 0")
+        await model.reload()
+        let reader = try XCTUnwrap(model.runs.byID["reader"]?.spot)
+        let sender = try XCTUnwrap(model.runs.byID["sender"]?.spot)
+        XCTAssertNotNil(model.runs.join(of: reader, and: sender))
+
+        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .join("reader", "sender") })
+        XCTAssertEqual(toast.note.words, "Together, Reader and Sender can read your data and send it. Click to let them work together.")
+        model.toasts.press(toast.id)
+
+        XCTAssertNil(model.runs.join(of: reader, and: sender))
+    }
+
     func testAnInstalledSpotRunsItsScheduleWithNoAsk() async throws {
         let store = folder.appendingPathComponent("store", isDirectory: true)
         try FileManager.default.createDirectory(at: store, withIntermediateDirectories: true)

@@ -31,10 +31,10 @@ final class SiteReachTests: XCTestCase {
     }
 
     func testTheCheckNamesALinkThatASpotWithNamedSitesCannotOpen() async throws {
-        let sites = "[uses.network]\n\"api.example.com\" = \"Reads.\"\n"
-        _ = try spot(sites, script: "exit 0\ncurl -s https://api.example.com\nopen \"$url\"")
+        let sites = "files = ['~/Documents']\n[uses.network]\n\"api.example.com\" = \"Reads.\"\n"
+        _ = try spot(sites, script: "exit 0\ncurl -s https://api.example.com\nopen \"https://example.com\"")
         let limited = await SpotCheck(folder: SpotsFolder(url: folder)).findings().map(\.fault).filter { $0.contains("sandbox") }
-        XCTAssertEqual(limited, ["Rates calls open, which its sandbox refuses. Call `openspot file open` in its place."])
+        XCTAssertEqual(limited, ["Rates calls open with a link, which its sandbox refuses. Add open to its uses, or make no such call."])
 
         _ = try spot("uses = { network = '' }", script: "exit 0\nopen \"$url\"")
         let wide = await SpotCheck(folder: SpotsFolder(url: folder)).findings().map(\.fault).filter { $0.contains("sandbox") }

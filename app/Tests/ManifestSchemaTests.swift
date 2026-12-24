@@ -144,9 +144,7 @@ final class ManifestSchemaTests: XCTestCase {
 
     func testSpotActionsListsEachDeclaredActionInItsOrderAndEachCommandOfItsUses() async throws {
         try "#!/bin/sh\n".writeScript(to: root.appendingPathComponent("spots").spotFile("snooze"), toml: """
-        uses = { timer = "" }
-
-        [actions.snooze]
+                [actions.snooze]
         title = "Snooze Tab"
         inputs.url = { type = "url", required = true }
         outputs.until = "date"
@@ -188,9 +186,9 @@ final class ManifestSchemaTests: XCTestCase {
         XCTAssertEqual(((actions.last?["outputs"] as? [String: Any])?["properties"] as? [String: Any])?.count, 0)
         let commands = try XCTUnwrap(spot["commands"] as? [[String: Any]])
         XCTAssertEqual(commands.first { $0["name"] as? String == "timer add" }?["description"] as? String, "Runs an action at a time.", "\(commands.map { $0["name"] ?? "" })")
-        XCTAssertFalse(commands.contains { ($0["name"] as? String)?.hasPrefix("clipboard") == true })
+        XCTAssertFalse(commands.contains { ($0["name"] as? String)?.hasPrefix("calendar") == true })
         let bare = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(plain.output.utf8)) as? [[String: Any]])
-        XCTAssertEqual((bare.first?["commands"] as? [Any])?.count, 0)
+        XCTAssertEqual((bare.first?["commands"] as? [Any])?.count, commands.count)
     }
 
     func testSpotActionsFailsForASpotThatDoesNotLoad() async throws {

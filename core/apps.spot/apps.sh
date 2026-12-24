@@ -51,8 +51,8 @@ item=$(value openspot.item)
 
 case "$1" in
   show) apps ;;
-  reveal) openspot file open --reveal "$item" ;;
-  press) openspot file open "$item" ;;
+  reveal) open -R "$item" ;;
+  press) open "$item" ;;
   list)
     find_apps
     printf 'out=\n'

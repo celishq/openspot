@@ -12,9 +12,6 @@ main = "focus.sh"
 title = "Focus"
 icon = "timer"
 
-[uses]
-timer = "Reminds you when your next session starts."
-
 [bindings]
 picker = { spot = "reminders" }
 
@@ -50,6 +47,9 @@ spot a name, here `picker`, by its [`id`](../reference/spot-toml.md#id).
 `openspot run picker.pick` runs `pick` and waits. Reminders answers with a view, which shows over your sheet until people
 pick a time. `--out until` prints only that output. Exit code 4 means people closed what the action showed, which isn't a
 failure. [run](../reference/commands-spots.md#run) lists each argument.
+
+When your spot and the other one together read people's data and send it, Openspot asks people the first time. Until they
+allow it, `run` exits with code 2 and events between the two don't arrive.
 
 To see a spot's actions with their inputs and outputs, run:
 

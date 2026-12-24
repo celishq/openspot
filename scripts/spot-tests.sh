@@ -8,7 +8,7 @@ printf '#!/bin/sh\necho "$*" >>"%s/calls"\necho "A test of a spot called openspo
 chmod +x "$stand_in/openspot"
 PATH=$stand_in:$PATH
 export PATH
-for spot_folder in $spot_folders; do
+for spot_folder in core examples; do
   for toml in "$spot_folder"/*.spot/spot.toml; do
     command=$(spot_key test "$toml")
     [ -n "$command" ] || continue

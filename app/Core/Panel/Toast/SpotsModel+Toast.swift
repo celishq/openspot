@@ -27,6 +27,10 @@ extension SpotsModel {
         }
     }
 
+    func askJoin(of one: Spot, and other: Spot) {
+        toast(ToastNote(words: "Together, \(one.name) and \(other.name) can read your data and send it. Click to let them work together.", fix: .join(one.id, other.id)), of: one.id)
+    }
+
     func askHeldRun(of id: String) {
         let name = runs.byID[id]?.spot.name ?? id
         let moment = runs.byID[id]?.spot.triggers.schedule.isEmpty == false ? "on a schedule" : "when the Mac sleeps or a display changes"

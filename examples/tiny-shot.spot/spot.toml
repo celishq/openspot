@@ -5,7 +5,6 @@ detail = "Copy a small screenshot"
 
 [uses]
 screen = "Takes a picture of an area of the screen."
-clipboard = "Copies the smaller picture."
 
 [bindings]
 optimizer = { spot = "optimize" }

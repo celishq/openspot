@@ -14,7 +14,8 @@ openspot timeline list
 | ---------- | ----------------------------------------- |
 | `setting`  | Reads, keeps and removes settings.        |
 | `action`   | Adds, changes and removes actions.        |
-| `file`     | Opens, reads, writes and removes files.   |
+| `open`     | Opens files, apps and links.              |
+| `file`     | Reads, writes and removes files.          |
 | `folder`   | Asks people for a folder.                 |
 | `cache`    | Keeps values that expire.                 |
 | `timer`    | Runs an action at a time.                 |
@@ -33,6 +34,7 @@ openspot timeline list
 | `action add`       | None       | Works     | Any spot |
 | `action list`      | None       | Works     | Any spot |
 | `action remove`    | None       | Works     | Any spot |
+| `open`             | None       | Fails     | Any spot |
 | `file open`        | None       | Fails     | Any spot |
 | `file read`        | None       | Works     | Any spot |
 | `file write`       | None       | Fails     | Any spot |
@@ -41,23 +43,23 @@ openspot timeline list
 | `cache get`        | None       | Works     | Any spot |
 | `cache age`        | None       | Works     | Any spot |
 | `cache set`        | None       | Works     | Any spot |
-| `timer add`        | `timer`    | Works     | Any spot |
-| `timer list`       | `timer`    | Works     | Any spot |
-| `timer remove`     | `timer`    | Works     | Any spot |
-| `timeline add`     | `timeline` | Works     | Any spot |
-| `timeline get`     | `timeline` | Works     | Any spot |
-| `timeline list`    | `timeline` | Works     | Any spot |
-| `timeline forget`  | `timeline` | Works     | Any spot |
-| `timeline restore` | `timeline` | Works     | Any spot |
-| `timeline tag`     | `timeline` | Works     | Any spot |
-| `timeline untag`   | `timeline` | Works     | Any spot |
-| `timeline pause`   | `timeline` | Works     | You      |
-| `timeline resume`  | `timeline` | Works     | You      |
-| `timeline picture` | `timeline` | Works     | Any spot |
-| `timeline open`    | `timeline` | Fails     | Any spot |
-| `timeline lock`    | `timeline` | Works     | Any spot |
-| `timeline unlock`  | `timeline` | Works     | Any spot |
-| `timeline delete`  | `timeline` | Works     | You      |
+| `timer add`        | None       | Works     | Any spot |
+| `timer list`       | None       | Works     | Any spot |
+| `timer remove`     | None       | Works     | Any spot |
+| `timeline add`     | None       | Works     | Any spot |
+| `timeline get`     | None       | Works     | Any spot |
+| `timeline list`    | None       | Works     | Any spot |
+| `timeline forget`  | None       | Works     | Any spot |
+| `timeline restore` | None       | Works     | Any spot |
+| `timeline tag`     | None       | Works     | Any spot |
+| `timeline untag`   | None       | Works     | Any spot |
+| `timeline pause`   | None       | Works     | You      |
+| `timeline resume`  | None       | Works     | You      |
+| `timeline picture` | None       | Works     | Any spot |
+| `timeline open`    | None       | Fails     | Any spot |
+| `timeline lock`    | None       | Works     | Any spot |
+| `timeline unlock`  | None       | Works     | Any spot |
+| `timeline delete`  | None       | Works     | You      |
 | `channel list`     | None       | Works     | Any spot |
 | `channel add`      | None       | Fails     | You      |
 | `channel remove`   | None       | Fails     | You      |
@@ -66,7 +68,7 @@ openspot timeline list
 ## Paths
 
 - A relative path is in the spot's data folder, which `file write` creates. `~/` is the home folder.
-- Typed in Terminal, `file open` takes a relative path in the spot's folder.
+- Typed in Terminal, `openspot open` takes a relative path in the spot's folder.
 - Outside the data folder and the temp folders, `file write` and `file remove` need the folder in
   [`files`](spot-toml.md#files).
 
@@ -205,16 +207,38 @@ spot, and then it needs `spots`.
 </details>
 
 <details>
-<summary><code>file open</code> — Opens files in their app or Finder.</summary>
+<summary><code>open</code> — Opens files, apps and links.</summary>
+
+## open
+
+`openspot open <target>... [--reveal]`
+
+In a script, write plain `open`, as in Terminal:
+
+```sh norun
+open "$file"
+open -R "$file"
+open "https://example.com"
+```
+
+- A target is a file, a folder, an app or a link.
+- `-R`, or `--reveal`, shows the files in Finder.
+- It opens a pane of System Settings too, such as `x-apple.systempreferences:com.apple.Localization-Settings.extension`.
+- A spot that reads people's things opens a link only with [`open`](spot-toml.md#uses) in its uses. Files, apps and
+  System Settings need no use.
+- In such a spot without the use, `open` takes only `-R`. No other flag of the macOS command works.
+- [Paths](#paths) says what a path names.
+
+</details>
+
+<details>
+<summary><code>file open</code> — The old name of <code>open</code>.</summary>
 
 ## file open
 
-`openspot file open <path>... [--reveal]`
+`openspot file open <target>... [--reveal]`
 
-- `--reveal` shows the files in Finder.
-- It opens a pane of System Settings too, such as `x-apple.systempreferences:com.apple.Localization-Settings.extension`,
-  and no other link. To open a page, use [`browser open`](commands-work.md#browser-open).
-- [Paths](#paths) says what a path names.
+It's deprecated, and a later version removes it. Use [`open`](#open).
 
 </details>
 

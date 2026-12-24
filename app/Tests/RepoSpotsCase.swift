@@ -52,7 +52,7 @@ class RepoSpotsCase: XCTestCase {
         for (name, script) in [
             ("pbcopy", "echo pbcopy >> '\(folder.path)/direct'; cat > '\(folder.path)/clipboard'"),
             ("pbpaste", "echo pbpaste >> '\(folder.path)/direct'; cat '\(folder.path)/clipboard' 2>/dev/null"),
-            ("open", "echo \"$1\" > '\(folder.path)/opened'"),
+            ("open", "printf '%s\\n' \"$*\" > '\(folder.path)/file-open'; [ \"$1\" = -R ] && shift; echo \"$1\" > '\(folder.path)/opened'"),
             ("curl", Self.fakeCurl(log: folder.appendingPathComponent("fetched").path)),
             ("gh", Self.fakeGh(answer: folder.appendingPathComponent("gh-answer").path)),
             ("osascript", Self.sandboxedOsascript),
@@ -98,6 +98,7 @@ class RepoSpotsCase: XCTestCase {
           'run apps.list') mkdir -p '\(folder.path)/apps-data'; OPENSPOT_DATA='\(folder.path)/apps-data' sh '\(Repo.spot("apps").appendingPathComponent("apps.sh").path)' list < /dev/null | sed -n 's/^apps=//p' ;;
           'spot open') printf '%s\\n' "$3" >> '\(folder.path)/opened-spots' ;;
           'browser open') echo "$3" > '\(folder.path)/opened' ;;
+          'open '*) shift; printf '%s\\n' "$*" > '\(folder.path)/file-open'; [ "$1" = --reveal ] && shift; echo "$1" > '\(folder.path)/opened' ;;
           'file open') shift 2; printf '%s\\n' "$*" > '\(folder.path)/file-open'; [ "$1" = --reveal ] && shift; echo "$1" > '\(folder.path)/opened' ;;
           'timeline list') cat '\(folder.path)/timeline' 2>/dev/null ;;
           'timeline add') printf '%s\\n' "$3" >> '\(folder.path)/timeline-added'; echo added ;;

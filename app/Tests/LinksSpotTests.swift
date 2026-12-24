@@ -330,7 +330,7 @@ final class LinksSpotTests: RepoSpotsCase {
 
             try await links.perform("reveal", input: "input.openspot.item=\(downloads.run)\n", timeout: 60)
 
-            XCTAssertEqual(try self.read("file-open", in: folder), "--reveal \(folder.path)/home/Downloads\n")
+            XCTAssertEqual(try self.read("file-open", in: folder), "-R \(folder.path)/home/Downloads\n")
         }
     }
 }

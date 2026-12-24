@@ -70,7 +70,7 @@ final class RelayStoreTests: XCTestCase {
 
     private func change(_ id: String, to words: String, on mac: String = "author", asking: Bool = false) throws {
         let title = id.prefix(1).uppercased() + id.dropFirst()
-        let toml = "title = '\(title)'" + (asking ? "\nuses = { clipboard = '' }" : "")
+        let toml = "title = '\(title)'" + (asking ? "\nuses = { apps = '' }" : "")
         try "#!/bin/sh\necho 'title=\(words)'\n".writeScript(to: spots(of: mac).appendingPathComponent("\(id).spot/\(id).sh"), toml: toml)
     }
 

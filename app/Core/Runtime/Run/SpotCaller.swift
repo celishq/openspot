@@ -12,6 +12,14 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
             message.handler
         }
 
+        init(isByPerson: Bool, message: Message) {
+            self.isByPerson = isByPerson
+            self.message = message
+            install = nil
+            chain = []
+            pipe = nil
+        }
+
         @MainActor init?(_ call: OpenCall?, sending message: Message? = nil) {
             guard let request = call?.request else { return nil }
             isByPerson = request.isByPerson

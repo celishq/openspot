@@ -12,9 +12,6 @@ main = "page-title.sh"
 title = "Page Title"
 icon = "textformat"
 
-[uses]
-clipboard = "Copies the title of the page."
-
 [actions.copy-title]
 title = "Copy title"
 offers = ["attachments"]
