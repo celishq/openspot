@@ -32,6 +32,7 @@ extension SpotsModel {
             gesture = .move(drag)
             carry = next
             carry?.leavesSlot = drag.origin != .panel
+            use(drag.id)
             also()
         }
     }

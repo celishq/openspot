@@ -115,6 +115,7 @@ extension SpotsModel {
         var answers = HookAnswers()
         menuSession = actionMenu(on: target, answers: &answers, asks: true).map { ActionMenuSession(menu: $0, target: target, answers: answers) }
         foldMenuFoot()
+        use(target.entry.spot.id)
         host.nextFrame { [weak self] in
             guard let self, menuSession?.phase == .opening else { return }
             change(.grow(isOpen: true), {

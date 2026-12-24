@@ -23,6 +23,7 @@ public enum SpotTokens {
     public static let ring: CGFloat = 2
     public static let thinRing: CGFloat = 1.5
     public static let resizeHandle: CGFloat = 28
+    public static let desktopMarkRoom: CGFloat = cornerMark / 2
     public static let resizeHandleLine: CGFloat = 5
     public static let toastGap: CGFloat = 10
     public static let dropdownGap: CGFloat = 5

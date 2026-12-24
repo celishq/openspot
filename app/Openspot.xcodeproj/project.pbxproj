@@ -2312,6 +2312,7 @@
 		E00E010D908F6459F5FA89B2 /* ShortcutMapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 379DDA589D1D0C017F4F99D3 /* ShortcutMapTests.swift */; };
 		E0306999BD40CCD8B0F89190 /* OpenspotApp+PanelPresence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FC7822C4F31C9B895AE2091 /* OpenspotApp+PanelPresence.swift */; };
 		E062B16C040D35D37E6D8614 /* SearchQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AD0BA43BC3D590DCC314FAD /* SearchQuery.swift */; };
+		E08745010C7B2E671BED24DA /* DesktopHover.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D32BCF3F3A01E357EAC56F /* DesktopHover.swift */; };
 		E088060F61BA4632900BFF49 /* SpotPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09293884216E1C8854E71BDC /* SpotPalette.swift */; };
 		E09562C918B5ED2076338197 /* CardTreeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B4D00D4A3BA82F8B8FAE4C /* CardTreeView.swift */; };
 		E0A6433C6843E06CE4E44E59 /* HubSearchTurn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F18B373A65A0BAFCF725E79 /* HubSearchTurn.swift */; };
@@ -4365,6 +4366,7 @@
 		A8C1333319B6119A1CBAF8A7 /* FormStop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormStop.swift; sourceTree = "<group>"; };
 		A8C8A50F6B55946CD094C20C /* HubWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubWindow.swift; sourceTree = "<group>"; };
 		A8C9D1A3203E2AE0FF6747CE /* TimeChoices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeChoices.swift; sourceTree = "<group>"; };
+		A8D32BCF3F3A01E357EAC56F /* DesktopHover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopHover.swift; sourceTree = "<group>"; };
 		A8E44A834E6EDE6A591CDE70 /* UseOwnerTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UseOwnerTile.swift; sourceTree = "<group>"; };
 		A8E4E1C1772A88D5998AAD4B /* ViewVariantTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewVariantTests.swift; sourceTree = "<group>"; };
 		A90721D70E6D0535EE11A97E /* Frame+Test.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Frame+Test.swift"; sourceTree = "<group>"; };
@@ -7529,6 +7531,7 @@
 		85EDF47DC42F76F5DB2A17EF /* Desktop */ = {
 			isa = PBXGroup;
 			children = (
+				A8D32BCF3F3A01E357EAC56F /* DesktopHover.swift */,
 				01A036AA3C53D38B74DDE868 /* DesktopMenu.swift */,
 				2D6DB9ABEAC51DB166568651 /* DesktopMenuItem.swift */,
 				B1D120FE4F7C50CF3D9A1329 /* DesktopWindows.swift */,
@@ -10928,6 +10931,7 @@
 				1230A5F23C15BB89F294071F /* ChopScallop.swift in Sources */,
 				47915CF766EF76529FEEA224 /* ChopTile.swift in Sources */,
 				8DDAF25F452F9A72BC408F34 /* ChopTurn.swift in Sources */,
+				E08745010C7B2E671BED24DA /* DesktopHover.swift in Sources */,
 				94D4C9C61B62D34CE70F10AC /* DesktopMenu.swift in Sources */,
 				3A56C25FC766EC45E32958D1 /* DesktopMenuItem.swift in Sources */,
 				367E7A8E1A8DB1A0966208D8 /* DesktopPicture.swift in Sources */,

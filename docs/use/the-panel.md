@@ -48,7 +48,7 @@ too. To see it, show the desktop.
 
 To move it, drag it. It snaps to the nearest free place, and each display keeps its own cards.
 
-To change its size, hold `⌘` and drag it. The card on the panel keeps its own size.
+To change its size, drag its bottom-right corner, or hold `⌘` and drag it anywhere. The card on the panel keeps its own size.
 
 To keep it in front of your windows, right-click it and choose Move to Front. That menu has the card's other actions too.
 

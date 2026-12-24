@@ -37,6 +37,7 @@ extension SpotsModel {
             pointerMove = nil
             guard resize.size != resize.start else { return cancelResize() }
             saveLayout(resize.layout(of: resize.size), as: .resize, selecting: resize.id, ending: { gesture = nil }, landed: { self.endQuickArranging() })
+            use(resize.id)
         }
     }
 

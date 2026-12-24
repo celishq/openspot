@@ -41,6 +41,14 @@ extension SpotsModel {
         arrangement.desktop(of: entry.id).size.flatMap { sizes(of: entry).contains($0) ? $0 : nil } ?? entry.size
     }
 
+    public func touchDesktopCard(_ id: String) {
+        asOnePress {
+            guard newCards.contains(id) else { return }
+            use(id)
+            if newCards.isEmpty { seePanel() }
+        }
+    }
+
     public func pressDesktopCard(_ id: String) {
         asOnePress {
             guard let entry = card(id: id), !openWaiting(entry) else { return }
