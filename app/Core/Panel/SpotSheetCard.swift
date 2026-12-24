@@ -17,8 +17,7 @@ public struct SpotSheetCard {
         let index = visible.firstIndex { $0.id == owner } ?? source.flatMap { source in visible.firstIndex { $0.id == source } }
         guard let index, let placement = model.placements.first(where: { $0.index == index }) else { return nil }
         let entry = visible[index]
-        let face = entry.state.face
-        let isDrawn = entry.item == nil && face.draws(on: placement.size)
+        let isDrawn = entry.item == nil && entry.face(on: placement.size) != nil
         return SpotSheetCard(id: entry.id, placement: placement, kind: entry.kind, look: isDrawn ? entry : nil, state: entry.shownState, panelTop: model.panelTop)
     }
 

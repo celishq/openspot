@@ -85,7 +85,7 @@ extension SpotsModel {
         endHideDrop()
         stopDragWait()
         guard let cell else {
-            guard drag.origin == .panel, carry?.isOverHideDrop == true, let entry = visible.first(where: { $0.id == drag.id }), takesOffPanel(entry) else { return putBack(drag) }
+            guard drag.origin == .panel, carry?.isOverHideDrop == true, let entry = visible.first(where: { $0.id == drag.id }), entry.canLeavePanel else { return putBack(drag) }
             pointerMove = nil
             gesture = nil
             if landing != nil { landing = nil }

@@ -58,6 +58,15 @@ struct SpotSheetLayer: View {
             arrowBox: frame?.size ?? .zero,
             step: step
         ))
+        .overlay(alignment: .topLeading) {
+            if let look = card?.look, let frame {
+                CardMarks(model: model, entry: look, size: card?.placement.size ?? look.size)
+                    .frame(width: frame.width, height: frame.height)
+                    .offset(x: frame.minX, y: frame.minY)
+                    .morph(progress, opacity: SheetMorph.cardOpacity(at:))
+                    .allowsHitTesting(false)
+            }
+        }
         .modifier(SheetFadeMask(fade: fade, height: fadeHeight, isOpen: isOpen))
     }
 
@@ -145,8 +154,8 @@ struct SpotSheetLayer: View {
 
     @ViewBuilder
     private func cardLook(_ card: SpotsModel.Entry, size: SpotSize) -> some View {
-        if card.item == nil, card.state.face.draws(on: size) {
-            CardTreeView(face: card.state.face, size: size)
+        if let face = card.face(on: size) {
+            CardTreeView(face: face, size: size, page: model.runsByID[card.id]?.stackPage ?? 0)
         }
     }
 }

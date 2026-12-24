@@ -58,11 +58,11 @@ struct SpotPanelView: View {
                 )
                 .equatable()
                 .simultaneousGesture(moveGesture(of: entry), including: model.isArranging ? .all : .subviews)
-                .modifier(SpotEditControls(
+                .modifier(ArrangeControls(
                     model: model,
                     id: entry.id,
                     size: card.size,
-                    takesOffPanel: model.isQuickArranging && !card.isLifted && model.takesOffPanel(entry),
+                    canLeavePanel: model.isArranging && !card.isLifted && entry.canLeavePanel,
                     sizes: model.isArranging && !card.isLifted ? model.sizes(of: entry) : [],
                     isResizing: model.resize?.id == entry.id,
                     isDragging: drag != nil
@@ -124,23 +124,5 @@ struct SpotPanelView: View {
                 withTransaction(still) { model.dragSpot(entry.id, by: value.translation) }
             }
             .onEnded { model.dropSpot(by: $0.translation) }
-    }
-}
-
-private struct PanelSlots: View, Equatable {
-    let cells: [PanelCell]
-
-    var body: some View {
-        let shape = SpotRoundShape(SurfaceEdge(card: .small))
-        ZStack(alignment: .topLeading) {
-            ForEach(cells, id: \.self) { cell in
-                let rect = cell.rect
-                shape
-                    .fill(SpotTheme.ink.opacity(SpotTheme.track))
-                    .frame(width: rect.width, height: rect.height)
-                    .allowsHitTesting(false)
-                    .offset(x: rect.minX, y: rect.minY)
-            }
-        }
     }
 }

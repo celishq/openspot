@@ -1,6 +1,11 @@
 import Foundation
 
 public struct PanelScene: Equatable, Sendable {
+    public enum ArrangeMode: Equatable, Sendable {
+        case quick
+        case hub
+    }
+
     public let arranging: ArrangeMode?
     public let search: String?
     public let isLight: Bool

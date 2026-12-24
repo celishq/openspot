@@ -261,12 +261,12 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     func testATipGoesWhenADragStartsOrEditSpotsEnds() {
-        model.tip = SpotTip(id: "d", anchor: .leadingCorner, text: "Turn off")
+        model.tip = SpotTip(id: "d", anchor: .corner, text: "Turn off")
         model.dragSpot("d", by: move("d", to: row0))
         XCTAssertNil(model.tip)
         model.cancelDrag()
 
-        model.tip = SpotTip(id: "b", anchor: .leadingCorner, text: "Turn off")
+        model.tip = SpotTip(id: "b", anchor: .corner, text: "Turn off")
         model.closeHub(givesPanel: true)
         XCTAssertNil(model.tip)
     }

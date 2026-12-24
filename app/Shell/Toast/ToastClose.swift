@@ -8,7 +8,7 @@ struct ToastClose: View {
 
     var body: some View {
         let isHovered = toasts.isHovered
-        SpotCornerButton(symbol: "xmark", label: "Close", corner: .leading, edge: edge) {
+        SpotCornerButton(symbol: "xmark", label: "Close", edge: edge) {
             toasts.dismiss(id)
         }
         .spotShown(isHovered)

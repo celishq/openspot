@@ -14,7 +14,7 @@ extension SpotsModel {
     }
 
     public var hasPages: Bool {
-        (selectedCardRun?.state.face.stack?.pages.count ?? 0) > 1
+        selectedCardRun?.state.face.stack?.hasPages == true
     }
 
     func openStackPage(of entry: Entry) -> Bool {

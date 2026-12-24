@@ -49,12 +49,7 @@ struct SpotCardView: View, @MainActor Equatable {
             .modifier(CardPress(shape: shape, isSolid: isSolid, showsPress: showsPress))
             .overlay(Color.clear.modifier(CardRing(model: model, index: index, shape: shape)).allowsHitTesting(false))
             .modifier(SpotGlass(shape: shape, isSolid: isSolid))
-            .overlay { SpotCardMark(model: model, entry: entry, size: size) }
-            .overlay(alignment: .bottom) {
-                if let count = pageCount {
-                    CardDots(model: model, spot: entry.id, count: count)
-                }
-            }
+            .overlay { CardMarks(model: model, entry: entry, size: size) }
             .contentShape(shape)
             .onTapGesture { if let onTap { onTap() } else { model.tap(entry.id) } }
             .animation(SpotMotion.fade(isShown: isSolid), value: isSolid)
@@ -65,8 +60,8 @@ struct SpotCardView: View, @MainActor Equatable {
 
     @ViewBuilder
     private var content: some View {
-        if drawsOwnCard, entry.state.face.draws(on: size) {
-            CardTreeView(face: entry.state.face, size: size, isPressed: showsPress, model: model, index: index, spot: entry.id)
+        if let face = entry.face(on: size) {
+            CardTreeView(face: face, size: size, isPressed: showsPress, model: model, index: index, spot: entry.id)
         } else {
             words.padding(SpotTokens.padding)
         }
@@ -81,15 +76,6 @@ struct SpotCardView: View, @MainActor Equatable {
         } else {
             row
         }
-    }
-
-    private var pageCount: Int? {
-        guard drawsOwnCard, entry.state.face.draws(on: size), let count = entry.state.face.stack?.pages.count, count > 1 else { return nil }
-        return count
-    }
-
-    private var drawsOwnCard: Bool {
-        entry.item == nil || entry.item?.card != nil
     }
 
     private var showsPress: Bool {

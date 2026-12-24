@@ -95,6 +95,10 @@ extension SpotsModel {
             spot.places.contains(.panel) && (panelChoice ?? state.isOnPanel)
         }
 
+        @MainActor public var canLeavePanel: Bool {
+            item == nil && spot.host == nil && spot.fault == nil
+        }
+
         @MainActor public var kind: SpotKind {
             item == nil ? spot.kind : .launch
         }
@@ -111,6 +115,11 @@ extension SpotsModel {
 
         @MainActor public var state: SpotState {
             run?.cardState ?? fixedState
+        }
+
+        @MainActor public func face(on size: SpotSize) -> ViewTree? {
+            guard item == nil || item?.card != nil, state.face.draws(on: size) else { return nil }
+            return state.face
         }
 
         @MainActor public var isOn: Bool {

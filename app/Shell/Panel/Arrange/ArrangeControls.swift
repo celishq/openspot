@@ -1,11 +1,11 @@
 import OpenspotCore
 import SwiftUI
 
-struct SpotEditControls: ViewModifier {
+struct ArrangeControls: ViewModifier {
     let model: SpotsModel
     let id: String
     let size: SpotSize
-    let takesOffPanel: Bool
+    let canLeavePanel: Bool
     let sizes: [SpotSize]
     let isResizing: Bool
     let isDragging: Bool
@@ -13,8 +13,8 @@ struct SpotEditControls: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .topLeading) {
-                if takesOffPanel {
-                    SpotCornerButton(symbol: "minus", label: "Take off the panel", corner: .leading, edge: SurfaceEdge(card: size), onHover: tip(.leadingCorner, text: "Take off the panel")) {
+                if canLeavePanel {
+                    SpotCornerButton(symbol: "minus", label: PanelChange.remove.title, edge: SurfaceEdge(card: size), onHover: tip(PanelChange.remove.title)) {
                         model.takeOffPanel(id)
                     }
                 }
@@ -27,8 +27,8 @@ struct SpotEditControls: ViewModifier {
             .onDisappear { if model.tip?.id == id { model.tip = nil } }
     }
 
-    private func tip(_ anchor: SpotTip.Anchor, text: String) -> (Bool) -> Void {
-        let tip = SpotTip(id: id, anchor: anchor, text: text)
+    private func tip(_ text: String) -> (Bool) -> Void {
+        let tip = SpotTip(id: id, anchor: .corner, text: text)
         return { isOver in
             if isOver {
                 model.tip = tip

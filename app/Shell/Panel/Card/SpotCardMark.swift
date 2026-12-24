@@ -5,16 +5,8 @@ struct SpotCardMark: View {
     let model: SpotsModel
     let entry: SpotsModel.Entry
     let size: SpotSize
-    @Environment(\.spotIsShown) private var isShown
 
     var body: some View {
-        ZStack(alignment: .topTrailing) { mark }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            .modifier(SpotShownFade(isShown: isShown, hiddenScale: MotionTokens.hiddenScale))
-    }
-
-    @ViewBuilder
-    private var mark: some View {
         switch model.cornerMark(of: entry) {
         case .failed(let failure):
             SpotCornerMark(label: .symbol("exclamationmark.triangle.fill"), size: size)

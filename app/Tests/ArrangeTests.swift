@@ -258,7 +258,7 @@ final class ArrangeTests: PanelCase {
     func testHidingThePaneDropsTheTipOfItsCard() async throws {
         try await spots(["a"])
         model.openHub()
-        model.tip = SpotTip(id: "a", anchor: .leadingCorner, text: "Turn off")
+        model.tip = SpotTip(id: "a", anchor: .corner, text: "Turn off")
 
         model.togglePane()
 
