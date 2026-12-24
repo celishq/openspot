@@ -113,6 +113,10 @@ extension SpotsModel {
         guard let run = runsByID[id], let offer = run.spot.dropActions(value).first(where: { name == nil || $0.name == name }) else { return false }
         guard entry(id)?.spot.opensOnReturn == true else {
             let press = Press(offer.source)
+            if !press.closes {
+                incomingDrop.isSettling = true
+                host.present()
+            }
             close(on: press, shutsHub: true) { run.drop(value, as: name, closing: press) }
             return true
         }

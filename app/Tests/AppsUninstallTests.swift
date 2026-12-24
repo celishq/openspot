@@ -187,26 +187,6 @@ final class AppsUninstallTests: RepoSpotsCase {
         }
     }
 
-    func testASheetOnAnAppShowsItsUninstallPageWithFreshTicks() async throws {
-        let apps = try apps()
-        try await withPrivateHome { folder in
-            let app = try Self.fullApp(in: folder)
-            let given = "input.app=\(app.path)\n"
-            let opening = given + "input.openspot.event=openspot.sheet.open\n"
-
-            let sheet = try await apps.items(input: opening, timeout: 60)
-            XCTAssertEqual(sheet.root?.value("title"), "Uninstall Zed")
-            XCTAssertEqual(sheet.items.first { $0.run == "app" }?.isOn, true)
-
-            try await apps.perform("press", input: given + "input.openspot.item=app\n", timeout: 60)
-            let turned = try await apps.items(input: given + "input.openspot.event=openspot.spot.change\n", timeout: 60)
-            XCTAssertEqual(turned.items.first { $0.run == "app" }?.isOn, false)
-
-            let again = try await apps.items(input: opening, timeout: 60)
-            XCTAssertEqual(again.items.first { $0.run == "app" }?.isOn, true)
-        }
-    }
-
     func testKeepGoesBackAndMovesNothing() async throws {
         let apps = try apps()
         try await withPrivateHome { folder in

@@ -11,7 +11,7 @@ final class ClipboardLoans {
     private let watch: CopyWatch
     private let clock: RunClock
     private var pasted: Open?
-    private var secret: Open?
+    private var secret: LentSecret?
     private var hold: Task<Void, Never>?
 
     init(watch: CopyWatch, clock: RunClock) {
@@ -38,25 +38,33 @@ final class ClipboardLoans {
     }
 
     func keep(secret loan: ClipboardLoan, seen: SeenCopy?, on board: any MacClipboard) {
-        secret = Open(loan: loan, seen: seen, board: board)
+        let lent = LentSecret(loan: loan, seen: seen, board: board)
+        secret = lent
         clock.after(Clipboard.secretHold) { [weak self] in
-            let count = board.end(loan)
-            Task { @MainActor in
-                self?.watch.restore(seen, at: count)
-                if self?.secret?.loan == loan { self?.secret = nil }
-            }
+            let count = lent.end()
+            Task { @MainActor in self?.expired(lent, at: count) }
         }
     }
 
     func end(_ loan: ClipboardLoan, seen: SeenCopy?, on board: any MacClipboard) {
-        watch.restore(seen, at: board.end(loan))
+        let count = board.end(loan)
+        watch.restore(seen, at: count)
+        guard let secret, let count, seen?.count == secret.count else { return }
+        secret.move(to: count)
+        if secret.isDue { expired(secret, at: secret.end()) }
     }
 
     func endAll() {
         endPaste()
         guard let secret else { return }
         self.secret = nil
-        end(secret.loan, seen: secret.seen, on: secret.board)
+        watch.restore(secret.seen, at: secret.end())
+    }
+
+    private func expired(_ lent: LentSecret, at count: Int?) {
+        watch.restore(lent.seen, at: count)
+        let isUnderPaste = count == nil && pasted != nil && pasted?.seen?.count == lent.count
+        if secret === lent, !isUnderPaste { secret = nil }
     }
 
     private func endPaste() {

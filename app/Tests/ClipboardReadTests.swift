@@ -50,6 +50,22 @@ final class ClipboardReadTests: XCTestCase {
         try await wait("the age of the earlier copy") { self.runs.copyWatch.age() == 160 }
     }
 
+    func testASecretStillLeavesAfterAPasteOverIt() async throws {
+        for expiresUnderPaste in [false, true] {
+            board.copy("mine")
+            _ = try await call(["--text", "tok-123", "--secret"], verb: "copy")
+            if expiresUnderPaste { clock.advance(by: Clipboard.secretHold - 0.2) }
+            _ = try await call(["--text", "x"], verb: "paste")
+            try await wait("the hold") { self.clock.isSleeping(for: Clipboard.pasteHold) }
+            clock.advance(by: Clipboard.pasteHold)
+            if !expiresUnderPaste {
+                try await wait("the secret back") { self.board.text() == "tok-123" }
+                clock.advance(by: Clipboard.secretHold)
+            }
+            try await wait("the earlier copy") { self.board.text() == "mine" }
+        }
+    }
+
     func testBlocksPrintEachKindOfCopyAsLinesOfItsKind() async throws {
         board.copy("two\nlines")
         let text = try await call(["--blocks"])

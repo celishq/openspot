@@ -190,7 +190,9 @@ extension SpotsModel {
     }
 
     private func hand(_ value: Thing, stream: (any ByteStream)? = nil, to id: String, by offer: TakingAction) {
-        if offer.source.after == .stay {
+        let press = Press(offer.source)
+        if !press.closes, entry(id)?.spot.places.isEmpty == true { return work(on: value, stream: stream, in: id, by: offer) }
+        if !press.closes {
             runsByID[id]?.take(subject: value, of: offer, stream: stream)
             guard isShown else {
                 leaveAttachment()
@@ -199,8 +201,13 @@ extension SpotsModel {
             return presentSheet(of: id, landed: { [weak self] isOpen in self?.leaveAttachment(cuts: isOpen) })
         }
         leaveAttachment()
-        let press = Press(offer.source)
         close(on: press, shutsHub: true) { runsByID[id]?.run(offer, with: value, stream: stream, as: press) }
+    }
+
+    private func work(on value: Thing, stream: (any ByteStream)?, in id: String, by offer: TakingAction) {
+        leaveAttachment()
+        let wait = waitLine.start(offer.source.wait, or: "Loading")
+        runsByID[id]?.run(offer, with: value, stream: stream) { [weak self] in self?.waitLine.end(wait) }
     }
 
     func takeTab(back: Bool) -> Bool? {

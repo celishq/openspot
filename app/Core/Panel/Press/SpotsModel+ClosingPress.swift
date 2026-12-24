@@ -7,6 +7,6 @@ extension SpotsModel {
         if hides { runs.isPanelClosing = true }
         send()
         if let pick { closingPick = pick }
-        if hides { host.dismiss() } else { finishPick() }
+        if hides { host.dismiss() } else if pick != nil { finishPick() }
     }
 }

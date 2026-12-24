@@ -7,7 +7,7 @@ final class ListHotkeyPressTests: PanelCase {
 
     private func openList(hotkeys: Bool) async throws {
         let head = "button=forget\\ntitle=Forget\\nscope=item\\n\\n" + (hotkeys ? "box=list\\nrole=list\\nhotkeys=true\\n\\n" : "box=list\\nrole=list\\n\\n")
-        let rows = (1...4).map { "item=r\($0)\\nparent=list\\ntitle=R\($0)\\n" }.joined(separator: "\\n")
+        let rows = (1...4).map { "item=r\($0)\\nparent=list\\ntitle=R\($0)\\nclose=false\\n" }.joined(separator: "\\n")
         try script("list", toml: "title = 'List'\n\n\(TestSpot.sheet)", """
         case "$1" in
           press) \(TestSpot.input("item")) >> '\(calls.path)' ;;

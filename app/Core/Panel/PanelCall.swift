@@ -11,7 +11,7 @@ enum PanelCall: NounCall {
     case top(String, selects: Bool)
     case off(String)
 
-    private static let rule = CallRule(use: .app, used: "drove the panel", inShow: .changes("moves the panel"), flags: .needsApp)
+    private static let rule = CallRule(use: .app, used: "drove the panel", inShow: .changes("moves the panel"), flags: [.needsApp, .needsPanel])
     private static let read = CallRule(flags: .needsApp)
     private static let pace = 80
     private static let within: TimeInterval = 10

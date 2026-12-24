@@ -51,20 +51,16 @@ quit_and_wait() {
   ! is_running "$1"
 }
 
-# The app comes with each call of a sheet that opened on it, or as the page uninstall:<path of the app>.
+# The page of an uninstall is uninstall:<path of the app>.
 route=$(value openspot.route)
-app=$(value app)
+app=
 case "$route" in
   uninstall:*) app=${route#uninstall:} ;;
 esac
 item=$(value openspot.item)
 
 case "$1" in
-  show)
-    [ -n "$app" ] || exit 0
-    if [ -z "$route" ] && [ "$(value openspot.event)" = openspot.sheet.open ]; then start_inventory "$app"; fi
-    uninstall_page
-    ;;
+  show) [ -z "$app" ] || uninstall_page ;;
   uninstall) item=$(value app) && start_uninstall ;;
   reveal) reveal_kind ;;
   press) openspot_toggle "$turned_kinds" "$item" ;;

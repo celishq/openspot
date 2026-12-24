@@ -21,9 +21,9 @@ extension SpotRun {
         act(message, key: Self.cardKey, as: Act(ended: pipe?.ended, press: press), pipe: pipe)
     }
 
-    func run(_ offer: TakingAction, with value: Thing, stream: (any ByteStream)? = nil, as press: Press = .stays) {
-        guard offer.takesPipe else { return self.press(offer.message(for: value), as: press) }
-        self.press(offer.message(for: value), as: press, pipe: pipe(for: offer, stream: stream ?? value.stream))
+    func run(_ offer: TakingAction, with value: Thing, stream: (any ByteStream)? = nil, as press: Press = .stays, ended: (() -> Void)? = nil) {
+        let pipe = offer.takesPipe ? pipe(for: offer, stream: stream ?? value.stream) : nil
+        self.press(offer.message(for: value), as: press, ended: ended, pipe: pipe)
     }
 
     func take(subject value: Thing, of offer: TakingAction, stream: (any ByteStream)?) {

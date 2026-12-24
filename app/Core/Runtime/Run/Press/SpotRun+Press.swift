@@ -118,7 +118,15 @@ extension SpotRun {
 
     func press(_ message: Message, key: String? = nil, showsAfter: Bool = true, as press: Press, ended: (() -> Void)? = nil, pipe: CallPipe? = nil) {
         let key = key ?? Self.key(of: message)
-        if let running = running(key) { return pressAgain(running) }
-        act(message, key: key, as: Act(showsAfter: showsAfter, ended: pipe?.ended ?? ended.map { ended in { _ in ended() } }, press: press), pipe: pipe)
+        if let running = running(key) {
+            pressAgain(running)
+            ended?()
+            return
+        }
+        let isSent = act(message, key: key, as: Act(showsAfter: showsAfter, ended: { end in
+            pipe?.ended?(end)
+            ended?()
+        }, press: press), pipe: pipe)
+        if !isSent { ended?() }
     }
 }

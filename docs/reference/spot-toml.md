@@ -448,6 +448,7 @@ When an attachment or a drop runs an action, Openspot closes the panel first, so
 front. An action that shows a form or a page then fails, since both need the panel. With `close = false`, Return opens
 your sheet on the value instead:
 
+- A spot with `places = []` has no sheet of its own, so its action runs, and can push a page while the panel stays.
 - Until the sheet closes, each of its calls gets the value as the action would, and the attachment's app as
   `input.openspot.app=`. With every value at hand, your spot calls the action itself.
 - The sheet shows Loading… until `show` answers.
