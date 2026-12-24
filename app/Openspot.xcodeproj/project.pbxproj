@@ -2436,6 +2436,7 @@
 		EBF68840CFDD5F3397AD95BB /* KnownChains.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8676E2FEB70D71D12DC3C58E /* KnownChains.swift */; };
 		EBF90DC41454E373FBACB204 /* PictureCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27FB4C44B78EB3A19D59EA53 /* PictureCache.swift */; };
 		EC171BDD2CE5460C6E8A3428 /* Shortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 278C7AF87B10133F0BBBB3DB /* Shortcut.swift */; };
+		EC2AFCEBDAA3D8798C566589 /* SettingsFileField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 724DEC97FD550EFD8E69A97A /* SettingsFileField.swift */; };
 		EC3EAF346FD808C327B5DA31 /* HubColumns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A8E7CAF753441F170140B3F /* HubColumns.swift */; };
 		EC4DC3136F35451A96D67A55 /* PanelRoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FD0919DB23788BFFF358AE8 /* PanelRoom.swift */; };
 		EC4EA9042354B7527917B632 /* SpotsWatchPathsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0AA513B49DF49F30739FBFA /* SpotsWatchPathsTests.swift */; };
@@ -3834,6 +3835,7 @@
 		724504E9CA4E3E8253453419 /* DisplaysTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplaysTests.swift; sourceTree = "<group>"; };
 		7246D0251C90D51869EC2002 /* SettingCalls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingCalls.swift; sourceTree = "<group>"; };
 		724BFBE6D29F65F18D2C285C /* EventStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventStore.swift; sourceTree = "<group>"; };
+		724DEC97FD550EFD8E69A97A /* SettingsFileField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsFileField.swift; sourceTree = "<group>"; };
 		725D9DD98F8A57197C4EB0AD /* SpotRecordingStreamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotRecordingStreamTests.swift; sourceTree = "<group>"; };
 		72638E1D79E36A1B4B4F9038 /* SpotRunsCallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotRunsCallTests.swift; sourceTree = "<group>"; };
 		726A1362015441DF65600F97 /* AskedRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskedRange.swift; sourceTree = "<group>"; };
@@ -5609,6 +5611,7 @@
 				9EA665779701028169B6C46F /* SettingsChannelTable.swift */,
 				4BE4C72A32E4FDEF9A609F66 /* SettingsContextMenu.swift */,
 				0C531D3307E9CDE58E34340E /* SettingsControlBox.swift */,
+				724DEC97FD550EFD8E69A97A /* SettingsFileField.swift */,
 				1919B0584B61BB42611A8317 /* SettingsFolderTable.swift */,
 				ED120FE535E2B1E1F627074F /* SettingsFormSheet.swift */,
 				326DCFD528D2C57677A61B7F /* SettingsInfo.swift */,
@@ -11150,6 +11153,7 @@
 				D4A1058DEF67AD4E912327AE /* SettingsChannelTable.swift in Sources */,
 				CC075D5A9909CBC0EFA14A6B /* SettingsContextMenu.swift in Sources */,
 				FDCE21F7851A8C1155C919CE /* SettingsControlBox.swift in Sources */,
+				EC2AFCEBDAA3D8798C566589 /* SettingsFileField.swift in Sources */,
 				0F6373B80F22E0F0A7A07AD7 /* SettingsFolderTable.swift in Sources */,
 				B2C1A1154EC6FAADABCA8B86 /* SettingsFormSheet.swift in Sources */,
 				2FA22DAA88373F5DAFD834FC /* SettingsInfo.swift in Sources */,

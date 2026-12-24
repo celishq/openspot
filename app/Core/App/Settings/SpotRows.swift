@@ -73,6 +73,7 @@ public struct SpotRows: Equatable, Sendable {
         if !field.options.isEmpty || field.parameter.type.kind == .choice { return .choice }
         if field.parameter.type == ValueType(.file, isList: true) { return .files }
         if field.parameter.type.isList { return .list }
+        if field.parameter.type.kind == .file { return .file }
         return field.parameter.type.kind == .bool ? .toggle : .field
     }
 

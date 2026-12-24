@@ -2,6 +2,10 @@ import Foundation
 
 public struct FilePick: Equatable, Sendable {
     private static let app = "app"
+    private static let folder = "folder"
+    private static let kinds = [
+        app: "com.apple.application-bundle", "file": "public.data", "image": "public.image", "video": "public.movie", "audio": "public.audio", "text": "public.text",
+    ]
 
     public let takes: [String]
 
@@ -10,11 +14,11 @@ public struct FilePick: Equatable, Sendable {
     }
 
     public var types: [String] {
-        isApps ? ["com.apple.application-bundle"] : []
+        takes.compactMap { Self.kinds[$0] }
     }
 
     public var endings: [String] {
-        takes.filter { $0 != Self.app }
+        takes.filter { $0 != Self.folder && Self.kinds[$0] == nil }
     }
 
     public var start: String? {
@@ -22,7 +26,7 @@ public struct FilePick: Equatable, Sendable {
     }
 
     public var noun: String {
-        isApps ? "App" : "Folder"
+        isApps ? "App" : types.isEmpty && endings.isEmpty ? "Folder" : "File"
     }
 
     public func name(of path: String) -> String {

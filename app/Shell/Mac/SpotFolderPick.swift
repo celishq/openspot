@@ -4,6 +4,11 @@ import UniformTypeIdentifiers
 
 @MainActor
 enum SpotFolderPick {
+    static func pick(_ pick: FilePick, at path: String? = nil) async -> URL? {
+        let files = pick.types.compactMap { UTType($0) } + pick.endings.compactMap { UTType(filenameExtension: $0) }
+        return await self.pick(files: files, in: (path ?? pick.start).map { URL(fileURLWithPath: $0) })
+    }
+
     static func pick(takesSpots: Bool = false, files: [UTType] = [], in folder: URL? = nil) async -> URL? {
         let window = NSOpenPanel()
         window.canChooseFiles = takesSpots || !files.isEmpty

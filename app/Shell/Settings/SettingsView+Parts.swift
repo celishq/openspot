@@ -102,6 +102,8 @@ extension SettingsView {
             menu(row)
         case .form:
             Button("Choose…") { model.chooseSetting(row.key, of: row.spot) }
+        case .file:
+            SettingsFileField(row: row, book: book)
         case .secret:
             SettingsSecretField(row: row, book: book)
         default:

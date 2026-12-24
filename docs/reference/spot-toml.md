@@ -336,6 +336,7 @@ A setting with neither a value nor a `default` sends no line. Its type decides i
 | ----------------------- | ------------------------------------------------------------------------------- |
 | `choice`                | A menu of its `options`. With `pictures`, a picture of each, and the picked one stands at the top of your spot's page. |
 | `bool`                  | A switch.                                                                       |
+| `file`                  | A button that picks a folder in Finder, or a file of the kinds that `takes` names. |
 | `[file]`                | A list of folders, with a remove button on each and Add Folder….                |
 | `[channel]`             | A list of the channels people picked.                                           |
 | `[item]`                | A section of [rows your spot gives](#item-the-rows-your-spot-gives).            |
@@ -356,7 +357,7 @@ one. Openspot keeps no value of it, and sends no line.
   item.
 - `new=<action>` on the `role=list` box adds a + button, which runs that action. A `button` of the action with
   `scope=spot` gives + its `title`. An action with a `title` in `spot.toml` is also a command of the search, with a
-  shortcut under Open It.
+  shortcut under Actions.
 - The action may show a [form](../act/forms.md) in Settings. A form of only text fields stacks each title above its field,
   and a `readonly` field shows its value as code that people can select.
 - A `button` with `shortcut=cmd+backspace` and `scope=item` adds a − button. It, or `⌘⌫`, runs that action with the

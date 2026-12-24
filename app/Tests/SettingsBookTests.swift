@@ -900,6 +900,17 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(SpotStanding.UseNeeds(id: .clipboard, needs: [], maybe: []).needsLine)
     }
 
+    func testASettingOfOneFileIsPickedAndNotTyped() async throws {
+        try script("vault", toml: "title = 'Vault'\n[settings]\nplace = { type = 'file', title = 'Place' }", "")
+        await read()
+
+        await book.set(try row("vault/place"), to: "/tmp/Vault")
+
+        XCTAssertEqual(try row("vault/place").kind, .file)
+        XCTAssertEqual(book.rows.ownRows(of: "vault").map(\.key), ["place"])
+        XCTAssertEqual(book.value(of: try row("vault/place")).text, "/tmp/Vault")
+    }
+
     func testFloatIsAPlaceWithItsKeyUnderIt() async throws {
         try script("board", toml: "title = 'Board'\nplaces = ['card']", "printf 'item=a\\ntitle=A\\n'")
         await read()
