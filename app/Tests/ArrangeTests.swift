@@ -484,7 +484,7 @@ final class ArrangeTests: PanelCase {
     func testPlusPutsASpotOffThePanelInTheFirstFreeCellAndMovesNoOtherCard() async throws {
         try await arrangeWithOff(["zeta"], on: ["a", "b"])
         let before = ["a", "b"].map { place(of: $0)?.cell }
-        let free = try XCTUnwrap(model.freeCells.first)
+        let free = try XCTUnwrap(model.openRows.freeCells.first)
 
         model.addToPanel("zeta")
 

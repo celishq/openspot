@@ -80,17 +80,6 @@ final class PanelLayoutTests: XCTestCase {
         XCTAssertTrue(free.contains(PanelCell(row: 2, column: 0)))
     }
 
-    func testAFullPanelOpensOneFreeRowUnderItsLastCardUpToTheMostRows() {
-        let panel = PanelLayout()
-        let full = { (rows: Int) in panel.place((0..<rows).map { PanelSpot(size: .strip, cell: PanelCell(row: $0, column: 0)) }) }
-
-        XCTAssertEqual(panel.opened(around: full(3)).rows, 7)
-        XCTAssertEqual(panel.opened(around: full(7)).rows, 8)
-        XCTAssertEqual(panel.opened(around: full(12)).rows, 13)
-        XCTAssertEqual(panel.opened(around: full(28)).rows, 28)
-        XCTAssertEqual(full(40).count, 28)
-    }
-
     func testTheCellNearestAPointIsClampedSoTheSpotFitsTheFrame() {
         let cell = layout.cell(near: CGPoint(x: 10_000, y: 10_000), for: .wide)
         XCTAssertEqual(cell, PanelCell(row: 6, column: 2))

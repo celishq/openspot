@@ -34,7 +34,7 @@ extension SpotsModel {
 
     var arrangeHint: String {
         guard let count = offPanelCount else { return "All your spots are on the panel." }
-        if freeCells.isEmpty { return PanelPlace.fullWords }
+        if openRows.freeCells.isEmpty { return PanelPlace.fullWords }
         return "\(count). Pick one and press Space to put it on the panel."
     }
 

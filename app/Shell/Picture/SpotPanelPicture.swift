@@ -33,8 +33,8 @@ enum SpotPanelPicture {
             }
             let room = scene.search == nil ? 0 : CGFloat(SpotTokens.fieldLineLimit - 1) * SpotType.inputLine
             let cards = SpotPlacement.height(of: model.placements)
-            let reach = scene.arranging == .quick ? max(cards, model.openPanel.height) : cards
-            let bottom = SpotTokens.panelTop + reach + room + SpotTokens.hintBlock + SpotTokens.halo
+            let reach = scene.arranging == .quick ? max(cards, model.openRows.height) : cards
+            let bottom = PanelHeight.whole(cards: reach, fieldRoom: room)
             model.take(roomBelow: max(bottom - SpotTokens.sevenRowHeight, 0))
             let size = CGSize(width: SpotTokens.windowWidth, height: min(bottom, model.panelHeight.window))
             let seed = URL(fileURLWithPath: path).lastPathComponent

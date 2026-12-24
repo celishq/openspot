@@ -115,17 +115,21 @@ public final class SpotsModel {
 
     func takePlacements() {
         let own = ownPlacements ?? placements
-        let open = drag?.open ?? panel.opened(around: own)
-        if open != openPanel { openPanel = open }
-        let free = open.freeCells(around: own.filter { $0.row < open.rows })
-        if free != freeCells { freeCells = free }
+        let open = drag?.openRows.around(own) ?? OpenRows(in: panel, under: own)
+        if open != openRows { openRows = open }
         let shown = SpotPlacement.height(of: placements)
         let cards = content.isFixed && isArranging ? max(open.height, shown) : shown
-        if isHubOpen, gesture == nil { hub.take(panelRows: open.rows) }
-        let height = PanelHeight(cards: cards, fieldRoom: roomAboveCards, roomBelow: isHubOpen ? max(cards - SpotTokens.height(rows: SpotTokens.leastRows), 0) : roomBelow, isFixed: content.isFixed)
+        let height = PanelHeight(cards: cards, fieldRoom: roomAboveCards, in: heightPlace)
         if height != panelHeight { panelHeight = height }
+        if isHubOpen, gesture == nil { hub.take(panel: CGSize(width: panel.width, height: height.window - 2 * SpotTokens.halo)) }
         takeShade()
     }
+
+    private var heightPlace: PanelHeight.Place {
+        if isHubOpen { return .hub }
+        return content.isFixed ? .panel(roomBelow: roomBelow) : .search(roomBelow: roomBelow)
+    }
+
     public var selection = PanelSelection.card(0) {
         didSet {
             takeShade()
@@ -334,8 +338,7 @@ public final class SpotsModel {
     public var showsBackdrop: Bool { !isHubOpen }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
-    public internal(set) var freeCells: [PanelCell] = []
-    public private(set) var openPanel = PanelLayout(rows: SpotTokens.leastRows)
+    public private(set) var openRows = OpenRows(in: PanelLayout(), under: [])
     var offPanelSpots = 0
     public internal(set) var isPanelFixed = true
     public var tip: SpotTip?

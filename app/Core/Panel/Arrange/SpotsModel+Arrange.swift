@@ -37,7 +37,7 @@ extension SpotsModel {
     }
 
     var firstFreeCell: PanelCell {
-        freeCells.first ?? PanelCell(row: 0, column: 0)
+        openRows.freeCells.first ?? PanelCell(row: 0, column: 0)
     }
 
     func place(_ id: String, at first: PanelCell, selects: Bool = false, ending: () -> Void = {}, landed: @escaping @MainActor () -> Void = {}) -> PanelPlace {

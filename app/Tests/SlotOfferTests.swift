@@ -19,7 +19,7 @@ final class SlotOfferTests: PanelCase {
     }
 
     private var lastFree: PanelCell {
-        get throws { try XCTUnwrap(model.freeCells.last) }
+        get throws { try XCTUnwrap(model.openRows.freeCells.last) }
     }
 
     func testAPickFromASlotsOfferLandsTheSpotInThatCellAndClosesTheOffer() async throws {

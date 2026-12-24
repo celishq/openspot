@@ -68,7 +68,7 @@ final class CardShapeTests: PanelCase {
         let others = try await openAFullPanel()
 
         XCTAssertEqual(others.map { placement(of: $0)?.row }, Array(3..<9))
-        XCTAssertEqual(Set(model.freeCells.map(\.row)), [7])
+        XCTAssertEqual(Set(model.openRows.freeCells.map(\.row)), [7])
     }
 
     func testThePanelGrowsWithItsCardsToTheRoomOfTheScreenAndThenScrolls() async throws {
@@ -91,14 +91,14 @@ final class CardShapeTests: PanelCase {
         try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: "extra") }
         try await model.reload()
         model.openHub()
-        XCTAssertEqual(model.freeCells.map(\.row), [7, 7, 7, 7])
+        XCTAssertEqual(model.openRows.freeCells.map(\.row), [7, 7, 7, 7])
 
         model.addToPanel("extra")
 
         XCTAssertEqual(placement(of: "extra")?.row, 7)
         XCTAssertEqual((["alerts"] + others).map { placement(of: $0)?.row }, Array(0..<7))
-        XCTAssertEqual(model.freeCells.map(\.row), [8, 8, 8, 8])
-        XCTAssertEqual(model.hub.canvas.panel, SpotTokens.hubPanelSize(rows: 9))
+        XCTAssertEqual(model.openRows.freeCells.map(\.row), [8, 8, 8, 8])
+        XCTAssertEqual(model.hub.canvas.panel, CGSize(width: model.panel.width, height: PanelHeight.whole(cards: SpotTokens.height(rows: 9)) - 2 * SpotTokens.halo))
         XCTAssertEqual(model.panelHeight.window, model.hub.canvas.panel.height + 2 * SpotTokens.halo)
         XCTAssertFalse(model.panelHeight.scrolls)
 
@@ -121,7 +121,7 @@ final class CardShapeTests: PanelCase {
 
         XCTAssertEqual(Set(model.visible.map(\.id)), Set(["alerts"] + others))
         XCTAssertFalse(model.isOnPanel(try XCTUnwrap(model.card(id: "extra"))))
-        XCTAssertTrue(model.freeCells.isEmpty)
+        XCTAssertTrue(model.openRows.freeCells.isEmpty)
     }
 
     func testTheCopyOfThePanelInTheWindowTakesItsOwnRowsAndNoRoomBelow() async throws {
@@ -130,7 +130,7 @@ final class CardShapeTests: PanelCase {
 
         model.openHub()
 
-        XCTAssertEqual(model.panelHeight.window, SpotTokens.hubPanelSize(rows: 8).height + 2 * SpotTokens.halo)
+        XCTAssertEqual(model.panelHeight.window, PanelHeight.whole(cards: SpotTokens.height(rows: 8)))
         XCTAssertFalse(model.panelHeight.scrolls)
 
         model.closeHub()

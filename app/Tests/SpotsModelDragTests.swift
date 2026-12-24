@@ -427,7 +427,7 @@ final class SpotsModelDragTests: PanelCase {
 
     func testThePanelEndsAtItsLastRowAndEditingShowsAllSevenRows() {
         let rows = SpotPlacement.height(of: model.placements)
-        XCTAssertEqual(model.panelHeight.content, PanelHeight(cards: model.panel.height).content)
+        XCTAssertEqual(model.panelHeight.content, PanelHeight(cards: model.openRows.height).content)
 
         model.closeHub(givesPanel: true)
 
@@ -564,8 +564,8 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     func testTheFreeCellsAreKeptForTheSlotsToDraw() {
-        XCTAssertFalse(model.freeCells.isEmpty)
-        XCTAssertEqual(model.freeCells, model.openPanel.freeCells(around: model.placements))
+        XCTAssertFalse(model.openRows.freeCells.isEmpty)
+        XCTAssertEqual(model.openRows.freeCells, OpenRows(in: model.panel, under: model.placements).freeCells)
     }
 
     func testAPanelThatHidesEndsTheResize() {

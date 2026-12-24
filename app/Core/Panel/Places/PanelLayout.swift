@@ -71,11 +71,6 @@ public struct PanelLayout: Equatable, Sendable {
             .first { fits($0, at: cell, in: taken) } ?? size
     }
 
-    public func opened(around placements: [SpotPlacement], for size: SpotSize = .small) -> PanelLayout {
-        let foot = placements.map { $0.row + $0.size.rows }.max() ?? 0
-        return PanelLayout(columns: columns, rows: min(max(SpotTokens.leastRows, foot + size.rows), rows))
-    }
-
     public func freeCells(around placements: [SpotPlacement]) -> [PanelCell] {
         let taken = occupancy(of: placements)
         return taken.indices.filter { !taken[$0] }.map { PanelCell(row: $0 / columns, column: $0 % columns) }

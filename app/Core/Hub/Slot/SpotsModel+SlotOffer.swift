@@ -3,7 +3,7 @@ import Foundation
 extension SpotsModel {
     public func offerSlot(_ cell: PanelCell) {
         asOnePress {
-            guard isHubOpen, freeCells.contains(cell) else { return }
+            guard isHubOpen, openRows.freeCells.contains(cell) else { return }
             let placed = Set(placedCards().map(\.id))
             let spots = cards
                 .filter { arranges($0) && !placed.contains($0.id) }
@@ -59,6 +59,6 @@ extension SpotsModel {
 
     func pointedSlot(at point: CGPoint?) -> PanelCell? {
         guard isHubOpen, let point else { return nil }
-        return freeCells.first { $0.rect.contains(point) }
+        return openRows.freeCells.first { $0.rect.contains(point) }
     }
 }

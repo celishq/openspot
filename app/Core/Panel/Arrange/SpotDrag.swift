@@ -17,6 +17,7 @@ public struct SpotDrag: Equatable, Sendable {
     public private(set) var placement: SpotPlacement?
     private let homeLayout: [SpotPlacement]
     let panel: PanelLayout
+    let openRows: OpenRows
     private let choices: [SpotSize]
 
     public init(id: String, origin: Origin = .panel, index: Int, placements: [SpotPlacement], panel: PanelLayout, choices: [SpotSize]) {
@@ -39,11 +40,8 @@ public struct SpotDrag: Equatable, Sendable {
         layout = placements
         homeLayout = placements
         self.panel = panel
+        openRows = OpenRows(in: panel, under: placements, for: size)
         self.choices = choices
-    }
-
-    var open: PanelLayout {
-        panel.opened(around: homeLayout, for: start)
     }
 
     public var isGuest: Bool {
@@ -60,7 +58,7 @@ public struct SpotDrag: Equatable, Sendable {
 
     public func cell(movedBy translation: CGSize) -> PanelCell {
         let rect = homeRect
-        return open.cell(near: CGPoint(x: rect.minX + translation.width, y: rect.minY + translation.height), for: .small)
+        return openRows.cell(near: CGPoint(x: rect.minX + translation.width, y: rect.minY + translation.height), for: .small)
     }
 
     public func moved(to cell: PanelCell?) -> SpotDrag? {
@@ -100,6 +98,6 @@ public struct SpotDrag: Equatable, Sendable {
     public func holds(movedBy translation: CGSize) -> Bool {
         let rect = homeRect
         let centre = CGPoint(x: rect.midX + translation.width, y: rect.midY + translation.height)
-        return CGRect(x: 0, y: 0, width: open.width, height: open.height).insetBy(dx: -SpotTokens.cell / 2, dy: -SpotTokens.cell / 2).contains(centre)
+        return openRows.bounds.insetBy(dx: -SpotTokens.cell / 2, dy: -SpotTokens.cell / 2).contains(centre)
     }
 }

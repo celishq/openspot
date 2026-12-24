@@ -7,7 +7,7 @@ struct HubSlots: View {
     var body: some View {
         let shape = SpotRoundShape(SurfaceEdge(card: .small))
         ZStack(alignment: .topLeading) {
-            ForEach(model.freeCells, id: \.self) { cell in
+            ForEach(model.openRows.freeCells, id: \.self) { cell in
                 let rect = cell.rect
                 SlotMark(isPointed: model.hub.session.pointedSlot == cell)
                     .frame(width: rect.width, height: rect.height)

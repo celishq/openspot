@@ -18,7 +18,6 @@ extension SpotsModel {
         guard apply(laidOut ?? Theme.Layout()) else { return }
         showVisible()
         takePlacements()
-        hub.fitCanvas()
         host.widen()
     }
 

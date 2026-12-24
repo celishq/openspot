@@ -14,8 +14,8 @@ final class PanelHeightTests: XCTestCase {
     }
 
     func testMoreRowsGrowIntoTheRoomBelowAndScrollOnceItIsFull() {
-        let grown = PanelHeight(cards: nine, roomBelow: 1000)
-        let full = PanelHeight(cards: nine, roomBelow: 20)
+        let grown = PanelHeight(cards: nine, in: .panel(roomBelow: 1000))
+        let full = PanelHeight(cards: nine, in: .panel(roomBelow: 20))
 
         XCTAssertEqual(grown.content, SpotTokens.sevenRowHeight + nine - seven)
         XCTAssertFalse(grown.scrolls)
@@ -24,11 +24,19 @@ final class PanelHeightTests: XCTestCase {
     }
 
     func testAListOfASearchStaysAtSevenRowsAndKeepsTheRoomBelowUnderItsEnd() {
-        let height = PanelHeight(cards: nine, roomBelow: 300, isFixed: false)
+        let height = PanelHeight(cards: nine, in: .search(roomBelow: 300))
 
         XCTAssertEqual(height.content, SpotTokens.sevenRowHeight)
         XCTAssertEqual(height.scrollFoot, 300)
         XCTAssertTrue(height.scrolls)
+    }
+
+    func testTheCopyInTheHubShowsEachRowAndDoesNotScroll() {
+        let height = PanelHeight(cards: nine, in: .hub)
+
+        XCTAssertEqual(height.content, SpotTokens.sevenRowHeight + nine - seven)
+        XCTAssertEqual(height.window, height.content)
+        XCTAssertFalse(height.scrolls)
     }
 
     func testTheRoomOfTheFieldAddsToTheHeight() {

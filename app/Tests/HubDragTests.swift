@@ -38,7 +38,7 @@ final class HubDragTests: PanelCase {
 
     private var freeCell: PanelCell {
         get throws {
-            try XCTUnwrap(model.freeCells.last { cell in model.freeCells.contains(PanelCell(row: cell.row, column: cell.column + 1)) })
+            try XCTUnwrap(model.openRows.freeCells.last { cell in model.openRows.freeCells.contains(PanelCell(row: cell.row, column: cell.column + 1)) })
         }
     }
 
@@ -162,7 +162,7 @@ final class HubDragTests: PanelCase {
         try await openHub()
         try await wait("Discover lists the store", until: { model.hub.store.contains { $0.id == "ticker" } })
         let wide = try freeCell
-        let small = try XCTUnwrap(model.freeCells.first { $0 != wide && $0 != PanelCell(row: wide.row, column: wide.column + 1) })
+        let small = try XCTUnwrap(model.openRows.freeCells.first { $0 != wide && $0 != PanelCell(row: wide.row, column: wide.column + 1) })
         model.show(tab: .store)
 
         model.dragItem("clock", to: point(at: small))
@@ -406,7 +406,7 @@ final class HubDragTests: PanelCase {
         model.dragItem("clock", to: point(at: last))
         model.dropItem(at: point(at: last))
         XCTAssertEqual(place(of: "alpha")?.row, SpotTokens.leastRows)
-        let cell = try XCTUnwrap(model.freeCells.last { $0.row < last.row - 1 && $0.column == 0 })
+        let cell = try XCTUnwrap(model.openRows.freeCells.last { $0.row < last.row - 1 && $0.column == 0 })
 
         model.moveSpot("beta", to: cell)
 
@@ -425,8 +425,8 @@ final class HubDragTests: PanelCase {
         try await openHub()
         try await wait("Discover lists the store", until: { model.hub.store.contains { $0.id == "ticker" } })
         let wide = try freeCell
-        model.moveSpot("alpha", to: try XCTUnwrap(model.freeCells.first))
-        let small = try XCTUnwrap(model.freeCells.first { $0 != wide && $0 != PanelCell(row: wide.row, column: wide.column + 1) })
+        model.moveSpot("alpha", to: try XCTUnwrap(model.openRows.freeCells.first))
+        let small = try XCTUnwrap(model.openRows.freeCells.first { $0 != wide && $0 != PanelCell(row: wide.row, column: wide.column + 1) })
         model.show(tab: .store)
         model.dragItem("clock", to: point(at: small))
         model.dropItem(at: point(at: small))
