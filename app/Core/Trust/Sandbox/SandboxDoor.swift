@@ -46,9 +46,15 @@ struct SandboxDoor: @unchecked Sendable {
         opening: [],
         calls: [
             Call("NSPasteboard", pattern: /\bNSPasteboard(?:\.general|\(name:)/, instead: "openspot clipboard"),
-            Call("pbcopy", pattern: /(?:^|[^\w.\/-])pbcopy(?![\w-])/, instead: "openspot clipboard copy"),
-            Call("pbpaste", pattern: /(?:^|[^\w.\/-])pbpaste(?![\w-])/, instead: "openspot clipboard read")
+            Call("/usr/bin/pbcopy", pattern: /\/usr\/bin\/pbcopy\b/, instead: "pbcopy"),
+            Call("/usr/bin/pbpaste", pattern: /\/usr\/bin\/pbpaste\b/, instead: "pbpaste")
         ]
+    )
+
+    private static let clipboardRead = SandboxDoor(
+        rules: [],
+        opening: [.clipboardRead],
+        calls: [Call("pbpaste", pattern: /(?:^|[^\w.\/-])pbpaste(?![\w-])/, use: .clipboardRead)]
     )
 
     private static let bluetooth = SandboxDoor(
@@ -63,7 +69,7 @@ struct SandboxDoor: @unchecked Sendable {
         calls: [Call("osascript", pattern: /osascript[\s\S]*?(?:tell app|\bApplication\()|(?:tell app|\bApplication\()[\s\S]*?osascript/)]
     )
 
-    static let all = [network, launch, registration, clipboard, bluetooth, appleEvents]
+    static let all = [network, launch, registration, clipboard, clipboardRead, bluetooth, appleEvents]
 
     let rules: [String]
     let opening: Set<SpotUse>

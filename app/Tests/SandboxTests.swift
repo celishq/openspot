@@ -312,6 +312,12 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertTrue(open.contains("Unable to find application"), open)
     }
 
+    func testPbcopyAndPbpasteReachTheClipboardThroughOpenspot() async throws {
+        let said = try await calls(uses: "", "printf a | pbcopy; printf ';'; pbpaste; pbpaste -pboard find || printf 'code %s' $?")
+
+        XCTAssertEqual(said, "clipboard copy;a;clipboard read;pbpaste takes no -pboard in a spot. Call pbpaste alone, which prints the text on the clipboard. code 2")
+    }
+
     func testAFolderPickedInTheSpotsSettingsCountsAsGiven() async throws {
         let result = try await result(of: reading(toml: "[settings]\nkeep = { type = 'file', default = '\(home)/Pictures' }"))
 
