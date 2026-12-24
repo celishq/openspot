@@ -38,6 +38,13 @@ final class PagePartsTests: XCTestCase {
         XCTAssertEqual(FilePick(takes: ["folder"]).types + FilePick(takes: ["folder"]).endings, [])
     }
 
+    func testEachRowOfASpotIsInOneGroupOfItsPage() {
+        let shown = rows.ownRows(of: "cafe") + rows.openRows(of: "cafe", hasPanel: false).compactMap { $0.key ?? $0.toggle }
+            + rows.commandRows(of: "cafe", hasPanel: false) + rows.actionRows(of: "cafe")
+
+        XCTAssertEqual(shown.map(\.key).sorted(), rows.rows(of: "cafe").map(\.key).sorted())
+    }
+
     func testTheSettingsHoldOnlyTheSpotsOwnFields() {
         XCTAssertEqual(rows.ownRows(of: "cafe").map(\.key), ["display"])
     }
