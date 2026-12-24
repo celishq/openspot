@@ -20,36 +20,32 @@ struct Clipboard {
         }
     }
 
-    func copy(secret text: String, clock: RunClock) throws -> ClipboardLoan {
+    func lend(secret text: String) throws -> ClipboardLoan {
         let isSecretHeld = board.types().contains(ClipboardContents.concealedType)
         let lent = try board.lend(.text(text), marked: ClipboardContents.secretTypes)
-        let loan = ClipboardLoan(kept: isSecretHeld ? [] : lent.kept, count: lent.count)
-        clock.after(Self.secretHold) { [board] in _ = board.end(loan) }
-        return loan
+        return ClipboardLoan(kept: isSecretHeld ? [] : lent.kept, count: lent.count)
     }
 
-    func paste(_ value: Pasted, runs: SpotRuns) async throws {
-        let watch = await runs.copyWatch
-        await watch.settle()
-        let seen = await watch.lend()
-        let lent = LentClipboard(loan: try board.lend(value, marked: [ClipboardContents.transientType]), seen: seen, board: board)
+    func paste(_ value: Pasted, loans: ClipboardLoans) async throws {
+        await loans.settle()
+        let seen = await loans.begin()
+        let loan = try board.lend(value, marked: [ClipboardContents.transientType])
         do {
             try board.paste()
         } catch {
-            await watch.end(lent)
+            await loans.end(loan, seen: seen, on: board)
             throw error
         }
-        await watch.hold(lent, for: Self.pasteHold, clock: runs.clock)
+        await loans.keep(paste: loan, seen: seen, on: board)
     }
 
-    func selection(runs: SpotRuns) async -> String? {
-        let watch = await runs.copyWatch
-        await watch.settle()
-        let seen = await watch.lend()
+    func selection(loans: ClipboardLoans, clock: RunClock) async -> String? {
+        await loans.settle()
+        let seen = await loans.begin()
         guard let loan = try? board.lend(.text(""), marked: [ClipboardContents.transientType]) else { return nil }
-        let copied = (try? board.copySelection()) == nil ? loan.count : await count(after: loan.count, clock: runs.clock)
+        let copied = (try? board.copySelection()) == nil ? loan.count : await count(after: loan.count, clock: clock)
         let text = copied == loan.count ? nil : board.text()
-        await watch.end(LentClipboard(loan: ClipboardLoan(kept: loan.kept, count: copied), seen: seen, board: board))
+        await loans.end(ClipboardLoan(kept: loan.kept, count: copied), seen: seen, on: board)
         return text
     }
 

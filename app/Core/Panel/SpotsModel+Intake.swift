@@ -102,22 +102,26 @@ extension SpotsModel {
             }
             return true
         }
-        guard runsByID[id]?.drop(value) == true else { return false }
-        guard place == .panel else { return true }
+        guard place == .panel else { return runsByID[id]?.drop(value) == true }
+        guard give(value, to: id) else { return false }
         endIncomingDrop()
-        settleGive(on: id)
         return true
     }
 
-    func settleGive(on id: String) {
+    @discardableResult
+    func give(_ value: Thing, to id: String, as name: String? = nil) -> Bool {
+        guard let run = runsByID[id], let offer = run.spot.dropActions(value).first(where: { name == nil || $0.name == name }) else { return false }
         guard entry(id)?.spot.opensOnReturn == true else {
-            hidePanel()
-            return
+            let press = Press(offer.source)
+            close(on: press, shutsHub: true) { run.drop(value, as: name, closing: press) }
+            return true
         }
+        run.drop(value, as: name)
         presentSheet(of: id) {
             incomingDrop.isSettling = true
             host.present()
         }
+        return true
     }
 
     public func dragOut(_ items: [SpotItem], of id: String) {

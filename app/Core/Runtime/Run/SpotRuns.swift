@@ -8,6 +8,10 @@ public final class SpotRuns {
     public internal(set) var isPanelOpen = false {
         didSet { if isPanelOpen != oldValue { usage.panel(shown: isPanelOpen) } }
     }
+
+    @ObservationIgnored var isPanelClosing = false {
+        didSet { if oldValue, !isPanelClosing { byID.values.forEach { $0.showHeld() } } }
+    }
     public private(set) var openID: String?
     public private(set) var floating: Set<String> = []
     @ObservationIgnored public private(set) var appearance = Style.Variant.dark
@@ -43,6 +47,7 @@ public final class SpotRuns {
     @ObservationIgnored var macWatch: MacWatch?
     @ObservationIgnored var clipboardWatch: Task<Void, Never>?
     @ObservationIgnored private(set) lazy var copyWatch = CopyWatch(now: clock.now, count: { [weak self] in self?.source?.clipboardCount }, app: { [weak self] in self?.isPanelOpen == true ? nil : self?.source?.frontApp.flatMap { $0.id == Bundle.main.bundleIdentifier ? nil : $0 } })
+    @ObservationIgnored private(set) lazy var clipboardLoans = ClipboardLoans(watch: copyWatch, clock: clock)
     @ObservationIgnored var isAway = false
     @ObservationIgnored var loadWatch: Task<Void, Never>?
     @ObservationIgnored let loadPause: Duration
@@ -80,7 +85,6 @@ public final class SpotRuns {
     @ObservationIgnored public var onHeldRun: (String) -> Void = { _ in }
     @ObservationIgnored var onChannelChange: (ChannelChange) -> Void = { _ in }
     @ObservationIgnored var pushed = PushedRuns()
-    @ObservationIgnored private var copiedSecret: ClipboardLoan?
     @ObservationIgnored var runWaits: [String: Int] = [:]
     @ObservationIgnored var wanted: Set<String> = []
     @ObservationIgnored private var lastSearch: SearchQuery?
@@ -229,7 +233,7 @@ public final class SpotRuns {
         if run.isOpen { onReport(id, .closed) }
         if floating.remove(id) != nil { onReport(id, .landed) }
         run.close()
-        run.endWaits()
+        run.endWaitToasts()
         run.stopShows()
         timeline.drop(reader: id)
     }
@@ -316,24 +320,15 @@ public final class SpotRuns {
 
     public func panelClosed(keepsAnswers: Bool = false) {
         isPanelOpen = false
+        isPanelClosing = false
         byID.values.forEach { $0.leftPlace(keepsAnswer: keepsAnswers) }
         byID.values.filter { $0.spot.isOnlyAttachment }.forEach { $0.stopShows() }
         updateClock()
     }
 
-    func showHeld() {
-        byID.values.forEach { $0.showHeld() }
-    }
-
-    func keep(secret loan: ClipboardLoan) {
-        copiedSecret = loan
-    }
-
     public func quit() {
         hasQuit = true
-        copyWatch.endLent()
-        if let copiedSecret { _ = api?.mac.clipboard?.end(copiedSecret) }
-        copiedSecret = nil
+        clipboardLoans.endAll()
         clockWatch.stop()
         timerWatch.stop()
         scheduleWatch.stop()

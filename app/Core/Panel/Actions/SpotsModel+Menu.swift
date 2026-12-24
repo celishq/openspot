@@ -265,13 +265,13 @@ extension SpotsModel {
     }
 
     func start(_ action: CommandAction, offeredBy owner: String, on target: Target) {
-        if action.after == .close {
-            closeMenu()
-            hidePanel()
-        }
-        runsByID[owner]?.run(action, item: SpotItem(title: target.entry.state.title, run: target.entry.id)) { [weak self] in
-            guard let self, flow.current == nil || transition.id != nil else { return }
-            closeMenu()
+        let press = Press(action)
+        if press.closes { closeMenu() }
+        close(on: press, shutsHub: true) {
+            runsByID[owner]?.run(action, item: SpotItem(title: target.entry.state.title, run: target.entry.id), as: press) { [weak self] in
+                guard let self, flow.current == nil || transition.id != nil else { return }
+                closeMenu()
+            }
         }
     }
 

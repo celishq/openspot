@@ -38,6 +38,11 @@ public struct ActionLine: Equatable, Sendable {
         self.words = words
     }
 
+    var verb: (verb: CommandVerb, rest: [String])? {
+        guard let noun = CommandNoun.all.first(where: { $0.name == words[0] }), let verb = noun.verb(of: Array(words.dropFirst())) else { return nil }
+        return (verb, Array(words.dropFirst(1 + verb.words.count)))
+    }
+
     public static func text(of words: [String]) -> String {
         words.map { word in
             let isPlain = !word.isEmpty && !word.contains { $0.isWhitespace || "'\"\\".contains($0) }

@@ -116,6 +116,7 @@ public struct SpotItem: Equatable, Sendable {
 
     init?(block: TextBlock, kind: BlockKind, section: String?) {
         guard let run = block.value(kind.word) else { return nil }
+        let act = PeekAct(block: block)
         let hides = block.values(ItemKey.hides)
         let records = kind == .hotkey
         let control = kind == .item ? block.children.first { Self.isControl($0) && $0.value(ViewNode.parentKey) == run } : nil
@@ -142,8 +143,8 @@ public struct SpotItem: Equatable, Sendable {
             pin: block.value(ItemKey.pin).flatMap(Pin.init(rawValue:)),
             openTitle: block.children.first(where: Self.isPress)?.value(ItemKey.title),
             wait: block.value(ItemKey.wait),
-            after: AfterPress(close: block.flag(ItemKey.close), else: kind.word == BlockKind.field.word ? .stay : .close),
-            move: FlowMove(item: block),
+            after: AfterPress(close: block.flag(ItemKey.close), act: act, else: kind.word == BlockKind.field.word ? .stay : .close),
+            move: FlowMove(act),
             section: section,
             number: number,
             showsWords: !style.hidesWords,

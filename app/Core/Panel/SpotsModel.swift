@@ -690,7 +690,7 @@ public final class SpotsModel {
             closeMenu()
             endArranging(moving: false)
             if isPanelOverHub {
-                runs.showHeld()
+                runs.isPanelClosing = false
                 return lowerPanel()
             }
             shutHub()
@@ -731,7 +731,6 @@ public final class SpotsModel {
     }
 
     public func quit() {
-        settingsBook.forgetCopiedSecret()
         channels.stop()
         runs.quit()
         switch changeAtQuit {

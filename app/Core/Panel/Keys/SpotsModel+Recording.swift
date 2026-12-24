@@ -133,8 +133,8 @@ extension SpotsModel {
     }
 
     private func give(_ key: String, to item: SpotItem, of entry: Entry) {
-        runsByID[entry.id]?.set(item, to: key)
-        if item.after == .close { closePick(item, of: entry) }
+        let press = Press(after: item.after, wait: item.wait)
+        close(on: press, picking: (item, entry)) { runsByID[entry.id]?.set(item, to: key, as: press) }
     }
 
     public var takesShake: Bool {

@@ -2,25 +2,32 @@ import Foundation
 
 extension ClipboardCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
+        guard let work = settledWork(in: context) else { return nil }
+        return { [runs = context.runs] in
+            await runs?.clipboardLoans.settle()
+            return await work()
+        }
+    }
+
+    private func settledWork(in context: CallContext) -> CommandAPI.Work? {
         let mac = context.mac.clipboard
         switch self {
         case .copy(let given, true):
-            return CommandAnswer.work { [folder = context.folder, stdin = context.stdin, runs = context.runs] in
-                await runs?.copyWatch.settle()
+            guard let runs = context.runs else { return CommandAnswer.notRunning("clipboard copy --secret") }
+            return CommandAnswer.work { [folder = context.folder, stdin = context.stdin] in
                 guard case .text(let text) = await Self.value(of: given, in: folder, stdin: stdin), !text.isEmpty else { return "" }
-                let loan = try Clipboard(board: try Mac.part(mac, "clipboard")).copy(secret: text, clock: runs?.clock ?? RunClock())
-                await runs?.keep(secret: loan)
+                let board = try Mac.part(mac, "clipboard")
+                let seen = await runs.clipboardLoans.begin()
+                await runs.clipboardLoans.keep(secret: try Clipboard(board: board).lend(secret: text), seen: seen, on: board)
                 return ""
             }
         case .copy(.input, false):
-            return CommandAnswer.work { [stdin = context.stdin, runs = context.runs] in
-                await runs?.copyWatch.settle()
+            return CommandAnswer.work { [stdin = context.stdin] in
                 try Clipboard(board: try Mac.part(mac, "clipboard")).copy(bytes: await stdin.bytes())
                 return ""
             }
         case .copy(let given, false):
-            return CommandAnswer.work { [folder = context.folder, stdin = context.stdin, runs = context.runs] in
-                await runs?.copyWatch.settle()
+            return CommandAnswer.work { [folder = context.folder, stdin = context.stdin] in
                 let clipboard = try Mac.part(mac, "clipboard")
                 switch await Self.value(of: given, in: folder, stdin: stdin) {
                 case .file(let url): try clipboard.copy(file: url)
@@ -29,26 +36,21 @@ extension ClipboardCall {
                 return ""
             }
         case .paste(nil):
-            return CommandAnswer.work { [runs = context.runs] in
-                await runs?.copyWatch.settle()
+            return CommandAnswer.work {
                 try Mac.part(mac, "clipboard").paste()
                 return ""
             }
         case .paste(let given?):
             guard let runs = context.runs else { return CommandAnswer.notRunning("clipboard paste") }
             return CommandAnswer.work { [folder = context.folder, stdin = context.stdin] in
-                try await Clipboard(board: try Mac.part(mac, "clipboard")).paste(await Self.value(of: given, in: folder, stdin: stdin), runs: runs)
+                try await Clipboard(board: try Mac.part(mac, "clipboard")).paste(await Self.value(of: given, in: folder, stdin: stdin), loans: runs.clipboardLoans)
                 return ""
             }
         case .read(nil, false):
-            return CommandAnswer.work { [runs = context.runs] in
-                await runs?.copyWatch.settle()
-                return mac?.text() ?? ""
-            }
+            return CommandAnswer.work { mac?.text() ?? "" }
         case .read(let within?, false):
             guard let runs = context.runs else { return CommandAnswer.notRunning("clipboard read --within") }
             return CommandAnswer.work {
-                await runs.copyWatch.settle()
                 guard await runs.copyWatch.isSeen(within: within) else { return "" }
                 return mac?.text() ?? ""
             }
@@ -75,7 +77,6 @@ extension ClipboardCall {
 
     private func blocks(_ mac: (any MacClipboard)?, images: URL, clock: RunClock, within limit: TimeInterval? = nil, runs: SpotRuns?) -> CommandAPI.Work {
         CommandAnswer.work {
-            await runs?.copyWatch.settle()
             if let limit, let runs, await !runs.copyWatch.isSeen(within: limit) { return "" }
             guard let mac else { return "" }
             let app = await runs?.copyWatch.copyApp()

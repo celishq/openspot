@@ -3,7 +3,7 @@ import Foundation
 enum RouteCall: NounCall {
     case move(FlowMove, name: String)
 
-    private static let rule = CallRule(inShow: .changes("moves the panel"), flags: .needsApp)
+    private static let rule = CallRule(inShow: .changes("moves the panel"), flags: [.needsApp, .needsPanel])
 
     static let noun = CommandNoun("route", verbs: [
         CommandVerb("push", "<route> [--title <words>] [--replace] [--query <text>]", rule: rule) { words in

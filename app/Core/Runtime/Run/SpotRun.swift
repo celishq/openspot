@@ -48,7 +48,7 @@ public final class SpotRun {
         var ended: ((ScriptCall.End) -> Void)?
         var first: FirstFrame?
         var started: Date?
-        var closes = false
+        var press = Press.stays
         var tells = true
     }
 
@@ -272,7 +272,6 @@ public final class SpotRun {
     @ObservationIgnored var shownAnswer: ShownAnswer?
     @ObservationIgnored private var scanned: Spot
     @ObservationIgnored var isParked = false
-    @ObservationIgnored var holdsPictures = false
     @ObservationIgnored var heldPicture: (lines: Frame, frame: String)?
     @ObservationIgnored var leavingState: SpotState?
     @ObservationIgnored var isEmptied = false
@@ -289,9 +288,9 @@ public final class SpotRun {
     @ObservationIgnored var pauses: [String: Task<Void, Never>] = [:]
     @ObservationIgnored var editing: String?
     @ObservationIgnored var typed: String?
-    @ObservationIgnored var waitingFiles: [(message: Message, pipe: CallPipe?)] = []
-    @ObservationIgnored var waits: [String: @MainActor () -> Void] = [:]
-    @ObservationIgnored var waitingKeys: [(message: Message, closes: Bool)] = []
+    @ObservationIgnored var waitingFiles: [(message: Message, pipe: CallPipe?, press: Press)] = []
+    @ObservationIgnored var waitToasts: [ObjectIdentifier: Task<Void, Never>] = [:]
+    @ObservationIgnored var waitingKeys: [(message: Message, press: Press)] = []
     @ObservationIgnored var clockShown: Date?
     public internal(set) var page: FlowSheet
 

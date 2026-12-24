@@ -12,5 +12,6 @@ uses = { full-access = "Quits the app, stops its background items, and asks Find
 [actions.uninstall]
 title = "Uninstall…"
 destructive = true
+close = false
 takes = ["app"]
 inputs.app = { type = "[file]", required = true }

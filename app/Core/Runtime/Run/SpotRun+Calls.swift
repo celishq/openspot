@@ -76,13 +76,12 @@ extension SpotRun {
                 takeEffects(frame: text)
             }
         case .act(let act):
-            if act.closes, lines.isForm {
+            if act.press.closes, lines.isForm {
                 call.refusal = Self.shutPanel("form")
                 return
             }
             if call.marks.contains(.page) {
                 act.first?.end(.moved)
-                showHeld()
             }
             if act.first == nil, call.request.isPressed, lines.isForm, let form = ItemForm(output: lines) {
                 call.marks.insert(.picture)
@@ -91,7 +90,6 @@ extension SpotRun {
             if act.first?.take(lines) == true {
                 if lines.isForm {
                     call.marks.insert(.picture)
-                    showHeld()
                     return
                 }
             }
@@ -228,10 +226,8 @@ extension SpotRun {
             take(error, of: ask)
         case (.act(let act), .stopped):
             if let undo = act.undo { state = undo }
-            showHeld()
         case (.act(let act), .ended):
             expireAnswer()
-            if !act.closes { showHeld() }
             if let selected = call.selected, spot.hasSheet {
                 show(selecting: selected, need: .change)
             } else if !call.marks.contains(.picture), act.showsAfter {
@@ -240,7 +236,6 @@ extension SpotRun {
         case (.act(let act), .failed(let error)):
             expireAnswer()
             if let undo = act.undo { state = undo }
-            if !act.closes { showHeld() }
             let item = Self.item(of: call.request.message)
             fail(error, tells: act.tells, item: item)
             if act.tells, runs.isPanelOpen, let started = act.started, runs.clock.now().timeIntervalSince(started) < MotionTokens.refusalWindow { onReport(.refused(item)) }

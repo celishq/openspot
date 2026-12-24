@@ -3,8 +3,6 @@ import Foundation
 @MainActor
 final class CopyWatch {
     private(set) var seen: SeenCopy?
-    private var lent: LentClipboard?
-    private var held: Task<Void, Never>?
     private let now: @Sendable () -> Date
     private let count: @MainActor () -> Int?
     private let app: @MainActor () -> MacApp?
@@ -48,32 +46,9 @@ final class CopyWatch {
         seen?.isRead = true
     }
 
-    func lend() -> SeenCopy? {
-        look()
-        return seen
-    }
-
-    func hold(_ lent: LentClipboard, for seconds: TimeInterval, clock: RunClock) {
-        self.lent = lent
-        held = Task { [weak self] in
-            try? await clock.sleep(.seconds(seconds), nil)
-            self?.endLent()
-        }
-    }
-
-    func settle() async {
-        while lent != nil, let held { await held.value }
-    }
-
-    func end(_ ended: LentClipboard) {
-        guard let count = ended.board.end(ended.loan), var earlier = ended.seen else { return }
+    func restore(_ earlier: SeenCopy?, at count: Int?) {
+        guard let count, var earlier else { return }
         earlier.count = count
         seen = earlier
-    }
-
-    func endLent() {
-        guard let ended = lent else { return }
-        lent = nil
-        end(ended)
     }
 }

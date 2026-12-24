@@ -361,16 +361,6 @@ extension SpotsModel {
         closeSheet(moving: false)
     }
 
-    func closePick(_ item: SpotItem, of entry: Entry) {
-        closingPick = (item, entry)
-        if isShown, !isHubOpen {
-            host.dismiss()
-        } else {
-            finishPick()
-            runsByID[entry.id]?.showHeld()
-        }
-    }
-
     private func remember(_ item: SpotItem, of entry: Entry) {
         guard entry.spot.keepsRecent, let run = runsByID[entry.id] else { return }
         run.list.remember(item)
@@ -395,10 +385,9 @@ extension SpotsModel {
                 return
             }
             noteRun()
-            let after = action?.after ?? (entry.spot.pick == .close ? item.after : .stay)
-            let closes = !place.isDetached && after == .close && item.act?.movesPanel != true
+            let press = place.isDetached ? .stays : action.map(Press.init) ?? Press(item, of: entry.spot)
             if place.isDetached {
-                if action == nil, item.records { return press(entry.id) }
+                if action == nil, item.records { return self.press(entry.id) }
                 remember(item, of: entry)
                 runsByID[entry.id]?.list.select(run: item.run)
             } else {
@@ -407,11 +396,10 @@ extension SpotsModel {
                     return
                 }
             }
-            if closes, action == nil, entry.spot.takesHandlers, let run = runsByID[entry.id] {
-                run.pick(item, ended: startWait(item.wait, of: entry.spot.id))
-                return closePick(item, of: entry)
+            if press.closes, action == nil, entry.spot.takesHandlers, let run = runsByID[entry.id] {
+                return close(on: press, picking: (item, entry)) { run.pick(item, as: press) }
             }
-            if closes { closePick(item, of: entry) }
+            close(on: press, picking: (item, entry)) {}
             if let action {
                 perform(action, on: Target(entry: entry, item: item))
             } else if entry.spot.takesHandlers, let run = runsByID[entry.id] {

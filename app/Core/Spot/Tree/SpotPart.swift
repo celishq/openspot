@@ -107,12 +107,12 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         key = kind == .hotkey ? nil : block.value("shortcut").flatMap(ActionKey.init(text:))
         asksToRecord = kind == .hotkey && block.flag("recording") == true
         isSelectable = BlockKind.isSelectable(block)
-        after = AfterPress(close: block.flag("close"), else: kind.presses || isSelectable && kind.word != BlockKind.field.word ? .close : .stay)
+        act = PeekAct(block: block)
+        after = AfterPress(close: block.flag("close"), act: act, else: kind.presses || isSelectable && kind.word != BlockKind.field.word ? .close : .stay)
         wait = block.value("wait")
         let style = style.resolved(for: [.sheet])
         isTick = kind.takesTick && block.value(BlockKind.variantKey) == "tick"
         isMultiline = kind == .field && block.value(BlockKind.variantKey) == ViewNode.multiline
-        act = PeekAct(block: block)
         carried = kind.presses ? block.carried : []
         let icon = Icon(text: block.value("icon"))
         let color = block.value("color").flatMap(PartColor.init(text:))

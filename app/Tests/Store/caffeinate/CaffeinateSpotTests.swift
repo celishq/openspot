@@ -563,18 +563,19 @@ final class CaffeinateSpotTests: SpotRunsCase {
         let sheet = try sheet()
         try await wait("the rows") { sheet.list.all.first?.run == "1800" }
         let before = sheet.list.all.map(\.run)
-        var (pickEnded, offEnded) = (false, false)
 
-        sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "0" }), ended: { pickEnded = true })
-        try await wait("the end of the pick") { pickEnded }
+        runs.isPanelClosing = true
+        sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "0" }), as: Press(after: .close))
+        try await wait("the end of the pick") { !sheet.calls.contains { $0.kind == .work } }
         XCTAssertEqual(sheet.list.all.map(\.run), before)
         runs.panelClosed()
         runs.panelOpened()
         sheet.open {}
         try await wait("the rows with Turn off") { sheet.list.all.first?.run == "off" }
         let awake = sheet.list.all.map(\.run)
-        sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "off" }), ended: { offEnded = true })
-        try await wait("the end of Turn off") { offEnded }
+        runs.isPanelClosing = true
+        sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "off" }), as: Press(after: .close))
+        try await wait("the end of Turn off") { !sheet.calls.contains { $0.kind == .work } }
 
         XCTAssertEqual(sheet.list.all.map(\.run), awake)
     }

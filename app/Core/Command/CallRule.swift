@@ -23,6 +23,7 @@ public struct CallRule: Equatable, Sendable {
         public static let needsApp = Flags(rawValue: 32)
         public static let pure = Flags(rawValue: 64)
         public static let openToCore = Flags(rawValue: 128)
+        public static let needsPanel = Flags(rawValue: 256)
     }
 
     public var use: SpotUse?

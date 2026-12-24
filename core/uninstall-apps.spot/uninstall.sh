@@ -150,7 +150,9 @@ uninstall_page() {
   note=
   if is_running "$app"; then note=" $name is open, so it quits first."; fi
   if grep -q '^named	' "$inventory"; then note="$note Files found only by the app's name wait for your tick."; fi
-  printf 'frame=%s\nclass=gap-inner\ndetail=Move the app and its files to the Trash.%s\n\n' "$route" "$note"
+  printf 'frame=%s\n' "$route"
+  [ -n "$route" ] || printf 'title=Uninstall %s\n' "$name"
+  printf 'class=gap-inner\ndetail=Move the app and its files to the Trash.%s\n\n' "$note"
   printf 'box=files\nrole=list\n\n'
   printf 'button=press\nparent=files\ntitle=Keep\nclose=false\n\n'
   printf 'button=reveal\nparent=files\ntitle=Show in Finder\nclose=false\n\n'
@@ -181,13 +183,18 @@ EOF
   openspot_foot remove "$act" keep "Keep $name"
 }
 
-start_uninstall() {
-  if of_macos "$item"; then
-    echo "$(basename "$item" .app) is part of macOS, so it cannot be uninstalled." >&2
+# Finds the files of an app anew, with each kind ticked as the table of kinds says.
+start_inventory() {
+  if of_macos "$1"; then
+    echo "$(basename "$1" .app) is part of macOS, so it cannot be uninstalled." >&2
     exit 1
   fi
   rm -f "$turned_kinds"
-  take_inventory "$item"
+  take_inventory "$1"
+}
+
+start_uninstall() {
+  start_inventory "$item"
   openspot route push "uninstall:$item" --title "Uninstall $(basename "$item" .app)"
 }
 

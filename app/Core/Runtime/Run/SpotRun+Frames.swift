@@ -54,6 +54,7 @@ extension SpotRun {
 
     func forget(_ call: ScriptCall) {
         calls.removeAll { $0 === call }
+        endWaitToast(of: call)
         drewFrame(call)
     }
 
@@ -190,11 +191,10 @@ extension SpotRun {
 
     @discardableResult
     func takePicture(_ lines: Frame, frame: String, of act: Act?) async -> Bool {
-        if holdsPictures, act?.closes != false {
+        if runs.isPanelClosing {
             heldPicture = (lines, frame)
             return act != nil
         }
-        if act != nil { showHeld() }
         if let generation = act?.generation, let current = partsGeneration, generation != current {
             takeEffects(frame: frame)
             return false
@@ -213,8 +213,7 @@ extension SpotRun {
         if header != answerHeader { answerHeader = header }
     }
 
-    public func showHeld() {
-        holdsPictures = false
+    func showHeld() {
         guard let held = heldPicture else { return }
         heldPicture = nil
         Task { _ = await takePicture(held.lines, frame: held.frame, of: nil) }

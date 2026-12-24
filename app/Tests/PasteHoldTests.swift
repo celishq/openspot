@@ -12,7 +12,7 @@ final class PasteHoldTests: XCTestCase {
     }
 
     private func paste(_ text: String) async throws {
-        try await Clipboard(board: board).paste(.text(text), runs: runs)
+        try await Clipboard(board: board).paste(.text(text), loans: runs.clipboardLoans)
     }
 
     func testAPasteAnswersAtOnceAndGivesTheClipboardBackLater() async throws {

@@ -21,7 +21,7 @@ extension SpotRun {
             selecting = item
             call?.selected = item
         case .route(let move):
-            if case .push = move, let call, case .act(let act) = call.request.purpose, act.closes {
+            if case .push = move, let call, case .act(let act) = call.request.purpose, act.press.closes {
                 call.refusal = Self.shutPanel("page")
                 return
             }

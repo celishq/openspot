@@ -199,8 +199,8 @@ extension SpotsModel {
             return presentSheet(of: id, landed: { [weak self] isOpen in self?.leaveAttachment(cuts: isOpen) })
         }
         leaveAttachment()
-        hidePanel()
-        runsByID[id]?.run(offer, with: value, stream: stream)
+        let press = Press(offer.source)
+        close(on: press, shutsHub: true) { runsByID[id]?.run(offer, with: value, stream: stream, as: press) }
     }
 
     func takeTab(back: Bool) -> Bool? {
