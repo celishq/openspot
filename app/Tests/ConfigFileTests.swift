@@ -490,4 +490,30 @@ final class ConfigFileTests: XCTestCase {
 
         XCTAssertNil(config.setting("enabled", of: "clipboard"))
     }
+
+    func testAWriteThroughALinkChangesTheFileItNamesAndKeepsTheLink() throws {
+        let kept = folder.deletingLastPathComponent().appendingPathComponent("dotfiles/openspot.toml")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: kept.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: file.url, withDestinationURL: kept)
+
+        for name in ["notes", "clock"] {
+            try file.pin(name, on: true)
+
+            XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: file.url.path), kept.path)
+            XCTAssertTrue(try String(contentsOf: kept, encoding: .utf8).contains("id = \"\(name)\""), name)
+        }
+    }
+
+    func testAKeptConfigSeesAChangeOfTheFileThatItsLinkNames() throws {
+        let kept = folder.deletingLastPathComponent().appendingPathComponent("openspot.toml")
+        try "columns = 6\n".write(to: kept, atomically: true, encoding: .utf8)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: file.url, withDestinationURL: kept)
+        let read = file.readKept()
+
+        try "columns = 8 # wide\n".write(to: kept, atomically: true, encoding: .utf8)
+
+        XCTAssertEqual(file.readKept(unlessCurrent: read).config.panel.columns, 8)
+    }
 }
