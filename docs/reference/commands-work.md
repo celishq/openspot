@@ -168,13 +168,13 @@ It also needs `clipboard-read`. `--within` takes only a copy that Openspot first
 </details>
 
 <details>
-<summary><code>clipboard copy</code> — Copies a file, words or stdin.</summary>
+<summary><code>clipboard copy</code> — Copies files, words or stdin.</summary>
 
 ## clipboard copy
 
-`openspot clipboard copy [file] [--text <words>] [--secret]`
+`openspot clipboard copy [file]... [--text <words>] [--secret]`
 
-It copies the file as Finder does, the words of `--text`, or stdin.
+It copies each file as Finder does, the words of `--text`, or stdin.
 
 - Stdin that holds a PNG, JPEG, HEIC or TIFF copies as a picture. Other bytes copy as text, and empty stdin copies
   nothing.
@@ -188,10 +188,10 @@ It copies the file as Finder does, the words of `--text`, or stdin.
 
 ## clipboard paste
 
-`openspot clipboard paste [file] [--text <words>]`
+`openspot clipboard paste [file]... [--text <words>]`
 
-It pastes into the app in front, or the one that was in front when Openspot showed, and never into Openspot. A file,
-`--text` or the text on stdin, as `-`, is pasted in place of the clipboard: no clipboard history keeps it, and the
+It pastes into the app in front, or the one that was in front when Openspot showed, and never into Openspot. Files,
+`--text` or the text on stdin, as `-`, are pasted in place of the clipboard: no clipboard history keeps it, and the
 clipboard takes back what it held half a second later. The command doesn't wait for that, but the next `clipboard` command does.
 
 </details>

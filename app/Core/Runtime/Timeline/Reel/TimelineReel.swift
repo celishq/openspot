@@ -140,9 +140,16 @@ public final class TimelineReel {
         choice.extended(by: steps, in: records).map(take)
     }
 
-    public func value(of record: TimelineRecord) -> String? {
+    public func value(of record: TimelineRecord) -> Pasted? {
         guard !timeline.isLocked(at: clock.now()) else { return nil }
-        return timeline.entry(record.id).map { $0.textFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? $0.value }
+        return timeline.entry(record.id)?.read()
+    }
+
+    public func copy(to board: any MacClipboard) throws -> Int {
+        let values = chosen.compactMap(value(of:))
+        guard let value = Pasted(joining: values) else { return 0 }
+        try board.copy(value)
+        return values.count
     }
 
     private func take(_ found: [TimelineRecord]) {

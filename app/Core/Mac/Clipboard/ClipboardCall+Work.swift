@@ -28,11 +28,7 @@ extension ClipboardCall {
             }
         case .copy(let given, false):
             return CommandAnswer.work { [folder = context.folder, stdin = context.stdin] in
-                let clipboard = try Mac.part(mac, "clipboard")
-                switch await Self.value(of: given, in: folder, stdin: stdin) {
-                case .file(let url): try clipboard.copy(file: url)
-                case .text(let text): try clipboard.copy(text: text)
-                }
+                try Mac.part(mac, "clipboard").copy(await Self.value(of: given, in: folder, stdin: stdin))
                 return ""
             }
         case .paste(nil):
@@ -71,7 +67,7 @@ extension ClipboardCall {
         switch given {
         case .input: .text(await stdin.text())
         case .text(let text): .text(text)
-        case .file(let path): .file(URL(fileURLWithPath: path, relativeTo: folder).standardizedFileURL)
+        case .files(let paths): .files(paths.map { URL(fileURLWithPath: $0, relativeTo: folder).standardizedFileURL })
         }
     }
 

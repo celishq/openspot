@@ -195,10 +195,7 @@ enum TimelineCall: NounCall {
                 guard let found = timeline.entry(id), found.forgotten == nil, Self.reaches(found.spot, from: caller) else {
                     return CommandAnswer(errors: "The timeline has no entry `\(id)` that this spot can reach. `openspot timeline list` prints its entries.\n", code: 1)
                 }
-                switch found.kind {
-                case .file: return CommandAnswer(output: found.files.map(\.path).joined(separator: "\n"))
-                case .text, .url: return CommandAnswer(output: found.textFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? found.value)
-                }
+                return CommandAnswer(output: found.read().text)
             }
         case .tag(let id, let tag, let isOn):
             return {
