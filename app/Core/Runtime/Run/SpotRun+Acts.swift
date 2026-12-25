@@ -53,7 +53,7 @@ extension SpotRun {
         return page.route == nil ? shownState.showing(title: page.title, detail: nil) : shownState
     }
 
-    public func setCardPart(_ id: String, to value: String) {
+    func setCardPart(_ id: String, to value: String) {
         state = state.setting(value, of: id)
         act(Self.setting(id, to: value), key: Self.key(part: id))
     }

@@ -219,4 +219,33 @@ final class CardStackTests: PanelCase {
         XCTAssertEqual(ActionKey(text: "backspace")?.label, "⌫")
         XCTAssertEqual(BlockKind.faults(in: TextBlock(fields: [.init(key: "button", value: "go"), .init(key: "title", value: "Go"), .init(key: "shortcut", value: "backspace")])), [])
     }
+
+    func testAButtonWithConfirmWaitsOnACardAndUndoRunsNothing() async throws {
+        try await openStack(pages: "box=a\\nparent=pages\\n\\nbutton=wipe\\nparent=a\\ntitle=Wipe\\nshortcut=cmd+return\\nconfirm=Wiping\\nclose=false\\n\\nbox=b\\nparent=pages\\n\\ntext=t\\nparent=b\\nvalue=B\\n")
+
+        XCTAssertTrue(key("return", isCommand: true))
+
+        let first = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait })
+        XCTAssertEqual(first.note.words, "Wiping")
+        model.toasts.press(first.id)
+        XCTAssertEqual(run?.calls.contains { $0.handler == "wipe" }, false)
+
+        XCTAssertTrue(key("return", isCommand: true))
+        XCTAssertTrue(key("right"))
+        model.toasts.dismiss(try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait }).id)
+
+        try await wait("the press, with the page it was made on") { self.log("log") == ["wipe", "input.openspot.item=a"] }
+        XCTAssertEqual(host.dismissals, 0)
+    }
+
+    func testAButtonOfACardClosesThePanelUnlessItSaysClose() async throws {
+        try await openStack(pages: "box=a\\nparent=pages\\n\\nbutton=stay\\nparent=a\\ntitle=Stay\\nshortcut=cmd+1\\nclose=false\\n\\nbutton=go\\nparent=a\\ntitle=Go\\nshortcut=cmd+2\\n")
+
+        XCTAssertTrue(key("1", isCommand: true))
+        XCTAssertEqual(host.dismissals, 0)
+        XCTAssertTrue(key("2", isCommand: true))
+
+        XCTAssertEqual(host.dismissals, 1)
+        try await wait("both presses") { Set(self.log("log")).isSuperset(of: ["stay", "go"]) }
+    }
 }

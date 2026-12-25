@@ -357,4 +357,39 @@ final class SpotFloatTests: PanelCase {
         try await wait("the read") { self.model.runsByID["go"]?.list.shown.map(\.title) == ["Went"] }
         XCTAssertEqual(host.dismissals, 0)
     }
+
+    private func floatFrame(_ blocks: String) async throws -> String {
+        let calls = folder.appendingPathComponent("calls").path
+        try script("tool", toml: "title = 'Tool'\n\(TestSpot.sheet)\n[actions.go]", "case \"$1\" in show) printf 'frame=\\nclass=gap-inner\\n\\n\(blocks)' ;; *) echo \"$1\" >> '\(calls)' ;; esac")
+        await model.reload()
+        model.press(try key("tool"))
+        try await wait("the floating frame") { self.model.runsByID["tool"]?.panel?.parts.isEmpty == false }
+        return calls
+    }
+
+    func testAButtonWithConfirmWaitsInAFloatAndUndoRunsNothing() async throws {
+        let calls = try await floatFrame("button=go\\ntitle=Go\\nshortcut=cmd+1\\nconfirm=Going\\n")
+        let press = ActionKey(name: "1", isCommand: true)
+
+        XCTAssertTrue(model.handleFloatKey(press, in: "tool"))
+
+        let first = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait })
+        XCTAssertEqual(first.note.words, "Going")
+        model.toasts.press(first.id)
+        XCTAssertEqual(model.runs.floating, ["tool"])
+        XCTAssertEqual(model.runsByID["tool"]?.calls.contains { $0.handler == "go" }, false)
+
+        XCTAssertTrue(model.handleFloatKey(press, in: "tool"))
+        model.toasts.dismiss(try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait }).id)
+        try await wait("the call") { (try? String(contentsOfFile: calls, encoding: .utf8)) == "go\n" }
+    }
+
+    func testAKeyOfAButtonThatClosesEndsItsFloat() async throws {
+        let calls = try await floatFrame("button=go\\ntitle=Go\\nshortcut=cmd+1\\n")
+
+        XCTAssertTrue(model.handleFloatKey(ActionKey(name: "1", isCommand: true), in: "tool"))
+
+        XCTAssertEqual(host.landings, ["tool"])
+        try await wait("the call") { (try? String(contentsOfFile: calls, encoding: .utf8)) == "go\n" }
+    }
 }

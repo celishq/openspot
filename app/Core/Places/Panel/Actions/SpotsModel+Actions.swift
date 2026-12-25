@@ -90,22 +90,13 @@ extension SpotsModel {
     }
 
     public func setPart(_ part: SpotPart, to value: String) {
-        openSheet?.set(part, to: value)
-        if part.closesOnSet { hidePanel() }
+        if let id = openSheetID { set(part, of: id, to: value, in: .sheet(id)) }
     }
 
     public func pressPart(_ part: SpotPart) {
-        if !part.isPressable, let item = openSheet?.panel?.picks[part.id], let entry = openEntry { return pick(item, of: entry) }
-        if part.isPressable, let sheet = openSheet, let words = sheet.panel?.tree.confirm(of: part.id) {
-            return wait(words, of: sheet.spot.id) { [weak self, weak sheet] in if let sheet { self?.press(part, of: sheet) } }
+        asOnePress {
+            if let id = openSheetID { press(part, of: id, in: .sheet(id)) }
         }
-        press(part, of: openSheet)
-    }
-
-    private func press(_ part: SpotPart, of run: SpotRun?) {
-        guard run == nil || run?.panel != nil else { return }
-        let press = Press(part)
-        close(on: press) { run?.press(part, as: press) }
     }
 
     @discardableResult

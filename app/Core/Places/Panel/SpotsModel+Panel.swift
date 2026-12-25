@@ -104,16 +104,6 @@ extension SpotsModel {
         runsByID[id]?.setLevel(value)
     }
 
-    public func setCardPart(_ id: String, _ part: String, to value: String) {
-        use(id)
-        runsByID[id]?.setCardPart(part, to: value)
-    }
-
-    public func pressCardPart(_ id: String, _ part: String) {
-        use(id)
-        runsByID[id]?.pressCardPart(part)
-    }
-
     public func runSelected() {
         guard !isArranging else { return }
         if openSheetID != nil {

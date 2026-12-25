@@ -49,9 +49,9 @@ extension SpotsModel {
             }
         }
         return [
-            .any { key in
+            .any { [self] key in
                 guard let part = spotRun.panel?.parts.first(where: { $0.key == key }) else { return nil }
-                spotRun.press(part)
+                press(part, of: id, in: .float(id))
                 return true
             },
             .any { [self] key in
