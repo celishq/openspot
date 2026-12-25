@@ -160,6 +160,21 @@ public struct SpotChoices: Equatable, Sendable {
         }
     }
 
+    func card(of id: String) -> PanelSnapshot.Card {
+        let choice = choice(of: id)
+        return PanelSnapshot.Card(isNamed: choice != nil, isOnPanel: choice?.isOnPanel, size: choice?.size, cells: choice?.cells)
+    }
+
+    mutating func take(_ card: PanelSnapshot.Card, of id: String) {
+        guard card != self.card(of: id) else { return }
+        change(id) { choice in
+            choice.isOnPanel = card.isOnPanel
+            choice.size = card.size
+            choice.cells = card.cells
+        }
+        if !card.isNamed { choices.removeAll { $0 == Choice(id: id) } }
+    }
+
     public mutating func changeDesktop(of id: String, _ work: (inout DesktopChoice) -> Void) {
         change(id) { work(&$0.desktop) }
     }

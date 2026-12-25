@@ -492,4 +492,30 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(["a", "b"].map { place(of: $0)?.cell }, before)
         XCTAssertFalse(offPanel.contains("zeta"))
     }
+
+    func testUndoOfAMoveKeepsEachOtherChoiceMadeSince() async throws {
+        try await arrangeWithOff([], on: ["a", "b"])
+        let home = place(of: "b")?.cell
+        let moved = PanelCell(row: model.panel.rows - 1, column: 0)
+        model.moveSpot("b", to: moved)
+        try TestSpot(toml: "title = 'New'", body: "").write(to: spots.spotFile("new"))
+        _ = try model.files.config.change {
+            $0.arrangement.set(isInSearch: false, of: "b")
+            $0.arrangement.set(.desktop, isOn: true, of: "a")
+            $0.arrangement.set(isOnPanel: true, of: "new")
+        }
+        await model.reload()
+
+        model.undoArrange()
+
+        XCTAssertEqual(place(of: "b")?.cell, home)
+        XCTAssertEqual(model.arrangement.isInSearch(of: "b"), false)
+        XCTAssertEqual(model.arrangement.desktop, ["a"])
+        XCTAssertEqual(model.arrangement.isOnPanel(of: "new"), true)
+
+        model.settingsBook.undo.redo()
+
+        XCTAssertEqual(place(of: "b")?.cell, moved)
+        XCTAssertEqual(model.arrangement.isInSearch(of: "b"), false)
+    }
 }
