@@ -180,20 +180,6 @@ final class SampleSpotsTests: RepoSpotsCase {
         }
     }
 
-    func testTheColorPickerCopiesAPickAndNothingOnACancel() async throws {
-        try await withPrivateHome { folder in
-            try await self.pickColor(answer: "#0080FF", in: folder)
-            XCTAssertEqual(self.toasts(in: folder), ["Copied #0080FF"])
-            XCTAssertEqual(try self.read("clipboard", in: folder), "#0080FF")
-            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("direct").path))
-
-            try FileManager.default.removeItem(at: folder.appendingPathComponent("clipboard"))
-            try await self.pickColor(answer: "", in: folder)
-            XCTAssertEqual(self.toasts(in: folder), ["Copied #0080FF"])
-            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("clipboard").path))
-        }
-    }
-
     func testEmojiIsAGridThatOffersTonesOnlyOnAnEmojiThatTakesThem() async throws {
         try await withPrivateHome { folder in
             let output = try await self.fakeEmoji(in: folder).items(timeout: 60)

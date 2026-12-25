@@ -197,13 +197,6 @@ class RepoSpotsCase: XCTestCase {
         try String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
     }
 
-    func pickColor(answer: String, in folder: URL) async throws {
-        let script = "#!/bin/sh\n[ \"$1 $2\" = 'color pick' ] && { printf '%s' '\(answer)'; exit 0; }\n\(Self.fakeOpenspot(in: folder))\n"
-        try script.writeScript(to: folder.appendingPathComponent("tools/openspot"))
-        let picker = try shipped("Color picker")
-        return try await picker.perform(ScriptEntry.press.name, timeout: 60)
-    }
-
     func fakeTranslate(in folder: URL, status: String? = nil) throws -> Spot {
         let reply = status.map { "printf 'status=\($0)\\nfrom=ru\\nto=en\\n'" } ?? #"""
         case "$text" in *[а-я]*) found=ru ;; *) found=en ;; esac

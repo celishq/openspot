@@ -99,6 +99,18 @@ final class WishesChipTests: AttachmentCase {
         try await wait("the list read again") { self.model.runsByID["wishes"]?.list.lastRun == "share" && self.shownWishes == ["Rug"] }
     }
 
+    func testALinkChipOffersAddWish() async throws {
+        let shown = try await rows(of: "url=https://shop.example/p/1 title=Lamp app=com.apple.Safari", in: ["wishes"])
+
+        XCTAssertEqual(shown, ["Add Wish", "Settings"])
+    }
+
+    func testATextChipOffersNoWish() async throws {
+        let shown = try await rows(of: "text=Dear\\ Ann title=Selected", in: ["wishes", "reminders"])
+
+        XCTAssertEqual(shown, ["Remind Me…", "Remind Me in an Hour", "Settings"])
+    }
+
     private var shownWishes: [String] {
         model.openItems?.shown.map(\.title).filter { ["Desk lamp", "Rug"].contains($0) }.sorted() ?? []
     }
