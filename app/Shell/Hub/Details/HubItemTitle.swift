@@ -19,7 +19,7 @@ struct HubItemTitle: PageView {
                         button
                     }
                 }
-                if let note = item.place?.note {
+                if let note = item.note {
                     Text(note)
                         .font(SpotType.pageLine)
                         .foregroundStyle(.secondary)
@@ -31,7 +31,7 @@ struct HubItemTitle: PageView {
 
     private var words: some View {
         HStack(spacing: SpotTokens.pageRowGap) {
-            HubItemIcon(model: model, kind: item.kind, side: SpotTokens.pageCompactTile)
+            HubItemIcon(model: model, icon: item.icon, side: SpotTokens.pageCompactTile)
             VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
                 Text(item.title)
                     .font(SpotType.pageHero)

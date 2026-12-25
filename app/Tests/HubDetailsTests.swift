@@ -93,6 +93,27 @@ final class HubDetailsTests: PanelCase {
         XCTAssertEqual(place.note, "Works in the background. It has no card for the panel.")
     }
 
+    func testOnlyYourOwnSpotSaysThatItHasNoCard() {
+        let spot = Spot(id: "sum", name: "Sum", url: folder)
+        var own = HubOwnSpot(spot)
+        own.standing.place = .search(.search)
+        var offered = HubStoreSpot(spot)
+        offered.isInstalled = true
+        offered.standing = own.standing
+
+        XCTAssertNotNil(HubListItem(id: "sum", kind: .spot(own), title: "Sum", line: "").note)
+        XCTAssertNil(HubListItem(id: "sum", kind: .store(offered), title: "Sum", line: "").note)
+    }
+
+    func testTheIconOfARowStaysTheSameWhenItsStandingChanges() {
+        var own = HubOwnSpot(Spot(id: "sum", name: "Sum", url: folder))
+        let before = HubListItem(id: "sum", kind: .spot(own), title: "Sum", line: "")
+        own.isRunning = true
+        own.standing.hasUpdate = true
+
+        XCTAssertEqual(HubListItem(id: "sum", kind: .spot(own), title: "Sum", line: "").icon, before.icon)
+    }
+
     func testARowShowsAtMostOneMarkWithNeedsYouBeforeAnUpdateBeforeARun() async throws {
         try await openHub()
         model.show(tab: .store)

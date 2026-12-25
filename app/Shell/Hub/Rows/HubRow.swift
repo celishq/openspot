@@ -9,9 +9,9 @@ struct HubRow: View {
         let isAccount = item.kind == .page(.account)
         HStack(spacing: 0) {
             if item.spot != nil {
-                HubRowLabel(item: item, icon: icon(side: SpotTokens.hubSpotIcon))
+                HubRowLabel(title: item.title, line: item.line, icon: icon(side: SpotTokens.hubSpotIcon))
             } else if isAccount {
-                HubRowLabel(item: item, icon: icon(side: SpotTokens.hubAccountIcon))
+                HubRowLabel(title: item.title, line: item.line, icon: icon(side: SpotTokens.hubAccountIcon))
                     .fontWeight(.semibold)
             } else {
                 Label {
@@ -40,12 +40,12 @@ struct HubRow: View {
         }
         .frame(height: item.spot != nil ? SpotTokens.hubSpotRow : isAccount ? SpotTokens.hubAccountRow : SpotTokens.hubListRow)
         .modifier(HubItemDrag(model: model, id: item.id))
-        .modifier(HubRowNote(note: item.place?.note))
+        .modifier(HubRowNote(note: item.note))
         .accessibilityLabel(item.title)
     }
 
     private func icon(side: CGFloat) -> some View {
-        HubItemIcon(model: model, kind: item.kind, side: side)
+        HubItemIcon(model: model, icon: item.icon, side: side)
             .modifier(HubLiftedSlot(hub: model.hub, id: item.id, shape: SpotRoundShape(radius: side * SpotTokens.pageTileCorner)))
     }
 }

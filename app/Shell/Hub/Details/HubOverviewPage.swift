@@ -48,7 +48,7 @@ struct HubOverviewPage: PageView {
 
     private func line(_ item: HubListItem, @ViewBuilder _ action: () -> some View) -> some View {
         HStack(spacing: SpotTokens.pageRowGap) {
-            HubItemIcon(model: model, kind: item.kind, side: SpotTokens.pageRowTile)
+            HubItemIcon(model: model, icon: item.icon, side: SpotTokens.pageRowTile)
             titled(item.title, item.line)
             Spacer(minLength: SpotTokens.pageTrailingGap)
             action()

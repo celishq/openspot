@@ -32,7 +32,7 @@ struct HubSlotOffer: View {
                                         Text(item.title)
                                             .lineLimit(1)
                                     } icon: {
-                                        HubItemIcon(model: model, kind: item.kind, side: SpotTokens.hubListIcon)
+                                        HubItemIcon(model: model, icon: item.icon, side: SpotTokens.hubListIcon)
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(SpotTokens.hubRowGap)

@@ -357,6 +357,7 @@
 		215A9DB30D1339CA4659111C /* EnvironmentValues+Page.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1BB6D98322FEFD8D92F006F /* EnvironmentValues+Page.swift */; };
 		2179CF7D3C99BC5ADFCB370C /* SpotCountdownSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0619178CE403267BE3874B21 /* SpotCountdownSchedule.swift */; };
 		218BB9AC9EBC1C6C3C3A783C /* PanelPresence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82EA832396F8D0698758513C /* PanelPresence.swift */; };
+		21B29C19C525CC51D4413E87 /* HubIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1E709FC4A2D36E93996BC4 /* HubIcon.swift */; };
 		21C1B39146DA8F906A695068 /* AccountChopLayerTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 747649C0DBF62CB84AB32CC6 /* AccountChopLayerTile.swift */; };
 		21CADD208519317D47681FAD /* SettingsAccessPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9F9459722B96982820B4340 /* SettingsAccessPage.swift */; };
 		223D3B8510AD9478D7F2D9C4 /* Press.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43B09F21186DD2DF1FBFAFA9 /* Press.swift */; };
@@ -4718,6 +4719,7 @@
 		CBE8B6BEB3303CE902A2652E /* SpotScreenTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotScreenTarget.swift; sourceTree = "<group>"; };
 		CBFE807B6D890BC64CD2FCE1 /* SpotShowLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotShowLink.swift; sourceTree = "<group>"; };
 		CC0D2A614E14147DC0B9B5ED /* HubAlertTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubAlertTests.swift; sourceTree = "<group>"; };
+		CC1E709FC4A2D36E93996BC4 /* HubIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubIcon.swift; sourceTree = "<group>"; };
 		CC1F77B97060A35519386698 /* SpotSteadyField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotSteadyField.swift; sourceTree = "<group>"; };
 		CC2082786873F7C98276F466 /* CalendarAccess+EventKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CalendarAccess+EventKit.swift"; sourceTree = "<group>"; };
 		CC262861DD0492FDAC1C9B58 /* Mac.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mac.swift; sourceTree = "<group>"; };
@@ -9332,6 +9334,7 @@
 				A0F442446D841225A2221D75 /* HubChoice.swift */,
 				F3BE5DC28FCFD3401647F94A /* HubGroup.swift */,
 				F9A51F77696C4496DAED493E /* HubGrouping.swift */,
+				CC1E709FC4A2D36E93996BC4 /* HubIcon.swift */,
 				32A5A4602B18AB65752C05D7 /* HubListItem.swift */,
 				3ECF64BB70395A17576DF911 /* HubListRows.swift */,
 				3191F863564BB330AE2C3757 /* HubListStart.swift */,
@@ -10274,6 +10277,7 @@
 				293F4202BE29BC817D5CF2CE /* HubFound.swift in Sources */,
 				235F137CA09AA58556EA35BA /* HubGroup.swift in Sources */,
 				0467F2C29F79CE9B2A0C5237 /* HubGrouping.swift in Sources */,
+				21B29C19C525CC51D4413E87 /* HubIcon.swift in Sources */,
 				F9B9A5B122FA73AD6D1E94A3 /* HubListItem.swift in Sources */,
 				CEC476DFC97BB5BE73F7C7A7 /* HubListRows.swift in Sources */,
 				17AEAB4166F98D9E84D057FE /* HubListStart.swift in Sources */,

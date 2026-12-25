@@ -37,6 +37,19 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         standing?.place
     }
 
+    public var note: String? {
+        own?.standing.place?.note
+    }
+
+    public var icon: HubIcon {
+        switch kind {
+        case .page(let section): .page(section)
+        case .spot(let own): .spot(own.spot)
+        case .store(let offered): .spot(offered.spot)
+        case .setting(let found): .setting(found)
+        }
+    }
+
     public var hasUpdate: Bool {
         standing?.hasUpdate == true
     }

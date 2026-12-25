@@ -39,7 +39,7 @@ struct StoreAskView: View {
     var body: some View {
         Dialog(title: title, line: line) {
             if let item {
-                HubItemIcon(model: model, kind: item.kind, side: SpotTokens.dialogTile)
+                HubItemIcon(model: model, icon: item.icon, side: SpotTokens.dialogTile)
                     .accessibilityHidden(true)
             } else {
                 IconTile(symbol: "bag", color: SpotTheme.settings(.general), side: SpotTokens.dialogTile)
