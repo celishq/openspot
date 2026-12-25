@@ -25,6 +25,14 @@ final class CommandClientTests: XCTestCase {
         socket = CommandSocket(folder: config, api: CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), nouns: CommandNoun.all + [EchoCall.noun]))
     }
 
+    private func command(_ arguments: [String]) -> Process {
+        let process = Process()
+        process.executableURL = client
+        process.arguments = arguments
+        process.environment = ["OPENSPOT_CONFIG": config.path, "PATH": "/usr/bin:/bin"]
+        return process
+    }
+
     private func run(_ program: URL, _ arguments: [String], input: String = "", variables: [String: String] = [:]) throws -> (output: String, errors: String, code: Int32) {
         let process = Process()
         let output = Pipe()
@@ -134,12 +142,9 @@ final class CommandClientTests: XCTestCase {
     func testEveryByteGoesThroughTheCommandBothWaysUnchanged() throws {
         listen()
         let bytes = Data((0..<(256 * 1024)).map { UInt8($0 % 256) })
-        let process = Process()
+        let process = command(["echo", "bytes"])
         let output = Pipe()
         let stdin = Pipe()
-        process.executableURL = client
-        process.arguments = ["echo", "bytes"]
-        process.environment = ["OPENSPOT_CONFIG": config.path, "PATH": "/usr/bin:/bin"]
         process.standardOutput = output
         process.standardInput = stdin
         try process.run()
@@ -161,10 +166,7 @@ final class CommandClientTests: XCTestCase {
         var side: Int32 = -1
         XCTAssertEqual(openpty(&main, &side, nil, nil, nil), 0)
         let terminal = FileHandle(fileDescriptor: main, closeOnDealloc: true)
-        let process = Process()
-        process.executableURL = client
-        process.arguments = ["echo", "terminal"]
-        process.environment = ["OPENSPOT_CONFIG": config.path, "PATH": "/usr/bin:/bin"]
+        let process = command(["echo", "terminal"])
         process.standardOutput = FileHandle(fileDescriptor: side, closeOnDealloc: true)
         process.standardInput = FileHandle.nullDevice
         try process.run()
@@ -182,10 +184,7 @@ final class CommandClientTests: XCTestCase {
         try "call=next\n".write(to: file, atomically: true, encoding: .utf8)
         let stdin = try FileHandle(forReadingFrom: file)
         defer { try? stdin.close() }
-        let process = Process()
-        process.executableURL = client
-        process.arguments = ["version"]
-        process.environment = ["OPENSPOT_CONFIG": config.path, "PATH": "/usr/bin:/bin"]
+        let process = command(["version"])
         process.standardOutput = FileHandle.nullDevice
         process.standardInput = stdin
         try process.run()
@@ -197,12 +196,9 @@ final class CommandClientTests: XCTestCase {
 
     func testAPipedStdinThatComesInPartsReachesTheCall() throws {
         listen()
-        let process = Process()
+        let process = command(["check", "sheet"])
         let output = Pipe()
         let stdin = Pipe()
-        process.executableURL = client
-        process.arguments = ["check", "sheet"]
-        process.environment = ["OPENSPOT_CONFIG": config.path, "PATH": "/usr/bin:/bin"]
         process.standardOutput = output
         process.standardInput = stdin
         try process.run()

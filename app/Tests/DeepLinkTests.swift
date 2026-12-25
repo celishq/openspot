@@ -15,7 +15,7 @@ final class DeepLinkTests: XCTestCase {
     }
 
     func testEachBuildRegistersASchemeThatTheLinkReads() throws {
-        let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("project.yml")
+        let project = Repo.root.appendingPathComponent("app/project.yml")
         let text = try String(contentsOf: project, encoding: .utf8)
         let schemes = text.split(separator: "\n").compactMap { line -> String? in
             let parts = line.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }

@@ -53,7 +53,7 @@ final class SystemSettingsSpotTests: RepoSpotsCase {
     }
 
     private func rows() async throws -> [SpotItem] {
-        let settings = try XCTUnwrap(try scan.spots.first { $0.name == "System Settings" })
+        let settings = try shipped("System Settings")
         let output = try await settings.items(timeout: 60)
         XCTAssertEqual(output.errors, [])
         return output.items

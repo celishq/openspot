@@ -9,7 +9,7 @@ final class ReadmeTests: XCTestCase {
     }
 
     func testEachCoreSpotHasAReadme() throws {
-        let spots = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../core").standardizedFileURL
+        let spots = Repo.root.appendingPathComponent("core")
         let choices = SpotsFolder(url: folder, core: spots).coreChoices()
 
         XCTAssertFalse(choices.isEmpty)
@@ -19,7 +19,7 @@ final class ReadmeTests: XCTestCase {
     }
 
     func testEachLinkOfAShippedReadmeReachesAWebPageOrAFileBesideIt() throws {
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../..").standardizedFileURL
+        let repo = Repo.root
         let readmes = try Repo.spotFolders.flatMap { place in
             try FileManager.default.contentsOfDirectory(at: repo.appendingPathComponent(place), includingPropertiesForKeys: nil)
                 .map { $0.appendingPathComponent(Readme.name) }

@@ -11,7 +11,7 @@ final class SettingsBookTests: PanelCase {
     private let accesses = FakeAccesses()
     private let login = Login()
 
-    private static let builtInTheme = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Themes/openspot.theme/theme.toml")
+    private static let builtInTheme = Repo.root.appendingPathComponent("app/Themes/openspot.theme/theme.toml")
 
     private var book: SettingsBook {
         model.settingsBook

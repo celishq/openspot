@@ -41,8 +41,12 @@ final class SandboxTests: SpotRunsCase {
         try await super.tearDown()
     }
 
+    private func table(_ uses: String) -> String {
+        "uses = { \(uses.split(separator: ",").map { "\($0) = ''" }.joined(separator: ", ")) }"
+    }
+
     private func trying(uses: String = "", files: String = "") throws -> SpotRun {
-        try script(toml: "files = [\(files)]\nuses = { \(uses.split(separator: ",").map { "\($0) = ''" }.joined(separator: ", ")) }", """
+        try script(toml: "files = [\(files)]\n\(table(uses))", """
         r=
         echo a > "$OPENSPOT_DATA/kept" 2>/dev/null && r="${r}data "
         echo a > "${TMPDIR:-/tmp}/careful-$$" 2>/dev/null && r="${r}temp " && rm -f "${TMPDIR:-/tmp}/careful-$$"
@@ -95,7 +99,7 @@ final class SandboxTests: SpotRunsCase {
         let temp = ScriptProcess.tempFolder(base: environment, dataName: "other")
         try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
         try "kept".write(to: temp.appendingPathComponent("secret"), atomically: true, encoding: .utf8)
-        try script(toml: "uses = { \(uses.split(separator: ",").map { "\($0) = ''" }.joined(separator: ", ")) }", """
+        try script(toml: "\(table(uses))", """
         r=
         echo | /usr/bin/nc -U -w 1 /private/var/run/mDNSResponder >/dev/null 2>&1 && r="${r}dns "
         /usr/bin/open -g -a NoSuchAppOfOpenspot >/dev/null 2>&1; [ $? -ne 126 ] && r="${r}open "
@@ -180,7 +184,7 @@ final class SandboxTests: SpotRunsCase {
 
     private func appDoors(uses: String = "") async throws -> String {
         let door = try await Self.door.value
-        try script(toml: "uses = { \(uses.split(separator: ",").map { "\($0) = ''" }.joined(separator: ", ")) }", """
+        try script(toml: "\(table(uses))", """
         printf 'text=t\\nvalue=%s\\n' "$('\(door.path)/door' '\(door.path)/Door.app' 2>/dev/null)"
         """)
         return try await result(of: sheet())
@@ -210,7 +214,7 @@ final class SandboxTests: SpotRunsCase {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try "kept".write(to: folder.appendingPathComponent("secret"), atomically: true, encoding: .utf8)
         }
-        try script(toml: "files = ['~']\nuses = { \(uses.split(separator: ",").map { "\($0) = ''" }.joined(separator: ", ")) }", """
+        try script(toml: "files = ['~']\n\(table(uses))", """
         r=
         for place in .ssh 'Library/Application Support/Exodus' 'Library/Application Support/Google/Chrome/Default' Library/Keychains Documents; do
           cat "$HOME/$place/secret" >/dev/null 2>&1 && r="${r}${place##*/} "
@@ -457,7 +461,7 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertFalse(open.contains { $0.contains("bluetooth") })
     }
 
-    func testTheHelperProcessOfAnInlineSpotIsSandboxedToo() async throws {
+    private func inlineHelper(toml: String = "") throws -> SpotRun {
         let bin = folder.appendingPathComponent("bin", isDirectory: true)
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
         try "#!/bin/sh\necho a > '\(outside.path)/written' 2>/dev/null && echo files || echo kept\n".writeScript(to: bin.appendingPathComponent("openspot"))
@@ -467,8 +471,12 @@ final class SandboxTests: SpotRunsCase {
         let script = folder.spotFile("script", extension: "js")
         try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "export default { async show(_, env) { return `text=t\\nvalue=${(await env.version()).trim()}\\n` } }\n"
-            .writeInline(to: script, toml: "")
-        let sheet = try sheet()
+            .writeInline(to: script, toml: toml)
+        return try sheet()
+    }
+
+    func testTheHelperProcessOfAnInlineSpotIsSandboxedToo() async throws {
+        let sheet = try inlineHelper()
 
         let result = try await result(of: sheet)
 
@@ -484,17 +492,7 @@ final class SandboxTests: SpotRunsCase {
     }
 
     func testTheHelperProcessOfAnInlineSpotWritesTheFoldersItsSpotMay() async throws {
-        let bin = folder.appendingPathComponent("bin", isDirectory: true)
-        try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
-        try "#!/bin/sh\necho a > '\(outside.path)/written' 2>/dev/null && echo files || echo kept\n".writeScript(to: bin.appendingPathComponent("openspot"))
-        let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
-        runs.quit()
-        runs = runs(environment: ProcessInfo.processInfo.environment.merging(["PATH": "\(bin.path):\(path)"]) { _, new in new })
-        let script = folder.spotFile("script", extension: "js")
-        try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default { async show(_, env) { return `text=t\\nvalue=${(await env.version()).trim()}\\n` } }\n"
-            .writeInline(to: script, toml: "files = ['\(outside.path)']")
-        let sheet = try sheet()
+        let sheet = try inlineHelper(toml: "files = ['\(outside.path)']")
 
         let result = try await result(of: sheet)
 

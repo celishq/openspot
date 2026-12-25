@@ -11,14 +11,7 @@ final class FolderImportTests: XCTestCase {
         root = try temporaryFolder()
         let trash = root.appendingPathComponent("trash", isDirectory: true)
         try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
-        places = AppPlaces(
-            environment: ["OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": spots.path, "OPENSPOT_CORE": core.path],
-            home: root,
-            defaults: UserDefaults(suiteName: "openspot-folder-import-\(UUID().uuidString)") ?? .standard,
-            trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
-            defaultConfig: nil,
-            servers: .test
-        )
+        places = .test(in: root, network: nil)
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("timer.spot/timer.sh"), toml: "title = 'Timer'")
         try "#!/bin/sh\necho clock\n".writeScript(to: shop.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         try "#!/bin/sh\necho paste\n".writeScript(to: shop.appendingPathComponent("deep/paste.spot/paste.sh"), toml: "title = 'Paste'")

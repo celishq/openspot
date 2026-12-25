@@ -42,8 +42,7 @@ final class SampleSpotsTests: RepoSpotsCase {
     }
 
     func testTheCheckFindsNoFaultInTheSpotsAndTheExamples() async throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let root = Repo.root
         try await withPrivateHome { folder in
             try "#!/bin/sh\ncase \"$1 $2\" in 'app status') echo '{}' ;; 'spot list'|'setting list'|'alias list') echo '[]' ;; esac\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
             let views = ViewLibrary(cache: folder.appendingPathComponent("views"))
@@ -127,7 +126,7 @@ final class SampleSpotsTests: RepoSpotsCase {
     }
 
     func testAppsListsEachAppWithItsPathAndNoBadLine() async throws {
-        let apps = try XCTUnwrap(try scan.spots.first { $0.name == "Apps" })
+        let apps = try shipped("Apps")
 
         try await withPrivateHome { folder in
             let found = ["/Applications/Zed.app", "/System/Applications/Notes.app", "/Applications/Back\\slash.app"]

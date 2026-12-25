@@ -191,7 +191,4 @@ final class WelcomeLaunchTests: PanelCase {
         XCTAssertEqual(model.files.config.read().panelKey, .standard)
     }
 
-    private func nextTurn() async {
-        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
-    }
 }

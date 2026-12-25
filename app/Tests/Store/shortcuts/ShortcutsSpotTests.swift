@@ -3,7 +3,7 @@ import XCTest
 
 final class ShortcutsSpotTests: RepoSpotsCase {
     private func shortcuts() throws -> Spot {
-        try XCTUnwrap(try scan.spots.first { $0.name == "Shortcuts" })
+        try shipped("Shortcuts")
     }
 
     private static func fakeShortcuts(in folder: URL, loose: String = "printf '%s\\n' 'Say \\ \"hi\" (now)' 'Take a break'") throws {

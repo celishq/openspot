@@ -34,6 +34,11 @@ final class AccessListTests: XCTestCase {
         return try await api.answer(to: CommandRequest(arguments: arguments, folder: root.path, caller: spot.flatMap { spot in runs.map { $0.callers.issue(for: spot) } }))
     }
 
+    private func scanned(_ id: String, toml: String) throws -> Spot {
+        try "#!/bin/sh\n".writeScript(to: spots.spotFile(id), toml: toml)
+        return try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == id })
+    }
+
     private func records(_ text: String) -> [String: [String: String]] {
         var found: [String: [String: String]] = [:]
         for block in text.components(separatedBy: "\n\n") {
@@ -47,9 +52,7 @@ final class AccessListTests: XCTestCase {
     }
 
     func testASpotNeedsTheAccessOfEachCallOfItsOwnUsesAndMayNeedTheRest() throws {
-        let script = spots.spotFile("film")
-        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = { paste = '', screen = '', calendar = '' }")
-        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "film" })
+        let spot = try scanned("film", toml: "uses = { paste = '', screen = '', calendar = '' }")
 
         let standing = SpotStanding(spot, statuses: [:], last: [:], refused: [:])
 
@@ -58,9 +61,7 @@ final class AccessListTests: XCTestCase {
     }
 
     func testOnlyARecordingMayAskForTheCameraTheMicrophoneAndTheKeys() throws {
-        let script = spots.spotFile("tape")
-        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = { record = '' }")
-        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "tape" })
+        let spot = try scanned("tape", toml: "uses = { record = '' }")
 
         let standing = SpotStanding(spot, statuses: [:], last: [:], refused: [:])
 
@@ -69,9 +70,7 @@ final class AccessListTests: XCTestCase {
     }
 
     func testAnActionNeedsItsAccessAloneSoTheSpotOpensAndTheActionLocks() throws {
-        let script = spots.spotFile("type")
-        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = { clipboard = '' }\n\n[actions.paste]\nuses = { paste = '' }")
-        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "type" })
+        let spot = try scanned("type", toml: "uses = { clipboard = '' }\n\n[actions.paste]\nuses = { paste = '' }")
 
         let denied = SpotStanding(spot, statuses: [.accessibility: .denied], last: [:], refused: [:])
         let allowed = SpotStanding(spot, statuses: [.accessibility: .allowed], last: [:], refused: [:])
@@ -84,9 +83,7 @@ final class AccessListTests: XCTestCase {
     }
 
     func testAKnownMissingAccessNeedsAccessBeforeThePastUsesAreReadAndAnUnreadOneWaits() throws {
-        let script = spots.spotFile("typist")
-        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = { paste = '' }")
-        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "typist" })
+        let spot = try scanned("typist", toml: "uses = { paste = '' }")
 
         XCTAssertEqual(SpotStanding(spot, statuses: [.accessibility: .denied], last: [:], refused: nil).readiness, .access)
         XCTAssertEqual(SpotStanding(spot, statuses: [.accessibility: .allowed], last: [:], refused: nil).readiness, .unread)
@@ -95,18 +92,14 @@ final class AccessListTests: XCTestCase {
     }
 
     func testAKnownMissingAccessNeedsAccessWhileAnotherIsUnread() throws {
-        let script = spots.spotFile("film")
-        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = { paste = '', screen = '' }")
-        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "film" })
+        let spot = try scanned("film", toml: "uses = { paste = '', screen = '' }")
 
         XCTAssertEqual(SpotStanding(spot, statuses: [.screen: .denied], last: [:], refused: [:]).readiness, .access)
         XCTAssertEqual(SpotStanding(spot, statuses: [.screen: .allowed], last: [:], refused: [:]).readiness, .unread)
     }
 
     func testTheBannerOfASpotThatLacksAnAccessSpeaksInTheWordsOfTheAsk() throws {
-        let script = spots.spotFile("typist")
-        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = { paste = '' }")
-        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "typist" })
+        let spot = try scanned("typist", toml: "uses = { paste = '' }")
 
         let banner = try XCTUnwrap(SpotStanding(spot, statuses: [.accessibility: .denied], last: [:], refused: [:]).banner)
 

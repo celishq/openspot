@@ -62,11 +62,6 @@ final class AccountMarkerTests: BuiltInCase {
         return said
     }
 
-    private func everything(in folder: URL) -> String {
-        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
-        return files.compactMap { try? String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n")
-    }
-
     func testNoAccountVerbGivesAWordToAnyCaller() async throws {
         try keepTheKey()
 

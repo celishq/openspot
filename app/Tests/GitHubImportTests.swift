@@ -16,15 +16,7 @@ final class GitHubImportTests: XCTestCase {
         owner = "friend\(UUID().uuidString.prefix(8).lowercased())"
         let trash = root.appendingPathComponent("trash", isDirectory: true)
         try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
-        places = AppPlaces(
-            environment: ["OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": spots.path, "OPENSPOT_CORE": core.path],
-            home: root,
-            defaults: UserDefaults(suiteName: "openspot-github-\(UUID().uuidString)") ?? .standard,
-            trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
-            defaultConfig: nil,
-            fetch: Fetch(configuration: FakeWeb.configuration, wait: 30),
-            servers: .test
-        )
+        places = .test(in: root, fetch: Fetch(configuration: FakeWeb.configuration, wait: 30), network: nil)
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("timer.spot/timer.sh"), toml: "title = 'Timer'")
     }
 

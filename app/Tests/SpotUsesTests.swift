@@ -24,10 +24,6 @@ final class SpotUsesTests: SpotRunsCase {
         try await super.tearDown()
     }
 
-    private func lister(toml: String = "") throws {
-        try script(toml: toml, "[ \"$1\" = show ] && exit 0\nOPENSPOT_CONFIG='\(config.path)' '\(client.path)' setting list > /dev/null && echo done >> '\(path("done"))'")
-    }
-
     private func press() async throws {
         let count = log("done").count
         let run = try XCTUnwrap(runs.byID["script"])

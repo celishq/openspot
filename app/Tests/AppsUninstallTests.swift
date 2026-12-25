@@ -3,7 +3,7 @@ import XCTest
 
 final class AppsUninstallTests: RepoSpotsCase {
     private func apps() throws -> Spot {
-        try XCTUnwrap(try scan.spots.first { $0.name == "Uninstall Apps" })
+        try shipped("Uninstall Apps")
     }
 
     private static func library(_ folder: URL, _ path: String) throws -> URL {
@@ -50,7 +50,7 @@ final class AppsUninstallTests: RepoSpotsCase {
 
     func testTheMenuOfAnAppInAppsOffersUninstallWhichOpensTheUninstallPageOfThatApp() async throws {
         let uninstall = try apps()
-        let listing = try XCTUnwrap(try scan.spots.first { $0.name == "Apps" })
+        let listing = try shipped("Apps")
         try await withPrivateHome { folder in
             let app = try Self.fullApp(in: folder)
             let listed = try await listing.items(timeout: 60)

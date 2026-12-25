@@ -3,7 +3,7 @@ import XCTest
 
 final class LinksSpotTests: RepoSpotsCase {
     func testLinksShowsTheIconThatOpenspotKeptForItsSite() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             try await self.savedLink("https://icons.test/deep/page", in: links)
             let items = try await links.items(timeout: 60).items
@@ -14,7 +14,7 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
     func testLinksKeepsItsGlyphWhenASiteHasNoIconAndAReadAsksTheWebNothing() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             try await self.savedLink("https://none.test", in: links)
             let before = try self.read("fetched", in: folder)
@@ -29,7 +29,7 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
     func testAReadStartsNoCatOrLsAndAsksTheWebNothing() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             let data = folder.appendingPathComponent("home/.config/openspot/data/links")
             try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
@@ -48,7 +48,7 @@ final class LinksSpotTests: RepoSpotsCase {
     }
 
     func testAnIconThatAnOlderLinksKeptStillShows() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             let data = folder.appendingPathComponent("home/.config/openspot/data/links")
             let icon = data.appendingPathComponent("icons/old.test.png")
@@ -62,7 +62,7 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
     func testASaveReadsOnlyTheLinkItSaved() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             let data = folder.appendingPathComponent("home/.config/openspot/data/links")
             try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
@@ -74,7 +74,7 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
     func testASaveReadsTheLinkInsideItsCall() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             FileManager.default.createFile(atPath: folder.appendingPathComponent("read-pause").path, contents: Data())
 
@@ -84,7 +84,7 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
     func testAStopDuringTheReadEndsTheSave() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             let save = ScriptProcess(url: links.url, arguments: ["new"], mode: .once(input: "input.title=Slow\ninput.url=https://slow.test\n"), stopPause: 0.5, dataName: links.dataName, base: TestEnvironment.values)
             let frames = save.start()
@@ -97,7 +97,7 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
     func testALinkThatCannotBeReachedIsSavedAndReadAgainAtTheNextSave() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             try await self.savedLink("https://unreachable.test/a", in: links)
             try await self.savedLink("https://unreachable.test/b", in: links)
@@ -120,7 +120,7 @@ final class LinksSpotTests: RepoSpotsCase {
     }
 
     func testAnEditReadsItsNewLink() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             let edit = try await action("edit", of: links)
             let data = folder.appendingPathComponent("home/.config/openspot/data/links")
@@ -140,7 +140,7 @@ final class LinksSpotTests: RepoSpotsCase {
     }
 
     func testNewTakesTheTextOfASlashCommandAsItsLink() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             let new = try await self.action("new", of: links)
             XCTAssertEqual(new.placeholder, "Link to add")
@@ -159,7 +159,7 @@ final class LinksSpotTests: RepoSpotsCase {
     }
 
     func testLinksCompletesALinkAndOpensAndCopiesIt() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             let new = try await action("new", of: links)
             let (form, page) = try await self.pushedForm(new, of: links, item: nil, in: folder)
@@ -185,7 +185,7 @@ final class LinksSpotTests: RepoSpotsCase {
     }
 
     func testANewLinkOrAnEditWithNoNameIsNamedByItsLink() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             let new = try await self.action("new", of: links)
             let (form, page) = try await self.pushedForm(new, of: links, item: nil, in: folder)
@@ -210,7 +210,7 @@ final class LinksSpotTests: RepoSpotsCase {
     }
 
     func testAddToLinksKeepsTheLinkOfAChipUnderItsTitleOrItsLink() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             XCTAssertEqual(try links.action("add").title, "Add to Links")
 
@@ -225,7 +225,7 @@ final class LinksSpotTests: RepoSpotsCase {
     }
 
     func testLinksRefusesALinkWithSpaces() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             let new = try await action("new", of: links)
             let (form, page) = try await self.pushedForm(new, of: links, item: nil, in: folder)
@@ -242,7 +242,7 @@ final class LinksSpotTests: RepoSpotsCase {
     }
 
     func testLinksStartWithTheFolderShortcuts() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             let frame = try await links.items(timeout: 60)
             let items = frame.items
@@ -257,7 +257,7 @@ final class LinksSpotTests: RepoSpotsCase {
     }
 
     func testTwoQuickDeletesBothLand() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             let delete = try await self.action("delete", of: links)
             let items = try await links.items(timeout: 60).items
@@ -286,7 +286,7 @@ final class LinksSpotTests: RepoSpotsCase {
     }
 
     func testLinksOpensAFolderAndKeepsSpacesInItsPath() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             let place = folder.appendingPathComponent("home/My Work")
             try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
@@ -308,7 +308,7 @@ final class LinksSpotTests: RepoSpotsCase {
     }
 
     func testLinksSaysWhenAFolderIsGone() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             let downloads = try await links.items(timeout: 60).items.first { $0.title == "Downloads" }
             do {
@@ -322,7 +322,7 @@ final class LinksSpotTests: RepoSpotsCase {
     }
 
     func testLinksShowsAFolderInFinder() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
+        let links = try shipped("Links")
         try await withPrivateHome { folder in
             try FileManager.default.createDirectory(at: folder.appendingPathComponent("home/Downloads"), withIntermediateDirectories: true)
             let items = try await links.items(timeout: 60).items

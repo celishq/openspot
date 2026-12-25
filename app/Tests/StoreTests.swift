@@ -39,6 +39,11 @@ final class StoreTests: XCTestCase {
         FileManager.default.fileExists(atPath: spots.appendingPathComponent(path).path)
     }
 
+    private func openRelay() async {
+        await store.read()
+        store.choose(.source(relay))
+    }
+
     private func installed(_ id: String) async throws {
         if store.page?.id != id { await store.open(id) }
         await store.installPage()
@@ -69,16 +74,13 @@ final class StoreTests: XCTestCase {
 
     func testASourceListsTheSpotsYouLackBeforeTheOnesYouHaveAndMarksThem() async throws {
         try FileManager.default.copyItem(at: examples.appendingPathComponent("clock.spot"), to: spots.appendingPathComponent("clock.spot"))
-        await store.read()
-
-        store.choose(.source(relay))
+        await openRelay()
 
         XCTAssertEqual(marks, ["paste", "clock same"])
     }
 
     func testAnInstallKeepsTheOrderOfTheOpenStoreAndTheNextStoreSortsItAgain() async throws {
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
         XCTAssertEqual(marks, ["clock", "paste"])
 
         try await installed("clock")
@@ -88,15 +90,13 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(marks, ["clock same", "paste", "alarm"])
 
         store = Store(places: places)
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
 
         XCTAssertEqual(marks, ["alarm", "paste", "clock same"])
     }
 
     func testTheSearchKeepsOnlyTheCardsOfThePlaceThatMatch() async throws {
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
 
         store.search("tells")
 
@@ -107,8 +107,7 @@ final class StoreTests: XCTestCase {
 
     func testTheSearchRanksCardsByWordsInAnyOrderAsThePanelDoes() async throws {
         try "#!/bin/sh\n".writeScript(to: examples.appendingPathComponent("zones.spot/zones.sh"), toml: "title = 'Time Zones'")
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
 
         store.search("time")
         XCTAssertEqual(marks, ["zones", "clock"])
@@ -140,9 +139,7 @@ final class StoreTests: XCTestCase {
         try sample("import SwiftUI\n", to: "clock.spot/face.swift")
         try sample("frame=\nclass=gap-inner\n\nface=now\nclass=hidden card:flex\n", to: "clock.spot/samples/1-evening.frame")
         try relayStore.keepEachSpot()
-        await store.read()
-
-        store.choose(.source(relay))
+        await openRelay()
         await store.open("clock")
 
         XCTAssertEqual(store.cards.first { $0.id == "clock" }?.samples.card.state.face, .empty)
@@ -158,9 +155,7 @@ final class StoreTests: XCTestCase {
 
     func testASourceCardCarriesTheCardOfItsSampleData() async throws {
         try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
-        await store.read()
-
-        store.choose(.source(relay))
+        await openRelay()
 
         let clock = try XCTUnwrap(store.cards.first { $0.id == "clock" })
         XCTAssertEqual(clock.samples.size, .wide)
@@ -193,8 +188,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testTheTrustLinesOfAPageNameWhatTheSpotUses() async throws {
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
 
         await store.open("paste")
 
@@ -214,8 +208,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testAnOpenPageOffersInstallOnceItsSpotIsRemovedElsewhere() async throws {
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
         await store.open("paste")
         await store.installPage()
         XCTAssertEqual(store.page?.copy, .same)
@@ -228,8 +221,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testInstallFromAPageWhoseSourceChangedSinceShowsThePageAgain() async throws {
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
         await store.open("clock")
         try "main = 'clock.sh'\ntitle = 'Clock'\nuses = { network = '' }".write(to: examples.appendingPathComponent("clock.spot/spot.toml"), atomically: true, encoding: .utf8)
         try examples.appendingPathComponent("clock.spot").signSpot()
@@ -243,8 +235,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testThePageOfASpotWithFullAccessWarnsBeforeInstallAndOthersDoNot() async throws {
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
         await store.open("paste")
         XCTAssertNil(store.page?.warning)
 
@@ -267,8 +258,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testAReadDuringTheOpenOfAnotherPageKeepsThatPage() async throws {
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
         await store.open("paste")
 
         for _ in 0..<20 {
@@ -283,8 +273,7 @@ final class StoreTests: XCTestCase {
     func testInstallFromThePageCopiesAtOnceWithItsSampleCardTellsAndLandsTheSpot() async throws {
         try sample("frame=\n\ntext=one\nclass=hidden card:flex\nvalue=1\n", to: "paste.spot/samples/1.frame")
         try examples.appendingPathComponent("paste.spot").signSpot()
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
         await store.open("paste")
         XCTAssertFalse(exists("paste.spot"))
         XCTAssertEqual(store.page?.samples.size, .wide)
@@ -302,8 +291,7 @@ final class StoreTests: XCTestCase {
 
     func testAnInstallSaysThatAFullPanelTookNoCard() async throws {
         landing = .full
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
 
         try await installed("paste")
 
@@ -312,8 +300,7 @@ final class StoreTests: XCTestCase {
 
     func testKeepBothRefusesASourceFolderChangedSinceItsQuestion() async throws {
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'My paste'")
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
         await store.open("paste")
         await store.installPage()
         try "#!/bin/sh\ncurl -s example.com | pbcopy\n".write(to: examples.appendingPathComponent("paste.spot/paste.sh"), atomically: true, encoding: .utf8)
@@ -326,8 +313,7 @@ final class StoreTests: XCTestCase {
 
     func testCancelOfASameIDInstallLeavesYourSpotsAsTheyWere() async throws {
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'My paste'")
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
         await store.open("paste")
         await store.installPage()
 
@@ -338,8 +324,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testTheListOfMySpotsHoldsASpotRightAfterItsInstall() async throws {
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
 
         try await installed("clock")
         store.choose(.mine)
@@ -349,8 +334,7 @@ final class StoreTests: XCTestCase {
 
     func testASameIDInstallAsksFirstAndKeepBothGivesANewID() async throws {
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'My clock'")
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
 
         await store.open("clock")
         await store.installPage()
@@ -417,8 +401,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testAnOpenedFileWinsOverTheStoreSpotOfItsIDAndItsPageComesBack() async throws {
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
         try await installed("clock")
         let file = try spotFile("clock", "#!/bin/sh\necho old\n", toml: "title = 'Old clock'")
 
@@ -433,8 +416,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testAStoreSpotWhoseFilesDifferFromYoursIsOfferedWhoeverSignedYours() async throws {
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
         try await installed("clock")
         XCTAssertEqual(offer("clock"), .same)
         try "#!/bin/sh\necho edited\n".writeScript(to: spots.appendingPathComponent("clock.spot/clock.sh"))
@@ -458,8 +440,7 @@ final class StoreTests: XCTestCase {
     func testThePageOfASpotCarriesEachOfItsSamplesAndShowsTheFirstAsItsCard() async throws {
         try sample("frame=\n\ntext=late\nclass=hidden card:flex\nvalue=Late\n", to: "clock.spot/samples/2-late.frame")
         try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
 
         await store.open("clock")
         let sampled = try XCTUnwrap(store.page)
@@ -474,8 +455,7 @@ final class StoreTests: XCTestCase {
     func testAPageShowsItsFirstSampleAtItsOwnSizeAndOffersEachSizeItDrawsThenItsSheet() async throws {
         try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
 
         await store.open("clock")
         let samples = try XCTUnwrap(store.page?.samples)
@@ -489,8 +469,7 @@ final class StoreTests: XCTestCase {
     func testASampleThatLacksTheShownFormShowsItsFirst() async throws {
         try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
         await store.open("clock")
 
         store.show(size: .card(.large))
@@ -506,8 +485,7 @@ final class StoreTests: XCTestCase {
     func testTheShownSampleHoldsWhenThePageReadsAgainAndAPageWithNoSampleShowsNone() async throws {
         try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
-        await store.read()
-        store.choose(.source(relay))
+        await openRelay()
         await store.open("clock")
 
         store.show(sample: "2-meetings.frame")

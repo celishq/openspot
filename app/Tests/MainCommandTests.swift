@@ -13,16 +13,19 @@ final class MainCommandTests: PanelCase {
         try "#!/bin/sh\n\(TestSpot.notify) \"Ran $1\"\n".writeScript(to: spots.spotFile(name), toml: toml)
     }
 
+    private func find(_ id: String) async throws {
+        await openPanel()
+        model.query = id
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == id }))
+    }
+
     private func entry(_ id: String) throws -> SpotsModel.Entry {
         try XCTUnwrap(model.entries.first { $0.id == id })
     }
 
     func testReturnRunsTheOneCommandAtOnce() async throws {
         try script("dictate", toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'")
-        await openPanel()
-
-        model.query = "dictate"
-        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "dictate" }))
+        try await find("dictate")
         XCTAssertEqual(model.hint.text, "⏎ Dictate   ⌘, Settings   ⌘K Actions")
         model.run(try entry("dictate"))
 
@@ -35,9 +38,7 @@ final class MainCommandTests: PanelCase {
     func testReturnShowsTheFormThatTheOneCommandPrintsBeforeItRuns() async throws {
         try "#!/bin/sh\ncase \"$1\" in show) printf 'item=one\\ntitle=Berlin\\n' ;; plan) grep -q '^input.hour=.' || { printf 'form=plan\\ntitle=Plan a call\\n\\nfield=hour\\ntitle=Hour\\ntype=number\\n'; exit 0; }; \(TestSpot.notify) 'Ran plan' ;; esac\n"
             .writeScript(to: spots.spotFile("cities"), toml: "title = 'Cities'\n[actions.plan]\ntitle = 'Plan a call'\ninputs.hour = 'number'\nclose = false")
-        await openPanel()
-        model.query = "cities"
-        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "cities" }))
+        try await find("cities")
 
         model.runSelected()
 
@@ -48,9 +49,7 @@ final class MainCommandTests: PanelCase {
 
     func testReturnRunsTheOneCommandThatKeepsThePanelOfASpotWithNoSheet() async throws {
         try script("arrange", toml: "title = 'Arrange'\n[actions.edit]\ntitle = 'Arrange'\nclose = false")
-        await openPanel()
-        model.query = "arrange"
-        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "arrange" }))
+        try await find("arrange")
 
         XCTAssertEqual(model.hint.text, "⏎ Arrange   ⌘, Settings   ⌘K Actions")
         model.runSelected()
@@ -62,9 +61,7 @@ final class MainCommandTests: PanelCase {
 
     func testReturnRunsTheFirstOfSeveralCommandsOfASpotWithNoSheetAndTheMenuListsTheRest() async throws {
         try script("move", toml: "title = 'Move'\n[actions.place]\ntitle = 'Place Window'\n[actions.left]\ntitle = 'Left Side'\n[actions.full]\ntitle = 'Full Screen'")
-        await openPanel()
-        model.query = "move"
-        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "move" }))
+        try await find("move")
 
         XCTAssertEqual(model.hint.text, "⏎ Place Window   ⌘, Settings   ⌘K Actions")
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
@@ -79,9 +76,7 @@ final class MainCommandTests: PanelCase {
 
     func testReturnOpensTheSheetOfASpotWhoseOnlyActionNeedsAFileAndTheMenuLeavesTheActionOut() async throws {
         try script("shelf", toml: "title = 'Shelf'\n[actions.keep]\ntitle = 'Keep'\ntakes = ['*']\ninputs.files = { type = '[file]', required = true }\n\(TestSpot.sheet)")
-        await openPanel()
-        model.query = "shelf"
-        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "shelf" }))
+        try await find("shelf")
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         XCTAssertFalse(try XCTUnwrap(model.menu).rows.map(\.title).contains("Keep"))
@@ -93,9 +88,7 @@ final class MainCommandTests: PanelCase {
 
     func testASpotWithNoSheetHasNoOpenInItsMenuBesideItsAction() async throws {
         try script("desk", toml: "title = 'Desk'\nsheet = false\n[actions.lay]\ntitle = 'Lay'\n[on]\n'openspot.app.launch' = true")
-        await openPanel()
-        model.query = "desk"
-        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "desk" }))
+        try await find("desk")
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
 
@@ -152,9 +145,7 @@ final class MainCommandTests: PanelCase {
         #!/bin/sh
         if [ "$(\(TestSpot.input("dry-run")))" = true ]; then echo dry >> '\(log.path)'; else echo "$1" >> '\(log.path)'; fi
         """.writeScript(to: spots.spotFile("water"), toml: "title = 'Water'\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true")
-        await openPanel()
-        model.query = "water"
-        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "water" }))
+        try await find("water")
 
         model.runSelected()
 
@@ -176,9 +167,7 @@ final class MainCommandTests: PanelCase {
     func testReturnRunsTheOneCommandOfASpotWithRowsAndOpenInTheMenuShowsTheRows() async throws {
         try "#!/bin/sh\ncase \"$1\" in show) printf 'item=one\\ntitle=Hello there\\n\\nitem=two\\ntitle=Second\\n' ;; dictate) \(TestSpot.notify) 'Ran dictate' ;; esac\n"
             .writeScript(to: spots.spotFile("dictate"), toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n\(TestSpot.sheet)\n\"openspot.app.update\" = true")
-        await openPanel()
-        model.query = "dictate"
-        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "dictate" }))
+        try await find("dictate")
 
         XCTAssertEqual(try entry("dictate").spot.mainCommand, "dictate")
         XCTAssertFalse(try entry("dictate").spot.opensOnReturn)
@@ -271,9 +260,7 @@ final class MainCommandTests: PanelCase {
 
     func testACommandWithConfirmRunsWhenItsToastLeaves() async throws {
         try script("wipe", toml: wiping)
-        await openPanel()
-        model.query = "wipe"
-        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "wipe" }))
+        try await find("wipe")
 
         model.run(try entry("wipe"))
 
@@ -321,9 +308,7 @@ final class MainCommandTests: PanelCase {
 
     func testAMenuRowWithConfirmClosesTheMenuAndRunsWhenItsToastLeaves() async throws {
         try script("wipe", toml: "\(wiping)\n[actions.keep]\ntitle = 'Keep'\n\(TestSpot.sheet)")
-        await openPanel()
-        model.query = "wipe"
-        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "wipe" }))
+        try await find("wipe")
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
 
         model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Wipe" }))

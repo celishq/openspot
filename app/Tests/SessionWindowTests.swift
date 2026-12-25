@@ -130,7 +130,7 @@ final class SessionWindowTests: PanelCase {
     func testCommandYOnACardOpensTheTimelineWindowFilteredToThatSpot() async throws {
         let core = folder.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let repo = Repo.root
         try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot"), withDestinationURL: repo.appendingPathComponent("core/openspot.spot"))
         await model.reload()
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "other" }))
@@ -142,7 +142,7 @@ final class SessionWindowTests: PanelCase {
     }
 
     func testShiftCommandYIsTheDefaultKeyOfTheTimeline() throws {
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let repo = Repo.root
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
         XCTAssertEqual(SpotChoices().spot(openedBy: ActionKey(name: "y", isCommand: true, isShift: true), over: defaults.arrangement), SpotsModel.timelineSpot)
@@ -163,7 +163,7 @@ final class SessionWindowTests: PanelCase {
     func testSlashTimelineAndReturnOpensTheTimelineWindow() async throws {
         let core = folder.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let repo = Repo.root
         try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot"), withDestinationURL: repo.appendingPathComponent("core/openspot.spot"))
         takeCalls()
         await model.reload()

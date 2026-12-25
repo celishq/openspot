@@ -39,7 +39,7 @@ final class FirstLaunchTests: PanelCase {
     }
 
     func testEveryCoreSpotLoads() throws {
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let repo = Repo.root
 
         let scan = try SpotsFolder(url: fresh, core: repo.appendingPathComponent("core")).scan()
 

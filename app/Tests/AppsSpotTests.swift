@@ -3,7 +3,7 @@ import XCTest
 
 final class AppsSpotTests: RepoSpotsCase {
     private func apps() throws -> Spot {
-        try XCTUnwrap(try scan.spots.first { $0.name == "Apps" })
+        try shipped("Apps")
     }
 
     static func fakeApp(in folder: URL, running: Bool) throws -> URL {

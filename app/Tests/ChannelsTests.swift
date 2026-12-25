@@ -11,12 +11,16 @@ final class ChannelsTests: XCTestCase, FolderCase {
         folder = try temporaryFolder()
         inbox = try FakeInbox()
         try await wait("the inbox") { self.inbox.server != nil }
-        channels = Channels(store: ChannelStore(own: folder), file: folder.appendingPathComponent("open.json"), clock: RunClock())
+        channels = launched()
     }
 
     override func tearDown() async throws {
         channels.stop()
         inbox.stop()
+    }
+
+    private func launched() -> Channels {
+        Channels(store: ChannelStore(own: folder), file: openFile.url, clock: RunClock())
     }
 
     private func heard(kind: Int) -> [NostrEvent] {
@@ -111,7 +115,7 @@ final class ChannelsTests: XCTestCase, FolderCase {
         _ = try bring("Hello", from: .random(), to: channel)
         channels.take(.wake)
         try await wait("the offer") { offers == 1 }
-        let again = Channels(store: ChannelStore(own: folder), file: folder.appendingPathComponent("open.json"), clock: RunClock())
+        let again = launched()
         var laterOffers = 0
         again.deliver = { _ in laterOffers += 1; return Task { true } }
         try again.start()
@@ -154,7 +158,7 @@ final class ChannelsTests: XCTestCase, FolderCase {
 
     private func reached(_ channel: Channel) throws -> Channels {
         try ChannelStore(own: folder).keep(Channel(key: channel.key, name: channel.name, server: XCTUnwrap(inbox.server), keep: 600))
-        return Channels(store: ChannelStore(own: folder), file: folder.appendingPathComponent("open.json"), clock: RunClock())
+        return launched()
     }
 
     func testAnAnswerThatCannotReachTheServerWaitsLockedAndGoesAfterALaunch() async throws {
@@ -226,7 +230,6 @@ final class ChannelsTests: XCTestCase, FolderCase {
         try String(contentsOf: folder.appendingPathComponent("open.json"), encoding: .utf8).contains("\"answer\"")
     }
 
-
     func testAChannelRemovedWhileTheServerIsAwayGoesAfterALaunch() async throws {
         let store = ChannelStore(own: folder)
         let channel = Channel(key: try .random(), name: "Codes", server: try XCTUnwrap(inbox.server), keep: 600)
@@ -297,7 +300,7 @@ final class ChannelsTests: XCTestCase, FolderCase {
 
     func testAnAnswerWhoseTimeRunsOutWhileTheServerIsAwayTellsThePerson() async throws {
         _ = try answeredAway("button=approve", waitsUntil: Date().addingTimeInterval(-1))
-        let again = Channels(store: ChannelStore(own: folder), file: folder.appendingPathComponent("open.json"), clock: RunClock())
+        let again = launched()
         var lost: [String] = []
         again.onLostAnswer = { lost.append("\($0): \($1)") }
         try again.start()

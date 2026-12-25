@@ -12,14 +12,7 @@ final class RemoteSpotCommandTests: XCTestCase {
         server = "https://\(UUID().uuidString.lowercased()).example.com"
         let trash = root.appendingPathComponent("trash", isDirectory: true)
         try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
-        places = AppPlaces(
-            environment: ["OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": spots.path, "OPENSPOT_CORE": root.appendingPathComponent("core").path],
-            home: root,
-            defaults: UserDefaults(suiteName: "openspot-remote-\(UUID().uuidString)") ?? .standard,
-            trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
-            defaultConfig: nil,
-            fetch: Fetch(configuration: FakeWeb.configuration, wait: 30)
-        )
+        places = .test(in: root, fetch: Fetch(configuration: FakeWeb.configuration, wait: 30), network: nil)
     }
 
     private var spots: URL { root.appendingPathComponent("spots", isDirectory: true) }
@@ -377,7 +370,7 @@ final class RemoteSpotCommandTests: XCTestCase {
     }
 
     func testOnlyYouAndACoreSpotChangeYourServers() async throws {
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let repo = Repo.root
         let core = root.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: repo.appendingPathComponent("core/remote-spots.spot"), to: core.appendingPathComponent("remote-spots.spot"))
@@ -398,7 +391,7 @@ final class RemoteSpotCommandTests: XCTestCase {
     }
 
     func testRemoteSpotsAuthorizesToNoServerOfItsOwn() throws {
-        let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("core/remote-spots.spot")
+        let core = Repo.root.appendingPathComponent("core/remote-spots.spot")
 
         XCTAssertTrue(Manifest(folder: core).authorizedHosts.isEmpty)
     }

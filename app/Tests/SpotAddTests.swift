@@ -9,6 +9,10 @@ final class SpotAddTests: XCTestCase {
         ["OPENSPOT_CONFIG": root.path, "OPENSPOT_SPOTS": spots.path, "OPENSPOT_CORE": root.appendingPathComponent("core").path, "PWD": root.path, "PATH": "/usr/bin:/bin", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"]
     }
 
+    private var lock: SpotLock {
+        SpotLock(url: root.appendingPathComponent("spots.lock"))
+    }
+
     override func setUpWithError() throws {
         root = try temporaryFolder(named: "spot-add-\(UUID().uuidString.prefix(8))")
         spots = root.appendingPathComponent("spots")
@@ -176,7 +180,7 @@ final class SpotAddTests: XCTestCase {
         var discarded: [String] = []
         let trash = root.appendingPathComponent("trash")
         try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
-        let entry = try SpotLock(url: root.appendingPathComponent("spots.lock")).remove(id, from: spots) { url in
+        let entry = try lock.remove(id, from: spots) { url in
             discarded.append(url.lastPathComponent)
             try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(url.lastPathComponent))
         }
@@ -237,7 +241,7 @@ final class SpotAddTests: XCTestCase {
         XCTAssertEqual(removed.discarded, ["coffee.spot"])
         XCTAssertEqual(try ids(), [])
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: spots.path), [])
-        XCTAssertEqual(try SpotLock(url: root.appendingPathComponent("spots.lock")).entries(), [])
+        XCTAssertEqual(try lock.entries(), [])
     }
 
     func testAFolderThatCannotBeCopiedWholeLeavesNothing() async throws {
@@ -252,7 +256,7 @@ final class SpotAddTests: XCTestCase {
 
         XCTAssertEqual(answer.code, 1)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: spots.path), [])
-        XCTAssertEqual(try SpotLock(url: root.appendingPathComponent("spots.lock")).entries(), [])
+        XCTAssertEqual(try lock.entries(), [])
     }
 
     func testRemoveLeavesASpotThatAddDidNotAdd() async throws {
@@ -291,7 +295,7 @@ final class SpotAddTests: XCTestCase {
         _ = try await answer(["spot", "add", repo.url.path])
         _ = try await answer(["spot", "add", file.path])
 
-        let entries = try SpotLock(url: root.appendingPathComponent("spots.lock")).entries()
+        let entries = try lock.entries()
         XCTAssertEqual(entries.map(\.source), [repo.url.standardizedFileURL.path, file.path])
         XCTAssertEqual(entries.map(\.paths), [["coffee.spot"], ["cups.spot/cups.sh", "cups.spot/spot.toml"]])
         XCTAssertEqual(entries.first?.commit?.count, 40)
@@ -302,7 +306,7 @@ final class SpotAddTests: XCTestCase {
         let repo = try repo()
         _ = try await answer(["spot", "add", repo.url.path])
         let added = try files(in: spots)
-        let commit = try XCTUnwrap(try SpotLock(url: root.appendingPathComponent("spots.lock")).entries().first?.commit)
+        let commit = try XCTUnwrap(try lock.entries().first?.commit)
         try repo.commit(["coffee.sh": "#!/bin/sh\necho two\n"])
         try FileManager.default.removeItem(at: spots)
 
@@ -333,7 +337,7 @@ final class SpotAddTests: XCTestCase {
         XCTAssertEqual(first.code, 1)
         XCTAssertEqual(first.errors, "Coffee\n\nUses\nnetwork\n\nRuns by itself\nEvery 60 seconds\n\nFiles\ncoffee.spot/README.md\ncoffee.spot/coffee.sh\ncoffee.spot/spot.toml\n\nOpenspot added nothing. Run `openspot spot add \(repo.url.standardizedFileURL.path) --yes` to add it.\n")
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: spots.path), [])
-        XCTAssertEqual(try SpotLock(url: root.appendingPathComponent("spots.lock")).entries(), [])
+        XCTAssertEqual(try lock.entries(), [])
         let confirmed = try await answer(["spot", "add", repo.url.path, "--yes"])
         XCTAssertEqual(confirmed.code, 0, confirmed.errors)
         XCTAssertEqual(try ids(), ["coffee"])
@@ -359,7 +363,6 @@ final class SpotAddTests: XCTestCase {
         try "#!/bin/sh\necho one\n".writeScript(to: spots.appendingPathComponent("foo.spot/a.sh"))
         try "#!/bin/sh\necho b\n".writeScript(to: spots.appendingPathComponent("foo.spot/b.sh"))
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("foo.spot/mine.sh"))
-        let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))
         try JSONEncoder().encode([SpotLock.Entry(source: file.path, commit: nil, paths: ["foo.spot"], hash: nil, uses: [])]).write(to: lock.url)
 
         _ = try await lock.add(.file(file), to: spots, isConfirmed: true) { try FileManager.default.removeItem(at: $0) }
@@ -372,7 +375,6 @@ final class SpotAddTests: XCTestCase {
     func testRemoveTakesTheEntryOfTheSpotAndNotOneWithTheSameNameInAFolder() throws {
         try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("tools.spot/notes.sh"))
         try "#!/bin/sh\n".writeScript(to: spots.spotFile("notes"))
-        let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))
         try JSONEncoder().encode([
             SpotLock.Entry(source: "/a.spot", commit: nil, paths: ["tools.spot/notes.sh"], hash: nil, uses: []),
             SpotLock.Entry(source: "/b.spot", commit: nil, paths: ["notes.spot/notes.sh"], hash: nil, uses: [])
@@ -396,7 +398,6 @@ final class SpotAddTests: XCTestCase {
         let file = root.appendingPathComponent("Cups.spot")
         let (cups, proof) = try signed("#!/bin/sh\n", by: alice)
         try cups.zip(to: file)
-        let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))
 
         _ = try await lock.add(.file(file), to: spots, isConfirmed: true)
 
@@ -434,14 +435,13 @@ final class SpotAddTests: XCTestCase {
     func testAnAddKeepsTheChopOfEachAuthorThatMatchesItsRelease() async throws {
         let (file, account) = try signedWithChop()
 
-        _ = try await SpotLock(url: root.appendingPathComponent("spots.lock")).add(.file(file), to: spots, isConfirmed: true)
+        _ = try await lock.add(.file(file), to: spots, isConfirmed: true)
 
         XCTAssertEqual(ChopFolder(url: root.appendingPathComponent("accounts/\(account)/chop")).read().symbol, "star")
     }
 
     func testAnAddKeepsNoChopWhoseFilesDoNotMatchAndLeavesTheChopOfThisMac() async throws {
         let (file, account) = try signedWithChop(swapping: true)
-        let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))
 
         _ = try await lock.add(.file(file), to: spots, isConfirmed: true)
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("accounts/\(account)/chop").path))
@@ -457,7 +457,6 @@ final class SpotAddTests: XCTestCase {
         let alice = DemoAccount.alice.phrase
         let file = root.appendingPathComponent("Cups.spot")
         try signed("#!/bin/sh\n", by: alice).0.zip(to: file)
-        let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))
         _ = try await lock.add(.file(file), to: spots, isConfirmed: true)
 
         try signed("#!/bin/sh\necho other\n", by: alice).0.zip(to: file)
@@ -474,7 +473,7 @@ final class SpotAddTests: XCTestCase {
         let file = root.appendingPathComponent("Cups.spot")
         try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).zip(to: file)
 
-        _ = try await SpotLock(url: root.appendingPathComponent("spots.lock")).add(.file(file), to: spots, isConfirmed: true)
+        _ = try await lock.add(.file(file), to: spots, isConfirmed: true)
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("cups.spot/cups.sh").path))
     }
@@ -487,7 +486,7 @@ final class SpotAddTests: XCTestCase {
         let answer = try await answer(["spot", "add", "sources/odd", "--yes"])
 
         XCTAssertEqual(answer.code, 0, answer.errors)
-        XCTAssertNotNil(try SpotLock(url: root.appendingPathComponent("spots.lock")).entries().first?.hash)
+        XCTAssertNotNil(try lock.entries().first?.hash)
     }
 
     func testAddsAtTheSameTimeLoseNoEntryOfTheLock() async throws {
@@ -497,11 +496,10 @@ final class SpotAddTests: XCTestCase {
             try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("s\(index).sh"))
             return folder
         }
-        let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))
 
         await withTaskGroup(of: Void.self) { group in
             for source in sources {
-                group.addTask { [spots] in _ = try? await lock.add(.folder(source), to: spots!) }
+                group.addTask { [spots, lock] in _ = try? await lock.add(.folder(source), to: spots!) }
             }
         }
 
@@ -514,7 +512,7 @@ final class SpotAddTests: XCTestCase {
 
         _ = try await answer(["spot", "add", repo.url.path, "--yes"])
 
-        let entry = try XCTUnwrap(try SpotLock(url: root.appendingPathComponent("spots.lock")).entries().first)
+        let entry = try XCTUnwrap(try lock.entries().first)
         XCTAssertEqual(entry.hash?.count, 64)
         XCTAssertEqual(entry.uses, [.app, .network])
     }
@@ -529,7 +527,7 @@ final class SpotAddTests: XCTestCase {
         XCTAssertEqual(answer.code, 0, answer.errors)
         XCTAssertEqual(answer.output, "Updated coffee to \(commit.prefix(7)).\n")
         XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("coffee.spot/coffee.sh"), encoding: .utf8), "#!/bin/sh\necho two\n")
-        XCTAssertEqual(try SpotLock(url: root.appendingPathComponent("spots.lock")).entries().map(\.commit), [commit])
+        XCTAssertEqual(try lock.entries().map(\.commit), [commit])
     }
 
     func testAnUpdateThatAddsAUseNeedsYes() async throws {
@@ -545,8 +543,8 @@ final class SpotAddTests: XCTestCase {
         XCTAssertEqual(try files(in: spots), before)
         let accepted = try await answer(["spot", "add", repo.url.path, "--yes"])
         XCTAssertEqual(accepted.code, 0, accepted.errors)
-        XCTAssertEqual(try SpotLock(url: root.appendingPathComponent("spots.lock")).entries().map(\.uses), [[.network]])
-        XCTAssertEqual(try SpotLock(url: root.appendingPathComponent("spots.lock")).entries().map(\.commit), [commit])
+        XCTAssertEqual(try lock.entries().map(\.uses), [[.network]])
+        XCTAssertEqual(try lock.entries().map(\.commit), [commit])
     }
 
     func testAFirstAddOfASpotThatBindsAnotherNeedsYesAndAnUpdateThatAddsABindingNeedsYes() async throws {
@@ -656,7 +654,6 @@ final class SpotAddTests: XCTestCase {
         try FileManager.default.createDirectory(at: tea.deletingLastPathComponent(), withIntermediateDirectories: true)
         let first = try SpotPackage(naming: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\necho one\n".utf8)), .init(path: "tea.spot/old.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven()
         try first.zip(to: tea)
-        let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))
         var discarded: [String] = []
         let trash = root.appendingPathComponent("trash")
         try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
@@ -690,7 +687,7 @@ final class SpotAddTests: XCTestCase {
         let accepted = try await answer(["spot", "add", "--yes"])
         XCTAssertEqual(accepted.code, 0, accepted.errors)
         XCTAssertEqual(try ids(), ["tea"])
-        XCTAssertEqual(try SpotLock(url: root.appendingPathComponent("spots.lock")).entries().map(\.uses), [[.screen]])
+        XCTAssertEqual(try lock.entries().map(\.uses), [[.screen]])
     }
 
     func testWithNoSourceASourceThatIsGoneIsAFaultAndTheOthersComeBack() async throws {
@@ -708,6 +705,6 @@ final class SpotAddTests: XCTestCase {
         XCTAssertEqual(answer.code, 1)
         XCTAssertEqual(answer.errors, "tea: Openspot cannot find \(tea.standardizedFileURL.path).\n")
         XCTAssertEqual(try ids(), ["coffee"])
-        XCTAssertEqual(try SpotLock(url: root.appendingPathComponent("spots.lock")).entries().count, 2)
+        XCTAssertEqual(try lock.entries().count, 2)
     }
 }
