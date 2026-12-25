@@ -5,18 +5,20 @@ public struct SpotCheck: Sendable {
     public let timeout: TimeInterval
     public let views: ViewLibrary
     let callers: SpotCallers?
+    let only: String?
     let environment: [String: String]
 
     public init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), environment: [String: String] = ProcessInfo.processInfo.environment) {
         self.init(folder: folder, timeout: timeout, views: views, callers: nil, environment: environment)
     }
 
-    init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), callers: SpotCallers?, environment: [String: String] = ProcessInfo.processInfo.environment) {
+    init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), only: String? = nil, callers: SpotCallers?, environment: [String: String] = ProcessInfo.processInfo.environment) {
         self.environment = environment
         self.folder = folder
         self.timeout = timeout
         self.views = views
         self.callers = callers
+        self.only = only
     }
 
     public struct Finding: Equatable, Sendable, PrintedRecord {
@@ -45,7 +47,7 @@ public struct SpotCheck: Sendable {
 
     public func findings() async -> [Finding] {
         var built: [Finding] = []
-        for build in folder.readBuilds() where build.isDue() {
+        for build in folder.readBuilds() where (only == nil || build.folder.lastPathComponent == only) && build.isDue() {
             do {
                 try await build.run()
             } catch {
@@ -54,11 +56,15 @@ public struct SpotCheck: Sendable {
         }
         let scan: ScanResult
         do {
-            scan = try folder.scan()
+            scan = try scanned()
         } catch {
             return [Finding(spot: nil, file: folder.url.path, fault: "Cannot read \(folder.url.path).")]
         }
         var findings = built + scan.refused.map { Finding(spot: $0.file, file: SpotID($0.file).file(in: folder.url)?.path, fault: $0.reason) }
+        if let only, scan.scripts.isEmpty, findings.isEmpty {
+            let fault = "Openspot found no program to run in \(only). Name it as main in its \(Manifest.fileName), and make it executable with `chmod +x`."
+            return [Finding(spot: SpotID(path: only).name, file: folder.url.appendingPathComponent(only).path, fault: fault)]
+        }
         for script in scan.scripts {
             let manifest = Manifest(beside: script.url)
             if let fault = MachProgram.fault(of: script.url, name: manifest.title ?? script.id, manifest: manifest) {
@@ -150,8 +156,22 @@ public struct SpotCheck: Sendable {
         return findings
     }
 
+    func readScripts() -> [Spot] {
+        ((try? scanned())?.scripts ?? [])
+    }
+
+    private func scanned() throws -> ScanResult {
+        let scan = try folder.scan()
+        guard let only else { return scan }
+        let name = SpotID(path: only).name
+        return ScanResult(
+            files: scan.files.map { file in SpotFile(id: file.id, spots: file.spots.filter { $0.folder.lastPathComponent == only }) },
+            refused: scan.refused.filter { SpotID($0.file).name == name || $0.file == only }
+        )
+    }
+
     public func notes() throws -> [String] {
-        try folder.scan().scripts.filter { !$0.isBuiltIn }.sorted { $0.id < $1.id }.flatMap { script in
+        try scanned().scripts.filter { !$0.isBuiltIn }.sorted { $0.id < $1.id }.flatMap { script in
             script.manifestNotes.map { "\(script.id): \($0)" } + [Self.wayNote(of: script)].compactMap { $0 }
         }
     }

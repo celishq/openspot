@@ -8,10 +8,12 @@ final class SpotsWatch {
 
     private var stream: FSEventStreamRef?
     nonisolated private let onChange: @MainActor @Sendable () -> Void
+    nonisolated private let onFiles: @MainActor @Sendable (Set<String>) -> Void
     nonisolated private let paths: SpotsWatchPaths
 
-    init(folder: URL, config: URL, onChange: @escaping @MainActor @Sendable () -> Void) {
+    init(folder: URL, config: URL, onChange: @escaping @MainActor @Sendable () -> Void, onFiles: @escaping @MainActor @Sendable (Set<String>) -> Void) {
         self.onChange = onChange
+        self.onFiles = onFiles
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         paths = SpotsWatchPaths(folder: folder, config: config)
         var context = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(self).toOpaque(), retain: nil, release: nil, copyDescription: nil)
@@ -19,6 +21,9 @@ final class SpotsWatch {
             guard let info else { return }
             let watch = Unmanaged<SpotsWatch>.fromOpaque(info).takeUnretainedValue()
             let changed = (Unmanaged<CFArray>.fromOpaque(paths).takeUnretainedValue() as? [String]) ?? []
+            let spots = watch.paths.changedSpots(in: changed)
+            let onFiles = watch.onFiles
+            if !spots.isEmpty { DispatchQueue.main.async { onFiles(spots) } }
             guard changed.contains(where: watch.paths.reports) else { return }
             let onChange = watch.onChange
             DispatchQueue.main.async { onChange() }

@@ -564,6 +564,8 @@ confirm = "Deleting the last 15 minutes."
 
 [scripts.new.actions.folder]
 
+[scripts.new.actions.skill]
+
 [scripts.new.actions.guide]
 
 [scripts.setups.actions.clean]

@@ -70,9 +70,8 @@ public struct SpotPrompt: Equatable, Sendable {
 
     private var place: [String] {
         [
-            "The spots folder is \(folder.path).",
-            "If a sandbox holds you, request approval to run \(quoted) outside it. It talks to the app, and it starts each spot in a sandbox of its own.",
-            "If you can't write there, work on a copy of the spot in a folder that you can write to, and run \(quoted) spot add <folder>.spot --replace --yes after each change. Openspot then puts it in the spots folder for you."
+            "The spots folder is \(folder.path). Write straight into it. Openspot loads a spot when one of its files changes, checks it and draws it.",
+            "A sandbox may stop each command that starts a spot or reaches the app, such as \(quoted) spot run or \(quoted) render. Then work with \(quoted) check spot and \(quoted) spot log, which only read files."
         ]
     }
 
@@ -88,8 +87,8 @@ public struct SpotPrompt: Equatable, Sendable {
         [
             Self.simplest,
             "Give it 2 to 4 samples of made-up data, as the guide's Show it in the Store says.",
-            "It's done when \(quoted) check spots --json \"\(folder.path)\" prints [], its card looks right in \(quoted) render spot \(id) --card wide card.png, and each of its samples looks right in \(quoted) render spot \(id) --sample <name> sample.png, and with --card <size> at each size that its card draws.",
-            "At the end, run \(quoted) \(opening), and tell me what the spot runs on my Mac."
+            "After each change, run \(quoted) check spot \(id). It waits for the check of your last change, then prints each fault and the path of each picture. It's done when that prints No faults, and the card, the sheet and each sample look right in the pictures.",
+            "At the end, run \(quoted) \(opening), unless a sandbox stops it, and tell me what the spot runs on my Mac."
         ]
     }
 

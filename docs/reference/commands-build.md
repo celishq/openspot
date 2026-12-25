@@ -41,6 +41,7 @@ openspot check spots
 | `spot stats`        | None    | Works     | Any spot |
 | `check spots`       | None    | Works     | Any spot |
 | `check sheet`       | None    | Works     | Any spot |
+| `check spot`        | None    | Works     | Any spot |
 | `render sheet`      | None    | Works     | Any spot |
 | `render card`       | None    | Works     | Any spot |
 | `render spot`       | None    | Works     | Any spot |
@@ -231,6 +232,25 @@ a remote spot but sends no word to its server.
 ## check sheet
 
 `openspot check sheet`
+
+</details>
+
+<details>
+<summary><code>check spot</code> — Prints what Openspot found in a spot you changed.</summary>
+
+## check spot
+
+`openspot check spot <id>`
+
+Openspot checks each spot of your spots folder when one of its files changes, as [`check spots`](#check-spots) does, and draws its
+card, its sheet and its samples. This command waits for the check of the last change, then prints each fault, or `No faults.`, and the
+path of each picture. It only reads files, so an agent can run it in a sandbox.
+
+| Code | Means                                                             |
+| ---- | ----------------------------------------------------------------- |
+| `0`  | It has no fault.                                                  |
+| `1`  | It has a fault, and the check draws no picture until you fix it.  |
+| `5`  | Openspot didn't check it, such as when the app isn't running.     |
 
 </details>
 

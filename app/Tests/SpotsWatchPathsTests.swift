@@ -35,4 +35,13 @@ final class SpotsWatchPathsTests: XCTestCase {
         XCTAssertTrue(paths.reports(config + "/config.toml"))
         XCTAssertTrue(paths.reports(config + "/spots/new.spot/new.sh"))
     }
+
+    func testAChangedFileAtAnyDepthNamesItsSpotAndAHiddenOneDoesNot() {
+        let paths = SpotsWatchPaths(folder: folder.appendingPathComponent("config/spots"), config: folder.appendingPathComponent("config/config.toml"))
+        let spots = real(folder.appendingPathComponent("config/spots"))
+
+        let changed = paths.changedSpots(in: [spots + "/tea.spot/samples/1-full.frame", spots + "/tea.spot/tea.sh", spots + "/mint.spot/.git/HEAD", spots + "/AGENTS.md", spots])
+
+        XCTAssertEqual(changed, ["tea.spot"])
+    }
 }

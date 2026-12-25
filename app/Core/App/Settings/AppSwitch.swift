@@ -31,7 +31,7 @@ public enum AppSwitch: String, CaseIterable, Sendable {
         case .login: mac.login()?.isOn()
         case .autoUpdate: await app?.update?.isAutomatic
         case .link: mac.link()?.isOn
-        case .agentSkill: mac.skill()?.isLinked()
+        case .agentSkill: mac.skill()?.isOn()
         }
     }
 

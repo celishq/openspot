@@ -46,7 +46,7 @@ enum AppSetting: String, CaseIterable {
         case .undo: "How long you have to undo a deletion"
         case .autoUpdate: "If this is off, Openspot only tells you about a new version"
         case .link: "The command line tool"
-        case .agentSkill: "A skill that teaches Claude Code, Codex and other agents to make and change spots"
+        case .agentSkill: "Claude Code, Codex and other agents can make and change your spots without asking you"
         case .registries: "Domains that confirm a handle, in order, after the default"
         case .stores: "A relay lists the spots of a store, and a Blossom server holds their files. The Store shows each store in its own section"
         case .channelsServer: "Where your new channels take messages"

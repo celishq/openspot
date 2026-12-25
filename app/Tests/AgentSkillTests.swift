@@ -5,7 +5,7 @@ final class AgentSkillTests: XCTestCase {
     private var home: URL!
 
     private var target: URL { home.appendingPathComponent("Openspot.app/Contents/Resources/Skills/openspot") }
-    private var skill: AgentSkill { AgentSkill(home: home, target: target) }
+    private var skill: AgentSkill { AgentSkill(home: home, spots: home.appendingPathComponent("spots"), target: target) }
     private var links: [URL] { [".claude/skills/openspot", ".agents/skills/openspot"].map { home.appendingPathComponent($0) } }
 
     override func setUpWithError() throws {
@@ -17,24 +17,40 @@ final class AgentSkillTests: XCTestCase {
     }
 
     func testOnLinksTheSkillWhereEachAgentLooksAndOffRemovesTheLinks() throws {
-        XCTAssertFalse(skill.isLinked())
+        XCTAssertFalse(skill.isOn())
 
         try skill.set(true)
         try skill.set(true)
 
         XCTAssertEqual(destinations(), [target.path, target.path])
-        XCTAssertTrue(skill.isLinked())
+        XCTAssertTrue(skill.isOn())
 
         try skill.set(false)
 
         XCTAssertEqual(destinations(), [nil, nil])
-        XCTAssertFalse(skill.isLinked())
+        XCTAssertFalse(skill.isOn())
+    }
+
+    func testOnLetsCodexWriteToTheSpotsFolderWhenTheMacHasCodex() throws {
+        let config = home.appendingPathComponent(".codex/config.toml")
+        try FileManager.default.createDirectory(at: config.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "model = \"x\"\n".write(to: config, atomically: true, encoding: .utf8)
+        XCTAssertFalse(skill.isOn())
+
+        try skill.set(true)
+
+        XCTAssertEqual(try String(contentsOf: config, encoding: .utf8), "model = \"x\"\n\n[sandbox_workspace_write]\nwritable_roots = [\"\(home.path)/spots\"]\n")
+        XCTAssertTrue(skill.isOn())
+
+        try skill.set(false)
+
+        XCTAssertEqual(try String(contentsOf: config, encoding: .utf8), "model = \"x\"\n")
     }
 
     func testOnPointsALinkOfAMovedAppAtThisOne() throws {
         try FileManager.default.createDirectory(at: links[0].deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.createSymbolicLink(atPath: links[0].path, withDestinationPath: "/Gone/Openspot.app/skill")
-        XCTAssertFalse(skill.isLinked())
+        XCTAssertFalse(skill.isOn())
 
         try skill.set(true)
 
@@ -67,7 +83,7 @@ final class AgentSkillTests: XCTestCase {
         let status = try await answer(["app", "status"])
 
         XCTAssertEqual(set.code, 0, set.errors)
-        XCTAssertTrue(skill.isLinked())
+        XCTAssertTrue(skill.isOn())
         XCTAssertEqual(TextBlock.blocks(in: status.output).first?.value("agent-skill"), "true")
     }
 
@@ -77,7 +93,7 @@ final class AgentSkillTests: XCTestCase {
         let commands = RepoDoc.matches("`(openspot [^`]+)`", in: doc.prose).map { $0[1] }
 
         XCTAssertTrue(head.contains("name: \(AgentSkill.name)\n"), head)
-        XCTAssertLessThan(head.count, 1024)
+        XCTAssertLessThan(try XCTUnwrap(head.components(separatedBy: "\n").first { $0.hasPrefix("description: ") }).count, 1024)
         XCTAssertEqual(commands.count, 3)
         for command in commands {
             let words = command.replacingOccurrences(of: "\"?<[^>]*>\"?", with: "x", options: .regularExpression).split(separator: " ").dropFirst().map(String.init)

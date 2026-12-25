@@ -69,6 +69,17 @@ openspot spot log weather
 To open the failed calls in the Timeline, click the warning sign, or press `⌘Y` on the card. To have a coding agent fix
 one, press `⌘K` on the run and copy a prompt.
 
+## Let Openspot check it
+
+When Openspot runs, it checks and draws a spot of your spots folder after each change. To wait for that and see what it found, run:
+
+```sh norun
+openspot check spot weather
+```
+
+It prints each fault, or `No faults.`, and the path of each picture. In a sandbox, such as the one of Codex, `spot run` and `render`
+can't start a spot, so use this and `spot log` there.
+
 ## Check it
 
 A spot can look right and still hold a mistake, such as a use it forgot to declare. To load and run each spot of

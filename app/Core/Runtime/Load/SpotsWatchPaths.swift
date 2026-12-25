@@ -17,6 +17,16 @@ public struct SpotsWatchPaths: Sendable {
         path == config || folder.reads(path)
     }
 
+    public func changedSpots(in paths: [String]) -> Set<String> {
+        let root = folder.url.path + "/"
+        return Set(paths.compactMap { path in
+            guard path.hasPrefix(root) else { return nil }
+            let parts = path.dropFirst(root.count).split(separator: "/")
+            guard let first = parts.first, (first as NSString).pathExtension == SpotPackage.fileExtension, !parts.contains(where: { $0.hasPrefix(".") }) else { return nil }
+            return String(first)
+        })
+    }
+
     private static func real(_ path: String) -> String {
         if let resolved = realpath(path, nil) {
             defer { free(resolved) }

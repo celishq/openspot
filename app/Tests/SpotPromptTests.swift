@@ -39,22 +39,23 @@ final class SpotPromptTests: XCTestCase {
         let text = prompt(app: app).building("Show the weather")
 
         XCTAssertTrue(text.contains("\"\(app)\" guide build-and-check-a-spot"))
-        XCTAssertTrue(text.contains("\"\(app)\" check spots --json"))
+        XCTAssertTrue(text.contains("\"\(app)\" check spot <id>"))
         XCTAssertTrue(text.contains("\"\(app)\" panel top <id> --select"))
         XCTAssertFalse(text.contains(" \(app) "))
     }
 
-    func testEachPromptSaysHowAnAgentInASandboxHandsASpotOver() {
-        for text in [prompt().building("Show the weather"), prompt().changing(weather, wish: "Show the rain too")] {
-            XCTAssertTrue(text.contains("\"openspot\" spot add <folder>.spot --replace --yes"), text)
-            XCTAssertTrue(text.contains("request approval to run \"openspot\" outside it"), text)
+    func testEachPromptWritesStraightIntoTheSpotsFolderAndReadsTheCheckOfOpenspot() {
+        for (text, id) in [(prompt().building("Show the weather"), "<id>"), (prompt().changing(weather, wish: "Show the rain too"), "weather")] {
+            XCTAssertTrue(text.contains("Write straight into it."), text)
+            XCTAssertTrue(text.contains("run \"openspot\" check spot \(id)."), text)
+            XCTAssertFalse(text.contains("spot add"), text)
         }
     }
 
     func testANewOrAChangedSpotIsDoneOnlyWhenItsSamplesLookRightInTheStore() {
         for text in [prompt().building("Show the weather"), prompt().changing(weather, wish: "Show the rain too")] {
             XCTAssertTrue(text.contains("samples"), text)
-            XCTAssertTrue(text.contains("--sample <name> sample.png"), text)
+            XCTAssertTrue(text.contains("each sample look right in the pictures"), text)
         }
     }
 
