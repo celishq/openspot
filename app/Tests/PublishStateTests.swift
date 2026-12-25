@@ -21,6 +21,7 @@ final class PublishStateTests: XCTestCase {
         XCTAssertNil(waiting.offer)
         XCTAssertNil(approved.offer)
         XCTAssertNil(approved.mark)
+        XCTAssertFalse(approved.needsYou)
     }
 
     func testAnEditAfterAPublishOffersTheNextVersionAndMarksTheRow() {
@@ -39,18 +40,8 @@ final class PublishStateTests: XCTestCase {
         XCTAssertEqual(item.publishState, .changed(since: 3, next: 4))
     }
 
-    func testAnApprovalNotSeenYetNeedsYouUntilItsPageOpens() {
-        var item = yours(published: .released(3, .approved), version: 3, isEdited: false)
-        let seen = item
-        item.attention = .newVerdict
-
-        XCTAssertEqual(item.mark, .needsYou(.newVerdict))
-        XCTAssertNil(seen.mark)
-    }
-
     func testARowNeedsYouForOneReasonPermissionFirstThenARejection() {
-        var rejected = yours(published: .released(3, .rejected(reason: "No.")), version: 3, isEdited: false)
-        rejected.attention = .newVerdict
+        let rejected = yours(published: .released(3, .rejected(reason: "No.")), version: 3, isEdited: false)
         var lacking = rejected
         lacking.attention = .permission
 

@@ -53,7 +53,7 @@ final class StoreWatchTests: XCTestCase {
         return try StoreRelease(event: XCTUnwrap(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).last))
     }
 
-    func testAVerdictAfterTheFirstReadRaisesItsEventAndMarksItsSpotUntilSeen() async throws {
+    func testAVerdictAfterTheFirstReadRaisesItsEventOnce() async throws {
         let release = try await publish()
         let watch = watch(on: "author")
         let first = await watch.check()
@@ -64,16 +64,10 @@ final class StoreWatchTests: XCTestCase {
         _ = try await call(["store", "approve", release.id], on: "admin")
         let next = await watch.check()
         XCTAssertEqual(raised, ["openspot.store.verdict cups"])
-        XCTAssertEqual(watch.unseen, ["cups"])
         XCTAssertEqual(watch.releases["cups"]?.status, .approved)
         XCTAssertEqual(next, clock.time.addingTimeInterval(StoreWatch.storeEvery))
 
-        watch.see("cups")
-        XCTAssertEqual(watch.unseen, [])
-        try await wait("the watch keeps that you saw the verdict", until: { StoreWatch.readRecord(in: self.places("author"))?.unseen == [] })
-        let later = self.watch(on: "author")
-        _ = await later.check()
-        XCTAssertEqual(later.unseen, [])
+        _ = await self.watch(on: "author").check()
         XCTAssertEqual(raised, ["openspot.store.verdict cups"])
     }
 
