@@ -1235,6 +1235,36 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(try places("reader").spots.scan().files.map(\.id).sorted(), ["cups", "cups-2"])
     }
 
+    func testADownloadThatANewerReleaseOvertookTakesNothing() async throws {
+        let (_, mugs, _) = try await updatesOfTwo()
+        let places = places("reader")
+        let copy = places.defaultStore(in: places.config.read()).copy
+        let network = try XCTUnwrap(places.network)
+        let before = server.fetched.count
+        let held = server.holdBlobs()
+        let download = Task { try await copy.get("mugs.spot", network: network) }
+        try await wait("the download asks for a file") { self.server.fetched.count > before }
+        try change("mugs", to: "Mugs 3")
+        let next = try await approve(publish("mugs"))
+        let refresh = Task { try await self.listed(on: "reader") }
+        try await wait("the Store lists the newer release") { copy.listing(event: next.id) != nil }
+        held.finish()
+        _ = try await refresh.value
+
+        do {
+            try await download.value
+            XCTFail("the download put the older release in place")
+        } catch {
+            XCTAssertEqual(ServerFault(error).errorDescription, "The Store changed its release of Mugs, so Openspot took nothing. Try again.")
+        }
+
+        XCTAssertNotEqual(mugs.id, next.id)
+        XCTAssertEqual(SpotProof(installedIn: copy.folder.appendingPathComponent("mugs.spot"))?.last.id, next.last.id)
+        let updated = try await call(["store", "update", "mugs"], on: "reader")
+        XCTAssertEqual(updated.code, 0, updated.errors)
+        XCTAssertEqual(try source(of: "mugs"), "store:wss://relay.openspot.sh#\(next.id)")
+    }
+
     private func shareSetup() async throws -> URL {
         _ = try await approve(publish())
         let file = root.appendingPathComponent("Work.setup")
