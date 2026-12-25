@@ -243,7 +243,7 @@ extension SpotsModel {
             closeMenu()
             let opensSheet = openSheetID != id
             if opensSheet { pushFirst(id, moving: isShown, source: selectedEntry.flatMap { $0.spot.id == id ? $0.id : nil }) }
-            self.form = FormSession(draft: FormDraft(form: form, prefill: prefill), entry: target.entry, action: action, item: target.item, openedSheet: opensSheet)
+            self.form = FormSession(draft: FormDraft(form: form, prefill: prefill), entry: target.entry, action: action, item: target.item, openedSheet: opensSheet, page: FlowSheet(spot: id, route: opensSheet ? nil : runsByID[id]?.route))
         case .shown where target.entry.spot.kind.opensSheet:
             if openSheetID != id { pushFirst(id, moving: isShown) }
         case .shown, .done:
@@ -263,7 +263,7 @@ extension SpotsModel {
             pushFirst(id, moving: true)
             let form = ItemForm(title: field.title, fields: [ItemForm.Field(name: key, label: field.title, type: .secret)])
             let action = CommandAction.secret(key, title: field.title)
-            self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, openedSheet: true)
+            self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, openedSheet: true, page: FlowSheet(spot: id))
             return true
         }
         if let field = entry.spot.settings.first(where: { $0.id == key && !$0.options.isEmpty }) {
@@ -271,7 +271,7 @@ extension SpotsModel {
             let options = field.options.map { SpotPart.Option(id: $0, title: $0) }
             let form = ItemForm(title: field.title, fields: [ItemForm.Field(name: key, label: field.title, type: .choice, value: runs.settings[id]?[key], options: options)])
             let action = CommandAction.option(key, title: field.title)
-            self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, openedSheet: true)
+            self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, openedSheet: true, page: FlowSheet(spot: id))
             return true
         }
         let action = CommandAction(id: key, title: "Change \(key)", scope: .spot, after: .stay)
@@ -312,7 +312,7 @@ extension SpotsModel {
         let route = runsByID[id]?.route
         guard openSheetID == id || flow.current?.spot == id, let entry = entry(id), self.form == nil || self.form?.route != route else { return }
         let press = CommandAction(id: ScriptEntry.press.name, title: form.title)
-        self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: press, item: nil, openedSheet: route == nil, route: route)
+        self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: press, item: nil, openedSheet: route == nil, page: FlowSheet(spot: id, route: route), isPage: true)
     }
 
     public func submitForm() {

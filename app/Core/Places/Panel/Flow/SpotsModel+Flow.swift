@@ -98,6 +98,13 @@ extension SpotsModel {
         }
     }
 
+    public func swipe(by step: Int) -> Bool {
+        asOnePress {
+            guard mode == .sheet || mode == .panel else { return false }
+            return turnPage(by: step) || (step < 0 ? back() : forward())
+        }
+    }
+
     func move(_ move: FlowMove, in id: String) {
         let isPush = if case .push = move { true } else { false }
         let isClose = move == .close && flow.current?.spot == id
@@ -139,7 +146,7 @@ extension SpotsModel {
     }
 
     func show(_ page: FlowSheet, moving: Bool) {
-        let leavesForm = form?.route.map { $0 != page.route } == true
+        let leavesForm = form?.page.map { $0 != page } == true
         let steps = moving && !isStepping && openSheetID == page.spot && runsByID[page.spot].map { $0.route != page.route } == true
         if leavesForm, !steps { form = nil }
         guard !(moving && isStepping) else { return }

@@ -11,7 +11,12 @@ public final class SpotsModel {
         public let action: CommandAction
         public let item: SpotItem?
         public let openedSheet: Bool
-        public var route: String? = nil
+        var page: FlowSheet?
+        var isPage = false
+
+        public var route: String? {
+            isPage ? page?.route : nil
+        }
     }
 
     static let searchLimit = 8
@@ -138,7 +143,11 @@ public final class SpotsModel {
     }
     @ObservationIgnored var trashing: Set<URL> = []
     public private(set) var openSheetID: String? {
-        didSet { if openSheetID != oldValue { hoveredItem = nil } }
+        didSet {
+            guard openSheetID != oldValue else { return }
+            hoveredItem = nil
+            if let page = form?.page, page.spot != openSheetID { form = nil }
+        }
     }
     public internal(set) var locks: [String: AccessLock] = [:]
     @ObservationIgnored var walk = AccessWalk()
