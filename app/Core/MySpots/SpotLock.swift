@@ -301,7 +301,9 @@ public struct SpotLock: Equatable, Sendable {
                 throw SpotError.fault("`openspot spot add` did not add \(id), so Openspot leaves it. Move its file to the Trash to remove it.")
             }
             let entry = entries.remove(at: index)
-            for path in entry.paths {
+            let shared = Set(entries.flatMap(\.folders))
+            let own = entry.folders.subtracting(shared).sorted() + entry.paths.filter { path in shared.contains { path == $0 || path.hasPrefix($0 + "/") } }
+            for path in own {
                 let file = folder.appendingPathComponent(path)
                 if FileManager.default.fileExists(atPath: file.path) { try discard(file) }
             }
