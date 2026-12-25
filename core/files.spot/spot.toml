@@ -14,5 +14,6 @@ within = { type = "duration", title = "Offer new files for", description = "Seco
 
 [on]
 "openspot.panel.open" = true
+"openspot.folder.change" = true
 "openspot.sheet.open" = true
 "openspot.sheet.text" = true

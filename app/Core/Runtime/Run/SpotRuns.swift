@@ -124,11 +124,13 @@ public final class SpotRuns {
     @ObservationIgnored let environment: [String: String]
     @ObservationIgnored private(set) var settings: [String: [String: String]] = [:]
     @ObservationIgnored public var secrets: SecretStore?
+    @ObservationIgnored var folderWatch: FolderWatch?
 
     public func take(settings values: [KeptSetting]) {
         var next: [String: [String: String]] = [:]
         for value in values { next[value.spot, default: [:]][value.key] = value.value }
         settings = next
+        watchFolders()
         onChannelChange(.takers)
     }
 
@@ -213,6 +215,7 @@ public final class SpotRuns {
         usage.take(versions: stamps.mapValues(\.version))
         updateClock()
         runSchedule()
+        watchFolders()
         onChannelChange(.takers)
         showSearchRows()
         if isOffChanged { scheduleTimers() }
@@ -348,6 +351,7 @@ public final class SpotRuns {
         timerWatch.stop()
         scheduleWatch.stop()
         stopSleepWatch()
+        watchFolders()
         timelineWatch.stop()
         pushed.endAll()
         clipboardWatch?.cancel()

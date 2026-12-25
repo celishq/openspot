@@ -30,6 +30,15 @@ final class FilesTests: XCTestCase {
         XCTAssertEqual(programs.said, ["openspot attachment add --for 110 " + (1...7).map { "file=/Users/you/Downloads/\($0).png" }.joined(separator: " ")])
     }
 
+    func testAChangeOfAWatchedFolderAddsItsNewFiles() throws {
+        disk.add("/Users/you/Shots/Screenshot.png", added: 1, before: now)
+
+        let printed = try answer("openspot.folder.change", "input.openspot.value=/Users/you/Shots\nsetting.folders=/Users/you/Shots\nsetting.within=120")
+
+        XCTAssertEqual(printed, "")
+        XCTAssertEqual(programs.said, ["openspot attachment add --for 119 file=/Users/you/Shots/Screenshot.png"])
+    }
+
     func testAPanelOpenAddsNothingWhenNoFileIsNew() throws {
         disk.add("/Users/you/Downloads/old.zip", added: 600, before: now)
 
@@ -239,6 +248,21 @@ final class FilesTests: XCTestCase {
         XCTAssertFalse(failed)
         XCTAssertEqual(try String(contentsOf: written, encoding: .utf8), "a\\b\nc")
         XCTAssertEqual(Command.output(of: "echo", ["said"]), "said\n")
+    }
+
+    func testWhatACommandWritesToStderrStaysInTheStderrOfFiles() throws {
+        let errors = try folder().appendingPathComponent("errors")
+        FileManager.default.createFile(atPath: errors.path, contents: nil)
+        let file = try FileHandle(forWritingTo: errors)
+        let own = dup(2)
+        dup2(file.fileDescriptor, 2)
+
+        Command().run("sh", ["-c", "echo refused >&2; exit 4"], input: nil)
+        _ = Command.output(of: "sh", ["-c", "echo quiet >&2"])
+
+        dup2(own, 2)
+        close(own)
+        XCTAssertEqual(try String(contentsOf: errors, encoding: .utf8), "refused\n")
     }
 
     private func answer(_ word: String, _ text: String, data: URL? = nil) throws -> String {
