@@ -232,6 +232,52 @@ final class ConfigFileTests: XCTestCase {
         }
     }
 
+    func testAStoreItCannotReadSurvivesASave() throws {
+        let store = "[[stores]]\nrelay = \"relay.example.com\"\nnote = \"mine\"\n"
+        try write(store)
+
+        try file.pin("x", on: true)
+
+        let text = try String(contentsOf: file.url, encoding: .utf8)
+        XCTAssertTrue(text.contains(store), text)
+    }
+
+    func testAFieldOfASpotThatItCannotReadSurvivesASaveOfAnotherField() throws {
+        let fields = [
+            "size = \"huge\"", "size = 4", "panel = \"yes\"", "key = \"hyper+k\"", "colour = \"red\"", "places = \"left\"", "commands = 4",
+            "desktop = \"on\"", "desktop = { on = true, size = \"huge\" }", "places = { 4 = \"0 2\", six = \"1 1\" }", "commands = { add = \"jot\", drop = 4 }"
+        ]
+        for field in fields {
+            try write("[[spots]]\nid = \"a\"\n\(field)\n")
+            XCTAssertEqual(file.read().faults.count, 1, field)
+
+            try file.change { $0.arrangement.set(isInSearch: false, of: "a") }
+
+            let text = try String(contentsOf: file.url, encoding: .utf8)
+            XCTAssertTrue(text.contains("\n\(field)\n"), text)
+            XCTAssertEqual(file.read().arrangement.isInSearch(of: "a"), false, field)
+        }
+    }
+
+    func testAChangeOfAFieldThatItCannotReadReplacesIt() throws {
+        let changes: [(field: String, change: (inout SpotChoices) -> Void, line: String?)] = [
+            ("size = \"huge\"", { $0.set(size: .wide, of: "a") }, "size = \"wide\""),
+            ("panel = \"yes\"", { $0.set(isOnPanel: true, of: "a") }, "panel = true"),
+            ("key = \"hyper+k\"", { $0.set(key: ActionKey(text: "cmd+k"), of: "a") }, "key = \"cmd+k\""),
+            ("key = \"hyper+k\"", { $0.set(key: nil, of: "a") }, nil),
+            ("places = { 4 = \"left\", 6 = \"right\" }", { $0.set(cell: PanelCell(row: 1, column: 2), of: "a", columns: 4) }, "places = { 4 = \"1 2\", 6 = \"right\" }"),
+            ("desktop = { on = true, size = \"huge\" }", { $0.changeDesktop(of: "a") { $0.size = .wide } }, "desktop = { on = true, size = \"wide\" }")
+        ]
+        for (field, change, line) in changes {
+            try write("[[spots]]\nid = \"a\"\n\(field)\n")
+
+            try file.change { change(&$0.arrangement) }
+
+            let text = try String(contentsOf: file.url, encoding: .utf8)
+            XCTAssertEqual(text, "[[spots]]\nid = \"a\"\n\(line.map { $0 + "\n" } ?? "")")
+        }
+    }
+
     func testOtherWritesKeepTheSettings() throws {
         try file.set(setting: "folder", of: "repos", to: "~/Code")
 
@@ -443,5 +489,31 @@ final class ConfigFileTests: XCTestCase {
         let config = Config(text: "[[settings]]\nspot = \"clipboard\"\nkey = \"enabled\"\nvalue = \"true\"\n\n[[settings]]\nspot = \"clipboard-history\"\nkey = \"keep\"\nvalue = \"7 days\"\n")
 
         XCTAssertNil(config.setting("enabled", of: "clipboard"))
+    }
+
+    func testAWriteThroughALinkChangesTheFileItNamesAndKeepsTheLink() throws {
+        let kept = folder.deletingLastPathComponent().appendingPathComponent("dotfiles/openspot.toml")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: kept.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: file.url, withDestinationURL: kept)
+
+        for name in ["notes", "clock"] {
+            try file.pin(name, on: true)
+
+            XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: file.url.path), kept.path)
+            XCTAssertTrue(try String(contentsOf: kept, encoding: .utf8).contains("id = \"\(name)\""), name)
+        }
+    }
+
+    func testAKeptConfigSeesAChangeOfTheFileThatItsLinkNames() throws {
+        let kept = folder.deletingLastPathComponent().appendingPathComponent("openspot.toml")
+        try "columns = 6\n".write(to: kept, atomically: true, encoding: .utf8)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: file.url, withDestinationURL: kept)
+        let read = file.readKept()
+
+        try "columns = 8 # wide\n".write(to: kept, atomically: true, encoding: .utf8)
+
+        XCTAssertEqual(file.readKept(unlessCurrent: read).config.panel.columns, 8)
     }
 }

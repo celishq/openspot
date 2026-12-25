@@ -31,11 +31,12 @@ extension SpotRuns {
         if chain.count > Self.chainLimit {
             return .refused("\(run.name) would make the chain \(links) deeper than \(Self.chainLimit) runs, so Openspot did not run it.")
         }
-        caller.holdLimit()
+        let limit = caller.limit
+        limit?.hold()
         runWaits[spot.id, default: 0] += 1
         if runWaits[spot.id] == 1 { byID[spot.id]?.link.holdLimit() }
         defer {
-            caller.releaseLimit()
+            limit?.release()
             let left = (runWaits[spot.id] ?? 1) - 1
             runWaits[spot.id] = left > 0 ? left : nil
             if left <= 0 { byID[spot.id]?.link.releaseLimit() }
@@ -68,15 +69,16 @@ extension SpotRuns {
 
     private func push(_ frame: Frame, of run: SpotRun, for action: Manifest.Action, from spot: Spot, app: any RunningApp) async -> RunEnd {
         let id = run.spot.id
-        await run.hold(frame, for: spot.id)
+        let turn = pushed.hold(id, action: action, route: run.route, for: spot.id)
+        await run.take(held: frame)
         let end = await withCheckedContinuation { waiting in
-            pushed.wait(for: id, action: action, waiting)
+            pushed.wait(for: id, turn: turn, waiting)
             Task { [weak self] in
-                if await !app.ask(id, from: spot.id, title: frame.root?.value(RootKey.title)) { self?.pushed.end(id, .failed(.fault("Openspot cannot show \(run.spot.name)."))) }
+                guard self?.pushed[id]?.turn == turn else { return }
+                if await !app.ask(id, from: spot.id, title: frame.root?.value(RootKey.title)) { self?.pushed.end(id, turn: turn, .failed(.fault("Openspot cannot show \(run.spot.name)."))) }
             }
         }
-        run.release()
-        if end != .cancelled { _ = await app.leave(id) }
+        if end != .cancelled, pushed[id] == nil { _ = await app.leave(id) }
         return end
     }
 

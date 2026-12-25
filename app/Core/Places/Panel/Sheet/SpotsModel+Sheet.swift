@@ -119,6 +119,7 @@ extension SpotsModel {
         if openSheetID == nil { endFlow() }
         let page = FlowSheet(spot: id, title: title, source: source, query: query)
         flow.push(page.kept)
+        if openSheetID == id, let covered = form?.page, covered != page { form = nil }
         runsByID[id]?.show(page)
         waitPush(moving: moving && openSheetID != nil && openSheetID != id && flow.index > 0)
         present(id, moving: moving, landed: landed)
@@ -186,6 +187,7 @@ extension SpotsModel {
                 landed(true)
                 return ending()
             }
+            closeMenu(keepsFoot: openSheetID == nil)
             if let list, openSheetID != nil, transition.isOpen {
                 let swapped = takeWaitingPush { [weak self] in
                     self?.transition.show(list, moves: true)
@@ -214,7 +216,6 @@ extension SpotsModel {
                 }
                 return
             }
-            closeMenu(keepsFoot: true)
             snap {
                 transition.show(list, moves: true, page: flow.current)
                 holdFieldDrop()
@@ -370,7 +371,7 @@ extension SpotsModel {
     public func pick(_ item: SpotItem, of entry: Entry, action: CommandAction? = nil, in place: SheetPlace = .panel) {
         asOnePress {
             if action == nil, item.isNewRow, let new = entry.spot.newAction {
-                return run(new, on: Target(entry: entry, item: nil), in: place)
+                return run(new, on: Target(entry: entry, item: nil, in: place))
             }
             if action == nil, case .session(let session)? = item.move {
                 Task { await openSession(session) }

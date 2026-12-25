@@ -127,9 +127,14 @@ function isCopy(item) {
   return Boolean(item) && item !== "empty" && item !== "older" && item !== "locked"
 }
 
-/** Copies the entry of a row: its file as Finder does, or the whole text or link that `timeline get` prints. */
+/** The files of an entry, one path on each line that `timeline get` prints. */
+async function files(input, env) {
+  return (await env.timeline.get(input["openspot.item"])).split("\n")
+}
+
+/** Copies the entry of a row: its files as Finder does, or the whole text or link that `timeline get` prints. */
 async function copy(input, env) {
-  if (input["openspot.item.data.file"]) return env.clipboard.copy(input["openspot.item.data.file"])
+  if (input["openspot.item.data.file"]) return env.clipboard.copy(await files(input, env))
   await env.clipboard.copy(undefined, { stdin: await env.timeline.get(input["openspot.item"], { bytes: true }) })
 }
 
@@ -156,7 +161,7 @@ export default {
   },
   async paste(input, env) {
     if (!isCopy(input["openspot.item"])) return
-    if (input["openspot.item.data.file"]) return env.clipboard.paste(input["openspot.item.data.file"])
+    if (input["openspot.item.data.file"]) return env.clipboard.paste(await files(input, env))
     await env.clipboard.paste(undefined, { text: await env.timeline.get(input["openspot.item"]) })
   },
   async forget({ "openspot.item": item }, env) {

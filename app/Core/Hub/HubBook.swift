@@ -157,6 +157,7 @@ public final class HubBook {
             holdUpdates()
             reshelve()
             regroup()
+            takeTrail()
         } else if isNewCards {
             retile()
         }
@@ -314,7 +315,7 @@ public final class HubBook {
     @discardableResult
     func extend(to id: String) -> Bool {
         endOpening()
-        let list = items.map(\.id)
+        let list = idsInSight
         guard let end = list.firstIndex(of: id) else { return false }
         let start = (anchor ?? picked).flatMap { list.firstIndex(of: $0) } ?? end
         mark(Array(list[min(start, end)...max(start, end)]))
@@ -335,7 +336,7 @@ public final class HubBook {
             return true
         }
         if !isKey, ids.count == 1, let id = ids.first { return visit(id) }
-        let list = items.map(\.id).filter(ids.contains)
+        let list = idsInSight.filter(ids.contains)
         guard let last = list.last, ids != chosen else { return false }
         guard list.count > 1 else { return pick(last) }
         let next = list.first { !chosen.contains($0) } ?? picked.flatMap { list.contains($0) ? $0 : nil } ?? last
@@ -354,12 +355,16 @@ public final class HubBook {
 
     @discardableResult
     func move(by step: Int, isRepeat: Bool = false) -> Bool {
-        let list = groups.filter { !$0.isFolded }.flatMap(\.items).map(\.id)
+        let list = idsInSight
         guard !list.isEmpty else { return false }
         let index = picked.flatMap { list.firstIndex(of: $0) } ?? 0
         let target = min(max(index + step, 0), list.count - 1)
         guard target == index, !isRepeat else { return pick(list[target]) }
         return pick(list[step > 0 ? 0 : list.count - 1])
+    }
+
+    private var idsInSight: [String] {
+        groups.filter { !$0.isFolded }.flatMap(\.items).map(\.id)
     }
 
     var chosenItems: [HubListItem] {
@@ -520,6 +525,15 @@ public final class HubBook {
         case .settings(.accessOf, _): pageGroups.joined().first { $0.kind == .page(.access) }
         case .settings(.spotOf(let id), _): installed.first { $0.id == id }
         case .store(let id): store.first { $0.id == id }
+        }
+    }
+
+    func lists(_ id: String?, in tab: HubTab) -> Bool {
+        guard let id else { return true }
+        return switch tab {
+        case .spots: installed.contains { $0.id == id }
+        case .store: store.contains { $0.id == id }
+        case .settings: pageGroups.joined().contains { $0.id == id }
         }
     }
 

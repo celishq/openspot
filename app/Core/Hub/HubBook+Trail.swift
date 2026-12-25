@@ -3,7 +3,7 @@ import Foundation
 extension HubBook {
     @discardableResult
     func goBack() -> Bool {
-        guard let next = back.popLast() else { return false }
+        guard let next = Self.pop(&back, where: reaches) else { return false }
         forward.append(leave())
         restore(next)
         return true
@@ -11,7 +11,7 @@ extension HubBook {
 
     @discardableResult
     func goForward() -> Bool {
-        guard let next = forward.popLast() else { return false }
+        guard let next = Self.pop(&forward, where: reaches) else { return false }
         back.append(leave())
         restore(next)
         return true
@@ -53,8 +53,19 @@ extension HubBook {
         takeTrail()
     }
 
-    private func takeTrail() {
-        if canGoBack == back.isEmpty { canGoBack = !back.isEmpty }
-        if canGoForward == forward.isEmpty { canGoForward = !forward.isEmpty }
+    private static func pop(_ stops: inout [HubStop], where reaches: (HubStop) -> Bool) -> HubStop? {
+        guard let place = stops.lastIndex(where: reaches) else { return nil }
+        defer { stops.removeSubrange(place...) }
+        return stops[place]
+    }
+
+    private func reaches(_ stop: HubStop) -> Bool {
+        lists(stop.picked, in: stop.tab) && here?.isSame(as: stop) != true
+    }
+
+    func takeTrail() {
+        let (goesBack, goesForward) = (back.contains(where: reaches), forward.contains(where: reaches))
+        if canGoBack != goesBack { canGoBack = goesBack }
+        if canGoForward != goesForward { canGoForward = goesForward }
     }
 }

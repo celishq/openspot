@@ -1,13 +1,15 @@
 import Foundation
 
-enum ReviewedFiles: Equatable, Sendable {
-    case package(SpotPackage)
-    case hash(String)
+struct ReviewedFiles: Equatable, Sendable {
+    private let files: SpotDigest
+    private let proof: SpotProof?
+
+    init(_ package: SpotPackage) {
+        files = SpotDigest(package.files)
+        proof = package.proof
+    }
 
     func areSame(as paths: [String], in folder: URL) throws -> Bool {
-        switch self {
-        case .package(let package): try SpotPackage(paths: paths, in: folder) == package
-        case .hash(let hash): try paths.first.map { try SpotRevision.hash(of: folder.appendingPathComponent($0)) } == hash
-        }
+        try ReviewedFiles(SpotPackage(paths: paths, in: folder)) == self
     }
 }

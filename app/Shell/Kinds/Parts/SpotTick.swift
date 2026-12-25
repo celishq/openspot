@@ -7,6 +7,7 @@ struct SpotTick<Words: View>: View {
     }
 
     @Environment(\.spotIsOnSolid) private var isOnSolid
+    @Environment(\.colorScheme) private var scheme
     let isOn: Bool
     let words: Words
     var colour: SpotColor?
@@ -24,7 +25,7 @@ struct SpotTick<Words: View>: View {
             }
             .buttonStyle(.plain)
             .help(isOn ? "Open again" : "Done")
-            words.opacity(isOn ? SpotTheme.secondary : 1)
+            words.opacity(isOn ? SpotTheme.secondary.amount(isDark: scheme == .dark) : 1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }

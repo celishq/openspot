@@ -12,18 +12,16 @@ public struct IncomingSetup: Sendable {
     static func read(_ url: URL, in places: AppPlaces, themes: ThemeFolder) async throws -> IncomingSetup {
         let file = try SetupFile(contentsOf: url)
         if !file.parts.isEmpty { await places.refreshStores(now: RunClock().now()) }
-        return IncomingSetup(file: file, places: places, themes: themes)
+        return IncomingSetup(file: file, spots: await IncomingSpot.readAll(of: file, in: places), places: places, themes: themes)
     }
 
-    init(file: SetupFile, places: AppPlaces, themes: ThemeFolder) {
+    private init(file: SetupFile, spots: [IncomingSpot], places: AppPlaces, themes: ThemeFolder) {
         self.file = file
+        self.spots = spots
         self.places = places
         self.themes = themes
-        let stores = places.foundStores(in: places.config.read())
-        let me = try? places.account.record()?.account
         mine = Dictionary(((try? places.spots.scan())?.spots ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         defaults = places.readDefaultConfig().arrangement
-        spots = file.parts.map { IncomingSpot($0, me: me, stores: stores, places: places) }
     }
 
     var clashes: [IncomingSpot] {

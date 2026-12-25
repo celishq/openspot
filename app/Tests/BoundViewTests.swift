@@ -145,4 +145,39 @@ final class BoundViewTests: PanelCase {
 
         XCTAssertEqual(log("calls").filter { !$0.hasPrefix("show") }, ["pick ", "openspot.sheet.text asker", "press asker"])
     }
+
+    func testASecondRunOfTheActionEndsTheFirstAndKeepsItsOwnView() async throws {
+        try script("picker", toml: "title = 'Picker'\n[actions.pick]\noutputs.until = 'text'", """
+        in=$(cat)
+        printf '%s\\n' "$1 $(printf '%s\\n' "$in" | \(TestSpot.input("for")))" >> '\(path("calls"))'
+        case "$1" in
+          pick) printf 'frame=\\n\\nitem=morning\\ntitle=Morning\\n\\nitem=evening\\ntitle=Evening\\n' ;;
+          show) printf 'item=own\\ntitle=Own\\n' ;;
+          press) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | \(TestSpot.input("item")))" ;;
+        esac
+        """)
+        try script("second", toml: "title = 'Second'\n[bindings]\npicker = { spot = 'picker' }", """
+        case "$1" in
+          show) printf 'text=x\\nvalue=Second\\n' ;;
+          *) '\(client.path)' run picker.pick --out until > '\(path("second-out"))' 2> '\(path("second-errors"))'; echo $? >> '\(path("second-done"))' ;;
+        esac
+        """)
+        await model.reload()
+        try await runPick()
+
+        try XCTUnwrap(model.runsByID["second"]).pressCard()
+        try await wait("the end of the first run") { self.log("done").count == 1 }
+        XCTAssertEqual(log("done"), ["4"])
+        try await wait("the view of the second run") { self.model.transition.phase == .open && self.titles == ["Morning", "Evening"] && self.model.runs.pushed.isWaiting(for: "picker") }
+        let picker = try XCTUnwrap(model.runsByID["picker"])
+        picker.show(need: .change)
+        XCTAssertNil(picker.running(SpotRun.showKey), "the second run holds its view, so no show replaces it")
+        picker.list.select(run: "evening")
+        model.runSelectedItem()
+
+        try await wait("the end of the second run") { self.log("second-done").count == 1 }
+        XCTAssertEqual(log("second-done"), ["0"], log("second-errors").joined(separator: "\n"))
+        XCTAssertEqual(log("second-out"), ["evening"])
+        XCTAssertEqual(log("calls").filter { $0.hasPrefix("press") }, ["press second"])
+    }
 }

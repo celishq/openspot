@@ -10,7 +10,7 @@ extension ReadSources {
     static let rule = CallRule(use: .context, used: "read what the person works on", flags: .needsApp)
     static let browserRule = CallRule(use: .context, used: rule.used, flags: rule.flags, needs: [.automation])
     static func browserAct(_ used: String) -> CallRule {
-        CallRule(use: .open, used: used, inShow: .changes("changes a browser"), flags: rule.flags, needs: [.automation])
+        CallRule(use: .open, used: used, inShow: .changes("changes a browser"), flags: rule.flags)
     }
 
     static let closeRule = CallRule(use: .apps, used: "closed a tab", inShow: .changes("changes a browser"), flags: rule.flags, mayNeed: [.automation])

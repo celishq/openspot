@@ -2,7 +2,8 @@ import Foundation
 import OpenspotCore
 
 struct SpotLinks: MacLinks {
-    static let capability = Capability(name: "links", limit: 60)
+    static let capability = Capability(name: "links")
+    private static let queueLimit: TimeInterval = 60
 
     private struct Request: Codable {
         let url: URL
@@ -18,7 +19,7 @@ struct SpotLinks: MacLinks {
     func read(_ url: URL, wait: TimeInterval, icon: Bool) async throws -> LinkPage {
         let request = try JSONEncoder().encode(Request(url: url, wait: wait, icon: icon))
         let answer = try await SpotBlocking.run {
-            try JSONDecoder().decode(Answer.self, from: try Self.capability.call(request))
+            try JSONDecoder().decode(Answer.self, from: try Self.capability.call(request, within: Self.queueLimit + wait))
         }
         if let failure = answer.failure { throw SpotError.fault(failure) }
         return answer.page ?? LinkPage()

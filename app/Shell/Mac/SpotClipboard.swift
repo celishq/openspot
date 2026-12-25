@@ -10,16 +10,21 @@ struct SpotClipboard: MacClipboard {
         self.front = front
     }
 
-    static let accessibility = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
     private static let vKey: CGKeyCode = 9
     private static let cKey: CGKeyCode = 8
     private static let activationChecks = 100
     private static let activationPause: useconds_t = 10_000
     private static let board = Mutex(())
 
-    func copy(file url: URL) throws {
-        guard FileManager.default.fileExists(atPath: url.path) else { throw SpotError.fault("Openspot cannot find \(url.lastPathComponent).") }
-        guard autoreleasepool(invoking: { Self.board.withLock { _ in Self.copy(url, to: .general) } }) else { throw SpotError.fault("Openspot could not copy \(url.lastPathComponent). Copy it from Finder instead.") }
+    func copy(files: [URL]) throws {
+        try Self.check(files)
+        let isCopied = autoreleasepool {
+            Self.board.withLock { _ in
+                NSPasteboard.general.clearContents()
+                return NSPasteboard.general.writeObjects(files.map(Self.item))
+            }
+        }
+        guard isCopied else { throw SpotError.fault("Openspot could not copy \(files.map(\.lastPathComponent).joined(separator: ", ")). Copy from Finder instead.") }
     }
 
     func copy(picture: Data, format: PictureFormat) throws {
@@ -73,7 +78,7 @@ struct SpotClipboard: MacClipboard {
     }
 
     func lend(_ value: Pasted, marked types: Set<String>) throws -> ClipboardLoan {
-        if case .file(let url) = value, !FileManager.default.fileExists(atPath: url.path) { throw SpotError.fault("Openspot cannot find \(url.lastPathComponent).") }
+        if case .files(let files) = value { try Self.check(files) }
         let loan = autoreleasepool { Self.board.withLock { _ in Self.put(value, marked: types) } }
         guard let loan else { throw SpotError.fault("Openspot could not copy that. Try again.") }
         return loan
@@ -97,7 +102,7 @@ struct SpotClipboard: MacClipboard {
 
     private func target() throws -> NSRunningApplication {
         guard AXIsProcessTrusted() else {
-            throw SpotError.failed(1, "Openspot cannot paste. Press `⌘V` to paste, or allow Openspot in Accessibility.", fix: URL(string: Self.accessibility)!)
+            throw SpotError.failed(1, "Openspot cannot paste. Press `⌘V` to paste, or allow Openspot in Accessibility.", fix: MacAccess.accessibility.pane)
         }
         guard let target = front?.outside else {
             throw SpotError.fault("Openspot cannot paste. Open the app to paste into, then try again.")
@@ -110,14 +115,13 @@ struct SpotClipboard: MacClipboard {
         let items = (board.pasteboardItems ?? []).map { item in
             Dictionary(item.types.compactMap { type in item.data(forType: type).map { (type.rawValue, $0) } }) { first, _ in first }
         }
-        let item = NSPasteboardItem()
-        switch value {
-        case .text(let text): item.setString(text, forType: .string)
-        case .file(let url): fill(item, with: url)
+        let lent = switch value {
+        case .text(let text): [item(of: text)]
+        case .files(let files): files.map(item)
         }
-        for type in types { item.setData(Data(), forType: NSPasteboard.PasteboardType(type)) }
+        for type in types { lent.first?.setData(Data(), forType: NSPasteboard.PasteboardType(type)) }
         board.prepareForNewContents(with: .currentHostOnly)
-        guard board.writeObjects([item]) else { return nil }
+        guard board.writeObjects(lent) else { return nil }
         return ClipboardLoan(kept: items, count: board.changeCount)
     }
 
@@ -142,18 +146,24 @@ struct SpotClipboard: MacClipboard {
         }
     }
 
-    static func copy(_ url: URL, to pasteboard: NSPasteboard) -> Bool {
-        let item = NSPasteboardItem()
-        fill(item, with: url)
-        pasteboard.clearContents()
-        return pasteboard.writeObjects([item]) && pasteboard.string(forType: .fileURL) == url.absoluteString
+    private static func check(_ files: [URL]) throws {
+        guard let lost = files.first(where: { !FileManager.default.fileExists(atPath: $0.path) }) else { return }
+        throw SpotError.fault("Openspot cannot find \(lost.lastPathComponent).")
     }
 
-    private static func fill(_ item: NSPasteboardItem, with url: URL) {
+    private static func item(of text: String) -> NSPasteboardItem {
+        let item = NSPasteboardItem()
+        item.setString(text, forType: .string)
+        return item
+    }
+
+    private static func item(of url: URL) -> NSPasteboardItem {
+        let item = NSPasteboardItem()
         item.setString(url.absoluteString, forType: .fileURL)
         if let picture = NSImage(contentsOf: url)?.tiffRepresentation {
             item.setData(picture, forType: .tiff)
             if url.pathExtension.lowercased() == "png", let data = try? Data(contentsOf: url) { item.setData(data, forType: .png) }
         }
+        return item
     }
 }

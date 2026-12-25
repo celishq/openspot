@@ -23,9 +23,21 @@ final class CalendarCalls: @unchecked Sendable {
 
     func show(_ id: String, isInShow: Bool) -> CommandAPI.Work {
         CommandAnswer.work {
-            try Mac.part(self.mac, "calendar").show(try await self.events(isInShow).day(of: id))
+            let day = try await self.events(isInShow).day(of: id)
+            do {
+                try await Mac.part(self.mac, "calendar").show(day)
+            } catch {
+                throw Self.refusal(of: (error as? SpotError)?.reason ?? error.localizedDescription)
+            }
             return ""
         }
+    }
+
+    private static let refusedAutomation = "(-1743)"
+
+    private static func refusal(of said: String) -> SpotError {
+        guard said.contains(refusedAutomation) else { return .failed(1, "Openspot cannot open Calendar. \(said)") }
+        return .failed(1, "Openspot cannot open Calendar. Allow Openspot to control Calendar in \(MacAccess.automation.place), then try again.", fix: MacAccess.automation.pane)
     }
 
     private func events(_ isInShow: Bool) throws -> Events {

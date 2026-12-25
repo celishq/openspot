@@ -5,6 +5,14 @@ import SwiftUI
 final class SpotPalette: Sendable {
     let dark: Theme.Appearance
     let light: Theme.Appearance
+    let secondary: Theme.Strength
+    let menuDim: Theme.Strength
+    let fill: Theme.Strength
+    let disc: Theme.Strength
+    let chip: Theme.Strength
+    let selected: Theme.Strength
+    let track: Theme.Strength
+    let control: Theme.Strength
     let ink: SpotColor
     let solid: SpotColor
     let onSolid: SpotColor
@@ -33,6 +41,14 @@ final class SpotPalette: Sendable {
     init(_ colours: Theme.Colours) {
         dark = colours.dark
         light = colours.light
+        secondary = colours.strength(\.secondary)
+        menuDim = colours.strength(\.menuDim)
+        fill = colours.strength(\.fill)
+        disc = colours.strength(\.disc)
+        chip = colours.strength(\.chip)
+        selected = colours.strength(\.selected)
+        track = colours.strength(\.track)
+        control = colours.strength(\.control)
         let color = { (part: KeyPath<Theme.Appearance, ThemeColor>) in Self.color(part, dark: colours.dark, light: colours.light) }
         ink = color(\.ink)
         solid = color(\.solid)
@@ -55,12 +71,8 @@ final class SpotPalette: Sendable {
         good = color(\.good)
         warn = color(\.warn)
         bad = color(\.bad)
-        let secondary = { (look: Theme.Appearance) in
-            let ink = look.ink.nsColor
-            return ink.withAlphaComponent(ink.alphaComponent * look.secondary)
-        }
         glassInk = colours.glass.takesInk ? AnyShapeStyle(ink) : AnyShapeStyle(HierarchicalShapeStyle.primary)
-        glassSecondary = colours.glass.takesInk ? AnyShapeStyle(Self.color(secondary(colours.dark), secondary(colours.light))) : AnyShapeStyle(HierarchicalShapeStyle.secondary)
+        glassSecondary = colours.glass.takesInk ? AnyShapeStyle(ink.opacity(secondary)) : AnyShapeStyle(HierarchicalShapeStyle.secondary)
         glassVariant = colours.glass
     }
 

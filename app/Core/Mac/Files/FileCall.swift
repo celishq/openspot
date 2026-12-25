@@ -6,6 +6,8 @@ enum FileCall: NounCall {
     case write(String)
     case remove(String, force: Bool)
 
+    private static let unreadable: Int32 = 6
+
     static let noun = CommandNoun("file", verbs: [
         CommandVerb("open", OpenFilesCall.form, rule: OpenFilesCall.rule) { OpenFilesCall($0).map(Self.open) },
         CommandVerb("read", "<path>") { $0.one.map(Self.read) },
@@ -26,9 +28,16 @@ enum FileCall: NounCall {
             return call.work(in: context)
         case .read(let path):
             let file = SpotPath(path, in: context)
-            return CommandAnswer.work {
-                guard let data = FileManager.default.contents(atPath: try file.readable().path) else { throw SpotError.fault(file.missing) }
-                return String(decoding: data, as: UTF8.self)
+            return {
+                do {
+                    return CommandAnswer(output: String(decoding: try Data(contentsOf: file.readable()), as: UTF8.self))
+                } catch CocoaError.fileReadNoSuchFile {
+                    return CommandAnswer(failure: SpotError.fault(file.missing))
+                } catch let refusal as SpotError {
+                    return CommandAnswer(failure: refusal, code: Self.unreadable)
+                } catch {
+                    return CommandAnswer(failure: SpotError.fault("Openspot cannot read \(file.given). \(error.localizedDescription)"), code: Self.unreadable)
+                }
             }
         case .write(let path):
             let file = SpotPath(path, in: context)

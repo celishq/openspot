@@ -68,7 +68,7 @@ public final class Store {
         self.installed = installed
         self.toast = toast
         self.listed = listed
-        hearing = Task { [weak self, ends = places.relayCopies.ends()] in
+        hearing = Task { [weak self, ends = places.relayCopies.ended.beats()] in
             for await _ in ends {
                 guard let self else { return }
                 await self.readIfChanged()
@@ -336,17 +336,13 @@ public final class Store {
     public func update(_ ids: [String]) async {
         let yours = InstalledSpots(places: places, clock: clock)
         let seen = offers
-        _ = await act {
-            var said = ""
-            for id in ids { said += try await yours.update(id, isConfirmed: false, seen: seen) }
-            return said
-        }
+        await act { try await yours.update(ids: ids, seen: seen) }
     }
 
     public func updateAll() async {
         let yours = InstalledSpots(places: places, clock: clock)
         let seen = offers
-        _ = await act { try await yours.update(nil, isConfirmed: false, seen: seen) }
+        await act { try await yours.update(nil, isConfirmed: false, seen: seen) }
     }
 
     public func revert(_ id: String) async {
@@ -364,7 +360,7 @@ public final class Store {
 
     private func ask(_ id: String, as make: (StoreChange) -> StoreAsk) async {
         let yours = InstalledSpots(places: places, clock: clock)
-        switch await Self.run({ try StoreChange(id: id, name: yours.name(of: id), powers: yours.powers(id), reviewed: yours.readSourceHash(id)) }) {
+        switch await Self.run({ try StoreChange(id: id, name: yours.name(of: id), powers: yours.powers(id), reviewed: yours.readReviewed(id)) }) {
         case .success(let change): ask = make(change)
         case .failure(let error): toast(.failure(SpotsModel.reason(error)))
         }
@@ -383,7 +379,7 @@ public final class Store {
             await act(landing: review.install.landing(clash), at: askCell) { try await review.install.run(clash, isConfirmed: true) }
         case .update(let change):
             self.ask = nil
-            if !(await act { try await yours.update(change.id, isConfirmed: true, reviewed: change.reviewed) }) { await read() }
+            await act { try await yours.update(change.id, isConfirmed: true, reviewed: change.reviewed) }
         case .revert(let change):
             self.ask = nil
             await act { try await yours.revert(change.id, isConfirmed: true, reviewed: change.reviewed) }
@@ -417,18 +413,17 @@ public final class Store {
         settle(isDeclined: true)
     }
 
-    @discardableResult
-    private func act(landing id: String? = nil, at cell: PanelCell? = nil, _ work: @escaping @Sendable () async throws -> String) async -> Bool {
-        switch await Self.run(work) {
+    private func act(landing id: String? = nil, at cell: PanelCell? = nil, _ work: @escaping @Sendable () async throws -> String) async {
+        let result = await Self.run(work)
+        await changed()
+        switch result {
         case .success(let said):
-            await changed()
             let isFull = if let id { await installed(id, cell) == .full } else { false }
             await read()
             toast(ToastNote(words: said.trimmingCharacters(in: .newlines) + (isFull ? " \(PanelPlace.fullWords)" : "")))
-            return true
         case .failure(let error):
+            await read()
             toast(.failure(SpotsModel.reason(error)))
-            return false
         }
     }
 

@@ -46,7 +46,7 @@ struct SpotFloatView: View {
             SpotSheetBody(
                 panel: run.panel,
                 list: run.list,
-                host: FloatHost(model: model, run: run, place: .float),
+                host: FloatHost(model: model, run: run),
                 onPick: { model.pick($0, of: entry, in: .float) },
                 onPoint: { model.point(at: .floatItem(id, $0)) },
                 onDragOut: { model.dragOut($0, of: id) },
@@ -78,6 +78,7 @@ struct SpotFloatView: View {
             takesDrag: dropTarget != nil,
             isDropTarget: dropTarget != nil,
             model: model,
+            place: .float(id),
             onTap: { model.pressFloatCard(id) }
         )
     }

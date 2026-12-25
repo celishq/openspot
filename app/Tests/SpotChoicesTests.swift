@@ -206,7 +206,8 @@ final class SpotChoicesTests: XCTestCase {
         size = "wide"
         """)
 
-        XCTAssertEqual(config.arrangement.choices, [choice("a"), choice("b", size: .wide)])
+        XCTAssertEqual(config.arrangement.choices.map(\.id), ["a", "b"])
+        XCTAssertEqual(config.arrangement.choices.map(\.size), [nil, .wide])
         XCTAssertEqual(config.faults, [
             "config.toml: a spot needs an id.",
             "config.toml: a cannot use the size huge.",

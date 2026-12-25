@@ -58,14 +58,18 @@ struct ReadSources: Sendable {
         return [Self.record([("closed", answer?.first == "true" ? "true" : "false")])]
     }
 
-    func open(_ url: String, in bundleID: String?, browsers: [Browser], asks: Bool) async throws -> [TextBlock] {
+    func open(_ url: String, in bundleID: String?, browsers: [Browser]) async throws -> [TextBlock] {
         guard let bundleID else {
             guard let link = URL(string: url), await mac.open(link) else { throw SpotError.failed(1, "Openspot cannot open \(url). No app on this Mac opens it.") }
             return []
         }
         let browser = try find(bundleID, in: browsers)
-        guard try await allows(browser.bundleID, named: name(of: browser), asks: asks) else { return [] }
-        _ = await mac.run(Browser.opening(url, in: bundleID))
+        guard let link = URL(string: url) else { throw SpotError.failed(1, "Openspot cannot open \(url). It is not a link.") }
+        do {
+            try await mac.open(link, in: browser.bundleID)
+        } catch {
+            throw SpotError.failed(1, "Openspot cannot open \(url) in \(name(of: browser)). \((error as? SpotError)?.reason ?? error.localizedDescription)")
+        }
         return []
     }
 

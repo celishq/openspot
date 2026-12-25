@@ -5,19 +5,33 @@ final class LinkPageTests: XCTestCase {
     private final class FakeWeb: LinkWeb, @unchecked Sendable {
         private let lock = NSLock()
         private var kept: [String] = []
+        private var waited: [TimeInterval] = []
+        private var time = Date(timeIntervalSince1970: 0)
+        var takes: TimeInterval = 0
         var pages: [String: LinkPage] = [:]
         var favicon: Result<Data?, any Error> = .success(nil)
 
         var asked: [String] { lock.withLock { kept } }
+        var waits: [TimeInterval] { lock.withLock { waited } }
+        var now: Date { lock.withLock { time } }
+
+        private func ask(_ url: URL, wait: TimeInterval) {
+            lock.withLock {
+                kept.append(url.absoluteString)
+                waited.append(wait)
+                time.addTimeInterval(takes)
+                takes += 1
+            }
+        }
 
         func preview(of url: URL, wait: TimeInterval) async throws -> LinkPage {
-            lock.withLock { kept.append(url.absoluteString) }
+            ask(url, wait: wait)
             guard let page = pages[url.absoluteString] else { throw URLError(.timedOut) }
             return page
         }
 
         func picture(at url: URL, wait: TimeInterval) async throws -> Data? {
-            lock.withLock { kept.append(url.absoluteString) }
+            ask(url, wait: wait)
             return try favicon.get()
         }
     }
@@ -29,7 +43,7 @@ final class LinkPageTests: XCTestCase {
     private let large = Data("large".utf8)
 
     private func read(_ link: String, icon: Bool = true) async throws -> LinkPage {
-        try await LinkPage.read(try XCTUnwrap(URL(string: link)), from: web, wait: 1, icon: icon)
+        try await LinkPage.read(try XCTUnwrap(URL(string: link)), from: web, wait: 10, icon: icon, now: { [web] in web.now })
     }
 
     func testTheTitleComesFromThePageAndTheIconFromTheHomePageOfItsSite() async throws {
@@ -80,6 +94,41 @@ final class LinkPageTests: XCTestCase {
         } catch let error as SpotError {
             XCTAssertTrue(error.reason.hasPrefix("Openspot cannot read cooks.test: "), error.reason)
         }
+    }
+
+    func testAPageThatCannotBeReadFailsAlsoWhenItsSiteHasAnIcon() async throws {
+        web.pages = [home: LinkPage(title: "Cooks", icon: large)]
+        web.favicon = .success(small)
+        for icon in [true, false] {
+            do {
+                let page = try await read(deep, icon: icon)
+                XCTFail("The read of a page that timed out gave \(page).")
+            } catch let error as SpotError {
+                XCTAssertTrue(error.reason.hasPrefix("Openspot cannot read cooks.test: "), error.reason)
+            }
+        }
+        XCTAssertEqual(web.asked, [deep, deep])
+    }
+
+    func testEachStepOfAReadTakesWhatIsLeftOfItsOneWait() async throws {
+        web.pages = [deep: LinkPage(title: "Soup"), home: LinkPage(title: "Cooks")]
+        web.favicon = .success(small)
+        web.takes = 4
+
+        let page = try await read(deep)
+
+        XCTAssertEqual(page.icon, small)
+        XCTAssertEqual(web.waits, [10, 6, 1])
+    }
+
+    func testAReadWhoseWaitIsOverAsksForNothingMore() async throws {
+        web.pages = [deep: LinkPage(title: "Soup")]
+        web.takes = 11
+
+        let page = try await read(deep)
+
+        XCTAssertEqual(page, LinkPage(title: "Soup"))
+        XCTAssertEqual(web.asked, [deep])
     }
 
     func testAPageWithATitleNeedsNoIcon() async throws {

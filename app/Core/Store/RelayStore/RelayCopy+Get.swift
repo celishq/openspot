@@ -11,13 +11,18 @@ extension RelayCopy {
 
     private func fetch(_ name: String, network: StoreNetwork, reuse: @escaping (String) -> Data?) async throws {
         let place = folder.appendingPathComponent(name, isDirectory: true)
-        guard let record = readRecord(), record.listings.contains(where: { $0.folder == name }), Self.isCard(place), let proof = SpotProof(installedIn: place) else { return }
+        guard let record = readRecord(), let listing = record.listings.first(where: { $0.folder == name }), Self.isCard(place), let proof = SpotProof(installedIn: place) else { return }
         let title = Manifest(folder: place).title ?? proof.last.spot
         let package = try await Self.package(of: proof, named: name, title: title, from: network.blobs(URL(string: record.blossom) ?? blossom), reuse: reuse)
         let work = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: folder, create: true)
         defer { try? FileManager.default.removeItem(at: work) }
         try package.write(to: work.appendingPathComponent("spot", isDirectory: true))
-        try work.appendingPathComponent("spot", isDirectory: true).appendingPathComponent(name, isDirectory: true).put(inPlaceOf: place)
+        try await FileLock(beside: folder, namesItself: true).hold {
+            guard readRecord()?.listings.contains(listing) == true else {
+                throw SpotError.fault("The Store changed its release of \(title), so Openspot took nothing. Try again.")
+            }
+            try work.appendingPathComponent("spot", isDirectory: true).appendingPathComponent(name, isDirectory: true).put(inPlaceOf: place)
+        }
     }
 
     static func package(of proof: SpotProof, named name: String, title: String, from server: BlobServer, reuse: @escaping (String) -> Data? = { _ in nil }) async throws -> SpotPackage {

@@ -22,7 +22,7 @@ public final class SpotCallers: @unchecked Sendable {
     }
 
     func attach(_ process: ScriptProcess, to caller: SpotCaller) {
-        caller.process = process
+        caller.limit = process.limit
         process.onStart { [self] group in enter(group, caller: caller) }
         process.onGroupEnd { [self] in release(caller) }
     }

@@ -16,7 +16,7 @@ final class PlacesTests: PanelCase {
         _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "shelf") }
         await model.reload()
 
-        XCTAssertTrue(try entry("shelf").isOnPanel)
+        XCTAssertTrue(try entry("shelf").wantsPanel)
         XCTAssertEqual(model.menuBarMarks.map(\.id), ["shelf"])
         let settings = try XCTUnwrap(try entry("shelf").spot.rows)
         XCTAssertEqual(settings.keys.map(\.act), [.open, .float])
@@ -117,7 +117,7 @@ final class PlacesTests: PanelCase {
         hides.set(.menu, isOn: false, of: "tab")
         var named = SpotChoices()
         named.arrange(["tab"])
-        let isOnPanel = { SpotsModel.Entry(spot: spot, run: nil, choice: $0, isCore: true).isOnPanel }
+        let isOnPanel = { SpotsModel.Entry(spot: spot, run: nil, choice: $0, isCore: true).wantsPanel }
 
         XCTAssertEqual([SpotChoices(), hides, named].map(isOnPanel), [false, false, true])
     }

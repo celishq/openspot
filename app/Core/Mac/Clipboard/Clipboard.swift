@@ -20,33 +20,42 @@ struct Clipboard {
         }
     }
 
-    func lend(secret text: String) throws -> ClipboardLoan {
+    func lend(secret text: String, loans: ClipboardLoans) async throws {
+        await loans.take()
         let isSecretHeld = board.types().contains(ClipboardContents.concealedType)
-        let lent = try board.lend(.text(text), marked: ClipboardContents.secretTypes)
-        return ClipboardLoan(kept: isSecretHeld ? [] : lent.kept, count: lent.count)
+        let lent = try await lend(.text(text), marked: ClipboardContents.secretTypes, loans: loans)
+        await loans.keep(secret: ClipboardLoan(kept: isSecretHeld ? [] : lent.kept, count: lent.count), on: board)
     }
 
     func paste(_ value: Pasted, loans: ClipboardLoans) async throws {
-        await loans.settle()
-        let seen = await loans.begin()
-        let loan = try board.lend(value, marked: [ClipboardContents.transientType])
+        await loans.take()
+        await loans.lent(try await lend(value, marked: [ClipboardContents.transientType], loans: loans), on: board)
         do {
             try board.paste()
         } catch {
-            await loans.end(loan, seen: seen, on: board)
+            await loans.end()
             throw error
         }
-        await loans.keep(paste: loan, seen: seen, on: board)
+        await loans.hold()
     }
 
     func selection(loans: ClipboardLoans, clock: RunClock) async -> String? {
-        await loans.settle()
-        let seen = await loans.begin()
-        guard let loan = try? board.lend(.text(""), marked: [ClipboardContents.transientType]) else { return nil }
+        await loans.take()
+        guard let loan = try? await lend(.text(""), marked: [ClipboardContents.transientType], loans: loans) else { return nil }
+        await loans.lent(loan, on: board)
         let copied = (try? board.copySelection()) == nil ? loan.count : await count(after: loan.count, clock: clock)
         let text = copied == loan.count ? nil : board.text()
-        await loans.end(ClipboardLoan(kept: loan.kept, count: copied), seen: seen, on: board)
+        await loans.end(at: copied)
         return text
+    }
+
+    private func lend(_ value: Pasted, marked types: Set<String>, loans: ClipboardLoans) async throws -> ClipboardLoan {
+        do {
+            return try board.lend(value, marked: types)
+        } catch {
+            await loans.release()
+            throw error
+        }
     }
 
     private func count(after start: Int, clock: RunClock) async -> Int {

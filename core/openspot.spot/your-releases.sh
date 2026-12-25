@@ -19,8 +19,16 @@ tell() {
 
 case "$1" in
   show | openspot.store.verdict)
-    list=$(openspot store releases --json 2> /dev/null) || list=
-    [ -n "$list" ] || list='[]'
+    fault=$(mktemp)
+    list=$(openspot store releases --json 2> "$fault") || list=
+    said=$(cat "$fault")
+    rm -f "$fault"
+    if [ -z "$list" ]; then
+      printf 'frame=\ntitle=Your Releases\n'
+      openspot_kv detail "${said:-Openspot cannot read your releases.}"
+      printf 'shown=false\n'
+      exit 0
+    fi
     [ "$1" = show ] || tell "$list" "$(value openspot.value)"
     count=$(printf '%s' "$list" | jq '[.[] | select(.state == "waiting")] | length')
     if [ "$count" -eq 0 ]; then

@@ -10,7 +10,7 @@ extension Manifest {
 
     static func name(id: String, in folder: URL) throws {
         let file = folder.appendingPathComponent(fileName)
-        guard Manifest(folder: folder).id != nil, let text = try? String(contentsOf: file, encoding: .utf8) else { return }
+        guard let old = Manifest(folder: folder).id, old != id, let text = try? String(contentsOf: file, encoding: .utf8) else { return }
         try Data(Self.text(text, naming: id).utf8).write(to: file, options: .atomic)
     }
 

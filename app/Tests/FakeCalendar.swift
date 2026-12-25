@@ -8,5 +8,9 @@ struct FakeCalendar: MacCalendar {
         made()
     }
 
-    func show(_ time: Date) throws {}
+    var shown: @Sendable (Date) throws -> Void = { _ in }
+
+    func show(_ time: Date) async throws {
+        try shown(time)
+    }
 }

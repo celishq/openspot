@@ -4,8 +4,6 @@ import OpenspotCore
 import ScreenCaptureKit
 
 struct SpotScreen: MacScreen {
-    static let screenRecording = "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
-
     func devices() async -> [ScreenDevice] {
         var devices = await Self.displays()
         for window in SpotScreenTarget.windows() {
@@ -64,7 +62,7 @@ struct SpotScreen: MacScreen {
         } catch {
             guard !CGPreflightScreenCaptureAccess() else { throw error }
             CGRequestScreenCaptureAccess()
-            throw SpotError.failed(1, "Openspot cannot see the screen. Allow Openspot in Screen Recording, then try again.", fix: URL(string: screenRecording)!)
+            throw SpotError.failed(1, "Openspot cannot see the screen. Allow Openspot in Screen Recording, then try again.", fix: MacAccess.screen.pane)
         }
     }
 

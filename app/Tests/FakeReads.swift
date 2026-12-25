@@ -68,6 +68,13 @@ final class FakeReads: MacReads, MacApps, @unchecked Sendable {
         return link.scheme != "unknown"
     }
 
+    func open(_ link: URL, in bundleID: String) async throws {
+        try lock.withLock {
+            guard installedValue.contains(bundleID) else { throw SpotError.fault("It is not on this Mac.") }
+            openedValue.append("\(link.absoluteString) in \(bundleID)")
+        }
+    }
+
     func accessibility(asks: Bool) -> AccessStatus {
         lock.withLock {
             asksValue.append("accessibility \(asks)")

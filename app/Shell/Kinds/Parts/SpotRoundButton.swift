@@ -36,7 +36,7 @@ struct SpotRoundButton: View {
         .accessibilityLabel(act == nil ? label : "Stop")
     }
 
-    private var strength: Double {
+    private var strength: Theme.Strength {
         switch look {
         case .plain: SpotTheme.control
         case .strong, .bare: 0

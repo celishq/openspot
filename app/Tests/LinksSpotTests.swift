@@ -261,20 +261,7 @@ final class LinksSpotTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             let delete = try await self.action("delete", of: links)
             let items = try await links.items(timeout: 60).items
-            try """
-            #!/bin/sh
-            case "$*" in
-              *'.id != $id'*)
-                input=$(cat)
-                touch '\(folder.path)/deleting.'$$
-                n=0
-                while [ "$(ls '\(folder.path)' | grep -c '^deleting\\.')" -lt 2 ] && [ $n -lt 50 ]; do sleep 0.02; n=$((n + 1)); done
-                printf '%s' "$input" | /usr/bin/jq "$@"
-                ;;
-              *) exec /usr/bin/jq "$@" ;;
-            esac
-
-            """.writeScript(to: folder.appendingPathComponent("tools/jq"))
+            try Self.slowChanges(in: folder)
 
             async let first: Void = links.perform(delete.id, input: "input.openspot.item=\(items[0].run)\n", timeout: 60)
             async let second: Void = links.perform(delete.id, input: "input.openspot.item=\(items[1].run)\n", timeout: 60)
@@ -282,6 +269,41 @@ final class LinksSpotTests: RepoSpotsCase {
 
             let left = try await links.items(timeout: 60).items
             XCTAssertEqual(left.map(\.title), [])
+        }
+    }
+
+    func testANewLinkAndAnEditAtOnceBothLand() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            _ = try await links.items(timeout: 60)
+            try Self.slowChanges(in: folder)
+
+            async let first: Void = links.perform("new", input: "input.title=Site\ninput.url=~/Site\n", timeout: 60)
+            async let second: Void = links.perform("edit", input: "input.openspot.item=downloads\ninput.title=Loads\ninput.url=~/Downloads\n", timeout: 60)
+            _ = try await (first, second)
+
+            let kept = try await links.items(timeout: 60).items
+            XCTAssertEqual(kept.map(\.title), ["Loads", "Documents", "Site"])
+        }
+    }
+
+    func testAChangeThatFailsLeavesTheLinksAsTheyWere() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            _ = try await links.items(timeout: 60)
+            try "#!/bin/sh\ncase \"$*\" in *'. + '*|*'map('*) echo 'jq: broken' >&2; exit 5 ;; esac\nexec /usr/bin/jq \"$@\"\n".writeScript(to: folder.appendingPathComponent("tools/jq"))
+
+            for (word, input) in [("new", "input.title=Site\ninput.url=~/Site\n"), ("add", "input.url=~/Site\n"), ("edit", "input.openspot.item=downloads\ninput.title=B\ninput.url=~/B\n"), ("delete", "input.openspot.item=downloads\n")] {
+                do {
+                    try await links.perform(word, input: input, timeout: 60)
+                    XCTFail("\(word) did not fail")
+                } catch let error as SpotError {
+                    XCTAssertEqual(error.reason, "Openspot couldn't change your links, so the list is as it was.", word)
+                }
+            }
+
+            let left = try await links.items(timeout: 60).items
+            XCTAssertEqual(left.map(\.title), ["Downloads", "Documents"])
         }
     }
 

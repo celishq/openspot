@@ -15,7 +15,10 @@ final class StoreNewsSpotsTests: RepoSpotsCase {
                 [ -f '\(f)/fail' ] && { echo 'Openspot isn’t running.' >&2; exit 1; }
                 case "$2" in
                   releases) cat '\(f)/mine.json' ;;
-                  list) cat '\(f)/list.json' ;;
+                  list)
+                    cat '\(f)/list.json'
+                    [ ! -f '\(f)/offline' ] || { echo 'Openspot has no network here.' >&2; exit 1; }
+                    ;;
                   *) echo "$*" >> '\(f)/calls' ;;
                 esac
                 ;;
@@ -70,14 +73,24 @@ final class StoreNewsSpotsTests: RepoSpotsCase {
         XCTAssertEqual(answer.output, "frame=\ntitle=Your Releases\ndetail=None waiting for review\nshown=false\n")
     }
 
-    func testACardStaysHiddenWhenTheStoreCannotBeRead() throws {
+    func testAnUpdateThatTheKeptListHoldsShowsWhenTheStoreCannotBeReached() throws {
+        FileManager.default.createFile(atPath: folder.appendingPathComponent("offline").path, contents: Data())
+
+        let updates = try run("store-updates", "show", list: #"[{"id":"cups","step":"added","copy":"update"}]"#)
+        let none = try run("store-updates", "show")
+
+        XCTAssertEqual(updates.output, "frame=\ntitle=Store Updates\ndetail=1 of your spots\nshown=true\n")
+        XCTAssertEqual(none.output, "frame=\ntitle=Store Updates\ndetail=Openspot has no network here.\nshown=false\n")
+    }
+
+    func testACardStaysHiddenAndSaysWhyWhenTheStoreCannotBeRead() throws {
         FileManager.default.createFile(atPath: folder.appendingPathComponent("fail").path, contents: Data())
 
         let releases = try run("your-releases", "show")
         let updates = try run("store-updates", "show")
 
-        XCTAssertTrue(releases.output.hasSuffix("shown=false\n"), releases.output)
-        XCTAssertTrue(updates.output.hasSuffix("shown=false\n"), updates.output)
+        XCTAssertEqual(releases.output, "frame=\ntitle=Your Releases\ndetail=Openspot isn’t running.\nshown=false\n")
+        XCTAssertEqual(updates.output, "frame=\ntitle=Store Updates\ndetail=Openspot isn’t running.\nshown=false\n")
     }
 
     func testAStoreUpdateNotifiesYouOnceAndTheCardOffersUpdateAll() throws {

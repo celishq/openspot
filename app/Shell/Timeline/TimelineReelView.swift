@@ -63,16 +63,20 @@ struct TimelineReelView: View {
 
     private var shownValue: String? {
         guard let record = reel.selected else { return nil }
-        return record.kind == .secret && isShown ? reel.value(of: record) : record.text
+        return record.kind == .secret && isShown ? reel.value(of: record)?.text : record.text
     }
 
     private func act(_ act: TimelineAct) {
         guard reel.selected != nil else { return }
         switch act {
         case .copy:
-            let values = reel.chosen.compactMap(reel.value(of:))
-            guard !values.isEmpty, (try? SpotClipboard().copy(text: values.joined(separator: "\n"))) != nil else { return }
-            model?.toast(ToastNote(words: values.count == 1 ? "Copied" : "Copied \(values.count) entries"), of: SpotsModel.timelineSpot)
+            do {
+                let count = try reel.copy(to: SpotClipboard())
+                guard count > 0 else { return }
+                model?.toast(ToastNote(words: count == 1 ? "Copied" : "Copied \(count) entries"), of: SpotsModel.timelineSpot)
+            } catch {
+                model?.toast(ToastNote(words: (error as? SpotError)?.reason ?? error.localizedDescription, kind: .failure), of: SpotsModel.timelineSpot)
+            }
         case .show: isShown.toggle()
         }
     }

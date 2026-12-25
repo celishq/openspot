@@ -47,6 +47,24 @@ final class FileCallTests: XCTestCase {
         XCTAssertEqual(acts.all, [])
     }
 
+    func testOnlyAMissingFileEndsWithCodeOne() async throws {
+        let folder = try temporaryFolder()
+        let locked = folder.appendingPathComponent("locked.txt")
+        try "a".write(to: locked, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("place"), withIntermediateDirectories: true)
+
+        let missing = try await answer(["file", "read", "gone.txt"], in: folder, acts: Acts())
+        let shut = try await answer(["file", "read", "locked.txt"], in: folder, acts: Acts())
+        let place = try await answer(["file", "read", "place"], in: folder, acts: Acts())
+
+        XCTAssertEqual(missing.code, 1)
+        XCTAssertEqual(missing.errors, "Openspot cannot find gone.txt. Check the path, or copy the file again.\n")
+        XCTAssertEqual([shut.code, place.code], [6, 6])
+        XCTAssertTrue(shut.errors.hasPrefix("Openspot cannot read locked.txt. "), shut.errors)
+        XCTAssertTrue(place.errors.hasPrefix("Openspot cannot read place. "), place.errors)
+    }
+
     @MainActor
     func testASpotWritesAndReadsInItsDataFolderAndNeedsFilesToReachYourFolders() async throws {
         let folder = try temporaryFolder()
@@ -85,7 +103,8 @@ final class FileCallTests: XCTestCase {
         XCTAssertEqual(allowed.code, 0, allowed.errors)
         XCTAssertEqual(readAway.output, "# Notes\n")
         XCTAssertEqual(unread.errors, "Openspot keeps List from reading \(away). Add its folder to `files` in its spot.toml.\n")
-        XCTAssertNotEqual(missing.code, 0)
+        XCTAssertEqual(unread.code, 6)
+        XCTAssertEqual(missing.code, 1)
         XCTAssertTrue(missing.errors.hasPrefix("Openspot cannot find "), missing.errors)
         XCTAssertEqual(relative.output, "# Wishes\n")
         XCTAssertEqual(tilde.output, "# Notes\n")

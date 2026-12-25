@@ -6,17 +6,18 @@ public enum ClipboardCall: NounCall {
     case read(within: TimeInterval?, blocks: Bool = false)
 
     static let noun = CommandNoun("clipboard", verbs: [
-        CommandVerb("copy", "[file] [--text <words>] [--secret]", rule: CallRule(use: .clipboard, used: "copied to the clipboard", inShow: .changes("changes the clipboard"))) { words in
+        CommandVerb("copy", "[file]... [--text <words>] [--secret]", rule: CallRule(use: .clipboard, used: "copied to the clipboard", inShow: .changes("changes the clipboard"))) { words in
             guard let fit = words.fit else { return nil }
             let isSecret = fit.has("--secret")
             if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.copy(.text(text), isSecret: isSecret) : nil }
-            guard fit.rest.count <= 1, !isSecret || fit.rest.isEmpty else { return nil }
-            return Self.copy(fit.rest.first.map(ClipboardGiven.file) ?? .input, isSecret: isSecret)
+            guard Self.isFiles(fit.rest), !isSecret || fit.rest.isEmpty else { return nil }
+            return Self.copy(fit.rest.isEmpty ? .input : .files(fit.rest), isSecret: isSecret)
         },
-        CommandVerb("paste", "[file] [--text <words>]", rule: CallRule(use: .paste, used: "pasted the clipboard", inShow: .changes("types in the front app"), needs: [.accessibility])) { words in
+        CommandVerb("paste", "[file]... [--text <words>]", rule: CallRule(use: .paste, used: "pasted the clipboard", inShow: .changes("types in the front app"), needs: [.accessibility])) { words in
             guard let fit = words.fit else { return nil }
             if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.paste(.text(text)) : nil }
-            return fit.rest.count <= 1 ? Self.paste(fit.rest.first.map { $0 == "-" ? .input : .file($0) }) : nil
+            guard Self.isFiles(fit.rest) else { return nil }
+            return Self.paste(fit.rest.isEmpty ? nil : fit.rest == ["-"] ? .input : .files(fit.rest))
         },
         CommandVerb(
             "read", "[--within <age>] [--blocks]",
@@ -26,6 +27,10 @@ public enum ClipboardCall: NounCall {
             return Self.within(in: words.fit).map { Self.read(within: $0, blocks: isBlocks) }
         }
     ])
+
+    private static func isFiles(_ words: [String]) -> Bool {
+        !words.contains { $0.hasPrefix("--") }
+    }
 
     static let withinForm = CommandForm("[--within <age>]")
 

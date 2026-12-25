@@ -21,7 +21,7 @@ struct TimelineCardFoot: View {
                     .font(SpotType.detail)
                     .foregroundStyle(SpotTheme.timelineFailure)
             case .secret:
-                Text("Secret · deleted at \(record.at.addingTimeInterval(3600), format: .dateTime.hour().minute())")
+                Text(record.until.map { "Secret · deleted at \($0, format: .dateTime.hour().minute())" } ?? "Secret")
                     .font(SpotType.detail)
                     .foregroundStyle(SpotTheme.timelineSecret)
             default:

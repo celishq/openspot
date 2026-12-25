@@ -8,11 +8,31 @@ final class ClipboardLoans {
         let board: any MacClipboard
     }
 
+    private enum Turn {
+        case taken(SeenCopy?)
+        case lent(Open)
+        case held(Open, until: Task<Void, Never>)
+
+        var seen: SeenCopy? {
+            switch self {
+            case .taken(let seen): seen
+            case .lent(let open), .held(let open, _): open.seen
+            }
+        }
+
+        var open: Open? {
+            switch self {
+            case .taken: nil
+            case .lent(let open), .held(let open, _): open
+            }
+        }
+    }
+
     private let watch: CopyWatch
     private let clock: RunClock
-    private var pasted: Open?
+    private var turn: Turn?
+    private(set) var waiting: [CheckedContinuation<Void, Never>] = []
     private var secret: LentSecret?
-    private var hold: Task<Void, Never>?
 
     init(watch: CopyWatch, clock: RunClock) {
         self.watch = watch
@@ -20,42 +40,58 @@ final class ClipboardLoans {
     }
 
     func settle() async {
-        while pasted != nil, let hold { await hold.value }
+        while turn != nil { await withCheckedContinuation { waiting.append($0) } }
     }
 
-    func begin() -> SeenCopy? {
-        endPaste()
+    func take() async {
+        while turn != nil { await settle() }
         watch.look()
-        return watch.seen
+        turn = .taken(watch.seen)
     }
 
-    func keep(paste loan: ClipboardLoan, seen: SeenCopy?, on board: any MacClipboard) {
-        pasted = Open(loan: loan, seen: seen, board: board)
-        hold = Task { [weak self, clock] in
+    func lent(_ loan: ClipboardLoan, on board: any MacClipboard) {
+        guard case .taken(let seen) = turn else { return }
+        turn = .lent(Open(loan: loan, seen: seen, board: board))
+    }
+
+    func hold() {
+        guard case .lent(let open) = turn else { return }
+        turn = .held(open, until: Task { [weak self, clock] in
             try? await clock.sleep(.seconds(Clipboard.pasteHold), nil)
-            if !Task.isCancelled { self?.endPaste() }
-        }
+            if !Task.isCancelled { self?.end() }
+        })
     }
 
-    func keep(secret loan: ClipboardLoan, seen: SeenCopy?, on board: any MacClipboard) {
-        let lent = LentSecret(loan: loan, seen: seen, board: board)
+    func keep(secret loan: ClipboardLoan, on board: any MacClipboard) {
+        let lent = LentSecret(loan: loan, seen: turn?.seen, board: board)
         secret = lent
+        release()
         clock.after(Clipboard.secretHold) { [weak self] in
             let count = lent.end()
             Task { @MainActor in self?.expired(lent, at: count) }
         }
     }
 
-    func end(_ loan: ClipboardLoan, seen: SeenCopy?, on board: any MacClipboard) {
-        let count = board.end(loan)
-        watch.restore(seen, at: count)
-        guard let secret, let count, seen?.count == secret.count else { return }
-        secret.move(to: count)
+    func end(at count: Int? = nil) {
+        guard let open = turn?.open else { return }
+        if case .held(_, let hold) = turn { hold.cancel() }
+        let given = open.board.end(ClipboardLoan(kept: open.loan.kept, count: count ?? open.loan.count))
+        release()
+        watch.restore(open.seen, at: given)
+        guard let secret, let given, open.seen?.count == secret.count else { return }
+        secret.move(to: given)
         if secret.isDue { expired(secret, at: secret.end()) }
     }
 
+    func release() {
+        turn = nil
+        let next = waiting
+        waiting = []
+        next.forEach { $0.resume() }
+    }
+
     func endAll() {
-        endPaste()
+        end()
         guard let secret else { return }
         self.secret = nil
         watch.restore(secret.seen, at: secret.end())
@@ -63,14 +99,7 @@ final class ClipboardLoans {
 
     private func expired(_ lent: LentSecret, at count: Int?) {
         watch.restore(lent.seen, at: count)
-        let isUnderPaste = count == nil && pasted != nil && pasted?.seen?.count == lent.count
-        if secret === lent, !isUnderPaste { secret = nil }
-    }
-
-    private func endPaste() {
-        guard let pasted else { return }
-        self.pasted = nil
-        hold?.cancel()
-        end(pasted.loan, seen: pasted.seen, on: pasted.board)
+        let isUnderLoan = count == nil && turn?.open != nil && turn?.seen?.count == lent.count
+        if secret === lent, !isUnderLoan { secret = nil }
     }
 }

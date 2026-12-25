@@ -44,9 +44,10 @@ public struct Capability: Sendable {
     private var lockPath: String { folder.appendingPathComponent("openspot-\(name).lock").path }
     private var folderFix: String { "Make sure that you can write to \(folder.path), then run the call again." }
 
-    public func call(_ request: Data, handing handed: FileHandle? = nil) throws -> Data {
+    public func call(_ request: Data, handing handed: FileHandle? = nil, within seconds: TimeInterval? = nil) throws -> Data {
         signal(SIGPIPE, SIG_IGN)
-        let connection = try reach()
+        let limit = seconds ?? limit
+        let connection = try reach(within: limit)
         defer { connection.close() }
         guard connection.send(request, handing: handed?.fileDescriptor) else { throw Failure.noAnswer(name: name) }
         switch connection.receive().received {
@@ -92,7 +93,7 @@ public struct Capability: Sendable {
         runMain()
     }
 
-    private func reach() throws -> Connection {
+    private func reach(within limit: TimeInterval) throws -> Connection {
         guard SocketPath.address(of: socketPath) != nil else {
             throw Failure.notStarted(name: name, cause: "the path \(socketPath) is too long for a socket", fix: "Use a shorter folder.")
         }

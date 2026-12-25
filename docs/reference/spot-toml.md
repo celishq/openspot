@@ -172,7 +172,7 @@ use needs. This table gives all that each use opens:
 | `apps`        | Ask another app to quit, and close a browser's front tab. | `apps quit`, `app quit` with a bundle ID, `browser close` | Automation of the browser for `browser close` | |
 | `overlay`     | Show its own window, which takes clicks and keys, over the screen or as a window of an app. | None | Nothing | macOS registers only a spot with it as an app, so without it a window gets no focus. |
 | `context`     | Read the front tab, the files selected in Finder, and the selected text. | `front app`, `browser tab`, `browser tabs`, `browser page`, `selection read`, `access list`, `access ask` | Automation for the browser calls; Accessibility or Automation for `selection read`, for the selected text or Finder | A read from `show` never asks macOS. It fails while Openspot doesn't have the permission yet. |
-| `open`        | Open links in a browser or another app. Only a spot that reads people's things needs it. | `browser open`, and `open` with a link | Automation of the browser | |
+| `open`        | Open links in a browser or another app. Only a spot that reads people's things needs it. | `browser open`, and `open` with a link | Nothing | |
 | `network`     | Reach the network, any site, or only the sites of [`[uses.network]`](#usesnetwork). | `link read`, `account authorize`, `spot browse`, `server add`, `server remove` | Nothing | A fetch reads 32 MB at most. |
 | `full-access` | Run outside the sandbox. | None | Each permission people gave Openspot | The Store warns people before they install such a spot. |
 
@@ -216,7 +216,8 @@ names each one, with why, and the review shows each:
 ```
 
 - `[uses.spots]` lists the ids of the spots your spot may run, read and change. A call that names another spot, such as
-  `setting get --spot <id>`, fails, and so does `timeline list --all`, which reads every spot.
+  `setting get --spot <id>`, fails, and so does one that can reach any spot, such as `timeline list --all`,
+  `setting list`, `spot add` or `store update` with no ID. Your spot's calls on itself need no line.
 - `[uses.app]` lists the calls your spot makes, such as `"panel press"`. Any other call of `app` fails.
 - To read the timeline of another spot, name `timeline` beside `spots`. The spot's
   [level](../../TRUST.md#what-each-level-means) then counts it as reading. A spot's own timeline needs no use.
@@ -345,8 +346,8 @@ A setting with neither a value nor a `default` sends no line. Its type decides i
 | Any other type          | A text field. Return keeps the value, and an empty field removes it.            |
 
 `float` is no setting but the key of your spot's float, which people change in Settings. It takes only a `default`, such
-as `float = { default = "option+cmd+v" }`, which the float gets when people turn your spot on, unless another key already
-uses it.
+as `float = { default = "option+cmd+v" }`, which the float gets when people turn your spot on, unless Openspot,
+another spot or macOS already uses it.
 
 ### `[item]`: the rows your spot gives
 

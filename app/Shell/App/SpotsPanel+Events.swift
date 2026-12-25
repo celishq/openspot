@@ -179,8 +179,8 @@ extension SpotsPanel {
         }
         let dx = Double(event.scrollingDeltaX) * (event.isDirectionInvertedFromDevice ? 1 : -1)
         switch swipe.take(dx: dx, dy: Double(event.scrollingDeltaY), phase: phase) {
-        case .back: return model.turnPage(by: -1) || model.back()
-        case .forward: return model.turnPage(by: 1) || model.forward()
+        case .back: return model.swipe(by: -1)
+        case .forward: return model.swipe(by: 1)
         case nil: return false
         }
     }

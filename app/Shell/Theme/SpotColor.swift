@@ -1,4 +1,5 @@
 import AppKit
+import OpenspotCore
 import SwiftUI
 
 nonisolated struct SpotColor: ShapeStyle, View, Hashable {
@@ -7,28 +8,31 @@ nonisolated struct SpotColor: ShapeStyle, View, Hashable {
     private let dark: Color.Resolved
     private let light: Color.Resolved
     private let system: Color?
+    private let strength: Theme.Strength
 
     init(dark: NSColor, light: NSColor) {
         if let dark = Self.resolved(dark), let light = Self.resolved(light) {
             self.init(dark: dark, light: light, system: nil)
         } else {
-            self.init(system: Color(nsColor: NSColor(name: nil) { SpotTheme.isDark($0) ? dark : light }))
+            self.init(system: Color(nsColor: NSColor(name: nil) { $0.isDark ? dark : light }))
         }
     }
 
-    init(system: Color) {
-        self.init(dark: Self.blank, light: Self.blank, system: system)
+    init(system: Color, strength: Theme.Strength = 1) {
+        self.init(dark: Self.blank, light: Self.blank, system: system, strength: strength)
     }
 
-    private init(dark: Color.Resolved, light: Color.Resolved, system: Color?) {
+    private init(dark: Color.Resolved, light: Color.Resolved, system: Color?, strength: Theme.Strength = 1) {
         self.dark = dark
         self.light = light
         self.system = system
+        self.strength = strength
     }
 
     func resolve(in environment: EnvironmentValues) -> Color.Resolved {
-        if let system { return system.resolve(in: environment) }
-        return environment.colorScheme == .dark ? dark : light
+        let isDark = environment.colorScheme == .dark
+        if let system { return shown(system, isDark: isDark).resolve(in: environment) }
+        return isDark ? dark : light
     }
 
     var body: some View {
@@ -36,16 +40,25 @@ nonisolated struct SpotColor: ShapeStyle, View, Hashable {
     }
 
     func opacity(_ amount: Double) -> SpotColor {
-        if let system { return SpotColor(system: system.opacity(amount)) }
+        opacity(Theme.Strength(dark: amount, light: amount))
+    }
+
+    func opacity(_ amount: Theme.Strength) -> SpotColor {
+        if let system { return SpotColor(system: system, strength: strength * amount) }
         var dark = dark
         var light = light
-        dark.opacity *= Float(amount)
-        light.opacity *= Float(amount)
+        dark.opacity *= Float(amount.dark)
+        light.opacity *= Float(amount.light)
         return SpotColor(dark: dark, light: light, system: nil)
     }
 
     func color(in scheme: ColorScheme) -> Color {
-        system ?? Color(scheme == .dark ? dark : light)
+        system.map { shown($0, isDark: scheme == .dark) } ?? Color(scheme == .dark ? dark : light)
+    }
+
+    private func shown(_ system: Color, isDark: Bool) -> Color {
+        let amount = strength.amount(isDark: isDark)
+        return amount == 1 ? system : system.opacity(amount)
     }
 
     func hex(in scheme: ColorScheme) -> String {
@@ -58,10 +71,10 @@ nonisolated struct SpotColor: ShapeStyle, View, Hashable {
     }
 
     var color: Color {
-        if let system { return system }
-        let dark = NSColor(Color(dark))
-        let light = NSColor(Color(light))
-        return Color(nsColor: NSColor(name: nil) { SpotTheme.isDark($0) ? dark : light })
+        if let system, strength.dark == strength.light { return shown(system, isDark: true) }
+        let dark = NSColor(color(in: .dark))
+        let light = NSColor(color(in: .light))
+        return Color(nsColor: NSColor(name: nil) { $0.isDark ? dark : light })
     }
 
     private static let blank = Color.Resolved(red: 0, green: 0, blue: 0, opacity: 0)

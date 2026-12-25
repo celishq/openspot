@@ -47,6 +47,19 @@ final class TimelineReelTests: PanelCase {
         XCTAssertEqual(reel.behind.map(\.text), ["yesterday"])
     }
 
+    func testARecordSaysWhenItIsDeleted() throws {
+        var short = Timeline.Draft(kind: .text, values: ["sk_" + "live_4eC39HqLyjWDarjtT1zdp7dc"], app: "Terminal")
+        short.keep = 600
+        let kept = try XCTUnwrap(try model.runs.timeline.add(short, of: "clipboard-history", at: clock.time.addingTimeInterval(-60)))
+        try add("sk_" + "live_9zK39HqLyjWDarjtT1zdp7dc", app: "Terminal", hoursAgo: 0.5)
+        let reel = reel()
+
+        reel.read()
+
+        XCTAssertEqual(reel.records.map(\.kind), [.secret, .secret])
+        XCTAssertEqual(reel.records.map(\.until), [kept.at.addingTimeInterval(600), clock.time.addingTimeInterval(1800)])
+    }
+
     func testASpotFilterKeepsOnlyItsRecords() throws {
         try add("copied", app: "Safari", hoursAgo: 2)
         try add("Call the bank", app: nil, hoursAgo: 1, spot: "reminders")
@@ -88,6 +101,39 @@ final class TimelineReelTests: PanelCase {
         XCTAssertEqual(reel.selected?.kind, .image(URL(fileURLWithPath: try XCTUnwrap(reel.selected?.files.first?.path))))
         XCTAssertEqual(reel.selected?.files.map(\.lastPathComponent), ["shot.png"])
         XCTAssertEqual(reel.selected?.text, "shot.png")
+    }
+
+    private func addFile(_ name: String, hoursAgo: Double) throws -> URL {
+        let file = try temporaryFolder().appendingPathComponent(name)
+        try Data("PNG".utf8).write(to: file)
+        let entry = try model.runs.timeline.add(Timeline.Draft(kind: .file, values: [file.path], app: "Finder"), of: "clipboard-history", at: clock.time.addingTimeInterval(-hoursAgo * 3600))
+        return URL(fileURLWithPath: try XCTUnwrap(entry?.files.first?.path))
+    }
+
+    func testCopyPutsTheFilesOfEachChosenEntryOnTheClipboard() throws {
+        let files = try [addFile("shot.png", hoursAgo: 1), addFile("notes.zip", hoursAgo: 2)]
+        let board = FakeClipboard(text: "before")
+        let reel = reel()
+        reel.read()
+
+        XCTAssertEqual(try reel.copy(to: board), 1)
+        XCTAssertEqual(board.files(), [files[0]])
+
+        reel.select(Set(reel.records.map(\.id)))
+        XCTAssertEqual(try reel.copy(to: board), 2)
+        XCTAssertEqual(board.files(), files)
+    }
+
+    func testCopyOfTextWithAFileWritesThePathOfTheFile() throws {
+        try add("words", app: "Notes", hoursAgo: 1)
+        let file = try addFile("shot.png", hoursAgo: 2)
+        let board = FakeClipboard()
+        let reel = reel()
+        reel.read()
+        reel.select(Set(reel.records.map(\.id)))
+
+        XCTAssertEqual(try reel.copy(to: board), 2)
+        XCTAssertEqual(board.text(), "words\n" + file.path)
     }
 
     func testTheReelFollowsANewCopyAsItComes() throws {

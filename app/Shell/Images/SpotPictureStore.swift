@@ -75,7 +75,7 @@ final class SpotPictureStore {
             guard let path = node.icon?.image else { continue }
             let key = Key(path: path, changed: parts.pictureTimes[path])
             if let ink = node.style.ink {
-                _ = await shape(key, colour: NodeLook.colour(of: ink).hex(in: SpotTheme.isDark(NSApp.effectiveAppearance) ? .dark : .light))
+                _ = await shape(key, colour: NodeLook.colour(of: ink).hex(in: NSApp.effectiveAppearance.isDark ? .dark : .light))
             } else {
                 _ = await image(key)
             }

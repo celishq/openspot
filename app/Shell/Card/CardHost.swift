@@ -4,9 +4,10 @@ import SwiftUI
 struct CardHost: NodeHost, @MainActor Equatable {
     let model: SpotsModel
     let spot: String
+    let place: ViewPlace
 
     static func == (one: CardHost, other: CardHost) -> Bool {
-        one.model === other.model && one.spot == other.spot
+        one.model === other.model && one.spot == other.spot && one.place == other.place
     }
 
     func part(of node: ViewNode) -> SpotPart? {
@@ -14,11 +15,11 @@ struct CardHost: NodeHost, @MainActor Equatable {
     }
 
     func setCardPart(_ id: String, to value: String) {
-        model.setCardPart(spot, id, to: value)
+        model.setCardPart(spot, id, to: value, in: place)
     }
 
     func pressCardPart(_ id: String) {
-        model.pressCardPart(spot, id)
+        model.pressCardPart(spot, id, in: place)
     }
 
     var stackPage: Int {

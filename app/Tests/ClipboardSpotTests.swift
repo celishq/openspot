@@ -27,8 +27,8 @@ final class ClipboardSpotTests: BuiltInCase {
           "timeline add") { cat; echo; } >> '\(root.appendingPathComponent("added").path)'; echo e1; exit 0 ;;
           "screen shot") echo "$*" >> '\(log.path)'; printf 'PNG'; exit 0 ;;
           "timeline picture") printf 'timeline picture %s %s|%s\n' "$3" "$4" "$(cat)" >> '\(log.path)'; exit 0 ;;
-          "clipboard copy") printf 'clipboard copy %s|%s\\n' "$3" "$(cat)" >> '\(log.path)'; exit 0 ;;
-          "timeline get") printf 'whole of %s' "$3"; exit 0 ;;
+          "clipboard copy") shift 2; printf 'clipboard copy %s|%s\\n' "$*" "$(cat)" >> '\(log.path)'; exit 0 ;;
+          "timeline get") if [ "$3" = two ]; then printf '/a b.png\\n/c.png'; else printf 'whole of %s' "$3"; fi; exit 0 ;;
           "setting get") echo "$*" >> '\(log.path)'; echo false; exit 0 ;;
           "clipboard paste" | "notify "* | "spot open" | "attachment add") echo "$*" >> '\(log.path)'; exit 0 ;;
         esac
@@ -147,6 +147,14 @@ final class ClipboardSpotTests: BuiltInCase {
         try await spot.perform("press", input: "input.openspot.item=older\n", timeout: 60)
 
         XCTAssertEqual(effects, ["clipboard copy |whole of a", "notify Copied.", "clipboard paste --text whole of b"])
+    }
+
+    func testReturnCopiesEachFileOfACopyAndCommandReturnPastesThem() async throws {
+        let input = "input.openspot.item=two\ninput.openspot.item.data.file=/a b.png\n"
+        try await spot.perform("press", input: input, timeout: 60)
+        try await spot.perform("paste", input: input, timeout: 60)
+
+        XCTAssertEqual(effects, ["clipboard copy /a b.png /c.png|", "notify Copied.", "clipboard paste /a b.png /c.png"])
     }
 
     func testSearchListsTheBestThreeCopiesOnlyWithShowInSearchOn() async throws {

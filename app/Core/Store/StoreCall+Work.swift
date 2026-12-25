@@ -5,11 +5,16 @@ extension StoreCall {
         let (places, app) = (context.places, context.app)
         return switch self {
         case .list(let form):
-            CommandAnswer.work {
-                _ = try places.lock.entries()
-                await places.refreshStores(now: RunClock().now())
-                if await InstalledSpots(places: places).takeEachWithNoNewPower() { await app?.spotsChanged() }
-                return try Self.catalog(in: places).text(form)
+            {
+                do {
+                    _ = try places.lock.entries()
+                    let unchecked = await places.refreshStores(now: RunClock().now())?.errorDescription
+                    if await InstalledSpots(places: places).takeEachWithNoNewPower() { await app?.spotsChanged() }
+                    let listed = try Self.catalog(in: places).text(form)
+                    return CommandAnswer(output: listed, errors: unchecked.map { $0 + "\n" } ?? "", code: unchecked == nil ? 0 : 1)
+                } catch {
+                    return CommandAnswer(failure: error)
+                }
             }
         case .get(let id, let isConfirmed, let clash):
             CommandAnswer.work {
@@ -29,8 +34,9 @@ extension StoreCall {
                 let said: String
                 do {
                     said = try await InstalledSpots(places: places).update(id, isConfirmed: isConfirmed)
-                } catch let fault as ServerFault {
+                } catch {
                     await app?.spotsChanged()
+                    guard let fault = error as? ServerFault else { throw error }
                     throw ServerFault.other([fault.errorDescription, unchecked].compactMap { $0 }.joined(separator: "\n"))
                 }
                 await app?.spotsChanged()

@@ -77,6 +77,65 @@ final class JunkSpotTests: RepoSpotsCase {
         }
     }
 
+    private func holding(_ junk: Spot, _ work: () async throws -> Void) async throws {
+        let lock = open(ScriptProcess.dataFolder(base: TestEnvironment.values, dataName: junk.dataName).appendingPathComponent("work.lock").path, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
+        XCTAssertGreaterThanOrEqual(lock, 0)
+        XCTAssertEqual(flock(lock, LOCK_EX), 0)
+        defer { close(lock) }
+        try await work()
+    }
+
+    func testTheProgressOfAWorkThatWasKilledDoesNotShow() async throws {
+        try await withJunk { folder, junk in
+            try await junk.perform("rescan", timeout: 60)
+            try "removing\tnpm\t1\t2\tblob\n".write(to: folder.appendingPathComponent("cache-state"), atomically: true, encoding: .utf8)
+
+            let left = try await junk.items(timeout: 60)
+            var held: Frame?
+            try await holding(junk) { held = try await junk.items(timeout: 60) }
+
+            XCTAssertEqual(left.items.first?.subtitle?.hasPrefix("3 MB · "), true, left.items.first?.subtitle ?? "")
+            XCTAssertEqual(held?.items.first?.subtitle, "Removing 1 of 2 · blob")
+        }
+    }
+
+    func testTheLockOfAScanThatWasKilledStopsNoScan() async throws {
+        try await withJunk { _, junk in
+            try FileManager.default.createDirectory(at: ScriptProcess.dataFolder(base: TestEnvironment.values, dataName: junk.dataName).appendingPathComponent("scan.lock"), withIntermediateDirectories: true)
+
+            try await junk.perform("rescan", timeout: 60)
+
+            let sheet = try await junk.items(timeout: 60)
+            XCTAssertEqual(sheet.items.map(\.run), ["npm", "homebrew"])
+        }
+    }
+
+    func testARemovalWaitsForTheScanThatRuns() async throws {
+        try await withJunk { folder, junk in
+            let f = folder.path
+            try await junk.perform("rescan", timeout: 60)
+            try """
+            #!/bin/sh
+            [ ! -f '\(f)/removing' ] || exec /usr/bin/du "$@"
+            touch '\(f)/measuring'
+            n=0
+            while [ ! -f '\(f)/removing' ] && [ $n -lt 100 ]; do sleep 0.02; n=$((n + 1)); done
+            [ ! -f '\(f)/removing' ] || touch '\(f)/overlap'
+            exec /usr/bin/du "$@"
+            """.writeScript(to: folder.appendingPathComponent("tools/du"))
+            try "#!/bin/sh\ncase \"$*\" in *_cacache*) touch '\(f)/removing' ;; esac\nexec /bin/rm \"$@\"\n".writeScript(to: folder.appendingPathComponent("tools/rm"))
+
+            async let scan: Void = junk.perform("rescan", timeout: 60)
+            try await wait("the scan measures") { FileManager.default.fileExists(atPath: "\(f)/measuring") }
+            async let removal: Void = junk.perform("remove", timeout: 60)
+            _ = try await (scan, removal)
+
+            XCTAssertFalse(FileManager.default.fileExists(atPath: "\(f)/overlap"))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("home/.npm/_cacache/blob").path))
+            XCTAssertEqual(self.toasts(in: folder), ["Freed 5 MB."])
+        }
+    }
+
     func testKeepAllClosesTheSheetAndRemovesNothing() async throws {
         try await withJunk { folder, junk in
             try await junk.perform("rescan", timeout: 60)

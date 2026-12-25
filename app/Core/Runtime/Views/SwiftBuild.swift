@@ -10,6 +10,7 @@ struct SwiftBuild: Sendable {
     static let platform = "apple-macos26.0"
 
     let tools: URL
+    var limit = ShellCommand.limit
 
     func output(of files: [File], flags: [String], kinds: [String?], toolsFault: String?, fault: String) async throws -> Data {
         if let toolsFault, !(await hasTools()) { throw SpotError.fault(toolsFault) }
@@ -71,7 +72,7 @@ struct SwiftBuild: Sendable {
     }
 
     private func read(_ name: String, _ arguments: [String], input: String? = nil) async throws -> String {
-        let process = ScriptProcess(url: tools.appendingPathComponent(name), arguments: arguments, mode: .once(input: input))
+        let process = ScriptProcess(url: tools.appendingPathComponent(name), arguments: arguments, mode: .once(input: input), limit: limit)
         var output: [String] = []
         do {
             for try await frame in process.start() { output.append(frame) }

@@ -172,4 +172,34 @@ final class HubHistoryTests: PanelCase {
         XCTAssertTrue(isTold)
         XCTAssertEqual(hub.listStart, .row("gamma"))
     }
+
+    private func delete(_ name: String) async throws {
+        try FileManager.default.removeItem(at: spots.spotFile(name).deletingLastPathComponent())
+        await model.reload()
+        XCTAssertNil(hub.installed.first { $0.id == name })
+    }
+
+    func testBackAndForwardPassASpotThatIsGone() async throws {
+        let first = try await openHub()
+        for name in ["beta", "gamma", "delta"] { model.pick(name) }
+
+        try await delete("gamma")
+        model.goBack()
+        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(model.openPage, .spotOf("beta"))
+        model.goForward()
+        XCTAssertEqual(hub.picked, "delta")
+        XCTAssertEqual(walkBack(), ["beta", first])
+    }
+
+    func testBackIsOffWhenEachStopBehindIsGone() async throws {
+        let picked = try await openHub()
+        let first = try XCTUnwrap(picked)
+        model.pick(first == "beta" ? "gamma" : "beta")
+        XCTAssertTrue(hub.canGoBack)
+
+        try await delete(first)
+
+        XCTAssertFalse(hub.canGoBack)
+    }
 }

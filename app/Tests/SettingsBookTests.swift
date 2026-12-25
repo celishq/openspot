@@ -491,6 +491,27 @@ final class SettingsBookTests: PanelCase {
         try await wait("one undo puts both back") { book.value(of: (try? row("cups/size"))!) == .text("large") && book.value(of: (try? row("cups/hot"))!) == .flag(true) }
     }
 
+    func testResetToDefaultsClearsWhereASpotShowsAndOneUndoPutsItBack() async throws {
+        try script("cups", toml: "title = 'Cups'\nplaces = ['card', 'search', 'menubar']", "")
+        await read()
+        await book.reset(spot: "cups")
+        XCTAssertNil(book.note)
+
+        for place in [SpotPlace.search, .menuBar, .desktop] {
+            let before = try row("cups/\(place.key)").value == "true"
+            await book.set(try row("cups/\(place.key)"), on: !before)
+            XCTAssertEqual(config.arrangement.chosen(place, of: "cups"), !before)
+
+            await book.reset(spot: "cups")
+
+            XCTAssertNil(config.arrangement.chosen(place, of: "cups"), place.key)
+            XCTAssertEqual(try row("cups/\(place.key)").value, String(before))
+            book.undo.undo()
+            try await wait("the undo puts back \(place.key)") { config.arrangement.chosen(place, of: "cups") == !before }
+            await book.reset(spot: "cups")
+        }
+    }
+
     func testATextSettingWithAnActionOfItsNameIsARowThatTheSpotsOwnFormChanges() async throws {
         try script("diary", toml: "title = 'Diary'\n[settings]\nbooks = { type = 'text', title = 'Books' }\n[actions.books]", "")
         await read()
@@ -951,5 +972,77 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(Shortcut.caps("cmd+shift+space"), ["⇧", "⌘", "Space"])
         XCTAssertEqual(Shortcut.caps("option+return").joined(), Shortcut(text: "option+return")?.label)
         XCTAssertEqual(Shortcut.caps("option"), ["Option"])
+    }
+
+    func testTheCommandRefusesTheKeysOfThePanelThatTheRecorderRefuses() async throws {
+        try script("cups", toml: "title = 'Cups'", "")
+        await read()
+
+        for (key, words) in [("option+u", "In the panel, hold ⌘ with a letter or a digit"), ("cmd+k", "⌘K already works in the panel"), ("cmd+shift+y", "⇧⌘Y is for Timeline")] {
+            let answer = try await callApp(["setting", "set", "--spot", "cups", "panel-shortcut", key])
+
+            XCTAssertEqual(answer.code, 1, key)
+            XCTAssertTrue(answer.errors.contains(words), answer.errors)
+            XCTAssertNil(config.arrangement.key(of: "cups"))
+        }
+        let kept = try await callApp(["setting", "set", "--spot", "cups", "panel-shortcut", "cmd+j"])
+        XCTAssertEqual(kept.code, 0, kept.errors)
+        XCTAssertEqual(config.arrangement.key(of: "cups"), ActionKey(text: "cmd+j"))
+    }
+
+    func testASettingTakesOnlyAValueOfItsType() async throws {
+        try script("cups", toml: "title = 'Cups'\n[settings]\nsize = { type = 'number' }\nkinds = { type = '[choice]', options = ['a', 'b'] }", "")
+        await read()
+
+        for (key, good, bad) in [("size", "4", "big"), ("kinds", "a\nb", "a\nc")] {
+            let kept = try await callApp(["setting", "set", "--spot", "cups", key, good])
+            XCTAssertEqual(kept.code, 0, kept.errors)
+            let refused = try await callApp(["setting", "set", "--spot", "cups", key, bad])
+
+            XCTAssertEqual(refused.code, 1, key)
+            XCTAssertTrue(refused.errors.contains("\(key) takes"), refused.errors)
+            XCTAssertEqual(config.setting(key, of: "cups"), good)
+            let removed = try await callApp(["setting", "set", "--spot", "cups", key, ""])
+            XCTAssertEqual(removed.code, 0, removed.errors)
+        }
+    }
+
+    func testAKeyOfASpotThatIsOffIsNotTaken() async throws {
+        try script("cups", toml: "title = 'Cups'", "")
+        try script("mugs", toml: "title = 'Mugs'", "")
+        await read()
+        await book.set(try row("cups/open"), to: "ctrl+option+k")
+        await book.set(try row("mugs/open"), to: "ctrl+option+k")
+        XCTAssertEqual(book.rows.clash(of: "mugs/open"), "Also opens Cups")
+
+        let off = try await callApp(["setting", "set", "--spot", "cups", "enabled", "false"])
+        XCTAssertEqual(off.code, 0, off.errors)
+        await read()
+
+        XCTAssertEqual(model.assignedKeys.held.map(\.spot), ["mugs"])
+        XCTAssertNil(book.rows.clash(of: "mugs/open"))
+    }
+
+    func testASpotTurnedOnTakesItsOwnKeyOnlyWhenNothingElseHasIt() async throws {
+        for (name, key) in [("cups", "option+cmd+o"), ("mugs", "cmd+space"), ("jars", "ctrl+option+j")] {
+            try script(name, toml: "title = '\(name)'\n[settings]\nfloat = { default = '\(key)' }", "")
+        }
+        await read()
+
+        for name in ["cups", "mugs", "jars"] {
+            let answer = try await callApp(["setting", "set", "--spot", name, "enabled", "true"])
+            XCTAssertEqual(answer.code, 0, answer.errors)
+        }
+
+        XCTAssertEqual(config.keys.map(\.spot), ["jars"])
+    }
+
+    func testAnOptionWithACommaIsOneChoice() async throws {
+        try script("cups", toml: "title = 'Cups'\n[settings]\nsize = { type = 'choice', options = ['small, cheap', 'large'] }", "")
+        await read()
+
+        XCTAssertEqual(try row("cups/size").choices, ["small, cheap", "large"])
+        let list = try await callApp(["setting", "list", "--spot", "cups", "--json"])
+        XCTAssertTrue(list.output.contains("small, cheap\""), list.output)
     }
 }

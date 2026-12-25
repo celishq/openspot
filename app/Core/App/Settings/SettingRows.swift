@@ -8,10 +8,9 @@ public struct SettingRows: Equatable, Sendable {
 
     public init() {}
 
-    init(_ rows: [SettingRow], system: [TakenKey] = [], spots: Set<String>? = nil) {
+    init(_ rows: [SettingRow], taken: TakenKeys, spots: Set<String>? = nil) {
         all = rows
         listed = spots
-        let taken = TakenKeys(rows, system: system)
         for key in taken.all {
             guard let item = key.item, let use = taken.status(of: key.trigger, by: item) else { continue }
             uses[item] = use

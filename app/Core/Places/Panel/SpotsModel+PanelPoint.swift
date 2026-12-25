@@ -6,6 +6,11 @@ extension SpotsModel {
         return CGPoint(x: point.x - origin.x, y: point.y - origin.y)
     }
 
+    func inWindow(_ point: CGPoint) -> CGPoint {
+        let origin = panelOrigin(scrollOffset: panelScroll)
+        return CGPoint(x: point.x + origin.x, y: point.y + origin.y)
+    }
+
     func inPane(_ card: CGRect) -> CGRect {
         let origin = panelOrigin(scrollOffset: panelScroll)
         let scale = CGAffineTransform(scaleX: hub.scale, y: hub.scale)

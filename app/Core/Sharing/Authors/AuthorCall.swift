@@ -22,6 +22,12 @@ enum AuthorCall: NounCall {
         }
     ])
 
+    var reached: ReachedSpots {
+        switch self {
+        case .list(let id, _), .add(let id, _, _), .remove(let id, _): .one(id)
+        }
+    }
+
     private struct Listed: PrintedRecord {
         let item: String
         let title: String

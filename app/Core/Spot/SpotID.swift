@@ -10,9 +10,9 @@ public struct SpotID: Hashable, Sendable, CustomStringConvertible {
         script = parts.count > 1 ? parts[1] : name
     }
 
-    public init(file: URL, manifest: Manifest) {
-        name = manifest.id ?? file.deletingLastPathComponent().deletingPathExtension().lastPathComponent
-        script = manifest.scriptName(of: file.lastPathComponent) ?? file.deletingPathExtension().lastPathComponent
+    public init(file: URL, manifest: Manifest, takesIDOfFolder: Bool = false) {
+        name = (takesIDOfFolder ? nil : manifest.id) ?? file.deletingLastPathComponent().deletingPathExtension().lastPathComponent
+        script = manifest.isTop(file.lastPathComponent) ? name : manifest.scriptName(of: file.lastPathComponent) ?? file.deletingPathExtension().lastPathComponent
     }
 
     public init(path: String) {

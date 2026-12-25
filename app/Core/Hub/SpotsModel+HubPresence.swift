@@ -55,7 +55,7 @@ extension SpotsModel {
         snap {
             hubState = .front
             query = ""
-            selection = .card(0)
+            cardPick = .first
             forgetArrangements()
             updateVisible()
         }

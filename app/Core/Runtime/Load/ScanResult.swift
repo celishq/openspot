@@ -48,6 +48,12 @@ public struct ScanResult: Equatable, Sendable {
         keys.filter { offers($0.act, of: $0.spot) }
     }
 
+    func shared(_ keys: [GlobalKey]) -> SharedKeys {
+        SharedKeys(offered(keys), turning: scripts.map { spot in
+            spot.commands.filter(\.takesTurns).map { SettingRow.item(GlobalKey.Act.command($0.id).setting, of: spot.id) }
+        })
+    }
+
     func offers(_ act: GlobalKey.Act, of id: String) -> Bool {
         switch act {
         case .open: scripts.contains { $0.id == id && !$0.isOff }

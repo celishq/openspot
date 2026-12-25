@@ -1,6 +1,7 @@
 import Foundation
 import LinkPresentation
 import OpenspotCore
+import Synchronization
 import UniformTypeIdentifiers
 
 struct SpotLinkWeb: LinkWeb {
@@ -8,10 +9,11 @@ struct SpotLinkWeb: LinkWeb {
 
     @MainActor
     func preview(of url: URL, wait: TimeInterval) async throws -> LinkPage {
+        let deadline = Date().addingTimeInterval(wait)
         let provider = LPMetadataProvider()
         provider.timeout = wait
         let metadata = try await provider.startFetchingMetadata(for: url)
-        return LinkPage(title: metadata.title, icon: await Self.picture(from: metadata.iconProvider))
+        return LinkPage(title: metadata.title, icon: await Self.picture(from: metadata.iconProvider, by: deadline))
     }
 
     func picture(at url: URL, wait: TimeInterval) async throws -> Data? {
@@ -22,10 +24,14 @@ struct SpotLinkWeb: LinkWeb {
         return PictureFormat.png(of: data, side: Self.iconSide)
     }
 
-    private static func picture(from provider: NSItemProvider?) async -> Data? {
+    private static func picture(from provider: NSItemProvider?, by deadline: Date) async -> Data? {
         guard let provider, provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) else { return nil }
+        let answer = Mutex<CheckedContinuation<Data?, Never>?>(nil)
+        let finish: @Sendable (Data?) -> Void = { data in answer.withLock { $0.take() }?.resume(returning: data) }
         let data: Data? = await withCheckedContinuation { done in
-            provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in done.resume(returning: data) }
+            answer.withLock { $0 = done }
+            provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in finish(data) }
+            DispatchQueue.global().asyncAfter(deadline: .now() + max(deadline.timeIntervalSinceNow, 0)) { finish(nil) }
         }
         return data.flatMap { PictureFormat.png(of: $0, side: iconSide) }
     }

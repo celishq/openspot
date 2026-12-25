@@ -14,7 +14,7 @@ final class SettingRowsTests: XCTestCase {
             row("openspot/updates", "key.update", .key),
             row("openspot/updates", "alias", .field),
         ]
-        let rows = SettingRows(all, spots: ["cups"])
+        let rows = SettingRows(all, taken: TakenKeys(all), spots: ["cups"])
 
         XCTAssertEqual(all.map { rows.page(of: $0) }, [.top(.developer), .spotOf("cups"), .spotOf("cups"), .top(.keyboard), nil])
         XCTAssertEqual(rows.shown.map(\.item), Array(all.map(\.item).dropLast()))

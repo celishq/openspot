@@ -14,6 +14,7 @@ public struct SpotChoices: Equatable, Sendable {
         public var key: ActionKey?
         public var cells: [Int: PanelCell]?
         public var commands: [String: String]?
+        var unread: [String: ConfigDocument.Value] = [:]
 
         public init(id: String, size: SpotSize? = nil, isOnPanel: Bool? = nil, isInSearch: Bool? = nil, isInMenuBar: Bool? = nil, key: ActionKey? = nil) {
             self.id = id
@@ -61,7 +62,10 @@ public struct SpotChoices: Equatable, Sendable {
     }
 
     mutating func set(key: ActionKey?, of id: String) {
-        change(id) { $0.key = key }
+        change(id) { choice in
+            choice.key = key
+            choice.unread["key"] = nil
+        }
     }
 
     public func size(of id: String) -> SpotSize? {
@@ -156,12 +160,31 @@ public struct SpotChoices: Equatable, Sendable {
         }
     }
 
+    func card(of id: String) -> PanelSnapshot.Card {
+        let choice = choice(of: id)
+        return PanelSnapshot.Card(isNamed: choice != nil, isOnPanel: choice?.isOnPanel, size: choice?.size, cells: choice?.cells)
+    }
+
+    mutating func take(_ card: PanelSnapshot.Card, of id: String) {
+        guard card != self.card(of: id) else { return }
+        change(id) { choice in
+            choice.isOnPanel = card.isOnPanel
+            choice.size = card.size
+            choice.cells = card.cells
+        }
+        if !card.isNamed { choices.removeAll { $0 == Choice(id: id) } }
+    }
+
     public mutating func changeDesktop(of id: String, _ work: (inout DesktopChoice) -> Void) {
         change(id) { work(&$0.desktop) }
     }
 
     mutating func forgetDesktopPlaces() {
         for index in choices.indices { choices[index].desktop.place = nil }
+    }
+
+    mutating func forgetUnread() {
+        for index in choices.indices { choices[index].unread = [:] }
     }
 
     public mutating func set(isInSearch: Bool, of id: String) {
@@ -182,9 +205,20 @@ public struct SpotChoices: Equatable, Sendable {
         Self.key(of: place).flatMap { choice(of: id)?[keyPath: $0] }
     }
 
-    public mutating func set(_ place: SpotPlace, isOn: Bool, of id: String) {
+    public mutating func set(_ place: SpotPlace, isOn: Bool?, of id: String) {
         guard let key = Self.key(of: place) else { return }
+        guard let isOn else { return clear(place, at: key, of: id) }
         change(id) { $0[keyPath: key] = isOn }
+    }
+
+    private mutating func clear(_ place: SpotPlace, at key: WritableKeyPath<Choice, Bool?>, of id: String) {
+        guard names(id) else { return }
+        let onlyHid = !namesCard(of: id)
+        change(id) { choice in
+            choice[keyPath: key] = nil
+            choice.unread[place.key] = nil
+        }
+        if onlyHid, choice(of: id) == Choice(id: id) { choices.removeAll { $0.id == id } }
     }
 
     private static func key(of place: SpotPlace) -> WritableKeyPath<Choice, Bool?>? {
@@ -211,7 +245,7 @@ public struct SpotChoices: Equatable, Sendable {
 
     var tables: [ConfigDocument.Table] {
         choices.map { choice in
-            ConfigDocument.Table("spots", [
+            var table = ConfigDocument.Table("spots", [
                 ("id", .string(choice.id)),
                 ("size", (choice.size?.name).map { .string($0) })
             ] + Self.switches.map { ($0.key, choice[keyPath: $0.field].map { .boolean($0) }) } + [
@@ -220,6 +254,8 @@ public struct SpotChoices: Equatable, Sendable {
                 ("places", choice.cells.map { cells in .table(Dictionary(uniqueKeysWithValues: cells.map { (String($0.key), .string("\($0.value.row) \($0.value.column)")) })) }),
                 ("commands", choice.commands.map { .table($0.mapValues { .string($0) }) })
             ])
+            for (key, value) in choice.unread.sorted(by: { $0.key < $1.key }) { table[key] = table[key]?.joined(with: value) ?? value }
+            return table
         }
     }
 }

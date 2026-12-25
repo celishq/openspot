@@ -61,7 +61,7 @@ extension SpotsModel {
 
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
         if dy == 0, !toEdge, turnPage(by: dx) { return }
-        guard let selected = selection.card, placements.contains(where: { $0.index == selected }) else { return selection = firstCard }
+        guard let selected = selection.card, placements.contains(where: { $0.index == selected }) else { return cardPick = .first }
         var target = selected
         while let next = panel.neighbour(of: target, in: placements, dx: dx, dy: dy) {
             target = next
@@ -69,10 +69,6 @@ extension SpotsModel {
         }
         if !toEdge, target == selected, let far = panel.wrapped(of: target, in: placements, dx: dx, dy: dy) { target = far }
         if target != selected { selection = .card(target) }
-    }
-
-    var firstCard: PanelSelection {
-        .card(panel.first(in: placements) ?? 0)
     }
 
     public var selectedIsSlider: Bool {
@@ -106,16 +102,6 @@ extension SpotsModel {
     public func setLevel(_ id: String, to value: Double) {
         use(id)
         runsByID[id]?.setLevel(value)
-    }
-
-    public func setCardPart(_ id: String, _ part: String, to value: String) {
-        use(id)
-        runsByID[id]?.setCardPart(part, to: value)
-    }
-
-    public func pressCardPart(_ id: String, _ part: String) {
-        use(id)
-        runsByID[id]?.pressCardPart(part)
     }
 
     public func runSelected() {
@@ -165,15 +151,7 @@ extension SpotsModel {
         }
     }
 
-
-
-
-    private var isOnPanel: Bool {
-        menu == nil && form == nil && openSheetID == nil && !isArranging
-    }
-
-
-    public func run(_ entry: Entry) {
+    public func run(_ entry: Entry, in place: SheetPlace = .panel) {
         use(entry.spot.id)
         missedSearch.drop()
         if entry.spot.id == SettingsBook.searchSpot.id, let item = entry.item {
@@ -188,13 +166,14 @@ extension SpotsModel {
             return
         }
         if let run = runsByID[entry.id], run.awaitsAnswer {
-            run.afterAnswer { [weak self] in self?.run(entry) }
+            run.afterAnswer { [weak self] in self?.run(entry, in: place) }
             return
         }
+        let isOpen = isShown && place == .panel && openSheetID == entry.id
         switch entry.spot.mainAct {
         case .toggle:
             runsByID[entry.id]?.pressCard()
-        case .command where openSheetID == entry.id, .sheet where openSheetID == entry.id:
+        case .command where isOpen, .sheet where isOpen:
             closeSheet(moving: true)
         case .command(let command):
             runMain(command, of: entry)
@@ -237,14 +216,13 @@ extension SpotsModel {
 
     public func openRunning() -> Bool {
         guard let id = runs.runningSpot else { return false }
-        let spot = { self.visible.firstIndex { $0.id == id } }
-        if isShown, openSheetID == nil, let running = spot(), running == selection.card {
+        if isShown, openSheetID == nil, selectedEntry?.id == id {
             host.dismiss()
             return true
         }
         closeSheet(moving: isShown)
         showWindow()
-        if let spot = spot() { selection = .card(spot) }
+        select(id)
         return true
     }
 

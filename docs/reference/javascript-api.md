@@ -142,6 +142,7 @@ When it gets no answer, the promise rejects with an error whose `cause` says why
 | A wait on a promise that no command or fetch will settle    | 30 seconds, or the [`timeout`](spot-toml.md#timeout) of the action. |
 | An answer of `env.fetch`                                    | 32 MB and 30 seconds.                                    |
 
+- A call that reaches its limit, or that people stop, ends the commands it waits for and can't run another.
 - With `timeout`, a later call can settle the promise:
 
 ```js norun

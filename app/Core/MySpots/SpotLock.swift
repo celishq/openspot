@@ -223,7 +223,9 @@ public struct SpotLock: Equatable, Sendable {
         var changed: [String: Entry] = [:]
         for (index, entry) in entries.enumerated() where !FileManager.default.fileExists(atPath: folder.appendingPathComponent(entry.paths.first ?? "").path) {
             do {
-                let origin = origin(of: entry)
+                let found = relaySpot(of: entry)
+                guard found != nil || !entry.source.hasPrefix(Self.formerStore) else { throw SpotSource.unlisted }
+                let origin = found?.source ?? origin(of: entry)
                 var facts: Facts?
                 _ = try await origin.add(to: folder, at: entry.commit, base: environment, relay: relayStore(for: origin), network: network, fetch: fetch, account: account, authorize: nil, landing: .add(entry.paths.first), check: { work, paths in
                     let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
@@ -233,9 +235,9 @@ public struct SpotLock: Equatable, Sendable {
                     facts = new
                 })
                 entries[index] = Entry(
-                    source: entry.source, commit: entry.commit, paths: entry.paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [],
+                    source: found?.source.text ?? entry.source, commit: entry.commit, paths: entry.paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [],
                     spot: facts?.proof?.last.spot, account: facts?.proof?.owner.id, release: facts?.proof?.last.id,
-                    revision: entry.revision == nil ? nil : try origin.revision(in: relayStore(for: origin))?.text
+                    revision: try origin.revision(in: relayStore(for: origin))?.text
                 )
                 changed[entry.paths.first ?? entry.source] = entries[index]
                 keepChops(of: facts)
@@ -299,7 +301,9 @@ public struct SpotLock: Equatable, Sendable {
                 throw SpotError.fault("`openspot spot add` did not add \(id), so Openspot leaves it. Move its file to the Trash to remove it.")
             }
             let entry = entries.remove(at: index)
-            for path in entry.paths {
+            let shared = Set(entries.flatMap(\.folders))
+            let own = entry.folders.subtracting(shared).sorted() + entry.paths.filter { path in shared.contains { path == $0 || path.hasPrefix($0 + "/") } }
+            for path in own {
                 let file = folder.appendingPathComponent(path)
                 if FileManager.default.fileExists(atPath: file.path) { try discard(file) }
             }
@@ -325,6 +329,11 @@ public struct SpotLock: Equatable, Sendable {
         guard entry.source.hasPrefix(Self.formerStore), let path = entry.paths.first, let config else { return nil }
         let store = RelayStore.defaultStore(environment: environment, config: config.read(), servers: servers, keptIn: config.keptStores)
         return store.copy.listing(named: path).map { RelaySpot(store: store, listing: $0) }
+    }
+
+    func release(of entry: Entry, in installed: SpotProof?) -> Release? {
+        guard entry.source.hasPrefix(Self.formerStore) else { return installed?.releases.first { $0.id == entry.release } }
+        return relaySpot(of: entry).flatMap { SpotProof(installedIn: $0.folder)?.last }
     }
 
     func revision(of entry: Entry) -> SpotRevision? {

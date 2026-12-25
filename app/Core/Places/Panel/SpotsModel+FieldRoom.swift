@@ -13,7 +13,7 @@ extension SpotsModel {
         SpotTokens.fieldRect(room: fieldRoom)
     }
 
-    public func panelOrigin(scrollOffset: CGFloat = 0) -> CGPoint {
+    public func panelOrigin(scrollOffset: CGFloat) -> CGPoint {
         CGPoint(x: SpotTokens.halo, y: panelTop - scrollOffset)
     }
 

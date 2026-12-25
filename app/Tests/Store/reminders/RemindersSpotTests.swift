@@ -70,6 +70,50 @@ final class RemindersSpotTests: XCTestCase {
         XCTAssertEqual(TextBlock.blocks(in: text).first?.value("title"), "A tab")
     }
 
+    private func due(_ context: JSContext, isRefused: Bool) {
+        context.evaluateScript("""
+        var acts = []
+        var ticked = []
+        var due = {
+          settings: {},
+          reminders: {
+            in: async () => ["a", "b"].filter((id) => !ticked.includes(id)).map((id) => `url=${id}\\ntitle=${id}\\npage=https://example.com/${id}\\ndue=2020-01-01T00:00:00\\n`).join("\\n"),
+            done: async (id) => { ticked.push(id); acts.push("done " + id) },
+          },
+          browser: { open: async (page) => { if (\(isRefused) && page.endsWith("a")) throw new Error("Openspot cannot open it."); acts.push("open " + page.slice(-1)) } },
+          timer: { list: async () => "", add: async () => {}, remove: async () => {} },
+          notify: async (words) => { acts.push(words) },
+        }
+        """)
+    }
+
+    func testALinkThatDoesNotOpenStaysWaitingAndTheNextOneStillOpens() throws {
+        let context = try context()
+        due(context, isRefused: true)
+
+        context.evaluateScript("sync(due).then(() => { acts.push('end') }, (error) => { acts.push('failed ' + error.message) })")
+
+        XCTAssertEqual(context.evaluateScript("acts.join('|')")?.toString(), "Openspot cannot open it. a still waits.|open b|done b|Opened b again.|end")
+    }
+
+    func testAPressOnALinkThatDoesNotOpenFailsAndTicksNothing() throws {
+        let context = try context()
+        due(context, isRefused: true)
+
+        context.evaluateScript("bringBack({ url: 'a', title: 'a', page: 'https://example.com/a' }, due).then(() => { acts.push('end') }, (error) => { acts.push('failed ' + error.message) })")
+
+        XCTAssertEqual(context.evaluateScript("acts.join('|')")?.toString(), "failed Openspot cannot open it.")
+    }
+
+    func testTwoSyncsAtOnceOpenEachLinkOnce() throws {
+        let context = try context()
+        due(context, isRefused: false)
+
+        context.evaluateScript("Promise.all([sync(due), sync(due)])")
+
+        XCTAssertEqual(context.evaluateScript("acts.filter((one) => one.startsWith('open')).join('|')")?.toString(), "open a|open b")
+    }
+
     func testLaterAndThisEveningShowOnlyWhileTheirMomentIsToday() throws {
         let tiles = try frame("pickSheet(new Date(2026, 10, 18, 22, 30), \(defaults), '', env)").filter { $0.value("parent") == "tiles" }
 

@@ -6,7 +6,7 @@ extension SpotsModel {
     }
 
     func placedCards() -> [Entry] {
-        let spots = cards.filter(\.isOnPanel)
+        let spots = cards.filter(\.wantsPanel)
         return cardPlaces(of: spots).own.map { spots[$0.index] }
     }
 

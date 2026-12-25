@@ -32,9 +32,11 @@ extension SettingCall {
                 if try secrets.read()[spot]?[key] != nil { throw SpotError.failed(1, Manifest.Setting.secretRefusal(key, of: spot)) }
                 let setting = try? places.spots.scan().scripts.first { $0.id == spot }?.settings.first { $0.id == key }
                 if let refusal = setting?.refusal(settingIn: spot, by: context) { throw SpotError.failed(1, refusal) }
+                if let value, let fault = setting?.fault(settingTo: value) { throw SpotError.failed(1, "Openspot cannot keep that value of \(spot): \(fault).") }
                 if key == ReservedSetting.icon, let refusal = context.caller?.iconRefusal(value) { throw SpotError.failed(1, refusal) }
-                let scripts = key == ReservedSetting.enabled && value == "true" ? try places.spots.scan().scripts : []
-                let suggested = scripts.first { $0.id == spot }?.floatKey
+                let scan = key == ReservedSetting.enabled && value == "true" ? try places.spots.scan() : ScanResult(files: [], refused: [])
+                let scripts = scan.scripts
+                let suggested = scripts.first { $0.id == spot }?.floatKey.flatMap { places.readTakenKeys(in: scan).keys(at: $0).isEmpty ? $0 : nil }
                 let config = try places.config.change { config in
                     config.set(setting: key, of: spot, to: value)
                     if let suggested, !config.keys.contains(where: { $0.trigger == suggested || ($0.spot == spot && $0.act == .float) }) {
@@ -66,8 +68,8 @@ extension SettingCall {
             }
         case .place(let spot, let place, let isOn):
             CommandAnswer.work {
-                if isOn, let refusal = try places.spots.scan().scripts.first(where: { $0.id == spot })?.refusal(of: place) { throw SpotError.failed(1, refusal) }
-                if [.search, .searchItems].contains(place), let app {
+                if isOn == true, let refusal = try places.spots.scan().scripts.first(where: { $0.id == spot })?.refusal(of: place) { throw SpotError.failed(1, refusal) }
+                if let isOn, [.search, .searchItems].contains(place), let app {
                     _ = try await app.changeSearch(.turn(spot, place: place, isOn: isOn))
                     return ""
                 }
@@ -87,11 +89,11 @@ extension SettingCall {
             }
         case .panelShortcut(let spot, let key):
             CommandAnswer.work {
-                let shortcut = try key.map { key in
-                    guard let shortcut = ActionKey(text: key), shortcut.isCommand else { throw SpotError.failed(1, "Openspot cannot use `\(key)` in the panel. Hold cmd, or cmd and shift, with a letter or a digit.") }
-                    return shortcut
+                if let key {
+                    let name = try places.spots.scan().scripts.first { $0.id == spot }?.name ?? spot
+                    if let refusal = KeyMeaning.refusal(of: key, for: name) { throw SpotError.failed(1, "\(refusal).") }
                 }
-                let config = try places.config.change { $0.arrangement.set(key: shortcut, of: spot) }
+                let config = try places.config.change { $0.arrangement.set(key: key.flatMap(ActionKey.init(text:)), of: spot) }
                 await app?.configChanged(.spots([spot]), to: config)
                 return ""
             }

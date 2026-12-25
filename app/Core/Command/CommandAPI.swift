@@ -62,7 +62,7 @@ public final class CommandAPI: @unchecked Sendable {
         if needed.use == .clipboardRead, let refusal = caller.clipboardRefusal(request.caller?.request) {
             return CommandLineCall(name: call.name, call: CallFault.refused(refusal))
         }
-        if let refusal = Self.unlisted(needed, arguments: request.arguments, by: caller) {
+        if let refusal = Self.unlisted(call, arguments: request.arguments, by: caller) {
             return CommandLineCall(name: call.name, call: CallFault.refused(refusal))
         }
         Task { @MainActor in runs.used(needed, by: caller) }
@@ -70,27 +70,23 @@ public final class CommandAPI: @unchecked Sendable {
         return call
     }
 
-    static func unlisted(_ needed: SpotUseCall, arguments: [String], by caller: Spot) -> String? {
+    static func unlisted(_ call: CommandLineCall, arguments: [String], by caller: Spot) -> String? {
+        guard let needed = call.use else { return nil }
         if needed.use == .app, let calls = caller.listed[.app] {
             let name = arguments.prefix(2).joined(separator: " ")
             guard calls.keys.contains(name) else { return "\(caller.name) calls `openspot \(name)`, which its [uses.app] doesn't list. Add \"\(name)\" there." }
         }
-        if needed.use == .spots, arguments.first == "timeline", !caller.isBuiltIn, !caller.uses.contains(.timeline) {
+        guard needed.use == .spots else { return nil }
+        if call.call is TimelineCall, !caller.isBuiltIn, !caller.uses.contains(.timeline) {
             return "\(caller.name) reads the timeline of another spot, which needs `timeline` beside `spots` in the `uses` of its spot.toml."
         }
-        if needed.use == .spots, caller.listed[.spots] != nil, arguments.first == "timeline", arguments.contains("--all") {
-            return "\(caller.name) reads the timeline of every spot, but its [uses.spots] lists only some. Read each one with --spot <id>."
+        guard let spots = caller.listed[.spots] else { return nil }
+        return switch call.call.reached {
+        case .none: nil
+        case .one(let id) where id == caller.id || spots.keys.contains(id): nil
+        case .one(let id): "\(caller.name) reaches the spot \(id), which its [uses.spots] doesn't list. Add \"\(id)\" there."
+        case .every: "\(caller.name) calls `openspot \(call.name)`, which can reach any spot, but its [uses.spots] lists only some."
         }
-        if needed.use == .spots, let spots = caller.listed[.spots], let target = target(in: arguments), target != caller.id, !spots.keys.contains(target) {
-            return "\(caller.name) reaches the spot \(target), which its [uses.spots] doesn't list. Add \"\(target)\" there."
-        }
-        return nil
-    }
-
-    private static func target(in arguments: [String]) -> String? {
-        if let flag = arguments.firstIndex(of: "--spot"), arguments.indices.contains(flag + 1) { return arguments[flag + 1] }
-        guard arguments.first == "spot", arguments.count > 2 else { return nil }
-        return arguments[2].hasPrefix("-") ? nil : arguments[2]
     }
 
     public func work(for request: CommandRequest, stdin: any ByteStream = DataStream(), isSandboxed: Bool = false, output: CommandOutput? = nil) -> Work? {
@@ -116,7 +112,10 @@ public final class CommandAPI: @unchecked Sendable {
             spot: spot, isInShow: reason != nil, stdin: stdin, output: output, calendar: calendar, reminders: reminders, nouns: nouns
         ))
         guard let work, let spotCaller = request.caller, caller != nil else { return work }
+        let limit = call.rule.waitsOnPerson ? spotCaller.limit : nil
         return {
+            limit?.hold()
+            defer { limit?.release() }
             let answer = await work()
             spotCaller.note(answer.code == 0 ? nil : answer.fix)
             return answer

@@ -42,6 +42,10 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         self == .float ? .key : .toggle
     }
 
+    var isToggle: Bool {
+        hasTile && control == .toggle
+    }
+
     var isOnByDefault: Bool {
         [.search, .searchItems, .attachment, .menu].contains(self)
     }

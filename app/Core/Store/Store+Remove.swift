@@ -1,11 +1,11 @@
 import Foundation
 
 extension Store {
-    func remove(_ id: String, reason: String, by account: Account) async {
+    func remove(_ id: String, listed listing: SpotListing, reason: String, by account: Account) async {
         guard removing.insert(id).inserted else { return }
         listed()
         let (places, now) = (places, clock.now())
-        let result = await Self.run { try await StoreModeration(in: places, by: account).remove(id, reason: reason) }
+        let result = await Self.run { try await StoreModeration(in: places, by: account).remove(listing.spot, of: listing.account, reason: reason) }
         if case .success = result {
             await places.refreshStores(now: now, within: 0)
             await read(checking: false)

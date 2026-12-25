@@ -30,6 +30,11 @@ struct SpotReads: MacReads {
         await NSWorkspace.shared.opens(link)
     }
 
+    func open(_ link: URL, in bundleID: String) async throws {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { throw SpotError.fault("It is not on this Mac.") }
+        _ = try await NSWorkspace.shared.open([link], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+    }
+
     func run(_ script: String) async -> [String]? {
         await Self.off { Self.run(script) }
     }

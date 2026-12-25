@@ -10,7 +10,7 @@ final class ShortcutMapTests: XCTestCase {
     }
 
     private func map(_ rows: [SettingRow], system: [TakenKey] = []) -> ShortcutMap {
-        SettingRows(rows, system: system).shortcutMap
+        SettingRows(rows, taken: TakenKeys(rows, system: system)).shortcutMap
     }
 
     private func key(_ id: String) throws -> KeyboardKey {
@@ -60,7 +60,8 @@ final class ShortcutMapTests: XCTestCase {
     }
 
     func testAClashIsMarkedOnItsKey() throws {
-        let rows = SettingRows([row("cups", "option+k"), row("mugs", "option+k"), row("jars", "option+j")])
+        let all = [row("cups", "option+k"), row("mugs", "option+k"), row("jars", "option+j")]
+        let rows = SettingRows(all, taken: TakenKeys(all))
         XCTAssertEqual(rows.shortcutMap.use(of: try key("k"), in: .option).look, .clash)
         XCTAssertEqual(rows.shortcutMap.use(of: try key("j"), in: .option).look, .used)
     }

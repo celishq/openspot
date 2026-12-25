@@ -36,6 +36,10 @@ public struct ScreenRecording: Equatable, Sendable {
         )
     }
 
+    func ended(by fault: String?) -> ScreenRecording {
+        ScreenRecording(file: file, camera: camera, events: events, seconds: seconds, state: .ended, fault: self.fault ?? fault, isLogFull: isLogFull)
+    }
+
     private static let full = "full"
 
     public var block: TextBlock {

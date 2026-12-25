@@ -164,7 +164,7 @@ It records the spot in `spots.lock`.
 
 | Source                            | Adds                                                                                                                                                                                                                                                              |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| None                              | Each spot of `spots.lock` that is missing, at its commit.                                                                                                                                                                                                         |
+| None                              | Each spot of `spots.lock` that is missing, at its commit. A spot of the Store comes at its newest release.                                                                                                                                                                                                         |
 | A git URL                         | The spot, at its newest commit. A source that `spots.lock` has already updates its spot.                                                                                                                                                                          |
 | A folder or a `.spot` file        | The spot. A folder installs without the question Openspot asks before it adds a spot no one signed.                                                                                                                                                               |
 | A link to one spot                | The spot of an https address of a `.spot` file, or of a GitHub link to a `.spot` folder, such as `https://github.com/owner/spots/tree/main/clock.spot`. It must be signed, stays off the panel, and is fetched once. To take a newer version, add the link again. |
@@ -420,9 +420,11 @@ Each spot has `title=`, `icon=`, `detail=`, `size=`, `origin=` (`core`, `mine` o
 `sample=`, `updated=`, and a `readme=` for each line of its page.
 
 - `step=` is `get`, or `added` once you have it.
+- When two accounts publish a spot of one id, the later one shows under a new id, such as `ports-2`.
 - `copy=` marks a spot whose update waits for `--yes` (`update`) and one you edited (`edited`).
 - First, it updates each spot that `store get` installed and you didn't edit, when the newer version asks for nothing
   new.
+- When it can't reach the Store, it still prints the spots it knows, says why, and ends with code 1.
 
 </details>
 
@@ -544,7 +546,7 @@ key only its own.
 `openspot store releases [--json]`
 
 It covers each spot you own or are an author of, and prints the release's `spot`, `title`, `version`, `state` and
-`event`. It needs no Touch ID.
+`event`. `--json` adds `account`, the id of the account that owns it. It needs no Touch ID.
 
 `state` is `waiting`, `approved`, `rejected` or `removed`. A rejection adds `reason`, the admin's words, and so does a
 removal by an admin.

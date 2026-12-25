@@ -177,13 +177,34 @@ final class AppsUninstallTests: RepoSpotsCase {
             try await apps.perform("remove", page: page, timeout: 60)
 
             let moved = try String(contentsOf: said, encoding: .utf8)
-            XCTAssertTrue(moved.hasPrefix("-e\ntell application id \"dev.zed.Zed\" to quit\n"))
+            XCTAssertTrue(moved.hasPrefix("-e\non run argv\n-e\ntell application id (item 1 of argv) to quit\n-e\nend run\ndev.zed.Zed\n"))
             XCTAssertTrue(moved.contains(preferences.path + "\n"))
             XCTAssertTrue(moved.contains(agent.path + "\n"))
             XCTAssertFalse(moved.contains(app.path + "\n"))
             XCTAssertEqual(try self.read("launchctl-args", in: folder), "bootout gui/\(getuid())/dev.zed.Zed.agent\n")
             XCTAssertEqual(try self.read("defaults-args", in: folder), "delete dev.zed.Zed\n")
             XCTAssertEqual(self.toasts(in: folder), ["Moved 2 files of Zed to the Trash"])
+        }
+    }
+
+    func testAnIdOrAGroupThatHasNoFormOfOneListsNoPlace() async throws {
+        let apps = try apps()
+        for hostile in ["../../Documents", "*", "com.*", "dev\".zed", "..", "."] {
+            try await withPrivateHome { folder in
+                let app = try AppsSpotTests.fakeApp(in: folder, running: false)
+                try Self.plist(["CFBundleIdentifier": hostile, "CFBundleExecutable": hostile], at: app.appendingPathComponent("Contents/Info.plist"))
+                try "#!/bin/sh\nprintf '%s' '<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>com.apple.security.application-groups</key><array><string>\(hostile)</string></array></dict></plist>'\n".writeScript(to: folder.appendingPathComponent("tools/codesign"))
+                _ = try Self.library(folder, "../Documents/letter.txt")
+                for path in ["Application Support/com.other/x", "Group Containers/com.other/x", "Caches/com.other/x", "LaunchAgents/com.other.agent.plist", "Preferences/ByHost/com.other.1.plist", "Logs/DiagnosticReports/com.other-2026.ips"] {
+                    _ = try Self.library(folder, path)
+                }
+                let page = "uninstall:\(app.path)"
+
+                try await apps.perform("uninstall", input: "input.app=\(app.path)\n", timeout: 60)
+                let sheet = try await apps.items(page: page, timeout: 60)
+
+                XCTAssertEqual(sheet.items.map(\.run), ["app"], hostile)
+            }
         }
     }
 

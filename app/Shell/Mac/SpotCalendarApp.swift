@@ -2,7 +2,7 @@ import Foundation
 import OpenspotCore
 
 struct SpotCalendarApp: MacCalendar {
-    private static let automation = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!
+    private static let limit: TimeInterval = 120
     private static let script = [
         "on run argv",
         "set theDay to current date",
@@ -23,18 +23,10 @@ struct SpotCalendarApp: MacCalendar {
         SpotEventStore()
     }
 
-    func show(_ time: Date) throws {
+    func show(_ time: Date) async throws {
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: time)
         let seconds = (parts.hour ?? 0) * 3600 + (parts.minute ?? 0) * 60
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        process.arguments = Self.script.flatMap { ["-e", $0] } + [parts.year, parts.month, parts.day, seconds].map { String($0 ?? 0) }
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        try process.run()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else {
-            throw SpotError.failed(1, "Openspot cannot open Calendar. Allow Openspot to control Calendar in Privacy & Security › Automation, then try again.", fix: Self.automation)
-        }
+        let arguments = Self.script.flatMap { ["-e", $0] } + [parts.year, parts.month, parts.day, seconds].map { String($0 ?? 0) }
+        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/osascript"), arguments: arguments, limit: Self.limit)
     }
 }

@@ -75,7 +75,6 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
         }
     }
     var staysHere: Bool { lock.withLock { staysHereValue } }
-    func copy(file: URL) throws { copy(file.absoluteString) }
     func text() -> String {
         lock.withLock {
             readsValue += 1
@@ -111,7 +110,7 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
             let kept = [["text": Data(textValue.utf8), "types": Data(typesValue.sorted().joined(separator: "\n").utf8)]] + filesValue.map { ["file": Data($0.absoluteString.utf8)] }
             switch value {
             case .text(let text): textValue = text
-            case .file(let url): textValue = url.absoluteString
+            case .files(let files): textValue = files.map(\.absoluteString).joined(separator: "\n")
             }
             typesValue = types.union([ClipboardContents.textType])
             filesValue = []

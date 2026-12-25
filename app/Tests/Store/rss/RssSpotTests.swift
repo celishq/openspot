@@ -61,6 +61,45 @@ final class RssSpotTests: RepoSpotsCase {
         }
     }
 
+    func testALinkWithACommaIsOneFeed() async throws {
+        let tagged = "https://news.test/feed.xml?tags=a,b"
+        try await withFeeds([tagged]) { folder, rss in
+            try publish([("One", nil)], as: "news.test", in: folder)
+            let real = folder.appendingPathComponent("tools/real-curl")
+            try FileManager.default.moveItem(at: folder.appendingPathComponent("tools/curl"), to: real)
+            try "#!/bin/sh\nfor a; do url=$a; done\necho \"$url\" >> '\(folder.path)/asked'\nexec '\(real.path)' \"$@\"\n".writeScript(to: folder.appendingPathComponent("tools/curl"))
+
+            try await gather(rss)
+
+            XCTAssertEqual(try self.read("asked", in: folder), tagged + "\n")
+        }
+    }
+
+    func testAFeedThatFailsSaysWhyUntilItIsReadAgain() async throws {
+        try await withFeeds([essays, news]) { folder, rss in
+            try "#!/bin/sh\nfor a; do url=$a; done\nhost=${url#*://}\nhost=${host%%/*}\ncat \"\(folder.path)/$host.xml\" 2>/dev/null || { echo \"curl: (6) Could not resolve host: $host\" >&2; exit 6; }\n".writeScript(to: folder.appendingPathComponent("tools/curl"))
+            try await gather(rss)
+            let none = try await rss.items(timeout: 60)
+            try publish([("One", nil)], as: "essays.test", in: folder)
+            try await gather(rss)
+            let some = try await rss.items(timeout: 60)
+            try "no feed".write(to: folder.appendingPathComponent("news.test.xml"), atomically: true, encoding: .utf8)
+            try await gather(rss)
+            let odd = try await rss.items(timeout: 60)
+            try publish([("Two", nil)], as: "news.test", in: folder)
+            try await gather(rss)
+            let all = try await rss.items(timeout: 60)
+
+            XCTAssertEqual(none.root?.value("detail"), "No posts")
+            XCTAssertEqual(none.items.map(\.title), ["Can’t read essays.test", "Can’t read news.test"])
+            XCTAssertEqual(none.items.map(\.subtitle), ["Could not resolve host: essays.test", "Could not resolve host: news.test"])
+            XCTAssertEqual(some.root?.value("detail"), "1 unread")
+            XCTAssertEqual(some.items.map(\.title), ["One", "Can’t read news.test"])
+            XCTAssertEqual(odd.items.last?.subtitle, "This link is not an RSS or Atom feed.")
+            XCTAssertEqual(all.items.map(\.title), ["One", "Two"])
+        }
+    }
+
     func testAPostOlderThanAWeekShowsItsDate() async throws {
         try await withFeeds([news]) { folder, rss in
             var day = DateComponents(year: 2023, month: 10, day: 12, hour: 12)

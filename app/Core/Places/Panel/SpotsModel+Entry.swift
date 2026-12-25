@@ -103,7 +103,7 @@ extension SpotsModel {
             isInSearch && spot.isFound
         }
 
-        @MainActor public var isOnPanel: Bool {
+        @MainActor public var wantsPanel: Bool {
             spot.places.contains(.panel) && (panelChoice ?? state.isOnPanel)
         }
 
