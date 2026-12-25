@@ -82,13 +82,6 @@ final class ActionMenuTests: XCTestCase {
         XCTAssertEqual(two.lines, [.row(0), .row(1)])
     }
 
-    func testEachRowOfAPanelCardsMenuActsOnThatCard() throws {
-        let menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: app(share)))
-
-        XCTAssertEqual(menu.rows.dropFirst().filter { $0.action == nil }.map(\.title), [])
-        XCTAssertFalse(menu.rows.map(\.title).contains("Edit Spots"))
-    }
-
     func testAnItemListsWhatEnterDoesThenEachAction() throws {
         let menu = try XCTUnwrap(ActionMenu(spot: command(), item: item))
 
@@ -106,6 +99,8 @@ final class ActionMenuTests: XCTestCase {
         let menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: app(share, delete2)))
 
         XCTAssertEqual(menu.rows.map(\.title), ["Open", "New", "Share", "Delete"])
+        XCTAssertNotNil(menu.rows[1].action)
+        XCTAssertNotNil(menu.rows[3].action)
         XCTAssertEqual(menu.rows[2].action, share)
         XCTAssertEqual(menu.rows[2].owner, "openspot/actions")
     }
@@ -121,12 +116,6 @@ final class ActionMenuTests: XCTestCase {
         let plain = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list)
 
         XCTAssertEqual(ActionMenu(spot: plain, item: nil, offered: app(share, delete2))?.hint, "⏎ Open   ⌘K Actions")
-    }
-
-    func testWithNoItemOnlyTheCommandsActionsShow() throws {
-        let menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil))
-
-        XCTAssertEqual(menu.rows.map(\.title), ["Open", "New"])
     }
 
     func testTheHintAlsoNamesAnActionThatHoldsEscape() throws {

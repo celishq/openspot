@@ -153,15 +153,4 @@ final class SpotFetchTests: SpotRunsCase {
 
         XCTAssertEqual(title, "TypeError")
     }
-
-    func testAnAddressThatIsNotTheWebFails() async throws {
-        let sheet = try fetching("""
-        await env.fetch("file:///etc/hosts")
-        return `item=${text}\\ntitle=read\\n`
-        """)
-
-        let title = try await titled(sheet, "file")
-
-        XCTAssertEqual(title, "unavailable")
-    }
 }

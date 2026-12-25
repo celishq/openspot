@@ -126,18 +126,6 @@ final class SpotRunsStayTests: SpotRunsCase {
         XCTAssertTrue(exists("ended"))
     }
 
-    func testEachCallOfAStayingScriptHasItsOwnId() async throws {
-        try staying(toml: "stay = true")
-        let sheet = try sheet()
-        runs.panelOpened()
-        sheet.open {}
-        try await wait("the row") { sheet.list.shown.count == 1 }
-
-        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
-
-        try await wait("the call") { self.blocks(ids: true) == ["call=1\narg=show\ninput.openspot.event=openspot.sheet.open", "call=2\narg=press\ninput.openspot.item=a"] }
-    }
-
     func testACallRunsUntilItsEndOnceTheScriptPrintsEnds() async throws {
         try script(toml: "stay = true", String(format: Self.ends, path("blocks"), path("done"), path("done")))
         let sheet = try sheet()

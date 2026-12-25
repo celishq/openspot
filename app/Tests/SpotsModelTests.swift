@@ -565,36 +565,6 @@ final class SpotsModelTests: PanelCase {
         XCTAssertNil(model.createAction)
     }
 
-    func testAPressOfAnItemThatAnswersWithAFormAsksForItsValuesAndPressesTheItemWithThem() async throws {
-        let given = folder.appendingPathComponent("given").path
-        try script("list", toml: "\(TestSpot.sheet)", """
-        input=$(cat)
-        case "$1" in
-          press)
-            case $input in
-              *input.minutes=*) printf '%s\\n' "$input" | sed -n 's/^input.minutes=//p' > '\(given)' ;;
-              *) printf 'form=\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
-            esac
-            ;;
-          *) printf 'item=a\\ntitle=Apple\\n\\nitem=custom\\ntitle=Custom…\\nclose=false\\n' ;;
-        esac
-        """)
-        try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
-        model.press("list")
-        try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 2 }
-        let item = try XCTUnwrap(model.openItems?.shown.first { $0.run == "custom" })
-
-        model.runItem(item)
-
-        try await wait("the form") { model.form != nil }
-        XCTAssertTrue(model.isShown)
-        model.setFormValue("45", for: "minutes")
-        model.submitForm()
-        try await wait("the minutes") { (try? String(contentsOfFile: given, encoding: .utf8)) == "45\n" }
-    }
-
     func testAButtonOfAnItemThatAnswersWithAFormAsksForItsValuesAndCallsItsActionWithThemAndTheItem() async throws {
         let given = folder.appendingPathComponent("given").path
         try script("list", toml: "\(TestSpot.sheet)", """
@@ -1939,16 +1909,6 @@ final class SpotsModelTests: PanelCase {
         return CGPoint(x: rect.midX, y: rect.midY)
     }
 
-    func testAKeyThatMovesTheSelectionWorksTheHintOutOnce() async throws {
-        try await followThreeCards()
-        let key = try center(of: 1).y == center(of: 0).y ? "right" : "down"
-
-        let takes = await hintTakes { _ = model.handleSearchKey(ActionKey(name: key)) }
-
-        XCTAssertNotEqual(model.selection.card, 0)
-        XCTAssertEqual(takes, 1)
-    }
-
     func testOpeningSettingsWorksTheHintOutOnceByTheEndOfThePress() async throws {
         try script("keys", toml: "title = 'Keys'", "printf 'item=a\\ntitle=Apple\\n'")
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("config"), withIntermediateDirectories: true)
@@ -2009,6 +1969,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertEqual(end, 1)
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [nil, nil])
+        XCTAssertEqual(model.panelHint, model.hint)
     }
 
     func testThePanelShowsNoBackdropWhileItArrangesThePanel() async throws {
@@ -2033,20 +1994,6 @@ final class SpotsModelTests: PanelCase {
         XCTAssertTrue(model.isQuickArranging)
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move])
-        XCTAssertEqual(model.panelHint, model.hint)
-    }
-
-    func testLeavingEditSpotsByACutWritesTheHintInTheCutsOwnTransaction() async throws {
-        try await followThreeCards()
-        model.openHub()
-        await hopsEnd()
-        let writes = host.hintWrites.count
-        let joined = host.joinedHints.count
-
-        model.closeHub(givesPanel: true)
-
-        XCTAssertEqual(host.hintWrites.count, writes)
-        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [nil])
         XCTAssertEqual(model.panelHint, model.hint)
     }
 

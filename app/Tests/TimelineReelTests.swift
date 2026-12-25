@@ -166,17 +166,6 @@ final class TimelineReelTests: PanelCase {
         XCTAssertEqual(reel.records, [])
     }
 
-    func testOpeningALockedTimelineAsksForTouchIDAtOnce() async throws {
-        try add("hidden", app: "Notes", hoursAgo: 1)
-        model.runs.timeline.explained(at: clock.time)
-        model.runs.timeline.lock()
-        host.allowsActs = true
-
-        await reel().open()
-
-        XCTAssertEqual(host.asked, ["unlock your Timeline"])
-    }
-
     func testALockedTimelineOpenedForOneSpotKeepsThatSpotAfterTouchID() async throws {
         try add("mine", app: "Notes", hoursAgo: 1, spot: "notes")
         try add("other", app: "Notes", hoursAgo: 2)

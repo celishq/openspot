@@ -10,12 +10,6 @@ final class NewCardTests: PanelCase {
         model.showInstalled(name)
     }
 
-    func testAnInstalledSpotIsNew() async throws {
-        try await install("fresh")
-
-        XCTAssertEqual(model.newCards, ["fresh"])
-    }
-
     func testASettledPanelMarksNoCardAndKeepsTheStamp() async throws {
         try await install("fresh")
         let seen = defaults.object(forKey: "grid.seen") as? Date

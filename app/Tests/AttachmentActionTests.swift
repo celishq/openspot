@@ -114,22 +114,12 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertEqual(shown, ["Cut", "Trim", "Play", "Mute", "Open in Clips", "Open in keep", "Open in save"])
     }
 
-    func testReturnOnADropRowRunsTheDropWithTheFile() async throws {
-        try taker(takes: "'mov'")
-        try await openMovie()
-
-        pressReturn()
-
-        try await wait("the drop") { self.log("keep-drops").count == 1 }
-        XCTAssertEqual(log("keep-drops"), ["input.file=\(movie)"])
-        XCTAssertFalse(model.attachments.isOn)
-    }
-
     func testADropOnTheCardAndTabOnAFileChipRunTheSameActionWithTheFile() async throws {
         try taker(takes: "'mov'")
         try await openMovie()
         pressReturn()
         try await wait("the chip's file") { self.log("keep-drops").count == 1 }
+        XCTAssertFalse(model.attachments.isOn)
 
         host.draggedPaths = [movie]
         model.followDrag()

@@ -240,20 +240,6 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertFalse(model.attachments.isOn)
     }
 
-    func testAChipThatFillsWhileItIsSelectedShowsItsRows() async throws {
-        try taker(takes: "'url'")
-        try pickSource(waits: true, runs: "\(cli) attachment add url=https://example.com/a title=A")
-        await open()
-        XCTAssertTrue(model.handleKey(tab))
-        XCTAssertNil(model.menu)
-
-        FileManager.default.createFile(atPath: path("release"), contents: Data())
-
-        try await wait("the rows of the value") { self.shown == ["keep"] }
-        XCTAssertEqual(model.menu?.head?.label, "A")
-        XCTAssertEqual(model.menu?.selected, 0)
-    }
-
     func testASlashRunsItsCommandWhileAChipIsSelected() async throws {
         try script("translate", toml: "title = 'Translate'\n[actions.take]\ntitle = 'Take'\ninputs.url = { type = 'url', required = true }\n\n[on]\ncommand = ['translate']", """
         case "$1" in

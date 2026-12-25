@@ -76,6 +76,7 @@ final class HubBookTests: PanelCase {
         hub.keep(listOffset: 120)
 
         model.closeHub(givesPanel: true)
+        XCTAssertFalse(model.settingsBook.isOpen)
         model.openHub()
 
         XCTAssertEqual(hub.picked, "beta")
@@ -205,18 +206,6 @@ final class HubBookTests: PanelCase {
         XCTAssertEqual(hub.shownTitle, "Alpha")
     }
 
-    func testAClickPicksARowAndItsPageAndAPointerNeverDoes() async throws {
-        try await openHub()
-
-        model.pick("beta")
-
-        XCTAssertEqual(hub.picked, "beta")
-        XCTAssertEqual(hub.pickedItem?.title, "Beta")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
-        model.pick("alpha")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("alpha"))
-    }
-
     func testTheAccountIsARowOfTheList() async throws {
         try await openHub()
         model.show(tab: .settings)
@@ -264,17 +253,6 @@ final class HubBookTests: PanelCase {
         model.setOnPanel(true, of: [try XCTUnwrap(hub.picked)])
         XCTAssertEqual(hub.pickedItem?.panel, .on)
         XCTAssertTrue(model.visible.contains { $0.id == "beta" })
-    }
-
-    func testManageKeepsItsPickWhenArrangeEnds() async throws {
-        try await openHub()
-        model.pick("beta")
-
-        model.closeHub(givesPanel: true)
-
-        XCTAssertFalse(model.settingsBook.isOpen)
-        model.openHub()
-        XCTAssertEqual(hub.picked, "beta")
     }
 
     func testAPickInTheListSelectsItsCardOnTheOnePanelSelectionThatThePointerThenMoves() async throws {

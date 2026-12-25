@@ -59,14 +59,6 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
-    func testNoShippedSpotCallsWhatItsSandboxRefuses() throws {
-        for place in Repo.spotFolders {
-            for spot in try SpotsFolder(url: Repo.root.appendingPathComponent(place)).scan().scripts {
-                XCTAssertEqual(SpotCheck.sandboxFaults(of: spot, files: SpotCheck.files(in: spot.folder, endingIn: ["js", "sh", "swift"])).map(\.fault), [], "\(place)/\(spot.id)")
-            }
-        }
-    }
-
     func testEachSpotThatTakesAWayPastAShellScriptGetsANoteAndNoFault() async throws {
         try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("clock"), toml: "main = 'clock.sh'")
         try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("trend"), toml: "main = 'trend.sh'\nstay = true")

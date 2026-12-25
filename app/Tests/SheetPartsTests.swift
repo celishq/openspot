@@ -387,12 +387,6 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertEqual(sheet.selectedPart?.id, "key")
     }
 
-    func testASheetOpensWithItsFirstPartSelected() throws {
-        let sheet = try panel("text=note\nvalue=Note\n\nfield=key\ntype=shortcut\nvalue=ctrl+space\n\nfield=wifi\ntype=bool\nvalue=true\n")
-
-        XCTAssertEqual(sheet.selectedPart?.id, "key")
-    }
-
     func testALineWithNoIconKeepsTheIconColumnOnlyWhereALineHasOne() throws {
         let list = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nbutton=all\ntitle=All\nicon=cpu\n\ntext=top\nvalue=launchd\n")))
         let plain = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=top\nvalue=launchd\n")))

@@ -198,6 +198,7 @@ final class ItemsTests: PanelCase {
 
         try await wait("the pick") { self.calls.contains("press star") }
         XCTAssertEqual(host.dismissals, 0)
+        XCTAssertEqual(model.openSheetID, "items")
     }
 
     func testAnItemRowTakesARoute() {
@@ -239,17 +240,6 @@ final class ItemsTests: PanelCase {
         FileManager.default.createFile(atPath: gate, contents: Data())
         try await wait("the end") { self.model.runsByID["slow"]?.calls.isEmpty == true }
         XCTAssertEqual(host.dismissals, 1)
-    }
-
-    func testAPickWithCloseFalseKeepsThePanelOpen() async throws {
-        try await open("item=star\ntitle=Star\nclose=false\n")
-        let entry = try XCTUnwrap(model.openEntry)
-
-        model.pick(try item("star"), of: entry)
-
-        try await wait("the pick") { self.calls.contains("press star") }
-        XCTAssertEqual(host.dismissals, 0)
-        XCTAssertEqual(model.openSheetID, "items")
     }
 
     func testAnActClosesThePanelAndCloseFalseKeepsItOpen() async throws {

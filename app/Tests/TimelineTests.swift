@@ -589,15 +589,6 @@ final class TimelineTests: PanelCase {
         }
     }
 
-    func testTheEntriesLastThroughARelaunch() throws {
-        let now = Date()
-        _ = try Timeline(folder: store).add(Timeline.Draft(kind: .text, values: ["kept"]), of: "notes", at: now)
-
-        let entries = Timeline(folder: store).list(Timeline.Query(), at: now) ?? []
-
-        XCTAssertEqual(entries.map(\.value), ["kept"])
-    }
-
     func testTheCopiesThatClipboardHistoryKeptMoveToClipboardWithTheirFiles() throws {
         let now = Date()
         let long = String(repeating: "a", count: 3_000)

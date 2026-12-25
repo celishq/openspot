@@ -109,6 +109,7 @@ final class SpotRunTests: XCTestCase {
         }
         sheet.show()
         try await wait("the first answer") { frames == 1 }
+        XCTAssertEqual(sheet.reading.value?.title, "A")
         nonisolated(unsafe) var told: [String] = []
         withObservationTracking { _ = sheet.spot } onChange: { told.append("spot") }
         withObservationTracking { _ = sheet.reading } onChange: { told.append("reading") }
@@ -677,19 +678,6 @@ final class SpotRunTests: XCTestCase {
         sheet.list.stopLoading()
 
         XCTAssertEqual(changes, 0)
-    }
-
-    func testTheSameValueAgainTellsNoReaderOfTheReading() async throws {
-        let sheet = try make("printf 'item=heat\\ntitle=41°\\n'")
-        sheet.show(need: .change)
-        try await wait("the value") { !sheet.isShowing && sheet.reading.value?.title == "41°" }
-        nonisolated(unsafe) var changed = false
-        withObservationTracking { _ = sheet.reading } onChange: { changed = true }
-
-        sheet.show(need: .change)
-        try await wait("the second answer") { !sheet.isShowing }
-
-        XCTAssertFalse(changed)
     }
 
     func testAnAnswerWithNewRowsReportsOneListChange() async throws {

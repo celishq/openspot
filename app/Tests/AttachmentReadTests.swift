@@ -72,6 +72,7 @@ final class AttachmentReadTests: AttachmentCase {
         openGate()
         try await wait("the menu of the value") { self.actions == ["keep", "Settings"] }
         XCTAssertEqual(model.menu?.head?.label, "A")
+        XCTAssertEqual(model.menu?.selected, 0)
         try await wait("the end of the read") { !self.isReading }
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertTrue(model.handleKey(escape))

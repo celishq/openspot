@@ -37,6 +37,7 @@ final class HubDetailsTests: PanelCase {
         model.show(tab: .store)
         model.pick("clock")
 
+        XCTAssertEqual(model.hub.picked, "clock")
         try await wait("the page of clock", until: { model.hubStore?.page?.id == "clock" })
     }
 
@@ -130,17 +131,5 @@ final class HubDetailsTests: PanelCase {
 
         XCTAssertEqual(model.settingsBook.page, .general)
         XCTAssertEqual(hub.pickedItem?.location, .openspot)
-    }
-
-    func testASpotShowsItsSettingsWithItsAboutAndAStoreSpotShowsItsPage() async throws {
-        try await openHub()
-
-        model.pick("beta")
-
-        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
-        try await wait("the about of beta", until: { model.hubStore?.installedPage?.id == "beta" })
-        model.show(tab: .store)
-        model.pick("clock")
-        try await wait("the page of clock", until: { model.hubStore?.page?.id == "clock" })
     }
 }

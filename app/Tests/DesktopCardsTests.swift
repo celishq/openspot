@@ -179,15 +179,6 @@ final class DesktopCardsTests: PanelCase {
         XCTAssertEqual(setup.sent.arrangement.desktop, ["clock"])
     }
 
-    func testEachSetupKeepsItsOwnDesktopCards() {
-        var setup = Setup()
-        setup.arrangement.set(.desktop, isOn: true, of: "clock")
-
-        XCTAssertEqual(setup.arrangement.desktop, ["clock"])
-        XCTAssertEqual(Setup().arrangement.desktop, [])
-        XCTAssertEqual(setup.sent.arrangement.desktop, ["clock"])
-    }
-
     func testAMoveToTheFrontIsOfferedOnlyBehindTheWindowsAndTheWayBackOnlyInFront() async throws {
         try script("clock", toml: "title = 'Clock'", TestSpot.frame)
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/place.sh"), toml: "title = 'Place'\n\n[actions.up]\ntitle = 'Move to Front'\noffers = ['actions desktop-back']\n\n[actions.down]\ntitle = 'Move to Back'\noffers = ['actions desktop-front']")

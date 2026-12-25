@@ -7,20 +7,6 @@ final class SpotPagesTests: SpotRunsCase {
         run.list.shown.map(\.title)
     }
 
-    func testEachReadOfAPageNamesItAndTheFirstSheetNamesNone() async throws {
-        try script(toml: "", "page=$(\(TestSpot.input("route")))\necho \"${page:-none}\" >> '\(path("pages"))'\nprintf 'item=a\\ntitle=Page %s\\n' \"${page:-first}\"")
-        let sheet = try sheet()
-        runs.panelOpened()
-        sheet.open(onReady: {})
-        try await wait("the first sheet") { self.titles(sheet) == ["Page first"] }
-
-        sheet.show(FlowSheet(spot: sheet.spot.id, route: "detail"))
-        try await wait("the page") { self.titles(sheet) == ["Page detail"] }
-
-        XCTAssertEqual(sheet.route, "detail")
-        XCTAssertEqual(log("pages"), ["none", "detail"])
-    }
-
     func testAReadThatWaitsForThePageYouLeaveDoesNotReadTheNextPageAgain() async throws {
         try script(toml: "", "page=$(\(TestSpot.input("route")))\necho \"${page:-none}\" >> '\(path("pages"))'\nprintf 'item=a\\ntitle=Page %s\\n---\\n' \"${page:-first}\"\n[ -n \"$page\" ] || exec /bin/sleep 600")
         let sheet = try sheet()
@@ -43,6 +29,7 @@ final class SpotPagesTests: SpotRunsCase {
         try await wait("the first sheet") { self.titles(sheet) == ["Page first"] }
         sheet.show(FlowSheet(spot: sheet.spot.id, route: "detail"))
         try await wait("the page") { self.titles(sheet) == ["Page detail"] }
+        XCTAssertEqual(sheet.route, "detail")
         try await wait("the end of the read") { !self.runs.isShowing }
 
         sheet.show(FlowSheet(spot: sheet.spot.id))

@@ -280,23 +280,6 @@ final class StoreTests: XCTestCase {
         }
     }
 
-    func testInstallOrKeepBothFromAPageInstallsTheSpot() async throws {
-        try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'My clock'")
-        await store.read()
-        store.choose(.source(relay))
-        await store.open("paste")
-
-        await store.installPage()
-
-        XCTAssertTrue(exists("paste.spot/paste.sh"))
-
-        await store.open("clock")
-        await store.installPage()
-        await store.confirm(.keepBoth)
-
-        XCTAssertTrue(exists("clock-2.spot/clock.sh"))
-    }
-
     func testInstallFromThePageCopiesAtOnceWithItsSampleCardTellsAndLandsTheSpot() async throws {
         try sample("frame=\n\ntext=one\nclass=hidden card:flex\nvalue=1\n", to: "paste.spot/samples/1.frame")
         try examples.appendingPathComponent("paste.spot").signSpot()

@@ -115,16 +115,6 @@ final class HubGridTests: PanelCase {
         XCTAssertEqual(hub.shownLayout, .grid)
     }
 
-    func testAStoreTileOpensItsAboutPage() async throws {
-        try await openHub()
-        model.show(tab: .store)
-
-        model.pick("clock")
-
-        XCTAssertEqual(hub.picked, "clock")
-        try await wait("the page of clock", until: { model.hubStore?.page?.id == "clock" })
-    }
-
     func testASearchFindsYourSpotsAndSettingsRowsInTheHubAndTheStoreInTheStoreAndPicksTheFirst() async throws {
         takeCalls()
         try await openHub()

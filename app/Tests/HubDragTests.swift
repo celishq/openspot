@@ -190,19 +190,6 @@ final class HubDragTests: PanelCase {
         XCTAssertNil(model.carry)
     }
 
-    func testAStoreSpotDroppedOnThePanelInstallsAndLandsOnTheCellUnderThePointer() async throws {
-        try await openHub()
-        try await wait("Discover lists the store", until: { !model.hub.store.isEmpty })
-        let cell = try freeCell
-        model.show(tab: .store)
-
-        model.dragItem("clock", to: point(at: cell))
-        XCTAssertEqual(model.carry?.entry.id, "clock")
-        model.dropItem(at: point(at: cell))
-
-        try await wait("clock lands on the cell under the pointer", until: { place(of: "clock")?.cell == cell })
-    }
-
     func testTwoStoreSpotsDroppedWhileTheFirstInstallsEachLandOnTheirOwnCell() async throws {
         try await openHub()
         try await wait("Discover lists the store", until: { model.hub.store.contains { $0.id == "ticker" } })
@@ -320,6 +307,7 @@ final class HubDragTests: PanelCase {
         let cell = try freeCell
         model.show(tab: .store)
         model.dragItem("clock", to: point(at: cell))
+        XCTAssertEqual(model.carry?.entry.id, "clock")
         model.dropItem(at: point(at: cell))
 
         model.dragItem("clock", to: away)

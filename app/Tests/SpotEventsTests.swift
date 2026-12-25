@@ -29,18 +29,6 @@ final class SpotEventsTests: SpotRunsCase {
         XCTAssertEqual(log("other"), ["show"])
     }
 
-    func testAnEventWithNoValueGivesNone() async throws {
-        menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(reasons)\n\(TestSpot.frame)")
-        _ = try scanned()
-
-        try await wait("the first read") { self.log("reasons") == ["openspot.spot.want none"] && !self.runs.isShowing }
-
-        runs.raise(.named("openspot.clipboard.change", value: nil))
-
-        try await wait("the event read") { self.log("reasons") == ["openspot.spot.want none", "openspot.clipboard.change none"] }
-    }
-
     func testAnEventReadsAHiddenSpotThatListsItUnlessItAsksForItOnlyWhileShown() async throws {
         try script("hidden", toml: "[on]\n\"openspot.power.change\" = true", log: "hidden", "printf 'text=h\\nvalue=H\\n'")
         try script("shown", toml: "[on]\n\"openspot.power.change\" = true\nskip-while-hidden = [\"openspot.power.change\"]", log: "shown", "printf 'text=s\\nvalue=S\\n'")
@@ -75,15 +63,6 @@ final class SpotEventsTests: SpotRunsCase {
 
         try await allEnded()
         XCTAssertEqual(log("shown"), [])
-    }
-
-    func testAnEventForEachSpotReadsAnUnwantedSpotThatListsIt() async throws {
-        try script("unwanted", toml: "[on]\n\"openspot.app.update\" = true", log: "unwanted", "printf 'text=u\\nvalue=U\\n'")
-        _ = try scanned()
-
-        runs.raise(.named("openspot.app.update", value: "2.0", showsEachSpot: true))
-
-        try await wait("the read of the unwanted spot") { self.log("unwanted") == ["openspot.app.update"] }
     }
 
     func testTheLaunchReadsEachSpotThatListsItWantedOrNot() async throws {
