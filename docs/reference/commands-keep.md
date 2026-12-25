@@ -61,7 +61,7 @@ openspot timeline list
 | `timeline unlock`  | None       | Works     | Any spot |
 | `timeline delete`  | None       | Works     | You      |
 | `channel list`     | None       | Works     | Any spot |
-| `channel add`      | None       | Fails     | You      |
+| `channel add`      | None       | Fails     | You, or a press of your spot |
 | `channel remove`   | None       | Fails     | You      |
 | `channel answer`   | None       | Fails     | Any spot |
 
@@ -595,6 +595,9 @@ message waits. A spot sees only the channels that people picked for it.
 
 It makes the channel on the server and prints it as `channel list` does. `--keep` takes 1 minute to 7 days, such as
 `10m`. Without it, a message waits for a day.
+
+A spot can run it only when people press its button, and only with a `[channel]` setting. The new channel is then picked in
+that setting.
 
 </details>
 
