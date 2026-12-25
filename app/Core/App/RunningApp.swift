@@ -50,7 +50,7 @@ public protocol RunningApp: Sendable {
     func take(_ act: PanelAct) async -> Bool
     func panelState() async -> PanelState
     func channels() async -> [Channel]
-    func addChannel(named name: String, server: String, keep: Int) async throws -> String
+    func addChannel(named name: String, server: String, keep: Int, for spot: Spot?) async throws -> String
     func removeChannel(_ id: String) async throws
     func answer(message id: String, version: String?, with text: String, among channels: Set<String>?, isQuiet: Bool) async throws
 }
@@ -60,7 +60,7 @@ extension RunningApp {
         []
     }
 
-    public func addChannel(named name: String, server: String, keep: Int) async throws -> String {
+    public func addChannel(named name: String, server: String, keep: Int, for spot: Spot?) async throws -> String {
         ""
     }
 

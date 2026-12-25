@@ -95,4 +95,37 @@ final class ChannelSpotsTests: PanelCase {
         XCTAssertFalse(ValueType.channels.accepts("482913"))
         XCTAssertTrue(ValueType.channels.accepts(address))
     }
+
+    func testAPressOfASpotMakesAChannelThatItTakes() async throws {
+        let inbox = try FakeInbox()
+        defer { inbox.stop() }
+        try await wait("the inbox") { inbox.server != nil }
+        try addSpot("one", picks: false)
+        await model.reload()
+        let spot = try XCTUnwrap(model.runsByID["one"]?.spot)
+
+        let channel = try await model.addChannel(named: "Codes", server: XCTUnwrap(inbox.server), keep: 600, for: spot)
+
+        XCTAssertEqual(model.files.config.read().setting("channels", of: "one"), channel.id)
+        XCTAssertEqual(channel.block, "item=\(channel.id)\ntitle=Codes\nweb=\(channel.webAddress)\nkeep=600\n")
+    }
+
+    func testOnlyAPressLetsASpotAddAChannel() async throws {
+        try addSpot("one", picks: false)
+        await model.reload()
+        let spot = try XCTUnwrap(model.runsByID["one"]?.spot)
+        let api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        let request = CommandRequest(arguments: ["channel", "add", "Codes"], folder: folder.path)
+        func isAllowed(isByPerson: Bool, _ words: [String]) throws -> Bool {
+            var asked = CommandRequest(arguments: words, folder: folder.path)
+            let caller = SpotCaller(spot: spot)
+            caller.attach(nil, as: SpotCaller.Request(isByPerson: isByPerson, message: Message("go")))
+            asked.caller = caller
+            return try !api.admit(XCTUnwrap(api.call(of: asked)), request: asked).isFault
+        }
+
+        XCTAssertTrue(try isAllowed(isByPerson: true, request.arguments))
+        XCTAssertFalse(try isAllowed(isByPerson: false, request.arguments))
+        XCTAssertFalse(try isAllowed(isByPerson: true, ["channel", "remove", address]))
+    }
 }

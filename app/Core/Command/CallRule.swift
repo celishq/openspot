@@ -24,6 +24,7 @@ public struct CallRule: Equatable, Sendable {
         public static let pure = Flags(rawValue: 64)
         public static let openToCore = Flags(rawValue: 128)
         public static let needsPanel = Flags(rawValue: 256)
+        public static let openToPress = Flags(rawValue: 512)
     }
 
     public var use: SpotUse?

@@ -5,6 +5,21 @@ extension SpotsModel {
         runsByID.values.map(\.spot).filter { $0.channels(in: runs.settings).contains(channel) }.sorted { $0.name < $1.name }
     }
 
+    func addChannel(named name: String, server: String, keep: Int, for spot: Spot?) async throws -> Channel {
+        let channel = try await channels.add(named: name, server: server, keep: keep)
+        guard let spot, let field = spot.settings.first(where: { $0.parameter.type == ValueType.channels })?.id else { return channel }
+        let file = files.config
+        let id = channel.id
+        let kept = try await Task.detached {
+            try file.change { config in
+                let picked = (config.setting(field, of: spot.id) ?? "").split(separator: "\n").map(String.init)
+                config.set(setting: field, of: spot.id, to: (picked + [id]).joined(separator: "\n"))
+            }
+        }.value
+        configChanged(.app, to: kept)
+        return channel
+    }
+
     func remove(channel id: String) async throws {
         try channels.remove(id)
         try await swap(channel: id, for: nil)

@@ -5,9 +5,9 @@ extension ModelApp {
         await model.channels.all
     }
 
-    public func addChannel(named name: String, server: String, keep: Int) async throws -> String {
+    public func addChannel(named name: String, server: String, keep: Int, for spot: Spot?) async throws -> String {
         guard (Channel.shortestKeep...Channel.longestKeep).contains(keep) else { throw SpotError.failed(1, "A channel keeps a message for 1 minute to 7 days, such as --keep 10m.") }
-        return try await model.channels.add(named: name, server: server, keep: keep).block
+        return try await model.addChannel(named: name, server: server, keep: keep, for: spot).block
     }
 
     public func removeChannel(_ id: String) async throws {

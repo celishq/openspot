@@ -8,6 +8,7 @@ struct CommandFacts: Equatable, Sendable {
     enum Who: String, Sendable {
         case spots = "Any spot"
         case you = "You"
+        case press = "You, or a press of your spot"
         case openspot = "Openspot"
     }
 
@@ -18,7 +19,7 @@ struct CommandFacts: Equatable, Sendable {
     init(_ verb: CommandVerb) {
         use = verb.rule.use.flatMap { SpotUse.free.contains($0) ? nil : $0 }
         read = verb.rule.inShow == .free ? .works : verb.takesDryRun ? .dryRun : .fails
-        who = verb.rule.onlyPerson != nil ? .you : verb.rule.flags.contains(.reachesKey) ? .openspot : .spots
+        who = verb.rule.flags.contains(.openToPress) ? .press : verb.rule.onlyPerson != nil ? .you : verb.rule.flags.contains(.reachesKey) ? .openspot : .spots
     }
 
     var line: String {
@@ -31,6 +32,7 @@ struct CommandFacts: Equatable, Sendable {
         let who = switch self.who {
         case .spots: "Any spot can run it."
         case .you: "Only you can run it."
+        case .press: "You can run it, and so can a spot when you press its button."
         case .openspot: "Only Openspot's own spots can run it."
         }
         return [need, read, who].joined(separator: " ")
