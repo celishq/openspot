@@ -25,7 +25,7 @@ final class HubBookTests: PanelCase {
 
         XCTAssertEqual(Array(hub.installed.map(\.id).prefix(2)), ["alpha", "beta"])
         XCTAssertEqual(hub.picked, "alpha")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("alpha"))
+        XCTAssertEqual(model.openPage, .spotOf("alpha"))
         XCTAssertFalse(hub.isEmpty)
     }
 
@@ -173,11 +173,11 @@ final class HubBookTests: PanelCase {
 
         model.pick("openspot:keyboard")
 
-        XCTAssertEqual(model.settingsBook.page, .top(.keyboard))
+        XCTAssertEqual(model.openPage, .top(.keyboard))
         model.pick("openspot:access")
-        XCTAssertEqual(model.settingsBook.page, .access)
+        XCTAssertEqual(model.openPage, .access)
         model.pick("openspot:general")
-        XCTAssertEqual(model.settingsBook.page, .general)
+        XCTAssertEqual(model.openPage, .general)
     }
 
     func testASearchKeepsOnlyThePagesThatMatchIt() async throws {
@@ -209,7 +209,7 @@ final class HubBookTests: PanelCase {
         model.pick("openspot:account")
 
         XCTAssertEqual(hub.picked, "openspot:account")
-        XCTAssertEqual(model.settingsBook.page, .account)
+        XCTAssertEqual(model.openPage, .account)
     }
 
     func testCommandCommaSelectsGeneral() async throws {
@@ -219,7 +219,7 @@ final class HubBookTests: PanelCase {
 
         XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(hub.picked, "openspot:general")
-        XCTAssertEqual(model.settingsBook.page, .general)
+        XCTAssertEqual(model.openPage, .general)
     }
 
     func testCommandCommaOnACardOpensManageAtItsRowAtSettings() async throws {
@@ -232,7 +232,7 @@ final class HubBookTests: PanelCase {
 
         XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(hub.picked, "beta")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
+        XCTAssertEqual(model.openPage, .spotOf("beta"))
     }
 
     func testRemoveFromPanelMovesTheRowOffThePanelAndAddToPanelBringsItBack() async throws {

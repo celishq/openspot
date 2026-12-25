@@ -54,28 +54,23 @@ struct SettingsView: PageView {
     }
 
     private var window: some View {
-        PageForm(scroll: scroll, page: isStorePage ? inspected.id : book.page.place, visit: 0, target: isStorePage ? nil : book.target) {
-            if isStorePage {
-                HubStorePage(model: model, item: inspected)
-            } else {
-                content
-                    .environment(\.keepsIcons, true)
+        PageForm(scroll: scroll, page: model.hub.page.place, visit: 0, target: model.hub.page.mark) {
+            switch model.hub.page {
+            case .overview: EmptyView()
+            case .settings(let page, _): content(of: page).environment(\.keepsIcons, true)
+            case .store: HubStorePage(model: model, item: inspected)
             }
         }
         .overlay {
-            if isStorePage, let store = model.hubStore, store.isFetchingPage, store.page?.id == inspected.id {
+            if case .store = model.hub.page, let store = model.hubStore, store.isFetchingPage, store.page?.id == inspected.id {
                 ProgressView()
             }
         }
     }
 
-    private var isStorePage: Bool {
-        if case .store = inspected.kind { true } else { false }
-    }
-
     @ViewBuilder
-    private var content: some View {
-        switch book.page {
+    private func content(of page: SettingsPage) -> some View {
+        switch page {
         case .top(.access): accessPage
         case .top(.attention): Group { title(of: .attention); needsYou }
         case .top(.keyboard): keyboardPage

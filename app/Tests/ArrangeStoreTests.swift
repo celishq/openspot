@@ -429,7 +429,7 @@ final class ArrangeStoreTests: PanelCase {
 
         model.openStorePage("alpha")
 
-        XCTAssertEqual(model.settingsBook.page, .spotOf("alpha"))
+        XCTAssertEqual(model.openPage, .spotOf("alpha"))
         try await wait("the about of alpha", until: { model.hubStore?.installedPage?.id == "alpha" })
     }
 

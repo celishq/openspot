@@ -25,8 +25,8 @@ extension HubBook {
     }
 
     private var stop: HubStop {
-        guard foundRow != nil, let pageItem else { return HubStop(tab: tab, picked: picked, page: settingsPage) }
-        return HubStop(tab: pageItem.isYours ? .spots : .settings, picked: pageItem.id, page: settingsPage)
+        guard foundRow != nil, let pageItem else { return HubStop(tab: tab, picked: picked, page: page) }
+        return HubStop(tab: pageItem.isYours ? .spots : .settings, picked: pageItem.id, page: page)
     }
 
     func leave() -> HubStop {
@@ -48,8 +48,7 @@ extension HubBook {
     private func restore(_ next: HubStop) {
         land(on: next.tab, picking: next.picked, start: next.listOffset.map(HubListStart.init(kept:)) ?? next.picked.map(HubListStart.row))
         if next.listOffset != nil { listOffset = next.listOffset }
-        subpage = next.page.flatMap { page in next.picked.map { ($0, page) } }
-        isPageStale = true
+        open(next.page)
         here = next
         takeTrail()
     }

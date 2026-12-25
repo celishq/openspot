@@ -80,7 +80,7 @@ final class HubActsTests: PanelCase {
         model.choose(["beta"])
         XCTAssertEqual(hub.marked, [])
         XCTAssertEqual(hub.picked, "beta")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
+        XCTAssertEqual(model.openPage, .spotOf("beta"))
         model.choose([])
         XCTAssertEqual(hub.chosen, [])
     }
@@ -369,14 +369,14 @@ final class HubActsTests: PanelCase {
         try await arrange()
         let index = try XCTUnwrap(model.visible.firstIndex { $0.id == "beta" })
         let rect = try XCTUnwrap(model.placements.first { $0.index == index }).rect
-        let page = model.settingsBook.page
+        let page = model.openPage
 
         model.point(at: .panel(CGPoint(x: rect.midX, y: rect.midY)))
 
         XCTAssertEqual(model.selection.card, index)
         XCTAssertNil(model.drag)
         XCTAssertEqual(hub.picked, "alpha")
-        XCTAssertEqual(model.settingsBook.page, page)
+        XCTAssertEqual(model.openPage, page)
     }
 
     func testEmptySlotsShowOnlyWhileThePointerIsOnThePanelOrACardIsCarried() async throws {

@@ -293,7 +293,6 @@ extension SpotsModel {
             case .row(let item):
                 guard let row = settingsBook.rows.row(item), let page = settingsBook.rows.page(of: row) else { return showSettings(at: .general) }
                 showSettings(at: .page(page))
-                takePage()
                 settingsBook.point(at: row)
             case .adding(let item):
                 showSettings(at: .row(item))
@@ -404,6 +403,8 @@ extension SpotsModel {
 
     private func showPage() {
         hub.isPageStale = false
+        settingsBook.turn(from: hub.loadedPage, to: hub.page)
+        hub.loadedPage = hub.page
         defer { takePanePreview() }
         HubMeter.meter?.pageLoads += 1
         guard isHubOpen else { return }
@@ -411,18 +412,14 @@ extension SpotsModel {
         let card = placement(of: item.id)
         let next = card.map { PanelSelection.card($0.index) } ?? (item.panel == .off ? .nothing : selection)
         if next != selection { selection = next }
-        let page = hub.settingsPage
         switch item.kind {
-        case .page(let section): settingsBook.show(page ?? .top(section))
-        case .setting: break
+        case .page, .setting: break
         case .spot:
-            settingsBook.show(page ?? .spotOf(item.id))
             settingsBook.readSettingItems(of: item.id)
             showInstalledPage(item.id)
             storeWatch?.see(item.id)
         case .store: showStorePage(item.id)
         }
-        if case .setting(let found)? = hub.pickedItem?.kind { settingsBook.point(at: found.row) }
     }
 
     static let newSpot = "openspot/new"

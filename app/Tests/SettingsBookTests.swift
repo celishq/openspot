@@ -200,7 +200,7 @@ final class SettingsBookTests: PanelCase {
 
         try await wait("the open's read ends") { !book.isReading }
 
-        XCTAssertEqual(book.page, .top(.look))
+        XCTAssertEqual(model.openPage, .top(.look))
     }
 
     func testAKeptPlaceTimeStaysAfterTheReadThatFollowsIt() async throws {
@@ -251,7 +251,7 @@ final class SettingsBookTests: PanelCase {
         model.choose(["openspot/updates/key.update"])
 
         XCTAssertEqual(model.hub.picked, "openspot/updates/key.update")
-        XCTAssertEqual(book.page, .top(.keyboard))
+        XCTAssertEqual(model.openPage, .top(.keyboard))
         XCTAssertEqual(book.target, "openspot/updates/key.update")
         XCTAssertTrue(book.keyboardPage.app.contains { $0.item == "openspot/updates/key.update" })
         model.choose(["openspot:general"])
@@ -264,7 +264,7 @@ final class SettingsBookTests: PanelCase {
 
         try land("row/openspot/updates/key.update")
 
-        XCTAssertEqual(book.page, .top(.keyboard))
+        XCTAssertEqual(model.openPage, .top(.keyboard))
         XCTAssertEqual(book.target, "openspot/updates/key.update")
     }
 
@@ -297,7 +297,7 @@ final class SettingsBookTests: PanelCase {
 
             XCTAssertEqual(model.hub.tab, .spots, place)
             XCTAssertEqual(model.hub.pickedItem?.title, "Rooms", place)
-            XCTAssertEqual(book.page, .spotOf("openspot/rooms"), place)
+            XCTAssertEqual(model.openPage, .spotOf("openspot/rooms"), place)
         }
     }
 
@@ -321,7 +321,7 @@ final class SettingsBookTests: PanelCase {
 
         book.point(at: row)
 
-        XCTAssertEqual(book.page, .top(.keyboard))
+        XCTAssertEqual(model.openPage, .top(.keyboard))
         XCTAssertEqual(book.target, "cups/key.fill")
     }
 
@@ -330,23 +330,23 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         try land("access/screen")
-        XCTAssertEqual(book.page, .accessOf(.screen))
+        XCTAssertEqual(model.openPage, .accessOf(.screen))
         try land("spot/cups")
-        XCTAssertEqual(book.page, .spotOf("cups"))
+        XCTAssertEqual(model.openPage, .spotOf("cups"))
         try land("row/cups/key.fill")
-        XCTAssertEqual(book.page, .spotOf("cups"))
+        XCTAssertEqual(model.openPage, .spotOf("cups"))
         XCTAssertEqual(book.target, "cups/key.fill")
         try land("row/openspot/panel-key")
-        XCTAssertEqual(book.page, .top(.keyboard))
+        XCTAssertEqual(model.openPage, .top(.keyboard))
         XCTAssertEqual(book.target, "openspot/panel-key")
         try land("keys")
-        XCTAssertEqual(book.page, .top(.keyboard))
+        XCTAssertEqual(model.openPage, .top(.keyboard))
         try land("developer")
-        XCTAssertEqual(book.page, .top(.developer))
+        XCTAssertEqual(model.openPage, .top(.developer))
         try land("spot")
-        XCTAssertEqual(book.page, .general)
+        XCTAssertEqual(model.openPage, .general)
         try land("account")
-        XCTAssertEqual(book.page, .account)
+        XCTAssertEqual(model.openPage, .account)
         try land("search/screen")
         XCTAssertEqual(model.hub.query, "screen")
     }
@@ -419,7 +419,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(SettingsPlace(place: "context-menu"), .page(.top(.contextMenu)))
         XCTAssertEqual(SettingsPlace(place: "privacy"), .access)
         XCTAssertEqual(SettingsPlace(place: "access"), .access)
-        XCTAssertEqual(SettingsBook().page, .general)
+        XCTAssertEqual(HubBook().page, .overview)
     }
 
     func testASetWritesThroughSettingSetAndARemovalOfItsValueTakesItAway() async throws {
@@ -816,7 +816,7 @@ final class SettingsBookTests: PanelCase {
 
         XCTAssertNil(model.grant?.spot)
         XCTAssertEqual(model.grant?.steps, [.screen])
-        XCTAssertEqual(book.page, .access)
+        XCTAssertEqual(model.openPage, .access)
         model.endGrant()
     }
 

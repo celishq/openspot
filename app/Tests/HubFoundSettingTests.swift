@@ -27,7 +27,7 @@ final class HubFoundSettingTests: PanelCase {
         XCTAssertEqual(hub.pageItem?.id, "cups")
         XCTAssertEqual(hub.pageItem?.isYours, true)
         XCTAssertEqual(hub.shownTitle, "Cups")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("cups"))
+        XCTAssertEqual(model.openPage, .spotOf("cups"))
         XCTAssertEqual(model.settingsBook.target, "cups/size")
         XCTAssertEqual(model.selectedEntry?.id, "cups")
         try await wait("the about of the spot") { self.model.hubStore?.installedPage?.id == "cups" }
@@ -73,7 +73,7 @@ final class HubFoundSettingTests: PanelCase {
         model.takeHubItems()
 
         XCTAssertEqual(hub.pageItem?.id, "cups")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("cups"))
+        XCTAssertEqual(model.openPage, .spotOf("cups"))
         XCTAssertEqual(model.settingsBook.target, "cups/size")
     }
 
@@ -85,7 +85,7 @@ final class HubFoundSettingTests: PanelCase {
         model.searchHub("")
 
         XCTAssertEqual(hub.picked, SpotsModel.item(of: .look))
-        XCTAssertEqual(model.settingsBook.page, .look)
+        XCTAssertEqual(model.openPage, .look)
         XCTAssertEqual(model.settingsBook.target, row.item)
     }
 
@@ -108,6 +108,48 @@ final class HubFoundSettingTests: PanelCase {
 
         XCTAssertEqual(hub.tab, .spots)
         XCTAssertEqual(hub.picked, "cups")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("cups"))
+        XCTAssertEqual(model.openPage, .spotOf("cups"))
+    }
+
+    func testAnAccessPageOpenedFromASpotNamesTheAccessPageAndNotTheSpot() async throws {
+        try await openHub()
+        model.show(tab: .spots)
+        model.pick("cups")
+
+        model.openSettingsPage(.accessOf(.screen))
+
+        XCTAssertEqual(hub.picked, "cups")
+        XCTAssertEqual(hub.page, .settings(.accessOf(.screen)))
+        XCTAssertEqual(hub.pageItem?.id, SpotsModel.item(of: .access))
+        XCTAssertEqual(hub.shownTitle, "Privacy")
+        model.pick("beta")
+        model.pick("cups")
+        XCTAssertEqual(hub.page, .settings(.spotOf("cups")))
+    }
+
+    func testAnOpenOfASpotLeavesTheAccessPageThatItOpened() async throws {
+        try await openHub()
+        model.openPage(ofSpot: "cups")
+        model.openSettingsPage(.accessOf(.screen))
+
+        model.openPage(ofSpot: "cups")
+
+        XCTAssertEqual(hub.page, .settings(.spotOf("cups")))
+        model.goBack()
+        XCTAssertEqual(hub.page, .settings(.accessOf(.screen)))
+    }
+
+    func testAClickOnThePickedRowLeavesTheAccessPageAndATabKeepsIt() async throws {
+        try await openHub()
+        model.pick(SpotsModel.item(of: .access))
+        model.openSettingsPage(.accessOf(.screen))
+
+        model.show(tab: .spots)
+        XCTAssertNotEqual(hub.page, .settings(.accessOf(.screen)))
+        model.show(tab: .settings)
+        XCTAssertEqual(hub.page, .settings(.accessOf(.screen)))
+
+        model.pick(SpotsModel.item(of: .access))
+        XCTAssertEqual(hub.page, .settings(.access))
     }
 }

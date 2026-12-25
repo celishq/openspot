@@ -21,7 +21,7 @@ final class HubDetailsTests: PanelCase {
 
         model.pick("beta")
 
-        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
+        XCTAssertEqual(model.openPage, .spotOf("beta"))
         try await wait("the about of beta", until: { model.hubStore?.installedPage?.id == "beta" })
         XCTAssertEqual(model.hubStore?.installedPage?.history.author, "Unsigned")
         XCTAssertNotEqual(model.hubStore?.page?.id, "beta")
@@ -125,7 +125,7 @@ final class HubDetailsTests: PanelCase {
 
         model.pick("openspot:general")
 
-        XCTAssertEqual(model.settingsBook.page, .general)
+        XCTAssertEqual(model.openPage, .general)
         XCTAssertEqual(hub.pickedItem?.location, .openspot)
     }
 }

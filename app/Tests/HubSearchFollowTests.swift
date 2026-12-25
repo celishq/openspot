@@ -33,13 +33,13 @@ final class HubSearchFollowTests: PanelCase {
             XCTAssertEqual(meter.pageLoads, loads)
             XCTAssertEqual(hub.picked, "beta")
             XCTAssertEqual(hub.pickedItem?.id, "beta")
-            XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
+            XCTAssertEqual(model.openPage, .spotOf("beta"))
             XCTAssertEqual(model.selectedEntry?.id, "beta")
             try await wait("the pause after the last key") { self.clock.isSleeping(for: MotionTokens.searchPause) }
             clock.advance(by: MotionTokens.searchPause)
             try await wait("the details to follow the first result") { self.hub.picked == "alps" }
             XCTAssertEqual(meter.pageLoads, loads + 1)
-            XCTAssertEqual(model.settingsBook.page, .spotOf("alps"))
+            XCTAssertEqual(model.openPage, .spotOf("alps"))
             XCTAssertEqual(model.selectedEntry?.id, "alps")
         }
     }
@@ -51,7 +51,7 @@ final class HubSearchFollowTests: PanelCase {
         XCTAssertEqual(model.takeSearchKey(ActionKey(name: "down"), editing: .none), .follow)
 
         XCTAssertEqual(hub.picked, "alto")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("alto"))
+        XCTAssertEqual(model.openPage, .spotOf("alto"))
         XCTAssertNil(model.takeSearchKey(ActionKey(name: "down"), editing: .none))
         model.searchHub("alps")
         XCTAssertEqual(model.takeSearchKey(ActionKey(name: "return"), editing: .none), .follow)
@@ -66,7 +66,7 @@ final class HubSearchFollowTests: PanelCase {
         clock.advance(by: MotionTokens.searchPause)
 
         XCTAssertEqual(hub.picked, "alto")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("alto"))
+        XCTAssertEqual(model.openPage, .spotOf("alto"))
     }
 
     func testEachKeyFoldsOnlyTheQueryAndTheItemsOnlyOnceWhenTheListLoads() async throws {
