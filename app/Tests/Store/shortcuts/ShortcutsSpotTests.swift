@@ -19,7 +19,11 @@ final class ShortcutsSpotTests: RepoSpotsCase {
             [ -f '\(folder.path)/fail' ] && { echo 'Error: The operation could not be completed.' >&2; exit 1; }
             out=''
             previous=''
-            for a; do [ "$previous" = -o ] && out=$a; previous=$a; done
+            for a; do
+              [ "$previous" = -o ] && out=$a
+              [ "$previous" = -i ] && cat "$a" > '\(folder.path)/given' 2>/dev/null
+              previous=$a
+            done
             [ -n "$out" ] && [ -f '\(folder.path)/result' ] && cp '\(folder.path)/result' "$out"
             ;;
         esac
@@ -176,8 +180,30 @@ final class ShortcutsSpotTests: RepoSpotsCase {
 
             let arguments = try runArguments(in: folder)
             XCTAssertEqual(Array(arguments.prefix(3)), ["run", "Take a break", "-i"])
-            XCTAssertEqual(try String(contentsOfFile: arguments[3], encoding: .utf8), "hello there")
+            XCTAssertEqual(try read("given", in: folder), "hello there")
             XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("direct").path))
+        }
+    }
+
+    func testARunLeavesNoCopiedTextNorResultOnDisk() async throws {
+        let shortcuts = try shortcuts()
+        try await withPrivateHome { folder in
+            try Self.fakeShortcuts(in: folder)
+            try "secret".write(to: folder.appendingPathComponent("clipboard"), atomically: true, encoding: .utf8)
+            try "result".write(to: folder.appendingPathComponent("result"), atomically: true, encoding: .utf8)
+            func traces() throws -> [String] {
+                let arguments = try runArguments(in: folder)
+                return zip(arguments, arguments.dropFirst()).filter { ["-i", "-o"].contains($0.0) }.map(\.1).filter { FileManager.default.fileExists(atPath: ($0 as NSString).deletingLastPathComponent) }
+            }
+
+            try await shortcuts.perform("clipboard", input: "input.openspot.item=Take a break\n", timeout: 60)
+            XCTAssertEqual(try traces(), [])
+            FileManager.default.createFile(atPath: folder.appendingPathComponent("fail").path, contents: nil)
+            do {
+                try await shortcuts.perform("clipboard", input: "input.openspot.item=Take a break\n", timeout: 60)
+                XCTFail("A failed run did not fail")
+            } catch is SpotError {}
+            XCTAssertEqual(try traces(), [])
         }
     }
 
