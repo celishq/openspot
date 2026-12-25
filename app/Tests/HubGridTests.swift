@@ -160,4 +160,17 @@ final class HubGridTests: PanelCase {
         XCTAssertEqual(model.openPage, .spotOf("clockwork"))
         XCTAssertEqual(model.settingsBook.target, "clockwork/hands")
     }
+
+    func testAShiftClickTakesNoRowOfAFoldedSection() async throws {
+        try await openHub()
+        model.setOnPanel(false, of: ["beta"])
+        let group = try XCTUnwrap(hub.groups.first)
+        XCTAssertGreaterThan(group.items.count, 1)
+        model.pick(group.items[0].id)
+        model.fold(group.id)
+
+        model.extendPick(to: "beta")
+
+        XCTAssertEqual(hub.chosen, ["beta"])
+    }
 }
