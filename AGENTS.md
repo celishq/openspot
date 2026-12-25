@@ -39,8 +39,9 @@
   example.
 - `store/` holds the source of the spots that the project publishes to the relay store, and a test checks them. The app
   doesn't ship them, since the relay is its only store. `make spots` lists the spots of `store/`, `examples/` and `admin/` by their ids. `make spots-install S=<id>` copies one into the spots of a Debug build, and with no id it copies every store spot. It first draws the pictures of the looks of To-Do List again (`store/to-do-list.spot/tests/pictures.sh`) when their code has changed. `make store-publish TO=local|production` publishes each of them; [Change the app](CONTRIBUTING.md#change-the-app) says how. `make store-status` says what is left to do for each in production, and `S="rss wishes"` limits it, `store-sign` and `store-publish` to a list. `make store-sign TO=production` signs each of them in place with `openspot spot publish`, as the account of the installed app, so run it with the project's account. `make store-publish TO=production` stops when the source of one isn't as it was signed. A spot whose source is unchanged keeps its version and its signed program, whatever toolchain built it since. `make store-sign TO=local` signs them as the test account of a Debug build into `.temp/store-sign` and verifies each, so a test never changes `store/`. A core spot is part of the app, which signs it, so it holds no `.openspot`, and its page names Openspot as its author.
-  `make samples` writes the samples of each store spot that has a recipe in `scripts/samples/`, from what the spot prints
-  for each made-up state, and `SpotSamplesTests` fails when they differ.
+  `make samples` writes the samples of each spot of `store/` and `admin/` that has a recipe, `tests/samples.sh`, from what the spot prints
+  for each made-up state, and `SpotSamplesTests` fails when they differ. The recipe of a signed spot stays in
+  `scripts/samples/` until its next version, since a move changes what was signed.
   The tests of a store spot are in `app/Tests/Store/<id>/`. `make store-sign` runs those of each spot it is about to sign,
   and signs nothing when one fails. `make verify` and a release skip them.
 - `examples/` holds spots that show a feature, such as a view. The app does not ship them, and a test checks them.
