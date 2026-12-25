@@ -48,9 +48,9 @@ case "$1" in
     rm -f "$list"
     ;;
   reveal)
-    open -R "$(value openspot.item)"
+    openspot file open --reveal "$(value openspot.item)"
     ;;
   press)
-    open "$(value openspot.item)"
+    openspot file open "$(value openspot.item)"
     ;;
 esac
