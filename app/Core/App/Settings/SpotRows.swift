@@ -51,7 +51,10 @@ public struct SpotRows: Equatable, Sendable {
                 )
         }
         let keptRows = kept(in: config).map { row($0.key, Manifest.Setting(id: $0.key).title, $0.value, ["true", "false"].contains($0.value) ? .toggle : .text, Self.valueIcon) }
-        let placeRows = tiles.map { place in row(place.key, place.title, String(config.arrangement.isOn(place, of: spot, over: defaults, unchosen: place == .menuBar ? startsInMenuBar : nil) == true), .toggle, place.icon) }
+        let placeRows = tiles.map { place in
+            let isOn = { (choices: SpotChoices) in String(choices.isOn(place, of: spot, over: defaults, unchosen: place == .menuBar ? startsInMenuBar : nil) == true) }
+            return SettingRow(spot: spot, name: name, key: place.key, title: place.title, value: isOn(config.arrangement), kind: .toggle, section: nil, icon: place.icon, default: isOn(SpotChoices()))
+        }
         let panelRows = config.arrangement.key(of: spot, over: defaults).map { key in
             [SettingRow(spot: spot, name: name, key: ReservedSetting.panelShortcut, title: "Open in the panel", value: key.text, kind: .key, section: nil, icon: self.keys.first { $0.act == .open }?.icon ?? Self.valueIcon, default: defaults.key(of: spot)?.text)]
         } ?? []

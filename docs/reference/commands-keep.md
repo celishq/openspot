@@ -164,6 +164,8 @@ It runs in the panel, and can ask with a form.
 
 `openspot setting remove [--spot <id>] <key>`
 
+For a place of a spot, such as `menubar`, it takes away your choice, so the spot shows there or not by its own default.
+
 </details>
 
 <details>

@@ -190,9 +190,20 @@ public struct SpotChoices: Equatable, Sendable {
         Self.key(of: place).flatMap { choice(of: id)?[keyPath: $0] }
     }
 
-    public mutating func set(_ place: SpotPlace, isOn: Bool, of id: String) {
+    public mutating func set(_ place: SpotPlace, isOn: Bool?, of id: String) {
         guard let key = Self.key(of: place) else { return }
+        guard let isOn else { return clear(place, at: key, of: id) }
         change(id) { $0[keyPath: key] = isOn }
+    }
+
+    private mutating func clear(_ place: SpotPlace, at key: WritableKeyPath<Choice, Bool?>, of id: String) {
+        guard names(id) else { return }
+        let onlyHid = !namesCard(of: id)
+        change(id) { choice in
+            choice[keyPath: key] = nil
+            choice.unread[place.key] = nil
+        }
+        if onlyHid, choice(of: id) == Choice(id: id) { choices.removeAll { $0.id == id } }
     }
 
     private static func key(of place: SpotPlace) -> WritableKeyPath<Choice, Bool?>? {

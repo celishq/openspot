@@ -38,6 +38,10 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         key == ReservedSetting.panelShortcut
     }
 
+    var showsItsDefault: Bool {
+        isPanelShortcut || key == ReservedSetting.enabled || SpotPlace(key: key)?.isToggle == true
+    }
+
     init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil, isChangeable: Bool = false, takesTurns: Bool = false, takes: [String] = [], pictures: String? = nil) {
         item = Self.item(key, of: spot)
         self.spot = spot

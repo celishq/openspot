@@ -491,6 +491,27 @@ final class SettingsBookTests: PanelCase {
         try await wait("one undo puts both back") { book.value(of: (try? row("cups/size"))!) == .text("large") && book.value(of: (try? row("cups/hot"))!) == .flag(true) }
     }
 
+    func testResetToDefaultsClearsWhereASpotShowsAndOneUndoPutsItBack() async throws {
+        try script("cups", toml: "title = 'Cups'\nplaces = ['card', 'search', 'menubar']", "")
+        await read()
+        await book.reset(spot: "cups")
+        XCTAssertNil(book.note)
+
+        for place in [SpotPlace.search, .menuBar, .desktop] {
+            let before = try row("cups/\(place.key)").value == "true"
+            await book.set(try row("cups/\(place.key)"), on: !before)
+            XCTAssertEqual(config.arrangement.chosen(place, of: "cups"), !before)
+
+            await book.reset(spot: "cups")
+
+            XCTAssertNil(config.arrangement.chosen(place, of: "cups"), place.key)
+            XCTAssertEqual(try row("cups/\(place.key)").value, String(before))
+            book.undo.undo()
+            try await wait("the undo puts back \(place.key)") { config.arrangement.chosen(place, of: "cups") == !before }
+            await book.reset(spot: "cups")
+        }
+    }
+
     func testATextSettingWithAnActionOfItsNameIsARowThatTheSpotsOwnFormChanges() async throws {
         try script("diary", toml: "title = 'Diary'\n[settings]\nbooks = { type = 'text', title = 'Books' }\n[actions.books]", "")
         await read()

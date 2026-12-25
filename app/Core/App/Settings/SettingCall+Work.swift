@@ -66,8 +66,8 @@ extension SettingCall {
             }
         case .place(let spot, let place, let isOn):
             CommandAnswer.work {
-                if isOn, let refusal = try places.spots.scan().scripts.first(where: { $0.id == spot })?.refusal(of: place) { throw SpotError.failed(1, refusal) }
-                if [.search, .searchItems].contains(place), let app {
+                if isOn == true, let refusal = try places.spots.scan().scripts.first(where: { $0.id == spot })?.refusal(of: place) { throw SpotError.failed(1, refusal) }
+                if let isOn, [.search, .searchItems].contains(place), let app {
                     _ = try await app.changeSearch(.turn(spot, place: place, isOn: isOn))
                     return ""
                 }

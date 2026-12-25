@@ -6,7 +6,7 @@ public enum SettingCall: NounCall {
     case remove(spot: String, key: String)
     case list(spot: String?, form: PrintForm)
     case change(spot: String, key: String)
-    case place(spot: String, place: SpotPlace, isOn: Bool)
+    case place(spot: String, place: SpotPlace, isOn: Bool?)
     case key(spot: String, act: GlobalKey.Act, key: String?)
     case panelShortcut(spot: String, key: String?)
     case appKey(name: String, key: String?)
@@ -76,7 +76,7 @@ public enum SettingCall: NounCall {
         if spot == ReservedSetting.appSpot, AppSetting(rawValue: key)?.isKey == true { return .appKey(name: key, key: nil) }
         if key == ReservedSetting.panelShortcut { return .panelShortcut(spot: spot, key: nil) }
         if key == ReservedSetting.alias { return .alias(spot: spot, word: nil) }
-        if let place = SpotPlace(key: key), place.onlyHides { return .place(spot: spot, place: place, isOn: true) }
+        if let place = SpotPlace(key: key), place.isToggle { return .place(spot: spot, place: place, isOn: nil) }
         return GlobalKey.Act(setting: key).map { .key(spot: spot, act: $0, key: nil) }
     }
 
@@ -132,7 +132,7 @@ public enum SettingCall: NounCall {
         case .login, .autoUpdate, .link, .slow, nil: break
         }
         if let toggle = app?.toggle { return on(toggle.act) { .turn(toggle, isOn: $0) } }
-        if let place = SpotPlace(key: key), place.hasTile, [.manifest, .card, .items].contains(place.source) {
+        if let place = SpotPlace(key: key), place.isToggle, !place.onlyHides {
             return on("changes \(place.change)") { .place(spot: spot, place: place, isOn: $0) }
         }
         if let place = SpotPlace(key: key), place.onlyHides {
@@ -162,6 +162,7 @@ public enum SettingCall: NounCall {
         case .place(let spot, let place, _) where place.onlyHides && !other(spot): rule
         case .place(let spot, let place, _) where place.onlyHides && other(spot): CallRule(use: .spots, used: "changed a setting of another spot", inShow: rule.inShow)
         case .set(let spot, _, _) where other(spot), .change(let spot, _) where other(spot): CallRule(use: .spots, used: "changed a setting of another spot", inShow: rule.inShow)
+        case .place(_, _, nil): rule
         case .place(_, let place, _): CallRule(use: .app, used: "changed \(place.change)")
         case .key, .panelShortcut, .appKey: CallRule(use: .app, used: "changed a key")
         case .turn(let toggle, _): CallRule(use: .app, used: toggle.used)
