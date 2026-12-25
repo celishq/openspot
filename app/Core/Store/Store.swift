@@ -27,6 +27,7 @@ public final class Store {
     public private(set) var shown: SampleChoice?
     public private(set) var fetching: Set<String> = []
     public internal(set) var publishing: Set<String> = []
+    public internal(set) var removing: Set<String> = []
     @ObservationIgnored var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var winners: [String: (place: StorePlace, card: StoreCard)] = [:]
     @ObservationIgnored var orders: [StorePlace: [String]] = [:]

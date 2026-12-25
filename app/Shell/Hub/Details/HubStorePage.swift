@@ -27,6 +27,7 @@ struct HubStorePage: PageView {
                 case .about:
                     StoreAbout(store: store, page: page)
                         .id(page.id)
+                    HubStoreStanding(model: model, item: item)
                 case .banner, .settings, .openIt, .hidden, .permissions:
                     EmptyView()
                 }

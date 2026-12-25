@@ -112,6 +112,40 @@ final class StoreWatchTests: XCTestCase {
         XCTAssertEqual(raised, ["openspot.store.proposal"])
     }
 
+    func testTheOwnerMayRemoveTheirSpotUntilItIsRemovedAndAnotherAccountMayNot() async throws {
+        _ = try await approve(publish())
+        try places("reader").account.keep(AccountRecord(key: DemoAccount.carol.key(), isBackedUp: true, handle: "carol"))
+        let author = watch(on: "author")
+        let reader = watch(on: "reader")
+        _ = await author.check()
+        _ = await reader.check()
+        XCTAssertEqual(author.removals.right(toRemove: "cups"), .owner)
+        XCTAssertNil(reader.removals.right(toRemove: "cups"))
+
+        _ = try await call(["store", "remove", "cups"], on: "author")
+        _ = await author.check()
+
+        XCTAssertNil(author.removals.right(toRemove: "cups"))
+    }
+
+    func testAnAccountThatJudgedAReleaseMayRemoveEachSpot() async throws {
+        let release = try await publish()
+        let admin = watch(on: "admin")
+        _ = await admin.check()
+        XCTAssertNil(admin.removals.right(toRemove: "cups"))
+
+        _ = try await approve(release)
+        _ = await admin.check()
+
+        XCTAssertEqual(admin.removals.right(toRemove: "cups"), .admin)
+        XCTAssertEqual(raised, [])
+    }
+
+    private func approve(_ release: StoreRelease) async throws -> StoreRelease {
+        _ = try await call(["store", "approve", release.id], on: "admin")
+        return release
+    }
+
     func testACheckReadsThePublicListAndTheLedgerOnceEach() async throws {
         hears = true
         _ = try await publish()
