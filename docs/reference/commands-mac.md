@@ -688,7 +688,7 @@ openspot link read https://www.youtube.com/watch?v=dQw4w9WgXcQ
 - `--cached` answers only from what it kept and asks the network nothing, so it prints `url=`, and the site's icon when
   it's a logo or it has read the site before. Use it for a list that shows many links.
 - `--wait` is the most seconds it reads each link, its icon included, 10 by default.
-- When it can't read a page, it still prints that link's `url=`, says why, and ends with code 1. It keeps nothing of that
-  page, so the next read asks again.
+- When it can't read a page, it still prints that link's `url=`, and its site's icon when it finds one, says why, and
+  ends with code 1. It keeps nothing of that page, so the next read asks again.
 
 </details>
