@@ -241,6 +241,18 @@ final class CapabilityTests: XCTestCase {
         XCTAssertEqual(outcome.failure, .noAnswerInTime(name: label, seconds: 0.3))
     }
 
+    func testACallTakesALimitOfItsOwn() async throws {
+        let listener = try fakeHelper { _ in }
+        defer { Darwin.close(listener) }
+        let capability = Capability(name: label, folder: folder, limit: 2)
+
+        let outcome = Outcome()
+        Thread.detachNewThread { outcome.set(Result { try capability.call(Data("count".utf8), within: 0.3) }) }
+
+        try await wait("the end of the call") { outcome.value != nil }
+        XCTAssertEqual(outcome.failure, .noAnswerInTime(name: label, seconds: 0.3))
+    }
+
     func testAnAnswerOverTheLimitFailsAtItsLength() async throws {
         let listener = try fakeHelper { connection in
             var length = UInt64(Capability.messageLimit + 1).littleEndian
