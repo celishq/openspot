@@ -65,4 +65,37 @@ final class SiteProxyTests: SpotRunsCase {
         let answer = try await curl("http://127.0.0.1:\(port)/", through: kept)
         XCTAssertEqual(answer, "ok\n")
     }
+
+    func testTheSiteGetsTheAddressAsItWasWritten() async throws {
+        let pass = try pass()
+        defer { SiteProxy.shared.end(pass) }
+
+        for path in ["/a%2Fb%20c/", "/a/?q=%26x&y=1", "", "?q=1"] {
+            _ = try await curl("--globoff", "--path-as-is", "http://127.0.0.1:\(port)\(path)", through: pass)
+        }
+
+        XCTAssertEqual(site.requests.compactMap { $0.components(separatedBy: "\r\n").first }, ["GET /a%2Fb%20c/ HTTP/1.1", "GET /a/?q=%26x&y=1 HTTP/1.1", "GET / HTTP/1.1", "GET /?q=1 HTTP/1.1"])
+    }
+
+    func testEachRequestOfAClientIsChecked() async throws {
+        let pass = try pass()
+        defer { SiteProxy.shared.end(pass) }
+
+        let answers = try await curl("http://127.0.0.1:\(port)/one", "http://blocked.test/two", through: pass)
+
+        XCTAssertEqual(answers, "ok\nOpenspot keeps this spot from reaching blocked.test. Add it to [uses.network] in its spot.toml.\n")
+        XCTAssertEqual(site.requests.count, 1)
+    }
+
+    func testAConnectionSaysItClosesAndCarriesNoHeaderOfItsOwn() async throws {
+        let pass = try pass()
+        defer { SiteProxy.shared.end(pass) }
+
+        _ = try await curl("-H", "Connection: keep-alive, X-Hop", "-H", "X-Hop: 1", "-H", "Upgrade: h2c", "-H", "X-Kept: 1", "http://127.0.0.1:\(port)/", through: pass)
+
+        let lines = try XCTUnwrap(site.requests.first).lowercased().components(separatedBy: "\r\n")
+        XCTAssertEqual(lines.filter { $0.hasPrefix("connection:") }, ["connection: close"])
+        XCTAssertEqual(lines.filter { line in ["x-hop:", "upgrade:", "proxy-"].contains(where: line.hasPrefix) }, [])
+        XCTAssertTrue(lines.contains("x-kept: 1"))
+    }
 }
