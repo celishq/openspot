@@ -74,9 +74,23 @@ app_groups() {
   done
 }
 
+# Whether a value may fill a place of this key. The app itself gives its ids, groups and names, so one that holds a
+# folder, a pattern or only dots would name files that are not its own.
+fits() {
+  case "$2" in
+    '' | */*) return 1 ;;
+    *[!.]*) ;;
+    *) return 1 ;;
+  esac
+  case "$1" in
+    id | group) case "$2" in *[!A-Za-z0-9._-]* | *..*) return 1 ;; esac ;;
+    exe) case "$2" in *[*?[\\]*) return 1 ;; esac ;;
+  esac
+}
+
 # Prints each place of the table whose value is this key, as its kind and its path, with {} filled by this value.
 fill_places() {
-  [ -n "$2" ] || return 0
+  fits "$1" "$2" || return 0
   printf '%s\n' "$places" | while IFS='	' read -r kind key place; do
     [ "$key" = "$1" ] || continue
     path=${place%%\{\}*}$2${place#*\{\}}

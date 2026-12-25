@@ -33,13 +33,14 @@ automation_link() {
   echo "link=x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
 }
 
-# Asks an app to quit, as its own Quit does, so that it can save its work. It prints the error of osascript when it fails.
+# Asks an app to quit, as its own Quit does, so that it can save its work. The id is an argument, since the app may write
+# anything into it. It prints the error of osascript when it fails.
 quit_app() {
   id=$(plist_value "$1/Contents/Info.plist" CFBundleIdentifier)
   if [ -n "$id" ]; then
-    osascript -e "tell application id \"$id\" to quit" 2>&1 >/dev/null
+    osascript -e 'on run argv' -e 'tell application id (item 1 of argv) to quit' -e 'end run' "$id" 2>&1 >/dev/null
   else
-    osascript -e "tell application \"$1\" to quit" 2>&1 >/dev/null
+    osascript -e 'on run argv' -e 'tell application (item 1 of argv) to quit' -e 'end run' "$1" 2>&1 >/dev/null
   fi
 }
 
