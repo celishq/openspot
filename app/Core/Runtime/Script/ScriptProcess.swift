@@ -514,7 +514,16 @@ public final class ScriptProcess: @unchecked Sendable {
         return status & 0x7f == 0 ? (status >> 8) & 0xff : status & 0x7f
     }
 
+    private func endPass() {
+        let pass = lock.withLock {
+            defer { sitePass = nil }
+            return sitePass
+        }
+        if let pass { SiteProxy.shared.end(pass) }
+    }
+
     private func abandon() {
+        endPass()
         for handle in [input.fileHandleForReading, output.fileHandleForReading, output.fileHandleForWriting, errorOutput.fileHandleForReading, errorOutput.fileHandleForWriting] {
             try? handle.close()
         }
@@ -615,7 +624,6 @@ public final class ScriptProcess: @unchecked Sendable {
         var usage = rusage()
         var result: pid_t = -1
         repeat { result = wait4(started, &code, 0, &usage) } while result == -1 && errno == EINTR
-        if let pass = lock.withLock({ sitePass }) { SiteProxy.shared.end(pass) }
         if result == -1 { code = 1 << 8 }
         let time = read ?? ProcessTime(usage)
         let handlers = lock.withLock {
@@ -639,6 +647,7 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     private func endGroup(_ started: pid_t) {
+        endPass()
         let ends = lock.withLock {
             Lifeline.shared.leave(started)
             lateKill = nil
