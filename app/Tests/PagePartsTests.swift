@@ -52,11 +52,6 @@ final class PagePartsTests: XCTestCase {
         XCTAssertEqual(rows.ownRows(of: "cafe").map(\.key), ["display"])
     }
 
-    func testYourSpotsPageAndAStorePageEachHaveTheirPartsInOneOrder() {
-        XCTAssertEqual(HubPart.ofSpot, [.stage, .title, .banner, .settings, .openIt, .hidden, .permissions, .about])
-        XCTAssertEqual(HubPart.ofStore, [.stage, .title, .facts, .about])
-    }
-
     func testTheFactsNameTheVersionWithItsDateAndTheSizeWithItsFiles() {
         let facts = PageFacts(version: 3, date: "8 Dec", bytes: [1000, 2000])
 

@@ -1,11 +1,11 @@
 import OpenspotCore
 import SwiftUI
 
-extension SettingsView {
+extension HubSpotPage {
     @ViewBuilder
-    func actionsGroup(of standing: SpotStanding, hasPanel: Bool) -> some View {
+    var actions: some View {
         let rows = book.rows.actionRows(of: standing.id)
-        let commands = book.rows.commandRows(of: standing.id, hasPanel: hasPanel)
+        let commands = book.rows.commandRows(of: standing.id, hasPanel: item.panelAct != nil)
         let changer = standing.spot.changer
         if changer != nil || !rows.isEmpty || !commands.isEmpty {
             group("Actions") {
@@ -26,7 +26,7 @@ extension SettingsView {
                 .help("Change \(row.title)")
                 .accessibilityLabel("Change \(row.title)")
             VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {
-                title(of: row)
+                SettingActionName(row: row, book: book)
                 if let note = book.rows.keyNote(of: row.item) {
                     Text(note)
                         .font(SpotType.pageLine)
@@ -44,42 +44,5 @@ extension SettingsView {
             .accessibilityLabel("Remove \(row.title)")
         }
         .settingsTarget(row.item, of: book)
-    }
-
-    @ViewBuilder
-    private func title(of row: SettingRow) -> some View {
-        if drafts[row.item] == nil {
-            Button(row.title) { drafts[row.item] = row.title }
-                .buttonStyle(.plain)
-                .lineLimit(1)
-                .pointerStyle(.horizontalText)
-                .help("Rename \(row.title)")
-        } else {
-            TextField("", text: name(of: row))
-                .labelsHidden()
-                .textFieldStyle(.roundedBorder)
-                .frame(width: SpotTokens.pageFieldWidth)
-                .focused($field, equals: row.item)
-                .task { field = row.item }
-                .onSubmit { field = nil }
-                .onKeyPress(.escape) {
-                    drafts[row.item] = nil
-                    field = nil
-                    return .handled
-                }
-                .onChange(of: field == row.item) { _, isTyping in
-                    if !isTyping { rename(row) }
-                }
-        }
-    }
-
-    private func name(of row: SettingRow) -> Binding<String> {
-        Binding(get: { drafts[row.item] ?? row.title }, set: { drafts[row.item] = $0 })
-    }
-
-    private func rename(_ row: SettingRow) {
-        guard let words = drafts[row.item]?.trimmingCharacters(in: .whitespaces) else { return }
-        drafts[row.item] = nil
-        act { await $0.rename(row, to: words) }
     }
 }

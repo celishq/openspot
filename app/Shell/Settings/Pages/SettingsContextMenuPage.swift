@@ -1,8 +1,10 @@
 import OpenspotCore
 import SwiftUI
 
-extension SettingsView {
-    var contextMenuPage: some View {
+struct SettingsContextMenuPage: SettingsPageView {
+    let model: SpotsModel
+
+    var body: some View {
         Group {
             title(of: .contextMenu)
             SettingsContextMenu(model: model, orders: model.contextMenuOrders)

@@ -1,28 +1,11 @@
 import OpenspotCore
 import SwiftUI
 
-extension SettingsView {
-    var needsYou: some View {
-        let waiting = book.spots.waiting
-        return Group {
-            if waiting.isEmpty {
-                empty("checkmark.circle", "Nothing Needs You", "Each spot has the permissions and the settings it needs.")
-            } else {
-                group(waiting.count == 1 ? "1 spot needs you" : "\(waiting.count) spots need you") {
-                    lines(waiting) { standing in
-                        row(open: .spotOf(standing.id)) {
-                            SpotIcon(spot: standing.spot, side: SpotTokens.pageRowTile)
-                            titled(standing.title, standing.lack)
-                            Spacer(minLength: SpotTokens.pageTrailingGap)
-                            fix(standing)
-                        }
-                    }
-                }
-            }
-        }
-    }
+struct SettingsKeyboardPage: SettingsPageView {
+    let model: SpotsModel
+    @State private var isUnsetFolded = true
 
-    var keyboardPage: some View {
+    var body: some View {
         let page = book.keyboardPage
         return Group {
             title(of: .keyboard)
@@ -67,24 +50,5 @@ extension SettingsView {
         line.modifier(PointedRow(isPointed: { [book] in book.keyboard.row == row.item }, point: { [book] isOver in
             if isOver { book.keyboard.enter(row: row.item) } else { book.keyboard.leave(row: row.item) }
         }))
-    }
-
-    func sectionPage(_ section: SettingsPage.Section) -> some View {
-        Group {
-            title(of: section)
-            group(nil) { lines(book.rows.rows(in: section)) { settingLine($0) } }
-            if section == .general { allHiddenGroup }
-        }
-    }
-}
-
-extension View {
-    func settingsTarget(_ item: String, of book: SettingsBook) -> some View {
-        background {
-            if book.target == item {
-                Color.accentColor.opacity(SpotTheme.settingsTarget).padding(-SpotTokens.pageRowInset)
-            }
-        }
-        .id(item)
     }
 }

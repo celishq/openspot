@@ -1,14 +1,16 @@
 import OpenspotCore
 import SwiftUI
 
-extension SettingsView {
+struct SettingsDeveloperPage: SettingsPageView {
+    let model: SpotsModel
+
     private static let serverGroups = [
         (key: "registries", prompts: ["example.com"], add: "Add Registry"),
         (key: "stores", prompts: ["wss://relay.example.com", "https://blossom.example.com"], add: "Add Store"),
         (key: "channels-server", prompts: ["api.example.com"], add: "Use")
     ]
 
-    var developerPage: some View {
+    var body: some View {
         let rows = book.rows.rows(in: .developer)
         let plain = rows.filter { row in !Self.serverGroups.contains { $0.key == row.key } }
         return Group {
