@@ -88,16 +88,14 @@ extension SpotsModel {
         }
     }
 
-    @discardableResult
-    func getPage() -> Bool {
+    func getPage() {
         asOnePress {
-            guard let item = hub.pageItem, item.store?.isInstalled == false, item.act == nil, let store = hubStore, store.page?.id == item.id else { return false }
+            guard let item = hub.pageItem, item.store?.isInstalled == false, item.act == nil, let store = hubStore, store.page?.id == item.id else { return }
             hub.install(item.id, true)
             Task {
                 await store.installPage()
                 hub.install(item.id, false)
             }
-            return true
         }
     }
 

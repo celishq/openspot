@@ -10,22 +10,18 @@ extension HubBook {
         return true
     }
 
-    @discardableResult
-    func showAll(in group: HubGroup.Kind) -> Bool {
-        guard search.isSearching, !search.showsAll(in: group), groups.contains(where: { $0.id == group && $0.more > 0 }) else { return false }
+    func showAll(in group: HubGroup.Kind) {
+        guard search.isSearching, !search.showsAll(in: group), groups.contains(where: { $0.id == group && $0.more > 0 }) else { return }
         search.showAll(in: group)
         regroup()
-        return true
     }
 
-    @discardableResult
-    func followSearch() -> Bool {
-        guard search.followsFirst else { return false }
+    func followSearch() {
+        guard search.followsFirst else { return }
         search.followsFirst = false
         let first = firstListed
-        guard first != selection.picked else { return false }
+        guard first != selection.picked else { return }
         selection.pick(first)
         settle()
-        return true
     }
 }

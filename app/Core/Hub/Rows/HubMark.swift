@@ -23,10 +23,9 @@ public enum HubMark: Equatable, Sendable {
 
     public var symbol: String? {
         switch self {
-        case .needsYou: "exclamationmark"
-        case .update: "arrow.down"
-        case .changed: "arrow.up"
-        case .get, .installed, .running, .off: nil
+        case .update: "arrow.down.circle"
+        case .changed: "arrow.up.circle"
+        case .needsYou, .get, .installed, .running, .off: nil
         }
     }
 }

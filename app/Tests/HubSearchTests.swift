@@ -55,7 +55,6 @@ final class HubSearchTests: PanelCase {
             let loads = meter.pageLoads
             nonisolated(unsafe) var told: [String] = []
             withObservationTracking { _ = hub.overview } onChange: { told.append("overview") }
-            withObservationTracking { _ = hub.updateCount } onChange: { told.append("updateCount") }
             withObservationTracking { _ = hub.selection.picked } onChange: { told.append("picked") }
             withObservationTracking { _ = hub.pickedItem } onChange: { told.append("pickedItem") }
             withObservationTracking { _ = hub.selection.choice } onChange: { told.append("choice") }

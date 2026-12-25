@@ -37,7 +37,6 @@ public final class HubBook {
     public private(set) var isEmpty = true
     public private(set) var grouping = HubGrouping.panel
     public private(set) var tab = HubTab.spots
-    public private(set) var updateCount = 0
     public private(set) var elsewhere: HubElsewhere?
     @ObservationIgnored private var kept: [HubTab: HubTabState] = [:]
     @ObservationIgnored private var folded: Set<HubGroup.Kind> = []
@@ -88,8 +87,7 @@ public final class HubBook {
         frame(inWindowOf: id).map(pane.onPanel)
     }
 
-    @discardableResult
-    func take(own nextOwn: [HubListItem], store nextStore: [HubListItem], pages nextPageGroups: [[HubListItem]] = [], stores nextStores: [StoreShelf] = []) -> Bool {
+    func take(own nextOwn: [HubListItem], store nextStore: [HubListItem], pages nextPageGroups: [[HubListItem]] = [], stores nextStores: [StoreShelf] = []) {
         if nextOwn != own || nextStore != store || nextPageGroups != pageGroups || nextStores != stores {
             stores = nextStores
             if nextOwn != own {
@@ -110,7 +108,7 @@ public final class HubBook {
             trail.settle(where: lists)
         }
         selection.mark(selection.marked.filter { id in items.contains { $0.id == id } })
-        return settle()
+        settle()
     }
 
     private func go(to start: HubListStart) {
@@ -125,7 +123,7 @@ public final class HubBook {
     func reopen(in next: HubSession, at home: HubTab) {
         if home != tab {
             let state = take(tab: home)
-            selection.pick(state.picked)
+            selection.pick(state.stop.picked)
         }
         session.end()
         session = next
@@ -144,21 +142,19 @@ public final class HubBook {
         settle()
     }
 
-    @discardableResult
-    func show(_ next: HubTab) -> Bool {
-        guard next != tab else { return false }
+    func show(_ next: HubTab) {
+        guard next != tab else { return }
         let last = leave()
         turn(to: next)
         record(from: last)
-        return true
     }
 
     private func take(tab next: HubTab) -> HubTabState {
-        kept[tab] = HubTabState(picked: selection.picked, page: page, listOffset: listOffset, folded: folded)
-        let state = kept[next] ?? HubTabState()
+        kept[tab] = HubTabState(stop: HubStop(tab: tab, picked: selection.picked, page: page, listOffset: listOffset), folded: folded)
+        let state = kept[next] ?? HubTabState(stop: HubStop(tab: next, picked: nil, page: .overview))
         tab = next
         folded = state.folded
-        listOffset = state.listOffset
+        listOffset = state.stop.listOffset
         return state
     }
 
@@ -167,12 +163,12 @@ public final class HubBook {
         let state = take(tab: next)
         reshelve()
         regroup()
-        let chosen = state.picked.flatMap { id in items.contains { $0.id == id } ? id : nil } ?? firstListed
+        let chosen = state.stop.picked.flatMap { id in items.contains { $0.id == id } ? id : nil } ?? firstListed
         selection.start(at: chosen)
-        let start = state.listOffset.map(HubListStart.init(kept:)) ?? .top
+        let start = state.stop.listOffset.map(HubListStart.init(kept:)) ?? .top
         go(to: start)
         settle()
-        if let picked = selection.picked, picked == state.picked { open(state.page) }
+        if let picked = selection.picked, picked == state.stop.picked { open(state.stop.page) }
     }
 
     func open(picking id: String? = nil, in home: HubTab = .spots, fromTop: Bool = false) {
@@ -193,12 +189,10 @@ public final class HubBook {
         if let pickedItem { open(HubPage(of: pickedItem)) }
     }
 
-    @discardableResult
-    func open(_ next: HubPage) -> Bool {
-        guard !next.isSame(as: page) else { return false }
+    func open(_ next: HubPage) {
+        guard !next.isSame(as: page) else { return }
         page = next.marking(nil)
         takePageItem()
-        return true
     }
 
     func mark(setting item: String) {
@@ -206,84 +200,73 @@ public final class HubBook {
         if next != page { page = next }
     }
 
-    @discardableResult
-    func go(to page: SettingsPage) -> Bool {
-        guard selection.picked != nil, !self.page.isSame(as: .settings(page)) else { return false }
+    func go(to page: SettingsPage) {
+        guard selection.picked != nil, !self.page.isSame(as: .settings(page)) else { return }
         let last = leave()
         open(.settings(page))
         record(from: last)
-        return true
     }
 
-    @discardableResult
-    func visit(_ id: String) -> Bool {
+    func visit(_ id: String) {
         let last = leave()
-        if id == selection.picked, selection.marked.isEmpty, let pickedItem, open(HubPage(of: pickedItem)) {
-            record(from: last)
-            return true
+        if id == selection.picked, selection.marked.isEmpty, let pickedItem, !HubPage(of: pickedItem).isSame(as: page) {
+            open(HubPage(of: pickedItem))
+        } else {
+            pick(id)
         }
-        let isShown = pick(id)
         record(from: last)
-        return isShown
     }
 
-    @discardableResult
-    func pick(_ id: String) -> Bool {
+    func pick(_ id: String) {
         endOpening()
         if items.contains(where: { $0.id == id }) { search.followsFirst = false }
-        guard id != selection.picked || !selection.marked.isEmpty, items.contains(where: { $0.id == id }) else { return false }
+        guard id != selection.picked || !selection.marked.isEmpty, items.contains(where: { $0.id == id }) else { return }
         selection.mark([], from: id)
-        return show(id)
+        show(id)
     }
 
-    @discardableResult
-    func toggle(_ id: String) -> Bool {
+    func toggle(_ id: String) {
         endOpening()
-        guard items.contains(where: { $0.id == id }) else { return false }
-        return selection.toggle(id).map { show($0) } ?? false
+        guard items.contains(where: { $0.id == id }) else { return }
+        if let last = selection.toggle(id) { show(last) }
     }
 
-    @discardableResult
-    func extend(to id: String) -> Bool {
+    func extend(to id: String) {
         endOpening()
-        return selection.extend(to: id, in: idsInSight) && show(id)
+        if selection.extend(to: id, in: idsInSight) { show(id) }
     }
 
-    @discardableResult
-    func choose(_ ids: Set<String>, isKey: Bool = false) -> Bool {
+    func choose(_ ids: Set<String>, isKey: Bool = false) {
         endOpening()
         if ids.isEmpty {
-            guard selection.picked != nil || !selection.marked.isEmpty else { return false }
+            guard selection.picked != nil || !selection.marked.isEmpty else { return }
             search.followsFirst = false
             selection.clear()
             settle()
-            return true
+            return
         }
         if !isKey, ids.count == 1, let id = ids.first { return visit(id) }
         let list = idsInSight.filter(ids.contains)
-        guard let last = list.last, ids != selection.chosen else { return false }
+        guard let last = list.last, ids != selection.chosen else { return }
         guard list.count > 1 else { return pick(last) }
         let next = list.first { !selection.chosen.contains($0) } ?? selection.picked.flatMap { list.contains($0) ? $0 : nil } ?? last
         selection.mark(list, from: next)
-        return show(next)
+        show(next)
     }
 
-    @discardableResult
-    func fold(_ id: HubGroup.Kind) -> Bool {
-        guard groups.contains(where: { $0.id == id && !$0.title.isEmpty }) else { return false }
+    func fold(_ id: HubGroup.Kind) {
+        guard groups.contains(where: { $0.id == id && !$0.title.isEmpty }) else { return }
         if folded.contains(id) { folded.remove(id) } else { folded.insert(id) }
         regroup()
-        return true
     }
 
-    @discardableResult
-    func move(by step: Int, isRepeat: Bool = false) -> Bool {
+    func move(by step: Int, isRepeat: Bool = false) {
         let list = idsInSight
-        guard !list.isEmpty else { return false }
+        guard !list.isEmpty else { return }
         let index = selection.picked.flatMap { list.firstIndex(of: $0) } ?? 0
         let target = min(max(index + step, 0), list.count - 1)
         guard target == index, !isRepeat else { return pick(list[target]) }
-        return pick(list[step > 0 ? 0 : list.count - 1])
+        pick(list[step > 0 ? 0 : list.count - 1])
     }
 
     private var idsInSight: [String] {
@@ -294,25 +277,18 @@ public final class HubBook {
         selection.items(in: items)
     }
 
-    private func show(_ id: String) -> Bool {
+    private func show(_ id: String) {
         search.followsFirst = false
-        guard id != selection.picked else {
-            settle()
-            return false
-        }
         selection.pick(id)
         settle()
-        return true
     }
 
-    @discardableResult
-    func show(_ next: HubGrouping) -> Bool {
-        guard next != grouping else { return false }
+    func show(_ next: HubGrouping) {
+        guard next != grouping else { return }
         grouping = next
         reshelve()
         regroup()
         settle()
-        return true
     }
 
     var firstListed: String? {
@@ -334,8 +310,6 @@ public final class HubBook {
             listed = HubShelf.groups(of: store, updates: heldUpdates, stores: stores)
         }
         sections = listed.filter { !$0.items.isEmpty || $0.state != nil }
-        let updates = own.filter(\.hasUpdate).count
-        if updates != updateCount { updateCount = updates }
         let nextOverview = HubOverview(own: own, store: store)
         if nextOverview != overview { overview = nextOverview }
     }
@@ -372,17 +346,14 @@ public final class HubBook {
         session.end()
     }
 
-    @discardableResult
-    func settle() -> Bool {
+    func settle() {
         let list = items
-        var moved = false
-        if search.followsFirst, !list.contains(where: { $0.id == selection.picked }) { return false }
+        if search.followsFirst, !list.contains(where: { $0.id == selection.picked }) { return }
         let held = search.isSearching || item(of: page) == nil ? nil : foundRow
         if held != nil, let owner = item(of: page), list.contains(where: { $0.id == owner.id }) {
             selection.pick(owner.id)
         } else if held == nil, !list.isEmpty, !selection.isCleared, !list.contains(where: { $0.id == selection.picked }) {
             selection.pick(list.first?.id)
-            moved = true
         }
         endJudged()
         let item = (list.first { $0.id == selection.picked } ?? held).map(current)
@@ -394,7 +365,6 @@ public final class HubBook {
         }
         takePageItem()
         selection.settle(in: list)
-        return moved
     }
 
     var foundRow: HubListItem? {

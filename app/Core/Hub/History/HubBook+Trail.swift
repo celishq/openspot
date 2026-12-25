@@ -1,13 +1,11 @@
 import Foundation
 
 extension HubBook {
-    @discardableResult
-    func goBack() -> Bool {
+    func goBack() {
         restore(trail.goBack(leaving: leave, where: lists))
     }
 
-    @discardableResult
-    func goForward() -> Bool {
+    func goForward() {
         restore(trail.goForward(leaving: leave, where: lists))
     }
 
@@ -33,13 +31,12 @@ extension HubBook {
         trail.settle(where: lists)
     }
 
-    private func restore(_ next: HubStop?) -> Bool {
-        guard let next else { return false }
+    private func restore(_ next: HubStop?) {
+        guard let next else { return }
         land(on: next.tab, picking: next.picked, start: next.listOffset.map(HubListStart.init(kept:)) ?? next.picked.map(HubListStart.row))
         if next.listOffset != nil { listOffset = next.listOffset }
         open(next.page)
         trail.land(at: next)
         trail.settle(where: lists)
-        return true
     }
 }

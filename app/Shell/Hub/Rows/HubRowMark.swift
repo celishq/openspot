@@ -25,7 +25,7 @@ struct HubRowMark: View {
                 .help(mark.title)
                 .accessibilityLabel(mark.title)
         case .update, .changed:
-            Image(systemName: mark.symbol.map { "\($0).circle" } ?? "")
+            Image(systemName: mark.symbol ?? "")
                 .foregroundStyle(.secondary)
                 .help(mark.title)
                 .accessibilityLabel(mark.title)

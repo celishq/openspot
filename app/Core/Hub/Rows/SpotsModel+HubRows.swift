@@ -8,7 +8,7 @@ extension SpotsModel {
 
     public func fold(_ group: HubGroup.Kind) {
         asOnePress {
-            _ = hub.fold(group)
+            hub.fold(group)
         }
     }
 

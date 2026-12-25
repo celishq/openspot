@@ -11,7 +11,7 @@ extension SpotsModel {
 
     public func showAll(in group: HubGroup.Kind) {
         asOnePress {
-            _ = hub.showAll(in: group)
+            hub.showAll(in: group)
         }
     }
 
