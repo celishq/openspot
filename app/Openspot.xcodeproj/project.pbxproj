@@ -1933,6 +1933,7 @@
 		B68C7157C0A7F9C94A055DED /* MovieTrack+Format.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AE8AC4CDE32D30EDE17459A /* MovieTrack+Format.swift */; };
 		B69418570449AE5664E2B417 /* BoxLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 639DD9405B53C7F65560DD09 /* BoxLayoutTests.swift */; };
 		B6F2962F7EE7491C6275A073 /* HelperCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9D4EA310207AAA889335DDF /* HelperCall.swift */; };
+		B709FA3D675F9753F1AC6579 /* Pulse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AF57B0D93089DEEEA778AA5 /* Pulse.swift */; };
 		B70A947FA816BCDBE05A4623 /* BrowserPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD03842344F840F911BE1D2D /* BrowserPageTests.swift */; };
 		B717EB629C2B89A9A0FA8363 /* HexColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3DF10616F316CB4327C5A67 /* HexColor.swift */; };
 		B720549A187D57EC362DDFAE /* SpotRuns+Failures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57B53A591FBF75AD52E362FF /* SpotRuns+Failures.swift */; };
@@ -4339,6 +4340,7 @@
 		9AAB73436588E884FF7310F7 /* ChopKeyText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChopKeyText.swift; sourceTree = "<group>"; };
 		9AE0C42889EF388A27325803 /* KeyedTitleLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyedTitleLayoutTests.swift; sourceTree = "<group>"; };
 		9AE17A796DA0F2B6CFA0CB99 /* SpotTipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotTipView.swift; sourceTree = "<group>"; };
+		9AF57B0D93089DEEEA778AA5 /* Pulse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pulse.swift; sourceTree = "<group>"; };
 		9B167847BA170B912F3F58D9 /* RootKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootKey.swift; sourceTree = "<group>"; };
 		9B21C805502FE73A6F37D458 /* RequestSignatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RequestSignatureTests.swift; sourceTree = "<group>"; };
 		9B22858A83BCEDDB2A844FC8 /* RemindersPanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindersPanelTests.swift; sourceTree = "<group>"; };
@@ -8131,6 +8133,7 @@
 				0288822C503CC92ADFFF1025 /* ModelApp.swift */,
 				A6617D8993B79EA53E01DA8E /* ModelApp+Channels.swift */,
 				5EA966D0AACB5D8D8D0F2AFD /* NameRule.swift */,
+				9AF57B0D93089DEEEA778AA5 /* Pulse.swift */,
 				959B3A8D1390DA4B2F9426D0 /* RunningApp.swift */,
 				4AEA12350716EDEFBF88F51E /* Agent */,
 				0EC63F139ACD9F02C7EF9A6D /* Config */,
@@ -10599,6 +10602,7 @@
 				CE13E0E39CABC39A3ACC03FD /* Proposal.swift in Sources */,
 				5060F73AA9677F581D449B13 /* Publication.swift in Sources */,
 				1C9BBDEFBD6CDCB56E4AD102 /* PublishState.swift in Sources */,
+				B709FA3D675F9753F1AC6579 /* Pulse.swift in Sources */,
 				AB948BA6158F20D2ACA76128 /* PushedRuns.swift in Sources */,
 				EFC63FAE7F10BD6DBD4C74EE /* ReadRefusal.swift in Sources */,
 				EAB3D12A4AEC744A8EF812B1 /* ReadSources+Call.swift in Sources */,

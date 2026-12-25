@@ -7,6 +7,7 @@ final class FakeRelay: Relay {
     private let admins: Set<String>
     private let isDown = Mutex(false)
     private let asked = Mutex(0)
+    private let hold = Mutex<AsyncStream<Void>?>(nil)
 
     var asks: Int {
         asked.withLock { $0 }
@@ -14,6 +15,12 @@ final class FakeRelay: Relay {
 
     init(admins: [String] = []) {
         self.admins = Set(admins)
+    }
+
+    func holdAsks() -> AsyncStream<Void>.Continuation {
+        let (stream, end) = AsyncStream.makeStream(of: Void.self)
+        hold.withLock { $0 = stream }
+        return end
     }
 
     func goDown() {
@@ -68,6 +75,7 @@ final class FakeRelay: Relay {
 
     func events(_ filter: RelayFilter, signedIn: RelaySignIn?) async throws -> [NostrEvent] {
         asked.withLock { $0 += 1 }
+        if let held = hold.withLock({ $0 }) { for await _ in held {} }
         if isDown.withLock({ $0 }) { throw ServerFault.unreachable("Openspot can't reach relay.test.") }
         var key: String?
         if let signedIn {

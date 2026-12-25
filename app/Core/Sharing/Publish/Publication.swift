@@ -33,6 +33,7 @@ final class Publication: Equatable, Sendable {
     }
 
     func publish(_ package: SpotPackage, to store: RelayStore) async throws -> String {
+        defer { places.published.beat() }
         guard let proof = package.proof, let root = package.roots.first, let manifest = package.text(of: Manifest.fileName, in: root) else {
             throw SpotError.failed(1, "This spot has no proof or no spot.toml, so the Store can't list it.")
         }

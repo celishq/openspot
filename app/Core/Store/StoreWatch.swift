@@ -25,6 +25,8 @@ final class StoreWatch {
     private(set) var record: Record?
     private(set) var releases: [SpotListing: OwnRelease] = [:]
     private var loop: Task<Void, Never>?
+    private var hearing: Task<Void, Never>?
+    private var keeping: Task<Void, Never>?
 
     init(
         places: AppPlaces, clock: RunClock, account: @escaping @MainActor () -> Account, hearsProposals: @escaping @MainActor () -> Bool,
@@ -51,6 +53,11 @@ final class StoreWatch {
     }
 
     func wake() {
+        if hearing == nil {
+            hearing = Task { [weak self, published = places.published.beats()] in
+                for await _ in published { self?.wake() }
+            }
+        }
         loop?.cancel()
         loop = Task { [weak self] in await self?.run() }
     }
@@ -58,12 +65,18 @@ final class StoreWatch {
     func stop() {
         loop?.cancel()
         loop = nil
+        hearing?.cancel()
+        hearing = nil
+    }
+
+    isolated deinit {
+        stop()
     }
 
     func see(_ listing: SpotListing) {
         guard var next = record, next.unseen.remove(listing) != nil else { return }
         record = next
-        Self.keep(next, in: places)
+        _ = keep(next)
     }
 
     private func run() async {
@@ -77,18 +90,21 @@ final class StoreWatch {
         let now = clock.now()
         let places = places
         guard let id = await Self.accountID(of: places) else {
+            guard !Task.isCancelled else { return nil }
             take(nil)
+            await keeping?.value
             await Self.forget(in: places)
             return nil
         }
-        var kept = record
-        if kept == nil { kept = await Self.read(in: places) }
-        var next = kept?.account == id ? kept ?? Record(account: id) : Record(account: id)
+        let kept = record == nil ? await Self.read(in: places) : nil
         guard let network = places.network else { return nil }
         let store = places.defaultStore(in: places.config.read())
         let account = account()
         let hears = hearsProposals()
         let read = await Self.read(network.relay(store.relay), by: account, places: places, now: now)
+        guard !Task.isCancelled else { return nil }
+        let last = record ?? kept
+        var next = last.flatMap { $0.account == id ? $0 : nil } ?? Record(account: id)
         if let updates = read.updates, !next.updates.take(updates).isEmpty { raise(EventName.storeUpdate, String(updates.count)) }
         if let releases = read.releases {
             for release in next.releases.take(Set(releases)) where release.status != .waiting {
@@ -103,8 +119,8 @@ final class StoreWatch {
         } else if let proposals = read.proposals, !next.proposals.take(proposals).isEmpty {
             raise(EventName.storeProposal, nil)
         }
-        if next != kept { await Self.write(next, in: places) }
         take(next)
+        if next != last { await keep(next).value }
         let isPending = releases.values.contains { $0.status == .waiting }
         return now.addingTimeInterval(min(isPending ? Self.pendingEvery : Self.storeEvery, hears ? Self.queueEvery : Self.storeEvery))
     }
@@ -154,8 +170,13 @@ final class StoreWatch {
         try? JSONEncoder().encode(record).write(to: file, options: .atomic)
     }
 
-    private static func keep(_ record: Record, in places: AppPlaces) {
-        Task { await write(record, in: places) }
+    private func keep(_ record: Record) -> Task<Void, Never> {
+        let task = Task { [places, keeping] in
+            await keeping?.value
+            await Self.write(record, in: places)
+        }
+        keeping = task
+        return task
     }
 
     @concurrent

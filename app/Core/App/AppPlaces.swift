@@ -20,6 +20,7 @@ public struct AppPlaces: Sendable {
     public let servers: OpenspotServers
     let relayCopies = RelayCopies()
     let knownReleases = KnownReleases()
+    let published = Pulse()
     let configFolder: URL
 
     public init(

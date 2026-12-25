@@ -78,6 +78,26 @@ final class StoreWatchTests: XCTestCase {
         XCTAssertEqual(raised, ["openspot.store.verdict cups"])
     }
 
+    func testAVerdictSeenWhileACheckReadsStaysSeen() async throws {
+        let release = try await publish()
+        let watch = watch(on: "author")
+        _ = await watch.check()
+        _ = try await approve(release)
+        _ = await watch.check()
+        XCTAssertEqual(watch.unseen.count, 1)
+        let asks = relay.asks
+        let held = relay.holdAsks()
+        let check = Task { await watch.check() }
+        try await wait("the check asks the relay") { self.relay.asks > asks }
+
+        for spot in watch.unseen { watch.see(spot) }
+        held.finish()
+        _ = await check.value
+
+        XCTAssertEqual(watch.unseen.count, 0)
+        try await wait("the watch keeps that you saw the verdict") { StoreWatch.readRecord(in: self.places("author"))?.unseen.isEmpty == true }
+    }
+
     func testTheFirstReadOnAMacRaisesNoVerdictThatCameBefore() async throws {
         let release = try await publish()
         _ = try await call(["store", "reject", release.id, "No."], on: "admin")

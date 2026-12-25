@@ -68,7 +68,7 @@ public final class Store {
         self.installed = installed
         self.toast = toast
         self.listed = listed
-        hearing = Task { [weak self, ends = places.relayCopies.ends()] in
+        hearing = Task { [weak self, ends = places.relayCopies.ended.beats()] in
             for await _ in ends {
                 guard let self else { return }
                 await self.readIfChanged()

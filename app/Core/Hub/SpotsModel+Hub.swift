@@ -136,10 +136,7 @@ extension SpotsModel {
             case .publish:
                 guard let store = hubStore, item.act == nil else { return }
                 let account = account
-                Task {
-                    await store.publish(item.id, by: account)
-                    self.storeWatch?.wake()
-                }
+                Task { await store.publish(item.id, by: account) }
             case .openInSpots: openPage(ofSpot: item.id)
             case .judged, nil: break
             }

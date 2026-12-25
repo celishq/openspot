@@ -44,4 +44,32 @@ final class HubReleaseTests: PanelCase {
         XCTAssertEqual(model.hub.items.first { $0.id == "cups" && $0.isYours }?.inStore, .released(1, .approved))
         XCTAssertEqual(model.hub.items.first { $0.id == "cups-2" }?.removalRight, .owner)
     }
+
+    private func watched() async throws {
+        try model.files.account.keep(AccountRecord(key: DemoAccount.alice.key(), isBackedUp: true, handle: "alice"))
+        model.watchStore()
+        try await wait("the first read of your releases") { self.model.storeWatch?.record?.releases.items != nil }
+    }
+
+    func testAPublishByTheCommandShowsItsStateWithNoWait() async throws {
+        try await watched()
+
+        _ = try await publish()
+
+        try await wait("the state of the release") { self.model.storeWatch?.releases.values.map(\.status) == [.waiting] }
+    }
+
+    func testAPublishFromTheShareSheetShowsItsStateWithNoWait() async throws {
+        try await watched()
+        try script("cups", toml: "title = 'Cups'", "echo 'title=Cups'")
+        let signed = folder.appendingPathComponent("signed", isDirectory: true)
+        try await call("spot", "publish", "cups", signed.path)
+        var shared = SharedSpot(file: signed, symbol: "cup", author: Author(account: "", handle: nil, chop: .plain))
+        shared.package = try SpotPackage(contentsOf: signed.appendingPathComponent("cups.spot"))
+        shared.publication = Publication(places: model.files, account: Account(store: model.files.account, allows: { _ in true }))
+
+        _ = try await shared.answer(["publish"])
+
+        try await wait("the state of the release") { self.model.storeWatch?.releases.values.map(\.status) == [.waiting] }
+    }
 }
