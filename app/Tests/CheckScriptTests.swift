@@ -1,7 +1,7 @@
 import XCTest
 
 final class CheckScriptTests: XCTestCase {
-    private static let checks = ["core", "tests", "comments", "motion", "names", "files", "getters", "spots", "processes", "glass", "shapes", "tools", "tokens", "presses", "windows"]
+    private static let checks = ["core", "tests", "comments", "motion", "names", "files", "getters", "spots", "processes", "opens", "glass", "shapes", "tools", "tokens", "presses", "windows"]
     private static let lists = ["names", "files", "getters", "test-pauses", "spot-clocks", "spot-state", "spot-parts", "processes", "shapes", "test-clocks", "core-timers", "tokens", "presses"]
 
     private static let breaches: [(check: String, file: String, text: String)] = [
@@ -25,6 +25,7 @@ final class CheckScriptTests: XCTestCase {
         ("getters", "app/Core/Panel.swift", "struct Panel {\n    var isOn: Bool { FileManager.default.fileExists(atPath: \"/a\") }\n}\n"),
         ("getters", "app/Shell/Panel.swift", "struct Panel {\n    static func open(_ file: URL) -> Panel? {\n        guard FileManager.default.fileExists(atPath: file.path) else { return nil }\n        return Panel()\n    }\n}\n"),
         ("processes", "app/Shell/Panel.swift", "let process = Process()\n"),
+        ("opens", "app/Shell/Panel.swift", "NSWorkspace.shared.open(url)\n"),
         ("glass", "app/Shell/Panel.swift", "let blur = NSVisual" + "EffectView()\n"),
         ("glass", "app/Shell/Panel.swift", "let part = layers.first { $0.name == \"back" + "drop\" }\n"),
         ("glass", "app/Shell/Panel.swift", "let filter = NSClassFromString(\"CA" + "Filter\")\n"),

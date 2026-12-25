@@ -27,7 +27,7 @@ struct SpotReads: MacReads {
     }
 
     func open(_ link: URL) async -> Bool {
-        await MainActor.run { NSWorkspace.shared.open(link) }
+        await NSWorkspace.shared.opens(link)
     }
 
     func run(_ script: String) async -> [String]? {
