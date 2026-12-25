@@ -186,7 +186,7 @@ class Book {
 
   /** Keeps the book as `act` leaves it, and gives back what `act` gave. */
   static change(env, act) {
-    return inTurn(async () => {
+    return openspot.inTurn(async () => {
       const book = await Book.read(env)
       const result = act(book)
       await book.keep(env)
@@ -274,16 +274,6 @@ function byDue(one, other) {
   return one.due < other.due ? -1 : one.due > other.due ? 1 : 0
 }
 
-/** The change that runs now. The next one waits for it, so that none is lost. */
-let turn = Promise.resolve()
-
-/** Runs an act once each earlier one is done. */
-function inTurn(act) {
-  const next = turn.then(act)
-  turn = next.catch(() => {})
-  return next
-}
-
 // Review
 
 /** What this open of the panel asks: the key of each side, and whether it shows its answer. */
@@ -298,7 +288,7 @@ class Session {
 
   /** Keeps the session as `act` leaves it. */
   static change(env, act) {
-    return inTurn(async () => {
+    return openspot.inTurn(async () => {
       const session = await Session.read(env)
       await act(session)
       await session.keep(env)

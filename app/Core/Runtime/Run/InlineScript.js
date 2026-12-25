@@ -2,6 +2,11 @@ openspot.value = function value(key, text) {
   const read = (one) => one.replace(/\\(n|\\)/g, (_, kind) => kind === "n" ? "\n" : "\\")
   return String(text || "").split("\n").filter((line) => line.startsWith(key + "=")).map((line) => read(line.slice(key.length + 1))).join("\n")
 }
+openspot.inTurn = ((last) => (change) => {
+  const next = last.then(() => change())
+  last = next.catch(() => {})
+  return next
+})(Promise.resolve())
 openspot.handle = function handle(handlers, name, input, env, done) {
   const fail = (error) => done(false, error && error.message !== undefined ? String(error.message) : String(error), error && Number.isInteger(error.code) && error.code > 1 && error.code < 126 ? error.code : 1)
   let result

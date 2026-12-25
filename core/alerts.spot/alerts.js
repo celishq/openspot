@@ -55,16 +55,6 @@ async function keep(env, key, value) {
   await env.cache.set(key, JSON.stringify(value))
 }
 
-/** The last change of the alerts, which the next one waits for, so that none is lost. */
-let lastChange = Promise.resolve()
-
-/** Runs a change after the ones before it. */
-function inTurn(change) {
-  const next = lastChange.then(change)
-  lastChange = next.catch(() => {})
-  return next
-}
-
 /** The alerts that wait, without each ask from this Mac whose call has ended. */
 async function keptAlerts(env) {
   return (await kept(env, alertsKey, [])).filter((alert) => (alert.channel ? alert.messages : !isAsk(alert) || callers.has(alert.id)))
@@ -72,7 +62,7 @@ async function keptAlerts(env) {
 
 /** Keeps the alerts as `change` gives them, and gives back what they were. */
 function changeAlerts(env, change) {
-  return inTurn(async () => {
+  return openspot.inTurn(async () => {
     const alerts = await keptAlerts(env)
     await keep(env, alertsKey, change(alerts))
     return alerts
@@ -308,7 +298,7 @@ async function pressed(input, env) {
  * bind Alerts hear it, and the Timeline says how it ended. An answer that comes too late counts for nothing. */
 async function end(alert, answer, words, env) {
   const isIt = (one) => keyOf(one) === keyOf(alert) && one.version === alert.version
-  const isEnded = await inTurn(async () => {
+  const isEnded = await openspot.inTurn(async () => {
     const alerts = await keptAlerts(env)
     if (!alerts.some(isIt)) return false
     if (isAwaited(alert)) await answerSenders(alert, answer, env)
