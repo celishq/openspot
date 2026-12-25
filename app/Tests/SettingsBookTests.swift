@@ -973,4 +973,20 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(Shortcut.caps("option+return").joined(), Shortcut(text: "option+return")?.label)
         XCTAssertEqual(Shortcut.caps("option"), ["Option"])
     }
+
+    func testTheCommandRefusesTheKeysOfThePanelThatTheRecorderRefuses() async throws {
+        try script("cups", toml: "title = 'Cups'", "")
+        await read()
+
+        for (key, words) in [("option+u", "In the panel, hold ⌘ with a letter or a digit"), ("cmd+k", "⌘K already works in the panel"), ("cmd+shift+y", "⇧⌘Y is for Timeline")] {
+            let answer = try await callApp(["setting", "set", "--spot", "cups", "panel-shortcut", key])
+
+            XCTAssertEqual(answer.code, 1, key)
+            XCTAssertTrue(answer.errors.contains(words), answer.errors)
+            XCTAssertNil(config.arrangement.key(of: "cups"))
+        }
+        let kept = try await callApp(["setting", "set", "--spot", "cups", "panel-shortcut", "cmd+j"])
+        XCTAssertEqual(kept.code, 0, kept.errors)
+        XCTAssertEqual(config.arrangement.key(of: "cups"), ActionKey(text: "cmd+j"))
+    }
 }

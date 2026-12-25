@@ -87,11 +87,11 @@ extension SettingCall {
             }
         case .panelShortcut(let spot, let key):
             CommandAnswer.work {
-                let shortcut = try key.map { key in
-                    guard let shortcut = ActionKey(text: key), shortcut.isCommand else { throw SpotError.failed(1, "Openspot cannot use `\(key)` in the panel. Hold cmd, or cmd and shift, with a letter or a digit.") }
-                    return shortcut
+                if let key {
+                    let name = try places.spots.scan().scripts.first { $0.id == spot }?.name ?? spot
+                    if let refusal = KeyMeaning.refusal(of: key, for: name) { throw SpotError.failed(1, "\(refusal).") }
                 }
-                let config = try places.config.change { $0.arrangement.set(key: shortcut, of: spot) }
+                let config = try places.config.change { $0.arrangement.set(key: key.flatMap(ActionKey.init(text:)), of: spot) }
                 await app?.configChanged(.spots([spot]), to: config)
                 return ""
             }

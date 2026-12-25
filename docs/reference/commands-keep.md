@@ -98,7 +98,7 @@ With no value, it removes the setting. Openspot keeps these keys of each spot fo
 | --------------------------------------------------------- | -------------------------------------------------------------- |
 | `menubar`, `search`, `search-items`, `attachment`, `menu` | `true` or `false`. `setting get` prints which, set or not.     |
 | `open`, `float`, `key.<command>`                          | A key, such as `ctrl+option+k`, `shake`, or `none` for no key. |
-| `panel-shortcut`                                          | A key that works while the panel shows, such as `cmd+1`.       |
+| `panel-shortcut`                                          | `cmd` with a letter or a digit, such as `cmd+1`, that has no [use in the panel](../use/keys.md) yet. |
 | `alias`                                                   | A word that finds the spot.                                    |
 
 The spot `openspot` keeps these:
