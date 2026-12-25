@@ -38,8 +38,8 @@ final class RelayStoreTests: XCTestCase {
         )
     }
 
-    private func call(_ words: [String], on mac: String, app: FakeRunningApp = FakeRunningApp()) async throws -> CommandAnswer {
-        let api = CommandAPI(mac: Mac(), places: places(mac), app: app)
+    private func call(_ words: [String], on mac: String, isOnline: Bool = true, app: FakeRunningApp = FakeRunningApp()) async throws -> CommandAnswer {
+        let api = CommandAPI(mac: Mac(), places: places(mac, isOnline: isOnline), app: app)
         return await (try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: root.path))))()
     }
 
@@ -607,6 +607,17 @@ final class RelayStoreTests: XCTestCase {
             XCTAssertEqual(error as? ServerFault, .noNetwork)
         }
     }
+    func testAListWithNoNetworkPrintsTheKeptSpotsAndSaysThatTheStoreCannotBeReached() async throws {
+        _ = try await approved()
+        _ = try await listed(on: "reader")
+
+        let list = try await call(["store", "list"], on: "reader", isOnline: false)
+
+        XCTAssertTrue(list.output.contains("item=cups"), list.output)
+        XCTAssertEqual(list.errors, "Openspot has no network here, so it can't reach the store.\n")
+        XCTAssertEqual(list.code, 1)
+    }
+
     func testAPlainOpenOfTheStoreShowsTheRelayStore() async throws {
         _ = try await approved()
         _ = try await listed(on: "reader")

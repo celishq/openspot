@@ -423,6 +423,7 @@ Each spot has `title=`, `icon=`, `detail=`, `size=`, `origin=` (`core`, `mine` o
 - `copy=` marks a spot whose update waits for `--yes` (`update`) and one you edited (`edited`).
 - First, it updates each spot that `store get` installed and you didn't edit, when the newer version asks for nothing
   new.
+- When it can't reach the Store, it still prints the spots it knows, says why, and ends with code 1.
 
 </details>
 
