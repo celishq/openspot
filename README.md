@@ -3,8 +3,10 @@
   <h1>Openspot</h1>
   <p><strong>The controls, widgets and shortcuts you wish your Mac had, written by your coding agent.</strong></p>
   <p>
+    <a href="https://openspot.sh">Website</a> ·
+    <a href="https://openspot.sh/store">Store</a> ·
     <a href="https://github.com/celishq/openspot/releases/latest">Download</a> ·
-    <a href="SPOTS.md">Documentation</a> ·
+    <a href="https://openspot.sh/docs">Documentation</a> ·
     <a href="GLOSSARY.md">Glossary</a> ·
     <a href="CONTRIBUTING.md">Contributing</a> ·
     <a href="#roadmap">Roadmap</a>
@@ -35,7 +37,7 @@ agent, and the tool appears on your panel. To change it, ask again. To share it,
 - **One set of permissions.** You grant them once, to Openspot, not to each tool.
 - **Live edits.** Save the file, and the panel shows the change.
 - **Easy sharing.** Share a spot as one signed file, with no developer account or notarization. Install spots from the
-  Store, or import them from a folder or a public GitHub repository.
+  [Store](https://openspot.sh/store), or import them from a folder or a public GitHub repository.
 
 ## Download
 
@@ -56,6 +58,8 @@ brew install --cask celishq/tap/openspot
 - [Use Openspot](MANUAL.md) shows the panel, its keys, the Store and themes.
 - [Trust in Openspot](TRUST.md) says why a spot can read your things or send to the internet, but not both.
 - [Glossary](GLOSSARY.md) gives each word of Openspot its one meaning.
+
+The same pages, except the glossary, are at [openspot.sh/docs](https://openspot.sh/docs).
 
 ## Security
 
