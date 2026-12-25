@@ -74,7 +74,9 @@ extension SpotCall {
             return CommandAnswer.work { [authorize = context.readAuthorization()] in
                 guard StoreSource.namesOneSpot(source) else {
                     let source = SpotSource(text: source, place: folder)
-                    let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, landing: .add(source.readFolderName()), authorize: authorize)
+                    let name = source.readFolderName()
+                    let landing: SpotLanding = if clash == .replace, let name { .replace(name) } else { .add(name) }
+                    let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, landing: landing, authorize: authorize, discard: places.trash)
                     await app?.spotsChanged()
                     return answer
                 }

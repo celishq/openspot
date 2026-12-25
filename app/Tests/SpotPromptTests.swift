@@ -44,6 +44,13 @@ final class SpotPromptTests: XCTestCase {
         XCTAssertFalse(text.contains(" \(app) "))
     }
 
+    func testEachPromptSaysHowAnAgentInASandboxHandsASpotOver() {
+        for text in [prompt().building("Show the weather"), prompt().changing(weather, wish: "Show the rain too")] {
+            XCTAssertTrue(text.contains("\"openspot\" spot add <folder>.spot --replace --yes"), text)
+            XCTAssertTrue(text.contains("request approval to run \"openspot\" outside it"), text)
+        }
+    }
+
     func testANewOrAChangedSpotIsDoneOnlyWhenItsSamplesLookRightInTheStore() {
         for text in [prompt().building("Show the weather"), prompt().changing(weather, wish: "Show the rain too")] {
             XCTAssertTrue(text.contains("samples"), text)

@@ -69,7 +69,11 @@ public struct SpotPrompt: Equatable, Sendable {
     }
 
     private var place: [String] {
-        ["The spots folder is \(folder.path)."]
+        [
+            "The spots folder is \(folder.path).",
+            "If a sandbox holds you, request approval to run \(quoted) outside it. It talks to the app, and it starts each spot in a sandbox of its own.",
+            "If you can't write there, work on a copy of the spot in a folder that you can write to, and run \(quoted) spot add <folder>.spot --replace --yes after each change. Openspot then puts it in the spots folder for you."
+        ]
     }
 
     private var reading: [String] {
