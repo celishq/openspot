@@ -28,7 +28,7 @@ extension SpotsModel {
     }
 
     private func movesShape(of id: String) -> Bool {
-        guard content.isFixed, let entry = card(id: id), entry.isOnPanel, !leftOut.contains(id) else { return false }
+        guard content.isFixed, let entry = card(id: id), entry.wantsPanel, !leftOut.contains(id) else { return false }
         return placement(of: id)?.size != cardPlaces(of: [entry]).shown.first?.size
     }
 

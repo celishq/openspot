@@ -99,7 +99,7 @@ extension SpotsModel {
     }
 
     public func moveSpot(_ id: String, to cell: PanelCell) {
-        let spots = cards.filter(\.isOnPanel)
+        let spots = cards.filter(\.wantsPanel)
         let own = cardPlaces(of: spots).own
         guard let here = own.first(where: { spots[$0.index].id == id }),
               let layout = panel.moved(here.index, to: cell, size: here.size, in: own),
@@ -108,7 +108,7 @@ extension SpotsModel {
     }
 
     public func prefer(_ size: SpotSize, for id: String) {
-        let spots = cards.filter(\.isOnPanel)
+        let spots = cards.filter(\.wantsPanel)
         let own = cardPlaces(of: spots).own
         guard let here = own.first(where: { spots[$0.index].id == id }),
               let layout = panel.moved(here.index, to: here.cell, size: size, in: own) else { return }

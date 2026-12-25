@@ -539,7 +539,7 @@ public final class SpotsModel {
         _ = try files.config.change { config in
             config.arrangement.arrange(chosen.map(\.id))
             for card in chosen {
-                config.arrangement.set(isOnPanel: card.isOnPanel, of: card.id)
+                config.arrangement.set(isOnPanel: card.wantsPanel, of: card.id)
                 config.arrangement.set(size: card.ownSize, of: card.id)
             }
         }

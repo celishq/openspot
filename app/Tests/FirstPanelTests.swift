@@ -14,12 +14,12 @@ final class FirstPanelTests: PanelCase {
     func testANewMacOpensToTheStartingPanelInOrder() async throws {
         await model.beginFirstLaunch()
 
-        let shown = model.cards.filter(\.isOnPanel).filter { $0.id != "openspot/updates" }.map { "\($0.id) \($0.size.name)" }
+        let shown = model.cards.filter(\.wantsPanel).filter { $0.id != "openspot/updates" }.map { "\($0.id) \($0.size.name)" }
         XCTAssertEqual(shown, [
             "alerts strip", "openspot/new strip", "openspot/store wide", "openspot/spots wide", "start strip"
         ])
         let kept = model.files.config.read().arrangement
-        let onPanel = model.cards.filter(\.isOnPanel).filter { $0.id != "openspot/updates" }
+        let onPanel = model.cards.filter(\.wantsPanel).filter { $0.id != "openspot/updates" }
         XCTAssertEqual(kept.choices.prefix(onPanel.count).map(\.id), onPanel.map(\.id))
         for card in onPanel {
             XCTAssertEqual(kept.isOnPanel(of: card.id), true, card.id)

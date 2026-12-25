@@ -86,7 +86,7 @@ final class PanelSearchTests: PanelCase {
         try script("panes", toml: "title = 'System Settings'\nplaces = ['search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=sound\\ntitle=Sound Settings\\n'")
         await openPanel()
 
-        XCTAssertEqual(model.entries.first { $0.id == "panes" }?.isOnPanel, false)
+        XCTAssertEqual(model.entries.first { $0.id == "panes" }?.wantsPanel, false)
         XCTAssertFalse(model.panelSpots().contains { $0.id == "panes" })
         model.query = "settings"
 

@@ -78,7 +78,7 @@ final class AlertsTests: PanelCase {
     func testAnAddPutsTheCardFirstOnThePanelAndItTakesNoRoomUntilThen() async throws {
         try await openAlerts()
         XCTAssertNil(placement())
-        XCTAssertEqual(model.cards.first { $0.isOnPanel }?.id, "alerts")
+        XCTAssertEqual(model.cards.first { $0.wantsPanel }?.id, "alerts")
 
         let asked = try await ask(push, id: "push")
 

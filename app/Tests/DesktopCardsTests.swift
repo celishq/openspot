@@ -26,7 +26,7 @@ final class DesktopCardsTests: PanelCase {
         try await put("clock")
 
         XCTAssertEqual(host.desktops, [[DesktopCard(id: "clock", size: .wide)]])
-        XCTAssertEqual(model.entries.first { $0.id == "clock" }?.isOnPanel, true)
+        XCTAssertEqual(model.entries.first { $0.id == "clock" }?.wantsPanel, true)
 
         try await put("clock", isOn: false)
 

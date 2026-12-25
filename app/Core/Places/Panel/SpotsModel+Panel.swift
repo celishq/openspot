@@ -161,14 +161,6 @@ extension SpotsModel {
         }
     }
 
-
-
-
-    private var isOnPanel: Bool {
-        menu == nil && form == nil && openSheetID == nil && !isArranging
-    }
-
-
     public func run(_ entry: Entry, in place: SheetPlace = .panel) {
         use(entry.spot.id)
         missedSearch.drop()

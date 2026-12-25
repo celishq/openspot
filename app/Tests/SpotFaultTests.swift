@@ -28,7 +28,7 @@ final class SpotFaultTests: PanelCase {
         XCTAssertEqual(card.state.title, "Fix")
         XCTAssertEqual(card.state.subtitle, "Weather")
         XCTAssertEqual(card.size, .wide)
-        XCTAssertTrue(card.isOnPanel)
+        XCTAssertTrue(card.wantsPanel)
         XCTAssertEqual(host.notes, [])
     }
 

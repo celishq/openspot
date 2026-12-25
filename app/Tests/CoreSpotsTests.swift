@@ -134,7 +134,7 @@ final class CoreSpotsTests: XCTestCase {
         let spots = try place.scan().spots
         let named = SpotChoices(choices: [SpotChoices.Choice(id: "apps")])
 
-        let panel = spots.map { SpotsModel.Entry(spot: $0, run: nil, choice: named, isCore: place.isCore($0)).isOnPanel }
+        let panel = spots.map { SpotsModel.Entry(spot: $0, run: nil, choice: named, isCore: place.isCore($0)).wantsPanel }
 
         XCTAssertEqual(spots.map(\.id), ["mine", "apps", "files"])
         XCTAssertEqual(panel, [true, true, false])

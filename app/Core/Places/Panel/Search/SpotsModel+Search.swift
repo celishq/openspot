@@ -34,7 +34,7 @@ extension SpotsModel {
             if slash != nil { slash = nil }
             content = .cards
             foundSpots = []
-            return takeVisible(cards.filter(\.isOnPanel))
+            return takeVisible(cards.filter(\.wantsPanel))
         }
         indexSpots()
         let command = isArranging ? nil : SlashCommand(query)
@@ -119,7 +119,7 @@ extension SpotsModel {
     func mayMove(_ id: String) -> Bool {
         guard let entry = entry(id) else { return false }
         guard !trimmedQuery.isEmpty else {
-            return entry.isOnPanel != (visible.contains { $0.id == id } || leftOut.contains(id) || entry.isOnPanel && isHidden(entry))
+            return entry.wantsPanel != (visible.contains { $0.id == id } || leftOut.contains(id) || entry.wantsPanel && isHidden(entry))
         }
         return entry.isFound || entry.spot.joinsSearch
     }

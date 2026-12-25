@@ -1485,7 +1485,7 @@ final class SpotsModelTests: PanelCase {
         model.runSelected()
 
         try await wait("its open action") { FileManager.default.fileExists(atPath: self.folder.appendingPathComponent("opened").path) }
-        XCTAssertFalse(try XCTUnwrap(model.entries.first { $0.id == "store" }).isOnPanel)
+        XCTAssertFalse(try XCTUnwrap(model.entries.first { $0.id == "store" }).wantsPanel)
     }
 
     func testTypingBuildsTheCardsAsSearchedItemsOnce() async throws {
