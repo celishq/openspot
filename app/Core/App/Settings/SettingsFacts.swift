@@ -23,7 +23,7 @@ public struct SettingsFacts: Sendable {
             AppSetting.stores.rawValue: places.stores(in: config).defaults.map { SettingsListEntry(text: $0.text, isDefault: true, setBy: ServerVariable.line(of: [.relay, .blossom], in: environment)) },
             AppSetting.channelsServer.rawValue: [SettingsListEntry(text: places.servers.api, isDefault: true)]
         ]
-        self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: SettingRows(rows, system: api.places.systemKeys.read(), spots: Set(scripts.filter(\.isListedInHub).map(\.id))), looks: system.looks, account: system.account, listDefaults: listDefaults)
+        self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: SettingRows(rows, taken: TakenKeys(in: basis.scan, by: config, system: api.places.systemKeys.read()), spots: Set(scripts.filter(\.isListedInHub).map(\.id))), looks: system.looks, account: system.account, listDefaults: listDefaults)
     }
 
     private init(accesses: [AccessList.Entry], loaded: [SpotStanding], rows: SettingRows, looks: [ListedTheme], account: AccountStatus?, listDefaults: [String: [SettingsListEntry]]) {

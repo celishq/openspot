@@ -764,10 +764,7 @@ public final class SpotsModel {
     }
 
     private func holdAssignedKeys(_ config: Config) {
-        let turning = lastScan.scripts.map { spot in
-            spot.commands.filter(\.takesTurns).map { SettingRow.item(GlobalKey.Act.command($0.id).setting, of: spot.id) }
-        }
-        assignedKeys = SharedKeys(lastScan.offered(config.keys), turning: turning)
+        assignedKeys = lastScan.shared(config.keys)
         host.hold(assignedKeys.held)
     }
 

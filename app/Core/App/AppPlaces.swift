@@ -86,6 +86,13 @@ public struct AppPlaces: Sendable {
         return Config(text: text)
     }
 
+    func readTakenKeys(in scan: ScanResult) -> TakenKeys {
+        let kept = config.read()
+        var scan = scan
+        scan.addSettings(in: config, read: kept, defaults: readDefaultConfig().arrangement)
+        return TakenKeys(in: scan, by: kept, system: systemKeys.read())
+    }
+
     public var log: CallLog {
         CallLog(folder: configFolder.appendingPathComponent("logs", isDirectory: true))
     }

@@ -33,8 +33,9 @@ extension SettingCall {
                 let setting = try? places.spots.scan().scripts.first { $0.id == spot }?.settings.first { $0.id == key }
                 if let refusal = setting?.refusal(settingIn: spot, by: context) { throw SpotError.failed(1, refusal) }
                 if key == ReservedSetting.icon, let refusal = context.caller?.iconRefusal(value) { throw SpotError.failed(1, refusal) }
-                let scripts = key == ReservedSetting.enabled && value == "true" ? try places.spots.scan().scripts : []
-                let suggested = scripts.first { $0.id == spot }?.floatKey
+                let scan = key == ReservedSetting.enabled && value == "true" ? try places.spots.scan() : ScanResult(files: [], refused: [])
+                let scripts = scan.scripts
+                let suggested = scripts.first { $0.id == spot }?.floatKey.flatMap { places.readTakenKeys(in: scan).keys(at: $0).isEmpty ? $0 : nil }
                 let config = try places.config.change { config in
                     config.set(setting: key, of: spot, to: value)
                     if let suggested, !config.keys.contains(where: { $0.trigger == suggested || ($0.spot == spot && $0.act == .float) }) {

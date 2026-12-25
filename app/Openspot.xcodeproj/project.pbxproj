@@ -2098,6 +2098,7 @@
 		C93E4FE53C5D75B19157C3CF /* LanguageCodes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C3BCCB44B334C3B0A563443 /* LanguageCodes.swift */; };
 		C93FD4C1364C0107D5681E31 /* StoreAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBF75CDCA164E8F5FA2AAAC1 /* StoreAddress.swift */; };
 		C93FF777882698EC87B827DB /* CalendarShowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 513307403E69A6E0F4CAD083 /* CalendarShowTests.swift */; };
+		C95F8917F24B92B36DF54368 /* SettingTypesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F69623B7688EFDA4D11D34C /* SettingTypesTests.swift */; };
 		C965EFE8F86A3187333D424D /* PipeCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD47EB1C05C85FE24F4AFF97 /* PipeCall.swift */; };
 		C96F8EFCA5EDE20AFFDB86A2 /* ToastIconTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69A80D702F2FD450B5D08C3A /* ToastIconTests.swift */; };
 		C97113471DB68E756ED3EBB5 /* ConfigChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 903E1B1889B116F3E4F2E048 /* ConfigChange.swift */; };
@@ -3570,6 +3571,7 @@
 		4ED72C3BBA061161ECB1920C /* NodeItems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeItems.swift; sourceTree = "<group>"; };
 		4F18B373A65A0BAFCF725E79 /* HubSearchTurn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubSearchTurn.swift; sourceTree = "<group>"; };
 		4F2AD8D36CC7700588F3C4FA /* RemindersKeepTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindersKeepTests.swift; sourceTree = "<group>"; };
+		4F69623B7688EFDA4D11D34C /* SettingTypesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingTypesTests.swift; sourceTree = "<group>"; };
 		4F6B0ADF5DCF13F5A17F8022 /* SpotSamplesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotSamplesTests.swift; sourceTree = "<group>"; };
 		4F7550D4A89B7A892745DC4B /* MacCallsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacCallsTests.swift; sourceTree = "<group>"; };
 		4F7E04E2960FCF779AEE82ED /* HubAttention.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubAttention.swift; sourceTree = "<group>"; };
@@ -7366,6 +7368,7 @@
 				EC77A27B0B961FCB1AA8E85E /* SettingsEntryTests.swift */,
 				91DCA45F766042C744EDFC5F /* SettingsShownSecretTests.swift */,
 				FF24ED937299E2952FEF5140 /* SettingsWordsCopyTests.swift */,
+				4F69623B7688EFDA4D11D34C /* SettingTypesTests.swift */,
 				65248B7CCA5181C2B1917B75 /* SetupCallTests.swift */,
 				A6729E280C3D045C1574CE8C /* SetupFolderTests.swift */,
 				5772F586BDDE7E476397ECE3 /* SetupShareTests.swift */,
@@ -12197,6 +12200,7 @@
 				713F664E5F48FDB76CC441F3 /* SettingItemsTests.swift in Sources */,
 				9716F9922B0E813EEC9DDEF0 /* SettingListTests.swift in Sources */,
 				1B6DC0552DD9452F7F54BAA5 /* SettingRowsTests.swift in Sources */,
+				C95F8917F24B92B36DF54368 /* SettingTypesTests.swift in Sources */,
 				F784E2FA60CA8D8C93C8FE05 /* SettingsAccountTests.swift in Sources */,
 				5BA63E705D2BB8416E3B3066 /* SettingsBookTests.swift in Sources */,
 				182846FA3E14C822B50CF780 /* SettingsEntryTests.swift in Sources */,

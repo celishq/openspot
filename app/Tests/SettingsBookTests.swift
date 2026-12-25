@@ -989,4 +989,34 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(kept.code, 0, kept.errors)
         XCTAssertEqual(config.arrangement.key(of: "cups"), ActionKey(text: "cmd+j"))
     }
+
+    func testAKeyOfASpotThatIsOffIsNotTaken() async throws {
+        try script("cups", toml: "title = 'Cups'", "")
+        try script("mugs", toml: "title = 'Mugs'", "")
+        await read()
+        await book.set(try row("cups/open"), to: "ctrl+option+k")
+        await book.set(try row("mugs/open"), to: "ctrl+option+k")
+        XCTAssertEqual(book.rows.clash(of: "mugs/open"), "Also opens Cups")
+
+        let off = try await callApp(["setting", "set", "--spot", "cups", "enabled", "false"])
+        XCTAssertEqual(off.code, 0, off.errors)
+        await read()
+
+        XCTAssertEqual(model.assignedKeys.held.map(\.spot), ["mugs"])
+        XCTAssertNil(book.rows.clash(of: "mugs/open"))
+    }
+
+    func testASpotTurnedOnTakesItsOwnKeyOnlyWhenNothingElseHasIt() async throws {
+        for (name, key) in [("cups", "option+cmd+o"), ("mugs", "cmd+space"), ("jars", "ctrl+option+j")] {
+            try script(name, toml: "title = '\(name)'\n[settings]\nfloat = { default = '\(key)' }", "")
+        }
+        await read()
+
+        for name in ["cups", "mugs", "jars"] {
+            let answer = try await callApp(["setting", "set", "--spot", name, "enabled", "true"])
+            XCTAssertEqual(answer.code, 0, answer.errors)
+        }
+
+        XCTAssertEqual(config.keys.map(\.spot), ["jars"])
+    }
 }

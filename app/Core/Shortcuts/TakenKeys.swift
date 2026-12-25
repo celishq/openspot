@@ -6,12 +6,16 @@ public struct TakenKeys: Equatable, Sendable {
     private let byItem: [String: TakenKey]
     private let shared: SharedKeys
 
-    init(_ rows: [SettingRow] = [], system: [TakenKey] = []) {
+    init(in scan: ScanResult, by config: Config, system: [TakenKey]) {
+        let rows = SettingCalls.appRows(config, flags: [:]) + scan.live.scripts.compactMap(\.rows).flatMap { $0.rows(in: config, secrets: [:]) }
+        self.init(rows, system: system, shared: scan.shared(config.keys))
+    }
+
+    init(_ rows: [SettingRow] = [], system: [TakenKey] = [], shared: SharedKeys = SharedKeys()) {
         all = rows.compactMap(TakenKey.init) + system
         byTrigger = Dictionary(grouping: all, by: \.trigger)
         byItem = Dictionary(all.compactMap { key in key.item.map { ($0, key) } }, uniquingKeysWith: { first, _ in first })
-        let turning = Dictionary(grouping: rows.filter { $0.turns == true }, by: \.spot).values.map { $0.map(\.item) }
-        shared = SharedKeys(rows.compactMap(GlobalKey.init), turning: turning)
+        self.shared = shared
     }
 
     func keys(at trigger: Trigger) -> [TakenKey] {

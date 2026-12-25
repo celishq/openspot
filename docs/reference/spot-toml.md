@@ -345,8 +345,8 @@ A setting with neither a value nor a `default` sends no line. Its type decides i
 | Any other type          | A text field. Return keeps the value, and an empty field removes it.            |
 
 `float` is no setting but the key of your spot's float, which people change in Settings. It takes only a `default`, such
-as `float = { default = "option+cmd+v" }`, which the float gets when people turn your spot on, unless another key already
-uses it.
+as `float = { default = "option+cmd+v" }`, which the float gets when people turn your spot on, unless Openspot,
+another spot or macOS already uses it.
 
 ### `[item]`: the rows your spot gives
 
