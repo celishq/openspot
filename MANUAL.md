@@ -11,7 +11,7 @@ Each card on the panel is a spot, such as Clipboard or Links.
 - [Hand what you work on to a spot](docs/use/hand-to-a-spot.md): pass a file, a link or a copy to a spot.
 - [Find what you copied](docs/use/find-what-you-copied.md): paste an earlier copy, and look back in the Timeline.
 - [Answer an alert](docs/use/alerts.md): say yes or no to an agent, a script or a server.
-- [Send anything to your Mac](docs/use/send-to-your-mac.md): a private address for what a script, a phone or an email sends.
+- [Send anything to your Mac](docs/use/send-to-your-mac.md): a private address for what a script or a phone sends.
 
 ## Make it yours
 

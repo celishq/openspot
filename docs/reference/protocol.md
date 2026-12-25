@@ -167,8 +167,8 @@ yes under Skip may come [only while the spot shows](#when-an-event-reaches-your-
 | `openspot.reminders.change` | read | When a reminder due through your days, or done since yesterday, changes. | None                      | no    | yes  |
 | `openspot.window.open`      | act  | When a window of an app opens. Needs the use `windows`.     | `value`: the app's bundle ID           | yes   | no   |
 | `openspot.window.close`     | act  | When a window of an app closes, also when the app quits. Needs the use `windows`. | `value`: the app's bundle ID | yes | no |
-| `openspot.channel.message`  | act  | When a message comes to a [channel](../connect/channels.md) that people picked for your spot, or changes. | `value`: the text; `message`: its id; `version`: names its words as they are now; `channel`: its name; `address`; `sent`; `wait`: until when its sender waits; `from` and `subject`: of an email | yes | no |
-| `openspot.channel.remove`   | act  | When its sender takes a message back.                       | `message`, `channel`, `address` and `sent`; `wait`, `from` and `subject`: when the taking back names them | no | no |
+| `openspot.channel.message`  | act  | When a message comes to a [channel](../connect/channels.md) that people picked for your spot, or changes. | `value`: the text; `message`: its id; `version`: names its words as they are now; `channel`: its name; `address`; `sent`; `wait`: until when its sender waits | yes | no |
+| `openspot.channel.remove`   | act  | When its sender takes a message back.                       | `message`, `channel`, `address` and `sent`; `wait`: when the taking back names it | no | no |
 | `openspot.mac.sleep`        | act  | Before the Mac sleeps. The sleep waits for the run, 6 seconds at most. Needs the use `power`. | None | no | no |
 | `openspot.mac.wake`         | act  | When the Mac wakes in full.                                 | None                                   | no    | no   |
 | `openspot.display.sleep`    | act  | When a display goes dark: asleep, unplugged or turned off.  | `value`: the display's name            | yes   | no   |
