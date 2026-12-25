@@ -21,7 +21,7 @@ final class PublishStateTests: XCTestCase {
         XCTAssertNil(waiting.offer)
         XCTAssertNil(approved.offer)
         XCTAssertNil(approved.mark)
-        XCTAssertFalse(approved.needsYou)
+        XCTAssertNil(approved.need)
     }
 
     func testAnEditAfterAPublishOffersTheNextVersionAndMarksTheRow() {
@@ -43,7 +43,7 @@ final class PublishStateTests: XCTestCase {
     func testARowNeedsYouForOneReasonPermissionFirstThenARejection() {
         let rejected = yours(published: .released(3, .rejected(reason: "No.")), version: 3, isEdited: false)
         var lacking = rejected
-        lacking.attention = .permission
+        lacking.needsPermission = true
 
         XCTAssertEqual(rejected.mark, .needsYou(.rejected))
         XCTAssertEqual(lacking.mark, .needsYou(.permission))
@@ -55,7 +55,7 @@ final class PublishStateTests: XCTestCase {
 
         XCTAssertEqual(rejected.publishState?.title, "Version 3 rejected")
         XCTAssertEqual(rejected.need, .rejected)
-        XCTAssertFalse(fixed.needsYou)
+        XCTAssertNil(fixed.need)
         XCTAssertEqual(rejected.publishState?.reason, "It reads the clipboard.")
         XCTAssertNil(rejected.offer)
         XCTAssertEqual(fixed.offer, .publish(4))
@@ -71,12 +71,12 @@ final class PublishStateTests: XCTestCase {
         XCTAssertEqual(HubAttention.removed.title, "Removed from the Store")
         XCTAssertEqual(byAdmin.publishState?.reason, "It reads the clipboard.")
         XCTAssertNil(byYou.need)
-        XCTAssertFalse(fixed.needsYou)
+        XCTAssertNil(fixed.need)
         XCTAssertEqual(fixed.offer, .publish(4))
     }
 
     func testAPublishShowsItsPressWhileItRuns() {
-        var item = yours(published: nil, version: nil, isEdited: false)
+        var item = named("cups", yours(published: nil, version: nil, isEdited: false))
         item.act = .publishing
 
         XCTAssertEqual(item.offer, .publish(nil))
@@ -110,21 +110,16 @@ final class PublishStateTests: XCTestCase {
         XCTAssertEqual(groups.map { $0.items.map(\.id) }, [["changed"], ["new"], ["waiting"], ["approved"], ["core"]])
     }
 
-    private func named(_ id: String, _ item: HubListItem) -> HubListItem {
-        var named = HubListItem(id: id, kind: item.kind, title: id, line: "")
-        named.location = item.location
-        named.inStore = item.inStore
-        named.version = item.version
-        named.isEdited = item.isEdited
-        return named
+    private func named(_ id: String, _ own: HubOwnSpot) -> HubListItem {
+        HubListItem(id: id, kind: .spot(own), title: id, line: "")
     }
 
-    private func yours(published: PublishState?, version: Int?, isEdited: Bool) -> HubListItem {
-        var item = HubListItem(id: "cups", kind: .spot(Spot(id: "cups", name: "Cups", url: URL(fileURLWithPath: "/cups.spot"))), title: "Cups", line: "")
-        item.location = .yours
-        item.inStore = published ?? .notPublished
-        item.version = version
-        item.isEdited = isEdited
-        return item
+    private func yours(published: PublishState?, version: Int?, isEdited: Bool) -> HubOwnSpot {
+        var own = HubOwnSpot(Spot(id: "cups", name: "Cups", url: URL(fileURLWithPath: "/cups.spot")))
+        own.location = .yours
+        own.inStore = published ?? .notPublished
+        own.version = version
+        own.isEdited = isEdited
+        return own
     }
 }

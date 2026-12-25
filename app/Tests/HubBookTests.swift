@@ -46,19 +46,19 @@ final class HubBookTests: PanelCase {
     func testTheOverviewListsWhatNeedsYouEachUpdateAndAFewStorePicksWithNoFullAccess() {
         let url = URL(fileURLWithPath: "/tmp")
         func item(_ id: String, kind: HubListItem.Kind? = nil) -> HubListItem {
-            HubListItem(id: id, kind: kind ?? .spot(Spot(id: id, name: id, url: url)), title: id, line: "")
+            HubListItem(id: id, kind: kind ?? .spot(HubOwnSpot(Spot(id: id, name: id, url: url))), title: id, line: "")
         }
         var waiting = item("waiting")
-        waiting.attention = .permission
+        waiting.own?.needsPermission = true
         var old = item("old")
-        old.standing.hasUpdate = true
+        old.own?.standing.hasUpdate = true
         var wide = Spot(id: "wide", name: "Wide", url: url)
         wide.uses = [.fullAccess]
-        var had = item("had", kind: .store(Spot(id: "had", name: "Had", url: url)))
-        had.isInstalled = true
-        let offered = ["one", "two", "three", "four"].map { item($0, kind: .store(Spot(id: $0, name: $0, url: url))) }
+        var had = item("had", kind: .store(HubStoreSpot(Spot(id: "had", name: "Had", url: url))))
+        had.offered?.isInstalled = true
+        let offered = ["one", "two", "three", "four"].map { item($0, kind: .store(HubStoreSpot(Spot(id: $0, name: $0, url: url)))) }
 
-        let overview = HubOverview(installed: [item("calm"), waiting, old], store: [had, item("wide", kind: .store(wide))] + offered)
+        let overview = HubOverview(installed: [item("calm"), waiting, old], store: [had, item("wide", kind: .store(HubStoreSpot(wide)))] + offered)
 
         XCTAssertEqual(overview.needsYou.map(\.id), ["waiting"])
         XCTAssertEqual(overview.updates.map(\.id), ["old"])

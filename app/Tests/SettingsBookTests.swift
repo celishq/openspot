@@ -97,7 +97,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     private func shownPicture(of spot: String) -> String? {
-        guard case .picture(let url)? = model.hub.groups.flatMap(\.items).first(where: { $0.id == spot })?.stage(isPaneShown: true) else { return nil }
+        guard case .picture(let url)? = model.hub.groups.flatMap(\.items).first(where: { $0.id == spot })?.own?.stage(isPaneShown: true) else { return nil }
         return url.lastPathComponent
     }
 
@@ -284,8 +284,8 @@ final class SettingsBookTests: PanelCase {
 
         let own = model.hub.items.filter { $0.id.hasPrefix("openspot/") }
         XCTAssertEqual(own.map(\.title), ["Rooms"])
-        XCTAssertEqual(own.first?.location, .openspot)
-        XCTAssertEqual(own.first?.canRemove, false)
+        XCTAssertEqual(own.first?.own?.location, .openspot)
+        XCTAssertEqual(own.first?.own?.canRemove, false)
     }
 
     func testTheSettingsOfASpotOfTheAppOpenAtItsPageAmongTheSpots() async throws {

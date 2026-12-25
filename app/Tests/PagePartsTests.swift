@@ -71,13 +71,13 @@ final class PagePartsTests: XCTestCase {
     func testTheActionPlaceShowsTheStateAndLeavesThePanelToItsSwitch() {
         let url = URL(fileURLWithPath: "/tmp")
         let spot = Spot(id: "cafe", name: "Cafe", url: url)
-        var yours = HubListItem(id: "cafe", kind: .spot(spot), title: "Cafe", line: "")
+        var yours = HubOwnSpot(spot)
         yours.standing.place = .onPanel
         XCTAssertNil(yours.offer)
         yours.standing.hasUpdate = true
         XCTAssertEqual(yours.offer, .update)
 
-        var offered = HubListItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "")
+        var offered = HubStoreSpot(spot)
         XCTAssertEqual(offered.offer, .get)
         offered.isInstalled = true
         offered.standing.place = .onPanel

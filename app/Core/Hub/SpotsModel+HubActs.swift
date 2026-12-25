@@ -57,7 +57,7 @@ extension SpotsModel {
     public func trashChosen() {
         asOnePress {
             guard hub.choice.trashes else { return }
-            for item in hub.chosenItems where item.canRemove { _ = act(.delete, on: item.id) }
+            for item in hub.chosenItems where item.own?.canRemove == true { _ = act(.delete, on: item.id) }
         }
     }
 
@@ -153,7 +153,7 @@ extension SpotsModel {
     }
 
     private func switchPicked() -> Bool? {
-        guard let item = hub.pickedItem, item.isYours else { return nil }
+        guard let item = hub.pickedItem, item.own != nil else { return nil }
         if item.place?.hasPanelSwitch == true { setOnPanel(item.place == .offPanel, of: [item.id]) }
         return true
     }

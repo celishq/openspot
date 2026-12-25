@@ -314,7 +314,7 @@ final class ArrangeStoreTests: PanelCase {
 
         XCTAssertEqual(model.hub.tab, .spots)
         XCTAssertEqual(model.hub.picked, "clock")
-        XCTAssertEqual(model.hub.pickedItem?.isYours, true)
+        XCTAssertNotNil(model.hub.pickedItem?.own)
     }
 
     func testARowThatOpensTheStoreLandsOnTheStoreTabAndTheHubStaysOpenWhenItsRunEnds() async throws {
@@ -392,7 +392,7 @@ final class ArrangeStoreTests: PanelCase {
         _ = await model.showStore(nil, search: nil)
 
         XCTAssertEqual(model.hub.listStart, .top)
-        XCTAssertEqual(model.hub.picked, model.hub.store.first { !$0.isInstalled }?.id)
+        XCTAssertEqual(model.hub.picked, model.hub.store.first { $0.offered?.isInstalled == false }?.id)
     }
 
     func testShowStoreOpensTheSpotInDiscover() async throws {

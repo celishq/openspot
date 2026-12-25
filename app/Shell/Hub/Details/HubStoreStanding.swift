@@ -6,11 +6,11 @@ struct HubStoreStanding: View {
     let item: HubListItem
 
     var body: some View {
-        if item.publishState != nil || item.removalRight != nil {
+        if item.own?.publishState != nil || item.removalRight != nil {
             Section {
                 LabeledContent("In the Store") {
                     VStack(alignment: .trailing, spacing: SpotTokens.pageTitleGap) {
-                        if let state = item.publishState {
+                        if let state = item.own?.publishState {
                             Text(state.title)
                             if let reason = state.reason {
                                 Text(reason)

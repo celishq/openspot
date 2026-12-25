@@ -45,8 +45,8 @@ final class HubGroupingTests: PanelCase {
         model.openHub()
         try await wait("the Store lists its spots", until: { hub.store.count == 3 })
 
-        XCTAssertEqual(hub.store.first { $0.id == "taxes" }?.level, .sharesYourData)
-        XCTAssertNotEqual(hub.store.first { $0.id == "clock" }?.level?.isMarked, true)
+        XCTAssertEqual(hub.store.first { $0.id == "taxes" }?.offered?.level, .sharesYourData)
+        XCTAssertNotEqual(hub.store.first { $0.id == "clock" }?.offered?.level?.isMarked, true)
     }
 
     func testGroupByLocationListsOpenspotAboveYourSpots() async throws {

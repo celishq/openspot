@@ -6,11 +6,11 @@ final class HubShelfTests: XCTestCase {
     private let url = URL(fileURLWithPath: "/tmp")
 
     private func item(_ id: String, day: Double? = nil, isInstalled: Bool = false, hasUpdate: Bool = false) -> HubListItem {
-        var item = HubListItem(id: id, kind: .store(Spot(id: id, name: id, url: url)), title: id, line: "")
-        item.published = day.map { Date(timeIntervalSince1970: $0 * 86400) }
-        item.isInstalled = isInstalled || hasUpdate
-        item.standing.hasUpdate = hasUpdate
-        return item
+        var offered = HubStoreSpot(Spot(id: id, name: id, url: url))
+        offered.published = day.map { Date(timeIntervalSince1970: $0 * 86400) }
+        offered.isInstalled = isInstalled || hasUpdate
+        offered.standing.hasUpdate = hasUpdate
+        return HubListItem(id: id, kind: .store(offered), title: id, line: "")
     }
 
     private func book(_ store: [HubListItem]) -> HubBook {

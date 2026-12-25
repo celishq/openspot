@@ -48,9 +48,9 @@ final class HubDetailsTests: PanelCase {
         var item = try XCTUnwrap(hub.pickedItem)
         XCTAssertEqual(item.offer, .publish(nil))
         XCTAssertEqual(item.place, .onPanel)
-        item.standing.hasUpdate = true
+        item.own?.standing.hasUpdate = true
         XCTAssertEqual(item.offer, .update)
-        item.standing.fix = "Allow…"
+        item.own?.standing.fix = "Allow…"
         XCTAssertEqual(item.offer, .allow("Allow…"))
         model.setOnPanel(false, of: ["beta"])
         XCTAssertEqual(hub.pickedItem?.offer, .publish(nil))
@@ -74,7 +74,7 @@ final class HubDetailsTests: PanelCase {
     func testAPictureTakesTheStageWhereverTheSpotLives() {
         let picture = URL(fileURLWithPath: "/looks/Paper.jpg")
         for place in [HubPlace.onPanel, .offPanel, .search(.search), .turnedOff] {
-            var item = HubListItem(id: "sum", kind: .spot(Spot(id: "sum", name: "Sum", url: folder)), title: "Sum", line: "")
+            var item = HubOwnSpot(Spot(id: "sum", name: "Sum", url: folder))
             item.standing.place = place
             item.picture = picture
 
@@ -103,23 +103,22 @@ final class HubDetailsTests: PanelCase {
         model.pick("beta")
         var item = try XCTUnwrap(hub.pickedItem)
         XCTAssertNil(item.mark)
-        item.isRunning = true
+        item.own?.isRunning = true
         XCTAssertEqual(item.mark, .running)
-        item.standing.hasUpdate = true
+        item.own?.standing.hasUpdate = true
         XCTAssertEqual(item.mark, .update)
-        item.attention = .permission
+        item.own?.needsPermission = true
         XCTAssertEqual(item.mark, .needsYou(.permission))
         model.pick("openspot:general")
         XCTAssertNil(hub.pickedItem?.mark)
     }
 
-    func testAnOpenspotSpotShowsItsPageAndLivesInOpenspot() async throws {
+    func testARowOfSettingsShowsItsPage() async throws {
         try await openHub()
         model.show(tab: .settings)
 
         model.pick("openspot:general")
 
         XCTAssertEqual(model.openPage, .general)
-        XCTAssertEqual(hub.pickedItem?.location, .openspot)
     }
 }

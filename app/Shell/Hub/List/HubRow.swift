@@ -22,7 +22,7 @@ struct HubRow: View {
                 }
             }
             Spacer(minLength: SpotTokens.hubRowPadding)
-            if let level = item.level, level.isMarked {
+            if let level = item.offered?.level, level.isMarked {
                 Image(systemName: level.symbol)
                     .foregroundStyle(.secondary)
                     .padding(.trailing, SpotTokens.hubRowPadding)

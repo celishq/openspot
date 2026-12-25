@@ -161,14 +161,14 @@ final class HubActsTests: PanelCase {
     func testEachActionOfManyPickedSpotsAppliesWhenItFitsAtLeastOne() {
         let url = URL(fileURLWithPath: "/tmp")
         func item(_ id: String) -> HubListItem {
-            HubListItem(id: id, kind: .spot(Spot(id: id, name: id, url: url)), title: id, line: "")
+            HubListItem(id: id, kind: .spot(HubOwnSpot(Spot(id: id, name: id, url: url))), title: id, line: "")
         }
         var old = item("old")
-        old.standing.hasUpdate = true
-        old.standing.place = .onPanel
+        old.own?.standing.hasUpdate = true
+        old.own?.standing.place = .onPanel
         var off = item("off")
-        off.standing.place = .offPanel
-        off.canRemove = true
+        off.own?.standing.place = .offPanel
+        off.own?.canRemove = true
 
         let choice = HubChoice([old, off, item("plain")])
 

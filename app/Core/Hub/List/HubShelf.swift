@@ -2,7 +2,7 @@ import Foundation
 
 enum HubShelf {
     static func featured(of store: [HubListItem]) -> [HubListItem] {
-        Array(store.filter { !$0.isInstalled && $0.spot?.uses.contains(.fullAccess) != true }.prefix(SpotTokens.hubOverviewPicks))
+        Array(store.filter { $0.offered?.isInstalled != true && $0.spot?.uses.contains(.fullAccess) != true }.prefix(SpotTokens.hubOverviewPicks))
     }
 
     static func groups(of store: [HubListItem], updates held: Set<String> = [], stores: [StoreShelf] = []) -> [HubGroup] {
@@ -13,7 +13,7 @@ enum HubShelf {
         let updates = store.filter { $0.hasUpdate || held.contains($0.id) }
         let updated = Set(updates.map(\.id))
         let taken = updated.union(featured.map(\.id))
-        let new = Array(shelved.filter { !taken.contains($0.id) && $0.published != nil }.sorted { $0.published ?? .distantPast > $1.published ?? .distantPast }.prefix(SpotTokens.hubNewPicks))
+        let new = Array(shelved.filter { !taken.contains($0.id) && $0.offered?.published != nil }.sorted { $0.offered?.published ?? .distantPast > $1.offered?.published ?? .distantPast }.prefix(SpotTokens.hubNewPicks))
         let shown = taken.union(new.map(\.id))
         let rest = shelved.filter { !shown.contains($0.id) }
         let items = Dictionary(store.map { ($0.id, $0) }) { first, _ in first }

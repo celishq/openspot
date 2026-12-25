@@ -19,7 +19,7 @@ struct HubOverviewPage: PageView {
                 group("Needs You") {
                     lines(overview.needsYou) { item in
                         line(item) {
-                            Button(item.fix ?? "Allow…") { model.fix(item.id) }
+                            Button(item.standing?.fix ?? "Allow…") { model.fix(item.id) }
                         }
                     }
                 }

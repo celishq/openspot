@@ -14,6 +14,6 @@ public struct HubChoice: Equatable, Sendable {
         adds = items.contains { $0.place == .offPanel }
         removes = items.contains { $0.place == .onPanel }
         updates = items.contains(where: \.hasUpdate)
-        trashes = items.contains(where: \.canRemove)
+        trashes = items.contains { $0.own?.canRemove == true }
     }
 }

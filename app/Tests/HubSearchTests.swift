@@ -69,7 +69,7 @@ final class HubSearchTests: PanelCase {
             XCTAssertEqual(told, [])
             XCTAssertEqual(meter.shelves, shelves)
             XCTAssertEqual(meter.pageLoads, loads)
-            XCTAssertEqual(hub.items.filter(\.isYours).map(\.id), ["alps"])
+            XCTAssertEqual(hub.items.filter { $0.own != nil }.map(\.id), ["alps"])
         }
     }
 
@@ -112,7 +112,7 @@ final class HubSearchTests: PanelCase {
         var listed: [[String]] = []
         for query in queries {
             model.searchHub(query)
-            listed.append(hub.items.filter(\.isYours).map(\.id))
+            listed.append(hub.items.filter { $0.own != nil }.map(\.id))
         }
 
         XCTAssertEqual(panel[0], ["words"])

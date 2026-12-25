@@ -72,7 +72,7 @@ final class HubTabTests: PanelCase {
 
             _ = try await model.showStore(proposal: id, title: id) { source }
 
-            XCTAssertEqual(hub.pickedItem?.proposal?.state, .waiting, id)
+            XCTAssertEqual(hub.pickedItem?.offered?.proposal?.state, .waiting, id)
             XCTAssertEqual(hub.picked, id)
             hub.change(id, to: .judged(.approved))
         }

@@ -143,7 +143,7 @@ extension SpotsModel {
     @discardableResult
     func getPage() -> Bool {
         asOnePress {
-            guard let item = hub.pageItem, case .store = item.kind, !item.isInstalled, item.act == nil, let store = hubStore, store.page?.id == item.id else { return false }
+            guard let item = hub.pageItem, item.offered?.isInstalled == false, item.act == nil, let store = hubStore, store.page?.id == item.id else { return false }
             hub.install(item.id, true)
             Task {
                 await store.installPage()
@@ -173,7 +173,7 @@ extension SpotsModel {
     private func openStore() {
         asOnePress {
             guard isHubOpen else { return }
-            hub.open(picking: hub.store.first { !$0.isInstalled }?.id, in: .store, fromTop: true)
+            hub.open(picking: hub.store.first { $0.offered?.isInstalled == false }?.id, in: .store, fromTop: true)
         }
     }
 
@@ -314,83 +314,6 @@ extension SpotsModel {
         }
     }
 
-    private func isInHub(_ spot: Spot) -> Bool {
-        switch origin(of: spot) {
-        case .mine, .core: true
-        case .builtIn: spot.isOfApp && spot.isListedInHub
-        case .store, nil: false
-        }
-    }
-
-    private func hubLocation(of spot: Spot) -> HubLocation {
-        origin(of: spot) == .mine ? .yours : .openspot
-    }
-
-    func takeHubItems() {
-        guard isHubOpen else { return }
-        let placed = Set(placedCards().map(\.id))
-        let waiting = Dictionary(settingsBook.spots.waiting.map { ($0.id, $0.fix) }) { first, _ in first }
-        let updates = Set(hubStore?.updates.map(\.id) ?? [])
-        let mine = hubStore?.mine ?? [:]
-        let removals = storeWatch?.removals ?? StoreRemovals()
-        var yours = entries
-            .filter { $0.item == nil && isInHub($0.spot) }
-            .sorted { $0.spot.comesBefore($1.spot) }
-            .map { entry in
-                var item = HubListItem(id: entry.id, kind: .spot(entry.spot), title: entry.spot.name, line: entry.spot.subtitle ?? entry.state.subtitle ?? "")
-                item.location = hubLocation(of: entry.spot)
-                item.size = entry.size
-                let card = mine[entry.id]
-                item.author = card?.author
-                item.version = card?.version
-                item.updated = card?.updated
-                item.isEdited = card?.copy == .edited
-                item.isRunning = entry.isActive
-                if card?.ownership == .yours { item.inStore = storeWatch?.releases[entry.id].map { .released($0.version, $0.status) } ?? .notPublished }
-                item.act = storeAct(on: entry.id)
-                if card?.ownership == .yours, removals.own.contains(entry.id) { item.removalRight = .owner }
-                item.attention = waiting[entry.id] != nil ? .permission : nil
-                item.standing = HubStanding(place: placed.contains(entry.id) ? .onPanel : arranges(entry) ? .offPanel : HubPlace(withoutCard: entry.spot), hasUpdate: updates.contains(entry.id), fix: waiting[entry.id] ?? nil)
-                item.canRemove = canRemove(entry.id)
-                item.search = Self.foundItem(entry).searchText
-                item.picture = settingsBook.pictures[entry.id]
-                return item
-            }
-        let listed = Set(yours.map(\.id))
-        let turnedOff = lastScan.spots
-            .filter { $0.isOff && !listed.contains($0.id) && isInHub($0) }
-            .sorted { $0.comesBefore($1) }
-            .map { spot in
-                var item = HubListItem(id: spot.id, kind: .spot(spot), title: spot.name, line: spot.subtitle ?? "")
-                item.location = hubLocation(of: spot)
-                item.standing.place = .turnedOff
-                item.picture = settingsBook.pictures[spot.id]
-                return item
-            }
-        yours += turnedOff
-        let had = Dictionary(yours.map { ($0.id, $0) }) { first, _ in first }
-        let home = StoreSource.relay(files.defaultStore(in: config)).address
-        let listedAtHome = Set(hubStore?.stores.first { $0.id == home }?.spots ?? [])
-        let offered = (hubStore?.offered ?? []).map { card in
-            var item = HubListItem(id: card.id, kind: .store(card.spot), title: card.spot.name, line: card.spot.subtitle ?? "")
-            item.location = .store
-            item.act = storeAct(on: card.id)
-            if listedAtHome.contains(card.id) { item.removalRight = removals.right(toRemove: card.id) }
-            item.size = card.samples.size
-            item.level = SpotReach(spot: card.spot).level
-            item.isInstalled = card.copy != .missing
-            if item.isInstalled, let mine = had[card.id] { item.standing = mine.standing }
-            item.author = card.author
-            item.version = card.version
-            item.updated = card.updated
-            item.published = card.published
-            return item
-        }
-        let settings = SettingsPage.Section.groups.map { $0.map(settingsItem) }
-        hub.take(installed: yours, store: offered, pages: settings, stores: hubStore?.stores ?? [])
-        if pressDepth == 0 { takePage() }
-    }
-
     func takePage() {
         if hub.isPageStale, hub.opening == nil { showPage() }
     }
@@ -417,23 +340,12 @@ extension SpotsModel {
 
     static let newSpot = "openspot/new"
 
-    static func item(of section: SettingsPage.Section) -> String {
-        "openspot:\(section.rawValue)"
-    }
-
-    private func settingsItem(_ section: SettingsPage.Section) -> HubListItem {
-        guard section == .account else { return HubListItem(id: Self.item(of: section), kind: .page(section), title: section.title, line: section.summary) }
-        let account = settingsBook.account?.signedIn == true ? settingsBook.account : nil
-        let handle = account?.handle.map { AccountHandle($0)?.name ?? $0 }
-        return HubListItem(id: Self.item(of: section), kind: .page(section), title: account == nil ? "Sign In" : handle.map { "@\($0)" } ?? "Signed In", line: section.summary)
-    }
-
     public func hubRow(atWindow point: CGPoint) -> String? {
         hub.row(atWindow: point)
     }
 
     public func fetchStoreSpot(_ id: String) {
-        guard let item = hub.items.first(where: { $0.id == id }), case .store = item.kind, !item.isInstalled, let store = hubStore else { return }
+        guard let item = hub.items.first(where: { $0.id == id }), item.offered?.isInstalled == false, let store = hubStore else { return }
         store.fetch(id)
     }
 

@@ -25,7 +25,7 @@ final class HubFoundSettingTests: PanelCase {
 
         XCTAssertEqual(hub.picked, "cups/size")
         XCTAssertEqual(hub.pageItem?.id, "cups")
-        XCTAssertEqual(hub.pageItem?.isYours, true)
+        XCTAssertNotNil(hub.pageItem?.own)
         XCTAssertEqual(hub.shownTitle, "Cups")
         XCTAssertEqual(model.openPage, .spotOf("cups"))
         XCTAssertEqual(model.settingsBook.target, "cups/size")

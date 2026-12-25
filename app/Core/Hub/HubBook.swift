@@ -460,7 +460,7 @@ public final class HubBook {
     private func current(_ item: HubListItem) -> HubListItem {
         var item = item
         if installing.contains(item.id) { item.act = .getting }
-        if case .store = item.kind { item.proposal = proposals.first { $0.item == item.id } }
+        item.take(proposals.first { $0.item == item.id })
         return item
     }
 

@@ -26,7 +26,7 @@ extension HubBook {
 
     private var stop: HubStop {
         guard foundRow != nil, let pageItem else { return HubStop(tab: tab, picked: picked, page: page) }
-        return HubStop(tab: pageItem.isYours ? .spots : .settings, picked: pageItem.id, page: page)
+        return HubStop(tab: pageItem.own != nil ? .spots : .settings, picked: pageItem.id, page: page)
     }
 
     func leave() -> HubStop {

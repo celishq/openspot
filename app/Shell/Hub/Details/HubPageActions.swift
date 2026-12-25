@@ -8,6 +8,6 @@ struct HubPageActions: View {
     var body: some View {
         Button { model.showPageMenu(at: HubWindow.click(NSApp.currentEvent, origin: model.hub.panelOrigin)) } label: { Label("Actions", systemImage: "ellipsis") }
             .help("Actions")
-            .disabled(model.hub.opening != nil || model.hub.pageItem?.isYours != true)
+            .disabled(model.hub.opening != nil || model.hub.pageItem?.own == nil)
     }
 }
