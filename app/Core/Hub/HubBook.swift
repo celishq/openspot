@@ -157,6 +157,7 @@ public final class HubBook {
             holdUpdates()
             reshelve()
             regroup()
+            takeTrail()
         } else if isNewCards {
             retile()
         }
@@ -520,6 +521,15 @@ public final class HubBook {
         case .settings(.accessOf, _): pageGroups.joined().first { $0.kind == .page(.access) }
         case .settings(.spotOf(let id), _): installed.first { $0.id == id }
         case .store(let id): store.first { $0.id == id }
+        }
+    }
+
+    func lists(_ id: String?, in tab: HubTab) -> Bool {
+        guard let id else { return true }
+        return switch tab {
+        case .spots: installed.contains { $0.id == id }
+        case .store: store.contains { $0.id == id }
+        case .settings: pageGroups.joined().contains { $0.id == id }
         }
     }
 
