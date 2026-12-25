@@ -11,6 +11,7 @@ public struct TimelineRecord: Identifiable, Equatable, Sendable {
 
     public let id: String
     public let at: Date
+    public let until: Date?
     public let title: String
     public let text: String
     public let app: String
@@ -34,6 +35,7 @@ public struct TimelineRecord: Identifiable, Equatable, Sendable {
     init(_ entry: TimelineEntry) {
         id = entry.id
         at = entry.at
+        until = entry.until
         title = entry.title
         let files = entry.files.map { URL(fileURLWithPath: $0.path) }
         kind = if entry.marks.contains(Timeline.failureTag) {

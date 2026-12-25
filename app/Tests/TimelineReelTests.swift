@@ -47,6 +47,19 @@ final class TimelineReelTests: PanelCase {
         XCTAssertEqual(reel.behind.map(\.text), ["yesterday"])
     }
 
+    func testARecordSaysWhenItIsDeleted() throws {
+        var short = Timeline.Draft(kind: .text, values: ["sk_" + "live_4eC39HqLyjWDarjtT1zdp7dc"], app: "Terminal")
+        short.keep = 600
+        let kept = try XCTUnwrap(try model.runs.timeline.add(short, of: "clipboard-history", at: clock.time.addingTimeInterval(-60)))
+        try add("sk_" + "live_9zK39HqLyjWDarjtT1zdp7dc", app: "Terminal", hoursAgo: 0.5)
+        let reel = reel()
+
+        reel.read()
+
+        XCTAssertEqual(reel.records.map(\.kind), [.secret, .secret])
+        XCTAssertEqual(reel.records.map(\.until), [kept.at.addingTimeInterval(600), clock.time.addingTimeInterval(1800)])
+    }
+
     func testASpotFilterKeepsOnlyItsRecords() throws {
         try add("copied", app: "Safari", hoursAgo: 2)
         try add("Call the bank", app: nil, hoursAgo: 1, spot: "reminders")
