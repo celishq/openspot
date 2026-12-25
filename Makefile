@@ -63,6 +63,7 @@ verify:
 	sh scripts/check-getters.sh
 	sh scripts/check-spots.sh
 	sh scripts/check-processes.sh
+	sh scripts/check-opens.sh
 	sh scripts/check-glass.sh
 	sh scripts/check-shapes.sh
 	sh scripts/check-windows.sh

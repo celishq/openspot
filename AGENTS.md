@@ -196,6 +196,8 @@ below is one a reviewer can check in a diff.
   rest read the value it kept.
 - Code starts a process only through `ScriptProcess`, which gives it a limit, a stop and the end of its group.
   `scripts/check-processes.sh` fails on another `Process()`.
+- The main thread never waits for another app to launch. `Shell/` opens a file, an app or a link with
+  `NSWorkspace.opens(_:)`, which it awaits. `scripts/check-opens.sh` fails on the `open` of `NSWorkspace` that blocks.
 - A stamp holds only what changes the result it guards. A choice that filters the result, such as which spots are on, is
   applied after the kept result, not put in the stamp.
 

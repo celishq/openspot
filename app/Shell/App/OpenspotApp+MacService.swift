@@ -3,7 +3,7 @@ import OpenspotCore
 
 extension OpenspotApp: MacService {
     func open(_ url: URL) {
-        NSWorkspace.shared.open(url)
+        Task { await NSWorkspace.shared.opens(url) }
     }
 
     func copy(_ file: URL) {

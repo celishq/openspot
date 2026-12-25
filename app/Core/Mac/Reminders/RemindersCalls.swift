@@ -41,7 +41,7 @@ final class RemindersCalls: @unchecked Sendable {
         CommandAnswer.work {
             var link = Self.app
             if let id { link = try await self.reminders(isInShow).link(of: id) }
-            guard try Mac.part(self.mac, "reminders").open(link) else { throw SpotError.failed(1, "Openspot cannot open Reminders, so it cannot show \(id ?? "your lists").") }
+            guard try await Mac.part(self.mac, "reminders").open(link) else { throw SpotError.failed(1, "Openspot cannot open Reminders, so it cannot show \(id ?? "your lists").") }
             return ""
         }
     }

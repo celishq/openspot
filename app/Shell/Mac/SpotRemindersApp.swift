@@ -6,7 +6,7 @@ struct SpotRemindersApp: MacReminders {
         SpotReminderStore()
     }
 
-    func open(_ link: URL) -> Bool {
-        NSWorkspace.shared.open(link)
+    func open(_ link: URL) async -> Bool {
+        await NSWorkspace.shared.opens(link)
     }
 }
