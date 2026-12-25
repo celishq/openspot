@@ -172,7 +172,7 @@ use needs. This table gives all that each use opens:
 | `apps`        | Ask another app to quit, and close a browser's front tab. | `apps quit`, `app quit` with a bundle ID, `browser close` | Automation of the browser for `browser close` | |
 | `overlay`     | Show its own window, which takes clicks and keys, over the screen or as a window of an app. | None | Nothing | macOS registers only a spot with it as an app, so without it a window gets no focus. |
 | `context`     | Read the front tab, the files selected in Finder, and the selected text. | `front app`, `browser tab`, `browser tabs`, `browser page`, `selection read`, `access list`, `access ask` | Automation for the browser calls; Accessibility or Automation for `selection read`, for the selected text or Finder | A read from `show` never asks macOS. It fails while Openspot doesn't have the permission yet. |
-| `open`        | Open links in a browser or another app. Only a spot that reads people's things needs it. | `browser open`, and `open` with a link | Automation of the browser | |
+| `open`        | Open links in a browser or another app. Only a spot that reads people's things needs it. | `browser open`, and `open` with a link | Nothing | |
 | `network`     | Reach the network, any site, or only the sites of [`[uses.network]`](#usesnetwork). | `link read`, `account authorize`, `spot browse`, `server add`, `server remove` | Nothing | A fetch reads 32 MB at most. |
 | `full-access` | Run outside the sandbox. | None | Each permission people gave Openspot | The Store warns people before they install such a spot. |
 

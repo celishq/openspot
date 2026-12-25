@@ -99,7 +99,8 @@ nothing when the app isn't running or has no selection.
 
 `openspot browser open <url> [--app <app>]`
 
-Without `--app`, it opens the page in the default browser. To open a page in the default
+`--app` is the bundle ID of a browser, which it starts when it isn't running. Without `--app`, it opens the page in the
+default browser. To open a page in the default
 browser, plain [`open`](commands-keep.md#open) does the same. A spot that lists its sites in
 [`[uses.open]`](spot-toml.md#usesopen) opens only their pages.
 

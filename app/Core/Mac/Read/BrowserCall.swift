@@ -47,7 +47,7 @@ enum BrowserCall: NounCall {
         case .tabs(let app): ReadSources.work(in: context) { try await $0.tabs(of: app, in: config.read().browsers, asks: $1) }
         case .page(let url, let html): ReadSources.text(in: context) { try await $0.tab(showing: url, html: html, in: config.read().browsers, asks: $1) }
         case .close(let app, let url): ReadSources.work(in: context) { try await $0.close(of: app, url: url, in: config.read().browsers, asks: $1) }
-        case .open(let url, let app): ReadSources.work(in: context) { try await $0.open(url, in: app, browsers: config.read().browsers, asks: $1) }
+        case .open(let url, let app): ReadSources.work(in: context) { sources, _ in try await sources.open(url, in: app, browsers: config.read().browsers) }
         }
     }
 }
