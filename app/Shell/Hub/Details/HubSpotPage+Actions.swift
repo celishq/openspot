@@ -5,7 +5,7 @@ extension HubSpotPage {
     @ViewBuilder
     var actions: some View {
         let rows = book.rows.actionRows(of: standing.id)
-        let commands = book.rows.commandRows(of: standing.id, hasPanel: item.panelAct != nil)
+        let commands = book.rows.commandRows(of: standing.id, hasPanel: item.place?.hasPanelSwitch == true)
         let changer = standing.spot.changer
         if changer != nil || !rows.isEmpty || !commands.isEmpty {
             group("Actions") {

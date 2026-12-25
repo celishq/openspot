@@ -220,7 +220,7 @@ final class ArrangeTests: PanelCase {
         model.keepHub(window: content)
         model.keepHubPanel(corner: CGPoint(x: 1000, y: 60))
         model.keepCanvas(pane: CGRect(x: 976, y: 36, width: 320, height: 700))
-        let scale = model.hub.scale
+        let scale = model.hub.pane.scale
         XCTAssertEqual(scale, (320 - 2 * SpotTokens.hubMargin) / SpotTokens.width(columns: 8), accuracy: 0.0001)
 
         model.dragSpot("a", by: CGSize(width: 2, height: 0))
@@ -262,7 +262,7 @@ final class ArrangeTests: PanelCase {
 
         model.togglePane()
 
-        XCTAssertFalse(model.hub.isPaneShown)
+        XCTAssertFalse(model.hub.pane.isShown)
         XCTAssertNil(model.tip)
     }
 
@@ -341,18 +341,18 @@ final class ArrangeTests: PanelCase {
 
     func testACardPickedUpFromThePaneMakesTheListTheDropThatHidesItAndLightsOnlyWhileTheCardIsOverIt() async throws {
         try await arrangeWithOff(["c"], on: ["a", "b"])
-        model.hub.keep(panelCorner: CGPoint(x: 690, y: 90))
+        model.hub.pane.keep(panelCorner: CGPoint(x: 690, y: 90))
         let home = try XCTUnwrap(place(of: "a")).rect
         let panel = SpotTokens.panelOrigin()
         let onList = CGSize(width: 200 - (600 + panel.x + home.midX), height: 0)
-        let area = model.hub.dropArea(in: CGSize(width: model.hub.windowWidth, height: 700))
+        let area = model.hub.pane.dropArea(in: CGSize(width: model.hub.pane.windowWidth, height: 700))
         let onDetails = CGSize(width: area.maxX + 40 - (600 + panel.x + home.midX), height: 0)
         XCTAssertFalse(model.hub.session.showsHideDrop)
 
         model.dragSpot("a", by: CGSize(width: 2, height: 0))
         XCTAssertTrue(model.hub.session.showsHideDrop)
         XCTAssertFalse(model.isOverHideDrop)
-        XCTAssertEqual(area.width, model.hub.split.list - 2 * area.minX)
+        XCTAssertEqual(area.width, model.hub.pane.split.list - 2 * area.minX)
         model.dragSpot("a", by: onList)
         XCTAssertTrue(model.isOverHideDrop)
         model.dragSpot("a", by: .zero)

@@ -6,16 +6,16 @@ final class HubShelfTests: XCTestCase {
     private let url = URL(fileURLWithPath: "/tmp")
 
     private func item(_ id: String, day: Double? = nil, isInstalled: Bool = false, hasUpdate: Bool = false) -> HubListItem {
-        var item = HubListItem(id: id, kind: .store(Spot(id: id, name: id, url: url)), title: id, line: "")
-        item.published = day.map { Date(timeIntervalSince1970: $0 * 86400) }
-        item.isInstalled = isInstalled || hasUpdate
-        item.standing.hasUpdate = hasUpdate
-        return item
+        var store = HubStoreSpot(Spot(id: id, name: id, url: url))
+        store.published = day.map { Date(timeIntervalSince1970: $0 * 86400) }
+        store.isInstalled = isInstalled || hasUpdate
+        store.status.hasUpdate = hasUpdate
+        return HubListItem(id: id, kind: .store(store), title: id, line: "")
     }
 
     private func book(_ store: [HubListItem]) -> HubBook {
         let book = HubBook()
-        book.take(installed: [], store: store)
+        book.take(own: [], store: store)
         book.open(in: .store)
         return book
     }
@@ -39,7 +39,7 @@ final class HubShelfTests: XCTestCase {
 
     func testTheUpdatesSectionOfEachTabOffersUpdateAllInPlaceOfACount() {
         let book = HubBook()
-        book.take(installed: [item("a", hasUpdate: true), item("c")], store: [item("a", hasUpdate: true), item("b")])
+        book.take(own: [item("a", hasUpdate: true), item("c")], store: [item("a", hasUpdate: true), item("b")])
         book.open(in: .spots)
 
         let hub = book.groups.first { $0.title == "Updates" }
@@ -54,14 +54,14 @@ final class HubShelfTests: XCTestCase {
 
     func testAnUpdateThatLandsKeepsItsRowInTheUpdatesSectionWithItsNewMarkUntilTheHubOpensAgain() {
         let book = HubBook()
-        book.take(installed: [item("a", hasUpdate: true), item("b", hasUpdate: true), item("c")], store: [])
+        book.take(own: [item("a", hasUpdate: true), item("b", hasUpdate: true), item("c")], store: [])
         book.reopen(in: HubSession(), at: book.tab)
 
-        book.take(installed: [item("a", isInstalled: true), item("b", hasUpdate: true), item("c")], store: [])
+        book.take(own: [item("a", isInstalled: true), item("b", hasUpdate: true), item("c")], store: [])
         XCTAssertEqual(book.groups.first?.items.map(\.id), ["a", "b"])
         XCTAssertEqual(book.groups.first?.items.map(\.mark), [.installed, .update])
         XCTAssertEqual(book.groups.first?.updatesAll, true)
-        book.take(installed: [item("a", isInstalled: true), item("b", isInstalled: true), item("c")], store: [])
+        book.take(own: [item("a", isInstalled: true), item("b", isInstalled: true), item("c")], store: [])
         XCTAssertEqual(book.groups.first?.items.map(\.id), ["a", "b"])
         XCTAssertEqual(book.groups.first?.updatesAll, false)
 
@@ -74,7 +74,7 @@ final class HubShelfTests: XCTestCase {
             StoreShelf(id: "/tmp/folder", name: "folder", isRelay: false, state: .ready, spots: ["a", "b"]),
             StoreShelf(id: "wss://relay.test", name: "relay.test", isRelay: true, state: .ready, spots: ["c"]),
         ]
-        book.take(installed: [], store: [item("a"), item("b"), item("c")], stores: stores)
+        book.take(own: [], store: [item("a"), item("b"), item("c")], stores: stores)
         book.open(in: .store)
 
         XCTAssertEqual(book.groups.map(\.title), ["Featured", "relay.test"])

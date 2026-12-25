@@ -79,7 +79,7 @@ final class HubColumnsTests: PanelCase {
 
         model.keepColumns(list: 320)
 
-        XCTAssertEqual(model.hub.split.list, 320)
+        XCTAssertEqual(model.hub.pane.split.list, 320)
     }
 
     func testTheNarrowestDetailsHoldTheWidestCardAtItsRealSize() {
@@ -92,17 +92,17 @@ final class HubColumnsTests: PanelCase {
         await model.reload()
         model.openHub()
 
-        XCTAssertTrue(model.hub.isPaneShown)
+        XCTAssertTrue(model.hub.pane.isShown)
         model.keepColumns(list: 410, pane: 380)
         model.togglePane()
-        XCTAssertFalse(model.hub.isPaneShown)
+        XCTAssertFalse(model.hub.pane.isShown)
         model.closeHub(givesPanel: true)
         relaunch()
         await model.reload()
         model.openHub()
 
-        XCTAssertEqual(model.hub.keptColumns, HubColumns(list: 410, pane: 380, isPaneShown: false))
-        XCTAssertFalse(model.hub.isPaneShown)
+        XCTAssertEqual(model.hub.pane.keptColumns, HubColumns(list: 410, pane: 380, isPaneShown: false))
+        XCTAssertFalse(model.hub.pane.isShown)
     }
 
     func testThePanelHoldsFocusWhileTheHubOpensWithItsPaneHidden() async throws {
@@ -114,7 +114,7 @@ final class HubColumnsTests: PanelCase {
 
         model.openHub()
 
-        XCTAssertFalse(model.hub.isPaneShown)
+        XCTAssertFalse(model.hub.pane.isShown)
         XCTAssertEqual(host.heldDuringArranges, [true, true])
     }
 
@@ -126,7 +126,7 @@ final class HubColumnsTests: PanelCase {
         host.heldEnds = []
         model.togglePane()
         nonisolated(unsafe) var isTold = false
-        withObservationTracking { _ = model.hub.panelOrigin } onChange: { isTold = true }
+        withObservationTracking { _ = model.hub.pane.panelOrigin } onChange: { isTold = true }
 
         model.keepHubPanel(corner: CGPoint(x: 700, y: 80))
         model.keepHubPanel(corner: CGPoint(x: 800, y: 80))
@@ -136,7 +136,7 @@ final class HubColumnsTests: PanelCase {
         host.heldEnds = nil
         ends.forEach { $0() }
         XCTAssertTrue(isTold)
-        XCTAssertEqual(model.hub.panelOrigin.x, 800 - SpotTokens.halo * model.hub.scale, accuracy: 0.001)
+        XCTAssertEqual(model.hub.pane.panelOrigin.x, 800 - SpotTokens.halo * model.hub.pane.scale, accuracy: 0.001)
     }
 
     func testClosingThePaneThenTheWindowOpensTheHubWithThePaneClosedAtTheWidthItHadBeforeItFolded() async throws {
@@ -155,9 +155,9 @@ final class HubColumnsTests: PanelCase {
         model.closeHub(givesPanel: true)
         model.openHub()
 
-        XCTAssertFalse(model.hub.isPaneShown)
-        XCTAssertEqual(model.hub.keptColumns, HubColumns(list: 410, pane: 380, isPaneShown: false))
-        XCTAssertEqual(model.hub.shownColumns.pane, 380)
+        XCTAssertFalse(model.hub.pane.isShown)
+        XCTAssertEqual(model.hub.pane.keptColumns, HubColumns(list: 410, pane: 380, isPaneShown: false))
+        XCTAssertEqual(model.hub.pane.shownColumns.pane, 380)
     }
 
     func testClosingTheWindowWhileThePaneMovesOpensTheHubWithThePaneWhereThePressLeftIt() async throws {
@@ -176,11 +176,11 @@ final class HubColumnsTests: PanelCase {
         model.openHub()
         late.forEach { $0() }
 
-        XCTAssertTrue(model.hub.isPaneShown)
-        XCTAssertEqual(model.hub.keptColumns, HubColumns(list: 410, pane: 380, isPaneShown: true))
-        XCTAssertEqual(model.hub.shownColumns.pane, 380)
+        XCTAssertTrue(model.hub.pane.isShown)
+        XCTAssertEqual(model.hub.pane.keptColumns, HubColumns(list: 410, pane: 380, isPaneShown: true))
+        XCTAssertEqual(model.hub.pane.shownColumns.pane, 380)
         model.keepColumns(pane: 400)
-        XCTAssertEqual(model.hub.keptColumns.pane, 400)
+        XCTAssertEqual(model.hub.pane.keptColumns.pane, 400)
     }
 
     func testAMeasureOfTheCopyTellsOnlyTheReaderOfThePanelOriginAndOnlyWhenItMoves() async throws {
@@ -193,10 +193,10 @@ final class HubColumnsTests: PanelCase {
         nonisolated(unsafe) var isWindowTold = false
         nonisolated(unsafe) var isOriginTold = false
         withObservationTracking {
-            _ = hub.isPaneShown
+            _ = hub.pane.isShown
             _ = hub.items
         } onChange: { isWindowTold = true }
-        withObservationTracking { _ = hub.panelOrigin } onChange: { isOriginTold = true }
+        withObservationTracking { _ = hub.pane.panelOrigin } onChange: { isOriginTold = true }
 
         model.keepColumns(pane: 426)
         model.keepHubPanel(corner: CGPoint(x: 990, y: 130))
@@ -206,7 +206,7 @@ final class HubColumnsTests: PanelCase {
 
         XCTAssertTrue(isOriginTold)
         XCTAssertFalse(isWindowTold)
-        XCTAssertEqual(hub.panelOrigin, CGPoint(x: 894, y: 40))
+        XCTAssertEqual(hub.pane.panelOrigin, CGPoint(x: 894, y: 40))
     }
 
     func testAChangeOfColumnsKeepsThePaneWidth() async throws {
@@ -214,11 +214,11 @@ final class HubColumnsTests: PanelCase {
         await model.reload()
         model.openHub()
         model.keepColumns(pane: 400)
-        let width = model.hub.shownColumns.pane
+        let width = model.hub.pane.shownColumns.pane
 
         model.set(columns: 8)
 
-        XCTAssertEqual(model.hub.shownColumns.pane, width)
-        XCTAssertEqual(model.hub.keptColumns.pane, 400)
+        XCTAssertEqual(model.hub.pane.shownColumns.pane, width)
+        XCTAssertEqual(model.hub.pane.keptColumns.pane, 400)
     }
 }

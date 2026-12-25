@@ -262,7 +262,7 @@ final class FakeHost: SpotsHost {
     var hubOpenings: [String] = []
 
     static func hubLook(of model: SpotsModel) -> String {
-        "\(model.hub.tab) \(model.hub.picked ?? "-") \(String(describing: model.openPage))"
+        "\(model.hub.tab) \(model.hub.selection.picked ?? "-") \(String(describing: model.openPage))"
     }
 
     var asides: [Bool] = []

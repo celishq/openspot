@@ -11,7 +11,6 @@ final class HubListRowsTests: PanelCase {
         }
         await model.reload()
         model.openHub()
-        model.show(layout: .list)
     }
 
     private func outline(_ rows: [String?]) -> HubListRows {

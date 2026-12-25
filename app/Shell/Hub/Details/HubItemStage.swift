@@ -16,8 +16,8 @@ struct HubItemStage: PageView {
     @ViewBuilder
     private var stage: some View {
         switch item.kind {
-        case .spot(let spot):
-            switch item.stage(isPaneShown: model.hub.isPaneShown) {
+        case .own(let own):
+            switch own.stage(isPaneShown: model.hub.pane.isShown) {
             case .card:
                 if let entry = model.entry(item.id) {
                     CardPreview(spot: entry.spot, face: entry.state.face, size: entry.size, scale: 1, state: entry.state)
@@ -36,23 +36,23 @@ struct HubItemStage: PageView {
                         .modifier(StageWell())
                 }
             case .searchField(let place):
-                SettingsPlacePicture(place: place, spot: spot, theme: model.settingsBook.looks.first(where: \.isUsed), wallpaper: wallpaper)
+                SettingsPlacePicture(place: place, spot: own.spot, theme: model.settingsBook.looks.first(where: \.isUsed), wallpaper: wallpaper)
                     .clipShape(SpotRoundShape(radius: SpotTokens.pageTileRadius))
             case .picture(let url):
-                if item.panel == .off {
-                    picture(url).modifier(HubCardLift(model: model, id: item.id, size: item.size ?? spot.size)).modifier(StageWell())
+                if item.place == .offPanel {
+                    picture(url).modifier(HubCardLift(model: model, id: item.id, size: own.size ?? own.spot.size)).modifier(StageWell())
                 } else {
                     picture(url).modifier(StageWell())
                 }
-            case .background:
+            case nil:
                 EmptyView()
             }
-        case .store(let spot):
+        case .store(let store):
             if let store = model.hubStore, let page = store.page, page.id == item.id {
                 StorePreview(store: store, model: model, page: page)
             } else {
-                let card = model.sampleCard(of: spot, id: item.id)
-                CardPreview(spot: spot, card: card, scale: 1)
+                let card = model.sampleCard(of: store.spot, id: item.id)
+                CardPreview(spot: store.spot, card: card, scale: 1)
                     .modifier(HubCardLift(model: model, id: item.id, size: card.size))
                     .modifier(StageWell())
             }

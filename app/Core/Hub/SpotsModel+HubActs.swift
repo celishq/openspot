@@ -1,52 +1,10 @@
 import Foundation
 
 extension SpotsModel {
-    public func togglePick(_ id: String) {
-        asOnePress {
-            hub.session.hasListFocus = true
-            hub.toggle(id)
-        }
-    }
-
-    public func extendPick(to id: String) {
-        asOnePress {
-            hub.session.hasListFocus = true
-            hub.extend(to: id)
-        }
-    }
-
-    public func choose(_ ids: Set<String>, isKey: Bool = false) {
-        asOnePress {
-            revealingPane {
-                hub.session.hasListFocus = true
-                hub.choose(ids, isKey: isKey)
-            }
-        }
-    }
-
     public func handleKey(_ key: ActionKey, editing: HubEditing) -> Bool {
         guard !isHubOpen || editing == .none || key.name == "escape" || key.isCommand && key.name.count == 1 else { return false }
         guard key != ActionKey(name: "w", isCommand: true) || hasStoreAsk else { return false }
         return takeZoomKey(key) || handleKey(key)
-    }
-
-    public func findInHub() {
-        asOnePress {
-            hub.focusSearch()
-        }
-    }
-
-    public func takeSearchKey(_ key: ActionKey, editing: HubEditing) -> HubSearchTurn? {
-        guard isHubOpen, menu == nil, !hasStoreAsk, gesture == nil, carry == nil, let turn = hub.searchTurn(of: key, editing: editing) else { return nil }
-        asOnePress {
-            switch turn {
-            case .focus: hub.focusSearch()
-            case .clear: searchHub("")
-            case .close: closeHub()
-            case .follow: followSearch()
-            }
-        }
-        return turn
     }
 
     func lightChange(of id: String) {
@@ -56,14 +14,14 @@ extension SpotsModel {
 
     public func trashChosen() {
         asOnePress {
-            guard hub.choice.trashes else { return }
-            for item in hub.chosenItems where item.canRemove { _ = act(.delete, on: item.id) }
+            guard hub.selection.choice.trashes else { return }
+            for item in hub.chosenItems where item.own?.canRemove == true { _ = act(.delete, on: item.id) }
         }
     }
 
     public func updateChosen() {
         asOnePress {
-            guard let store = hubStore, hub.choice.updates else { return }
+            guard let store = hubStore, hub.selection.choice.updates else { return }
             let ids = hub.chosenItems.filter(\.hasUpdate).map(\.id)
             Task { await store.update(ids) }
         }
@@ -71,7 +29,7 @@ extension SpotsModel {
 
     public func updateAll() {
         asOnePress {
-            guard let store = hubStore, hub.installed.contains(where: \.hasUpdate) else { return }
+            guard let store = hubStore, hub.own.contains(where: \.hasUpdate) else { return }
             Task { await store.updateAll() }
         }
     }
@@ -96,9 +54,9 @@ extension SpotsModel {
     }
 
     private func openPaneMenu(at point: CGPoint) {
-        let onCanvas = CGPoint(x: point.x / hub.scale, y: point.y / hub.scale)
+        let onCanvas = CGPoint(x: point.x / hub.pane.scale, y: point.y / hub.pane.scale)
         let inPanel = inPanel(onCanvas)
-        guard hub.isPaneShown, hub.paneHolds(onCanvas), let placement = placements.first(where: { $0.rect.contains(inPanel) }) else { return }
+        guard hub.pane.isShown, hub.pane.holds(onCanvas), let placement = placements.first(where: { $0.rect.contains(inPanel) }) else { return }
         hub.session.hasListFocus = false
         selection = .card(placement.index)
         hub.session.menuRow = inPane(placement.rect)
@@ -109,13 +67,13 @@ extension SpotsModel {
     public func showPageMenu(at click: CGPoint? = nil) {
         asOnePress {
             guard isHubOpen, menu == nil else { return }
-            openPageMenu(at: click, from: click.map(hub.toolbarFoot))
+            openPageMenu(at: click, from: click.map(hub.pane.toolbarFoot))
         }
     }
 
     public func restingFrame(of menu: ActionMenu, item: CGRect, bounds: CGRect) -> ActionMenuFrame {
         guard isHubOpen, hub.session.menuRow != nil else { return ActionMenuFrame(item: item, menu: menu, bounds: bounds) }
-        let shown = hub.bounds ?? bounds
+        let shown = hub.pane.bounds ?? bounds
         guard let pointer = hub.session.menuPointer else { return ActionMenuFrame(item: item, menu: menu, bounds: shown) }
         return ActionMenuFrame(row: item, pointer: pointer, height: menu.fullHeight, bounds: shown)
     }
@@ -136,7 +94,7 @@ extension SpotsModel {
             KeyRow("down", act: { [self] key in hub.session.hasListFocus ? movePick(by: 1, isRepeat: key.isRepeat) : nil }),
             KeyRow("k", command: true, act: { [self] _ in hub.session.hasListFocus && hub.pageItem?.spot != nil ? openPageMenu() : nil }),
             KeyRow(" ", act: { [self] _ in switchPicked() }),
-            KeyRow("backspace", command: true, act: { [self] _ in hub.session.hasListFocus && hub.choice.trashes ? trashPicked() : nil }),
+            KeyRow("backspace", command: true, act: { [self] _ in hub.session.hasListFocus && hub.selection.choice.trashes ? trashPicked() : nil }),
         ] + HubTab.allCases.enumerated().map { [self] index, tab in
             KeyRow("\(index + 1)", command: true, does: { _ in self.show(tab: tab) })
         }
@@ -153,14 +111,14 @@ extension SpotsModel {
     }
 
     private func switchPicked() -> Bool? {
-        guard let item = hub.pickedItem, item.isYours else { return nil }
-        if let act = item.panelAct { setOnPanel(act == .add, of: [item.id]) }
+        guard let item = hub.pickedItem, item.own != nil else { return nil }
+        if item.place?.hasPanelSwitch == true { setOnPanel(item.place == .offPanel, of: [item.id]) }
         return true
     }
 
     @discardableResult
     private func openPageMenu(at point: CGPoint? = nil, from trigger: CGRect? = nil) -> Bool {
-        guard let picked = hub.picked, let id = hub.pageItem?.id, let entry = entries.first(where: { $0.id == id && $0.item == nil }), let row = trigger ?? hub.rect(ofRow: picked) else { return false }
+        guard let picked = hub.selection.picked, let id = hub.pageItem?.id, let entry = entries.first(where: { $0.id == id && $0.item == nil }), let row = trigger ?? hub.rect(ofRow: picked) else { return false }
         hub.session.menuRow = row
         hub.session.menuPointer = point
         openMenu(on: Target(entry: entry, item: nil))

@@ -30,20 +30,20 @@ final class HubTabTests: PanelCase {
         model.pick("paste")
         hub.keep(listOffset: 40)
         model.show(tab: .spots)
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.picked, "beta")
         XCTAssertEqual(hub.listStart, .offset(80))
         model.show(tab: .store)
-        XCTAssertEqual(hub.picked, "paste")
+        XCTAssertEqual(hub.selection.picked, "paste")
         XCTAssertEqual(hub.listStart, .offset(40))
         model.closeHub(givesPanel: true)
         model.openHub()
         XCTAssertEqual(hub.tab, .spots)
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.picked, "beta")
         XCTAssertEqual(hub.listStart, .offset(80))
         model.closeHub(givesPanel: true)
         model.openHub(at: .store)
         XCTAssertEqual(hub.tab, .store)
-        XCTAssertEqual(hub.picked, "paste")
+        XCTAssertEqual(hub.selection.picked, "paste")
         XCTAssertEqual(hub.listStart, .offset(40))
     }
 
@@ -72,8 +72,8 @@ final class HubTabTests: PanelCase {
 
             _ = try await model.showStore(proposal: id, title: id) { source }
 
-            XCTAssertEqual(hub.pickedItem?.proposal?.state, .waiting, id)
-            XCTAssertEqual(hub.picked, id)
+            XCTAssertEqual(hub.pickedItem?.store?.proposal?.state, .waiting, id)
+            XCTAssertEqual(hub.selection.picked, id)
             hub.change(id, to: .judged(.approved))
         }
     }
@@ -90,7 +90,7 @@ final class HubTabTests: PanelCase {
         }
         try await wait("the release that opens") { self.hub.opening != nil }
         try await wait("the store under it") { self.hub.tab == .store && self.hub.pickedItem != nil }
-        let covered = try XCTUnwrap(hub.picked)
+        let covered = try XCTUnwrap(hub.selection.picked)
 
         model.pick(covered)
 
@@ -121,10 +121,10 @@ final class HubTabTests: PanelCase {
         model.goBack()
 
         XCTAssertEqual(hub.tab, .spots)
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.picked, "beta")
         model.openStorePage("clock")
         XCTAssertEqual(hub.tab, .store)
-        XCTAssertEqual(hub.picked, "clock")
+        XCTAssertEqual(hub.selection.picked, "clock")
         model.openPage(ofSpot: "alpha")
         XCTAssertEqual(hub.tab, .spots)
     }
@@ -143,13 +143,13 @@ final class HubTabTests: PanelCase {
         model.closeHub(givesPanel: true)
         XCTAssertTrue(model.openSettings())
         XCTAssertEqual(hub.tab, .settings)
-        XCTAssertEqual(hub.picked, "openspot:general")
+        XCTAssertEqual(hub.selection.picked, "openspot:general")
         XCTAssertTrue(model.openSettings(at: .spotOf("alpha")))
         XCTAssertEqual(hub.tab, .spots)
-        XCTAssertEqual(hub.picked, "alpha")
+        XCTAssertEqual(hub.selection.picked, "alpha")
         model.openSettingsPage(.account)
         XCTAssertEqual(hub.tab, .settings)
-        XCTAssertEqual(hub.picked, "openspot:account")
+        XCTAssertEqual(hub.selection.picked, "openspot:account")
     }
 
     func testImportAddsAFolderOfSpotsToTheStoreTab() async throws {
@@ -170,7 +170,7 @@ final class HubTabTests: PanelCase {
         XCTAssertEqual(hub.elsewhere, HubElsewhere(tab: .store, count: 1))
         XCTAssertEqual(hub.elsewhere?.title, "1 Result in the Store")
         model.show(tab: .store)
-        XCTAssertEqual(hub.query, "paste")
+        XCTAssertEqual(hub.search.query, "paste")
         XCTAssertEqual(hub.items.map(\.id), ["paste"])
         model.searchHub("beta")
         XCTAssertEqual(hub.elsewhere?.tab, .spots)
@@ -193,15 +193,15 @@ final class HubTabTests: PanelCase {
 
     func testTheListHidesAndShowsOnTheMoveMotion() async throws {
         try await openHub()
-        XCTAssertTrue(hub.isListShown)
+        XCTAssertTrue(hub.pane.isListShown)
 
         host.motions = []
 
         model.showList(false)
 
-        XCTAssertFalse(hub.isListShown)
+        XCTAssertFalse(hub.pane.isListShown)
         model.showList(true)
-        XCTAssertTrue(hub.isListShown)
+        XCTAssertTrue(hub.pane.isListShown)
         XCTAssertEqual(host.motions, [.move, .move])
     }
 }

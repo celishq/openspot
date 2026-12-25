@@ -11,13 +11,12 @@ struct CardTreeView: View {
     var place = ViewPlace.card
     var host: (any NodeHost)?
     var page = 0
-    var pictureTimes: [String: Double] = [:]
     var padding: [Style.Edge: Style.Length]?
 
     var body: some View {
         let follows = !face.places.isDisjoint(with: [.selected, .focus])
         let isSelected = follows && model?.selection.card == index
-        NodeTree(tree: face, pictureTimes: pictureTimes, padding: padding ?? Style.cardPadding(for: size))
+        NodeTree(tree: face, pictureTimes: [:], padding: padding ?? Style.cardPadding(for: size))
             .environment(\.spotSurfaceEdge, SurfaceEdge(card: size))
             .clipShape(SpotRoundShape(SurfaceEdge(card: size)))
             .environment(\.spotNode, context(isSelected: isSelected))

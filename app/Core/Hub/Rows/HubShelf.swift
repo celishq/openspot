@@ -1,0 +1,34 @@
+import Foundation
+
+enum HubShelf {
+    static func featured(of store: [HubListItem]) -> [HubListItem] {
+        Array(store.filter { $0.store?.isInstalled != true && $0.spot?.uses.contains(.fullAccess) != true }.prefix(SpotTokens.hubOverviewPicks))
+    }
+
+    static func groups(of store: [HubListItem], updates held: Set<String> = [], stores: [StoreShelf] = []) -> [HubGroup] {
+        let own = stores.filter(\.isRelay)
+        let apart = Set(own.flatMap(\.spots))
+        let shelved = store.filter { !apart.contains($0.id) }
+        let featured = featured(of: shelved)
+        let updates = store.filter { $0.hasUpdate || held.contains($0.id) }
+        let updated = Set(updates.map(\.id))
+        let taken = updated.union(featured.map(\.id))
+        let new = Array(shelved.filter { !taken.contains($0.id) && $0.store?.published != nil }.sorted { $0.store?.published ?? .distantPast > $1.store?.published ?? .distantPast }.prefix(SpotTokens.hubNewPicks))
+        let shown = taken.union(new.map(\.id))
+        let rest = shelved.filter { !shown.contains($0.id) }
+        let items = Dictionary(store.map { ($0.id, $0) }) { first, _ in first }
+        let apartGroups = own.map { shelf in
+            HubGroup(.store(id: shelf.id, name: shelf.name), items: shelf.spots.filter { !updated.contains($0) }.compactMap { items[$0] }, state: shows(shelf.state) ? shelf.state : nil)
+        }
+        return ([
+            HubGroup(.updates, items: updates),
+            HubGroup(.featured, items: featured),
+            HubGroup(.new, items: new),
+            HubGroup(.rest(isAlone: featured.isEmpty && new.isEmpty), items: rest),
+        ] + apartGroups).filter { !$0.items.isEmpty || $0.state != nil }
+    }
+
+    private static func shows(_ state: StoreState) -> Bool {
+        state != .ready
+    }
+}

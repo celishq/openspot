@@ -19,7 +19,7 @@ struct HubOverviewPage: PageView {
                 group("Needs You") {
                     lines(overview.needsYou) { item in
                         line(item) {
-                            Button(item.fix ?? "Allow…") { model.fix(item.id) }
+                            Button(item.status?.fix ?? "Allow…") { model.fix(item.id) }
                         }
                     }
                 }
@@ -48,7 +48,7 @@ struct HubOverviewPage: PageView {
 
     private func line(_ item: HubListItem, @ViewBuilder _ action: () -> some View) -> some View {
         HStack(spacing: SpotTokens.pageRowGap) {
-            HubItemIcon(model: model, kind: item.kind, side: SpotTokens.pageRowTile)
+            HubItemIcon(model: model, icon: item.icon, side: SpotTokens.pageRowTile)
             titled(item.title, item.line)
             Spacer(minLength: SpotTokens.pageTrailingGap)
             action()

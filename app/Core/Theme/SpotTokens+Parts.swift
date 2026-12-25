@@ -39,15 +39,15 @@ extension SpotTokens {
     public static var hubCanvasEdges: CGFloat { hubTop + hubMargin }
     public static let hubStageInset: CGFloat = 24
     public static let pageFormTop: CGFloat = 18
-    public static var hubListMin: CGFloat { 2 * (hubTileLeast + hubMargin) + hubTileGap }
+    public static let hubListMin: CGFloat = 280
     public static let hubPaneRoom: CGFloat = 120
     public static let hubSidebarInset: CGFloat = 8
     public static let hubHidePill: CGFloat = 36
     public static let hubHidePillInset: CGFloat = 16
     public static var hubHidePillFoot: CGFloat { glyph + 2 * hubMargin }
     public static let hubPinchStep: CGFloat = 0.1
-    public static var hubListMax: CGFloat { 3 * hubTile + 2 * hubTileGap + 2 * hubMargin }
-    public static var hubDetailsMax: CGFloat { 2 * hubListMax }
+    public static let hubListMax: CGFloat = 360
+    public static let hubDetailsMax: CGFloat = 1228
     public static var hubPanelSize: CGSize { CGSize(width: panelWidth, height: sevenRowHeight - 2 * halo) }
     public static var hubWindowMinSize: CGSize {
         CGSize(width: HubColumns.windowWidths.lowerBound, height: pageWindowMinSize.height)
@@ -62,10 +62,11 @@ extension SpotTokens {
     public static let hubRowGap: CGFloat = 2
     public static let hubListIcon: CGFloat = 22
     public static let hubListRow: CGFloat = hubListIcon
+    public static let hubSpotIcon: CGFloat = 28
+    public static let hubSpotRow: CGFloat = 36
     public static let hubAccountIcon: CGFloat = 40
     public static let hubAccountRow: CGFloat = hubAccountIcon + hubRowPadding
     public static let hubDot: CGFloat = 7
-    public static let hubHeadTop: CGFloat = 14
     public static let groupGap: CGFloat = 8
     public static let hubHeadCountInset: CGFloat = 13
     public static let hubHeadLead: CGFloat = 4
@@ -493,12 +494,7 @@ extension SpotTokens {
     public static let pageMenuFooterLines = 2
     public static let storePreviewWidth: CGFloat = 240
     public static let storePreviewHeight: CGFloat = 84
-    public static let hubTile: CGFloat = 190
-    public static let hubTileLeast: CGFloat = 124
     public static let dragStart: CGFloat = 10
-    public static let hubTileGap: CGFloat = 12
-    public static let hubTileInset: CGFloat = 4
-    public static let hubTileRing: CGFloat = 2
     public static let hubSlotRing: CGFloat = 1
     public static let hubSlotDash: CGFloat = 2
     public static let hubSlotInset: CGFloat = 4

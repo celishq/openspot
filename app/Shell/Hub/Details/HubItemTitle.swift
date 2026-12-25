@@ -31,7 +31,7 @@ struct HubItemTitle: PageView {
 
     private var words: some View {
         HStack(spacing: SpotTokens.pageRowGap) {
-            HubItemIcon(model: model, kind: item.kind, side: SpotTokens.pageCompactTile)
+            HubItemIcon(model: model, icon: item.icon, side: SpotTokens.pageCompactTile)
             VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
                 Text(item.title)
                     .font(SpotType.pageHero)
@@ -66,7 +66,7 @@ struct HubItemTitle: PageView {
             } else {
                 let isRunning = item.act != nil && item.act != .judging(.rejected)
                 HStack(spacing: SpotTokens.hubHeroGap) {
-                    if item.proposal != nil {
+                    if item.store?.proposal != nil {
                         HubRejectButton(model: model, item: item)
                     }
                     Button { model.takeOffer() } label: {

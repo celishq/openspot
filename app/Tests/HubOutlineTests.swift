@@ -7,22 +7,22 @@ final class HubOutlineTests: XCTestCase {
     }
 
     func testEachSectionHasAHeadAndItsRowsOnlyWhileOpen() {
-        var folded = HubGroup(title: "Folded", items: [item("b")])
+        var folded = HubGroup(.new, items: [item("b")])
         folded.isFolded = true
-        let outline = HubOutline(groups: [HubGroup(title: "", items: [item("a")]), folded, HubGroup(title: "Open", items: [item("c")], state: .loading)], elsewhere: nil)
+        let outline = HubOutline(groups: [HubGroup(.all, items: [item("a")]), folded, HubGroup(.featured, items: [item("c")], state: .loading)], elsewhere: nil)
 
         XCTAssertEqual(outline.ids, [nil, "a", nil, nil, nil, "c"])
     }
 
     func testAShowAllAndAnElsewhereEachTakeARow() {
-        let more = HubGroup(title: "More", items: [item("a"), item("b")]).narrowed(to: [item("a")], of: 2)
+        let more = HubGroup(.rest(isAlone: false), items: [item("a"), item("b")]).narrowed(to: [item("a")], of: 2)
         let outline = HubOutline(groups: [more], elsewhere: HubElsewhere(tab: .store, count: 3))
 
         XCTAssertEqual(outline.ids, [nil, "a", nil, nil])
     }
 
     func testARowIsFoundOnlyInAnOutlineOfTheSameCount() {
-        let outline = HubOutline(groups: [HubGroup(title: "", items: [item("a")])], elsewhere: nil)
+        let outline = HubOutline(groups: [HubGroup(.all, items: [item("a")])], elsewhere: nil)
 
         XCTAssertEqual(outline.id(at: 1, in: 2), "a")
         XCTAssertEqual(outline.index(of: "a", in: 2), 1)

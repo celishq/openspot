@@ -12,7 +12,7 @@ struct HubStorePage: PageView {
             facts(of: page)
             StoreAbout(store: store, page: page)
                 .id(page.id)
-            HubStoreStanding(model: model, item: item)
+            HubStoreSection(model: model, item: item)
         }
     }
 

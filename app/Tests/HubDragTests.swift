@@ -19,13 +19,6 @@ final class HubDragTests: PanelCase {
         model.openHub()
     }
 
-    private func keepTile(of id: String, at origin: CGPoint, width: CGFloat) throws -> CGRect {
-        let grid = TileLayout(sections: [.init(id: "all", head: 0, tiles: [.init(id: id, line: 0)])], width: width, words: .init(title: 16, line: 14))
-        model.hub.keep(grid: grid)
-        model.hub.keep(gridOrigin: { origin })
-        return try XCTUnwrap(grid.frame(of: id)).offsetBy(dx: origin.x, dy: origin.y)
-    }
-
     private func place(of id: String) -> SpotPlacement? {
         model.visible.firstIndex { $0.id == id }.flatMap { index in model.placements.first { $0.index == index } }
     }
@@ -45,27 +38,15 @@ final class HubDragTests: PanelCase {
     func testADragThatStartsWhileThePreviewIsClosedOpensItAndADragWhileItShowsLeavesIt() async throws {
         try await openHub()
         model.showPane(false)
-        XCTAssertFalse(model.hub.isPaneShown)
+        XCTAssertFalse(model.hub.pane.isShown)
 
         model.dragItem("wide", to: .zero)
 
-        XCTAssertTrue(model.hub.isPaneShown)
+        XCTAssertTrue(model.hub.pane.isShown)
         model.dropItem(at: .zero)
         model.dragItem("wide", to: .zero)
-        XCTAssertTrue(model.hub.isPaneShown)
+        XCTAssertTrue(model.hub.pane.isShown)
         model.dropItem(at: .zero)
-    }
-
-    func testAPointOfATileFindsItsCardOnlyWhereTheCardLies() async throws {
-        try await openHub()
-        model.show(layout: .grid)
-        let tile = try keepTile(of: "wide", at: CGPoint(x: 40, y: 60), width: 180)
-        let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
-        let fit = try XCTUnwrap(model.cardFit(of: item, tileWidth: tile.width))
-
-        XCTAssertEqual(model.hubCard(atWindow: CGPoint(x: tile.minX + fit.rect.midX, y: tile.minY + fit.rect.midY)), "wide")
-        XCTAssertNil(model.hubCard(atWindow: CGPoint(x: tile.midX, y: tile.maxY - 1)))
-        XCTAssertNil(model.hubCard(atWindow: CGPoint(x: tile.maxX + 1, y: tile.midY)))
     }
 
     func testASpotOffThePanelDroppedOnItLandsOnTheCellUnderThePointerAtItsOwnSize() async throws {
@@ -128,41 +109,6 @@ final class HubDragTests: PanelCase {
         host.heldEnds?.forEach { $0() }
         XCTAssertNil(model.carried)
         XCTAssertEqual(model.resize?.id, "wide")
-    }
-
-    func testATileLiftsTheCardItShowsFromItsOwnPlaceAtItsOwnSizeAndGrowsToItsSizeOverThePanel() async throws {
-        try await openHub()
-        model.show(layout: .grid)
-        let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
-        let tile = try keepTile(of: "wide", at: CGPoint(x: 30, y: 200), width: 130)
-        let fit = try XCTUnwrap(model.cardFit(of: item, tileWidth: tile.width))
-        let source = fit.rect.offsetBy(dx: tile.minX, dy: tile.minY)
-        let start = CGPoint(x: source.minX + source.width / 4, y: source.midY)
-        let full = CGSize(width: SpotTokens.width(columns: 2), height: SpotTokens.height(rows: 1))
-        let away = CGPoint(x: start.x + 12, y: start.y + 5)
-
-        model.dragItem("wide", to: away, from: start)
-
-        let carry = try XCTUnwrap(model.carry)
-        XCTAssertLessThan(fit.scale, 1)
-        XCTAssertEqual(carry.scale, fit.scale, accuracy: 0.001)
-        let anchor = CGPoint(x: model.lift.origin.x + carry.grab.x * full.width, y: model.lift.origin.y + carry.grab.y * full.height)
-        XCTAssertEqual(anchor.x, away.x, accuracy: 0.01)
-        XCTAssertEqual(anchor.y, away.y, accuracy: 0.01)
-        XCTAssertEqual(anchor.x - carry.grab.x * full.width * carry.scale, source.minX + 12, accuracy: 0.01)
-        XCTAssertEqual(anchor.y - carry.grab.y * full.height * carry.scale, source.minY + 5, accuracy: 0.01)
-        model.dragItem("wide", to: point(at: try freeCell), from: start)
-        XCTAssertEqual(model.carry?.scale, 1)
-        XCTAssertEqual(model.carry?.isOverPanel, true)
-    }
-
-    func testAStoreSpotWhoseSamplesDrawNoCardFaceStillFitsTheStageAsItsCard() throws {
-        let spot = Spot(id: "plain", name: "Plain", url: try temporaryFolder().appendingPathComponent("plain.sh"))
-        let item = HubListItem(id: "plain", kind: .store(spot), title: "Plain", line: "")
-
-        let fit = try XCTUnwrap(model.cardFit(of: item, tileWidth: 130))
-
-        XCTAssertEqual(fit.size, spot.size)
     }
 
     func testASpotPickedUpFromTheListOrTheDetailsLeavesAnEmptySlotAtItsSourceUntilItIsDropped() async throws {
@@ -295,9 +241,9 @@ final class HubDragTests: PanelCase {
         model.dragItem("clock", to: point(at: cell))
         model.dropItem(at: point(at: cell))
 
-        XCTAssertEqual(model.hub.picked, "ticker")
+        XCTAssertEqual(model.hub.selection.picked, "ticker")
         try await wait("clock lands in its slot", until: { place(of: "clock")?.cell == cell })
-        XCTAssertEqual(model.hub.picked, "ticker")
+        XCTAssertEqual(model.hub.selection.picked, "ticker")
         XCTAssertEqual(model.hubStore?.page?.id, "ticker")
     }
 
@@ -323,11 +269,7 @@ final class HubDragTests: PanelCase {
 
     func testAMissedDropFliesBackToWhereTheCardWasPickedUpAndKeepsItsSlotEmptyUntilItLands() async throws {
         try await openHub()
-        model.show(layout: .grid)
-        let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
-        let tile = try keepTile(of: "wide", at: CGPoint(x: 30, y: 200), width: 130)
-        let fit = try XCTUnwrap(model.cardFit(of: item, tileWidth: tile.width))
-        let start = CGPoint(x: tile.minX + fit.rect.midX, y: tile.minY + fit.rect.midY)
+        let start = CGPoint(x: 60, y: 220)
         model.dragItem("wide", to: start, from: start)
         let home = model.lift.origin
         model.dragItem("wide", to: away, from: start)
@@ -338,7 +280,7 @@ final class HubDragTests: PanelCase {
 
         XCTAssertNil(model.drag)
         XCTAssertEqual(model.lift.origin, home)
-        XCTAssertEqual(model.carry?.scale ?? 0, fit.scale, accuracy: 0.001)
+        XCTAssertEqual(model.carry?.scale, 1)
         XCTAssertEqual(model.landing, "wide")
         XCTAssertEqual(model.hub.session.lifted, "wide")
         host.heldEnds?.forEach { $0() }
@@ -351,7 +293,7 @@ final class HubDragTests: PanelCase {
         let full = CGSize(width: SpotTokens.width(columns: 2), height: SpotTokens.height(rows: 1))
         let card = CGRect(x: 700, y: 120, width: full.width, height: full.height)
         model.hub.keep(detailsCard: "wide", at: card)
-        let start = model.hub.panelPoint(of: CGPoint(x: card.minX + card.width * 0.75, y: card.midY))
+        let start = model.hub.pane.panelPoint(of: CGPoint(x: card.minX + card.width * 0.75, y: card.midY))
 
         model.dragItem("wide", to: away, from: start)
 
@@ -370,12 +312,12 @@ final class HubDragTests: PanelCase {
         let card = CGRect(x: 700, y: 120, width: full.width, height: full.height)
         let moved = card.offsetBy(dx: -90, dy: 0)
         model.hub.keep(detailsCard: "wide", at: card)
-        model.dragItem("wide", to: away, from: model.hub.panelPoint(of: CGPoint(x: card.midX, y: card.midY)))
+        model.dragItem("wide", to: away, from: model.hub.pane.panelPoint(of: CGPoint(x: card.midX, y: card.midY)))
         model.hub.keep(detailsCard: "wide", at: moved)
 
         model.dropItem(at: away)
 
-        let home = model.hub.panelPoint(of: CGPoint(x: moved.midX, y: moved.midY))
+        let home = model.hub.pane.panelPoint(of: CGPoint(x: moved.midX, y: moved.midY))
         XCTAssertEqual(model.lift.origin.x, home.x - full.width / 2, accuracy: 0.01)
         XCTAssertEqual(model.lift.origin.y, home.y - full.height / 2, accuracy: 0.01)
     }

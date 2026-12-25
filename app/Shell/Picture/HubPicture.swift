@@ -30,7 +30,6 @@ enum HubPicture {
                 model.choose(Set(ids))
                 await until { ids.count != 1 || model.hub.pageItem?.spot == nil || model.hubStore?.page?.id == at || model.hubStore?.installedPage?.id == at }
             }
-            if let view = scene.view { model.show(layout: view) }
             if let grouping = scene.grouping { model.show(grouping: grouping) }
             for group in model.hub.groups where scene.folded.contains(group.title) { model.fold(group.id) }
             if scene.hidesPane { model.showPane(false) }
@@ -47,16 +46,16 @@ enum HubPicture {
                 window.setContentSize(SpotTokens.hubWindowMinSize)
             }
             PagePicture.save(window, to: path, isLight: scene.isLight, flattensGlass: true)
-            await until { model.hub.bounds != nil }
+            await until { model.hub.pane.bounds != nil }
             if let search = scene.search {
                 model.searchHub(search)
             }
             if let point = scene.menuAt {
-                let origin = model.hub.panelOrigin
+                let origin = model.hub.pane.panelOrigin
                 model.openRowMenu(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
             }
             if let point = scene.actionsAt {
-                let origin = model.hub.panelOrigin
+                let origin = model.hub.pane.panelOrigin
                 model.showPageMenu(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
                 await until { model.isMenuGrown }
                 if let index = model.menu?.shown.firstIndex(where: { !$0.children.isEmpty }) { model.point(at: .menuRow(index)) }
@@ -109,8 +108,8 @@ enum HubPicture {
     }
 
     private static func drag(_ id: String, to point: CGPoint, from start: CGPoint?, in model: SpotsModel) {
-        let onPanel = model.hub.panelPoint(of: point)
-        let from = start.map { model.hub.panelPoint(of: $0) }
+        let onPanel = model.hub.pane.panelPoint(of: point)
+        let from = start.map { model.hub.pane.panelPoint(of: $0) }
         guard let index = model.visible.firstIndex(where: { $0.id == id }), model.placements.indices.contains(index) else {
             return model.dragItem(id, to: onPanel, from: from)
         }

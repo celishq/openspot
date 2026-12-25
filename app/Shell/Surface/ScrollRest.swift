@@ -24,10 +24,6 @@ final class ScrollRest {
         moved = .infinity
     }
 
-    func settle() {
-        moved = -.infinity
-    }
-
     func still() async {
         while !isStill, !Task.isCancelled { try? await Task.sleep(for: Self.pause) }
     }
