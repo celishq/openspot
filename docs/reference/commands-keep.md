@@ -250,7 +250,11 @@ It's deprecated, and a later version removes it. Use [`open`](#open).
 
 `openspot file read <path>`
 
-[Paths](#paths) says what a path names.
+[Paths](#paths) says what a path names. Its exit code says whether the file is there:
+
+- `1` means that the file is missing.
+- `6` means that Openspot can't read it, such as a folder, or a file that your spot or Openspot may not read. Treat only
+  `1` as an empty file, so that you never write over one that is there.
 
 </details>
 

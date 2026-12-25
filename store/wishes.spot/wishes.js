@@ -96,8 +96,17 @@ function book(env) {
   return folder ? folder.replace(/\/+$/, "") + "/Wishes.md" : "Wishes.md"
 }
 
+/** The text of a file, or nothing when it is missing. A file that is there and cannot be read fails, so no list is
+ * written over it. */
+async function textOf(path, env) {
+  return env.file.read(path).catch((error) => {
+    if (error.cause === 1) return ""
+    throw error
+  })
+}
+
 async function readBook(env) {
-  return env.file.read(book(env)).catch(() => "")
+  return textOf(book(env), env)
 }
 
 /** Each wish of Wishes.md, and each type in the order of its headings. */
@@ -562,7 +571,11 @@ async function share(env) {
 async function move(env) {
   const picked = clean(await env.folder.pick())
   if (!picked || picked === clean(env.settings.folder)) return
-  const there = await env.file.read(picked + "/Wishes.md").then(() => true, () => false)
+  const there = await textOf(picked + "/Wishes.md", env).catch(() => null)
+  if (there === null) {
+    await env.notify(`Wishes can't read Wishes.md in ${picked}.`)
+    return
+  }
   const text = await readBook(env)
   if (!there && text) {
     if (!(await env.file.write(picked + "/Wishes.md", { stdin: text + "\n" }).then(() => true, () => false))) {
