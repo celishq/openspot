@@ -98,8 +98,7 @@ extension SpotsModel {
             if !isArranging, !attachments.chips.isEmpty, AttachmentLayout.area.contains(point) {
                 return attachments.isOn ? showChipMenu() : turnAttachment(by: 1)
             }
-            let origin = panelOrigin()
-            guard !isArranging, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
+            guard !isArranging, let id = card(at: inPanel(point)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
             selection = .card(index)
             if let target { openMenu(on: target) }
         }

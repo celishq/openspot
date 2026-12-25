@@ -37,7 +37,7 @@ struct SpotTipView: View {
               let placement = model.placements.at(index) else { return nil }
         let rect = placement.rect
         let inset = SurfaceEdge(card: placement.size).rim
-        let origin = model.panelOrigin()
+        let origin = model.panelOrigin(scrollOffset: model.panelScroll)
         return CGPoint(x: origin.x + rect.minX + inset, y: origin.y + rect.minY + inset + SpotTokens.cornerMark / 2)
     }
 }

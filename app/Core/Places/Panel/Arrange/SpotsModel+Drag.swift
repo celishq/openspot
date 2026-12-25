@@ -205,17 +205,11 @@ extension SpotsModel {
     }
 
     private var windowInPanel: CGRect {
-        let origin = panelOrigin()
-        return windowInFrame.offsetBy(dx: -origin.x, dy: -origin.y)
+        CGRect(origin: inPanel(windowInFrame.origin), size: windowInFrame.size)
     }
 
     private var windowInFrame: CGRect {
         CGRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: panelHeight.window).insetBy(dx: SpotTokens.padding, dy: SpotTokens.padding)
-    }
-
-    private func inWindow(_ point: CGPoint) -> CGPoint {
-        let origin = panelOrigin()
-        return CGPoint(x: point.x + origin.x, y: point.y + origin.y)
     }
 
     private func land(at target: PanelCell?) {
