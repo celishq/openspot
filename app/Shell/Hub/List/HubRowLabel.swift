@@ -1,19 +1,19 @@
 import OpenspotCore
 import SwiftUI
 
-struct HubSpotLabel<Icon: View>: View {
-    let title: String
-    let line: String
+struct HubRowLabel<Icon: View>: View {
+    let item: HubListItem
     let icon: Icon
 
     var body: some View {
         HStack(spacing: SpotTokens.hubRowPadding) {
             icon
             VStack(alignment: .leading, spacing: 0) {
-                Text(title)
-                if !line.isEmpty {
-                    Text(line)
+                Text(item.title)
+                if !item.line.isEmpty {
+                    Text(item.line)
                         .font(.subheadline)
+                        .fontWeight(.regular)
                         .foregroundStyle(.secondary)
                 }
             }

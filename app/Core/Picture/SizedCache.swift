@@ -15,22 +15,12 @@ public struct SizedCache<Key: Hashable, Picture> {
         kept[id]
     }
 
-    public mutating func keep(_ picture: Picture, of id: Key, sparing near: [Key]) {
+    public mutating func keep(_ picture: Picture, of id: Key) {
         held += bytes(picture) - (kept[id].map(bytes) ?? 0)
         kept[id] = picture
         guard held > limit else { return }
-        let spared = Set(near).union([id])
-        for far in kept.keys.filter({ !spared.contains($0) }) where held > limit {
-            held -= kept.removeValue(forKey: far).map(bytes) ?? 0
+        for other in kept.keys.filter({ $0 != id }) where held > limit {
+            held -= kept.removeValue(forKey: other).map(bytes) ?? 0
         }
-    }
-
-    public var isEmpty: Bool {
-        kept.isEmpty
-    }
-
-    public mutating func empty() {
-        kept = [:]
-        held = 0
     }
 }

@@ -2,25 +2,19 @@ import XCTest
 @testable import OpenspotCore
 
 final class SizedCacheTests: XCTestCase {
-    func testPicturesOverTheLimitLoseOnlyThoseNotSpared() {
+    func testPicturesOverTheLimitLoseOthersThanTheNewest() {
         var pictures = SizedCache<String, Int>(limit: 30, bytes: { $0 })
-        pictures.keep(10, of: "far", sparing: ["far"])
-        pictures.keep(10, of: "a", sparing: ["far", "a"])
-        pictures.keep(10, of: "b", sparing: ["a", "b"])
-        XCTAssertNotNil(pictures["far"])
+        for name in ["a", "b", "c", "d"] { pictures.keep(10, of: name) }
 
-        pictures.keep(10, of: "c", sparing: ["a", "b", "c"])
-
-        XCTAssertNil(pictures["far"])
-        XCTAssertNotNil(pictures["a"])
-        XCTAssertNotNil(pictures["b"])
-        XCTAssertNotNil(pictures["c"])
+        XCTAssertNotNil(pictures["d"])
+        XCTAssertEqual(["a", "b", "c"].filter { pictures[$0] != nil }.count, 2)
     }
 
     func testAPictureDrawnAgainCountsOnce() {
         var pictures = SizedCache<String, Int>(limit: 30, bytes: { $0 })
-        pictures.keep(10, of: "b", sparing: [])
-        for _ in 0..<5 { pictures.keep(20, of: "a", sparing: ["a"]) }
+        pictures.keep(10, of: "b")
+        for _ in 0..<5 { pictures.keep(20, of: "a") }
+
         XCTAssertNotNil(pictures["b"])
     }
 }

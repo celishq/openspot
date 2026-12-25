@@ -136,7 +136,7 @@ extension SpotsModel {
             updateVisible()
             if !drag.isGuest { selection = .card(drag.index) }
             if var held = carry, drag.origin != .panel, !onPanel {
-                held.goHome(to: held.source.flatMap { _ in detailsCard(of: drag.id) })
+                held.goHome(to: held.isFromPage ? detailsCard(of: drag.id) : nil)
                 lift.origin = held.home
                 carry = held
             } else {
@@ -179,7 +179,7 @@ extension SpotsModel {
         host.nextFrame { [weak self] in
             guard let self else { return }
             guard gesture == nil, carry?.entry.id == id else { return endArrival(of: id) }
-            held.goHome(to: held.source.flatMap { _ in self.detailsCard(of: id) })
+            held.goHome(to: held.isFromPage ? self.detailsCard(of: id) : nil)
             change(.move, {
                 hub.session.arrivals.removeAll { $0.id == id }
                 lift.origin = held.home

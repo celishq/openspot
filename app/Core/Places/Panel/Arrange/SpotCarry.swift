@@ -10,7 +10,7 @@ public struct SpotCarry: Equatable {
     var isOverHideDrop = false
     public internal(set) var scale: CGFloat
     public let grab: CGPoint
-    let source: CGRect?
+    let isFromPage: Bool
     private(set) var home = CGPoint.zero
 
     public init(entry: SpotsModel.Entry, size: SpotSize, scale: CGFloat = 1) {
@@ -20,7 +20,7 @@ public struct SpotCarry: Equatable {
         look = nil
         isOverPanel = true
         grab = scale == 1 ? .zero : CGPoint(x: 0.5, y: 0.5)
-        source = nil
+        isFromPage = false
     }
 
     init(entry: SpotsModel.Entry, size: SpotSize, look: SpotState?, at start: CGPoint, of source: CGRect?) {
@@ -29,7 +29,7 @@ public struct SpotCarry: Equatable {
         self.size = size
         self.look = look
         isOverPanel = false
-        self.source = source
+        isFromPage = source != nil
         scale = 1
         grab = if let card = source {
             CGPoint(x: min(max((start.x - card.minX) / card.width, 0), 1), y: min(max((start.y - card.minY) / card.height, 0), 1))

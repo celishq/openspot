@@ -9,9 +9,10 @@ struct HubRow: View {
         let isAccount = item.kind == .page(.account)
         HStack(spacing: 0) {
             if item.spot != nil {
-                HubSpotLabel(title: item.title, line: item.line, icon: icon(side: SpotTokens.hubSpotIcon))
+                HubRowLabel(item: item, icon: icon(side: SpotTokens.hubSpotIcon))
             } else if isAccount {
-                HubAccountLabel(item: item, icon: icon(side: SpotTokens.hubAccountIcon))
+                HubRowLabel(item: item, icon: icon(side: SpotTokens.hubAccountIcon))
+                    .fontWeight(.semibold)
             } else {
                 Label {
                     Text(item.title)

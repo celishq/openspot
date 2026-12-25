@@ -39,7 +39,7 @@ final class KeptPictures {
             image = context.makeImage()
         }
         guard let image, loads.isSettled else { return nil }
-        kept.keep(image, of: key, sparing: [])
+        kept.keep(image, of: key)
         return image
     }
 }
