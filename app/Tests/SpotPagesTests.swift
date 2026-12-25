@@ -38,6 +38,23 @@ final class SpotPagesTests: SpotRunsCase {
         try await wait("the read of the first sheet") { self.log().count == 3 }
     }
 
+    func testTheSearchWordsOfEachPageShowWhenItAnswersAndAtOnceOnTheWayBack() async throws {
+        try script(toml: "title = 'Trips'", "page=$(\(TestSpot.input("route")))\nprintf 'field=find\\nvariant=search\\nplaceholder=Search %s\\n\\nitem=a\\ntitle=A\\n' \"${page:-first}\"")
+        let sheet = try sheet()
+        let words = { SpotsModel.Entry(spot: sheet.spot, run: sheet).searchWord }
+        XCTAssertEqual(words(), "trips")
+        runs.panelOpened()
+        sheet.open(onReady: {})
+        try await wait("the words of the first page") { words() == "first" }
+
+        sheet.show(FlowSheet(spot: sheet.spot.id, route: "detail"))
+        XCTAssertEqual(words(), "first")
+        try await wait("the words of the next page") { words() == "detail" }
+        sheet.show(FlowSheet(spot: sheet.spot.id))
+
+        XCTAssertEqual(words(), "first")
+    }
+
     func testARowSelectedWhileThePageItLeavesStillShowsLandsOnTheListItGoesBackTo() async throws {
         try script(toml: "", """
         page=$(\(TestSpot.input("route")))

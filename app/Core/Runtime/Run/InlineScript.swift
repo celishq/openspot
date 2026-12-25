@@ -273,6 +273,10 @@ final class InlineScript: @unchecked Sendable {
         return values
     }
 
+    static func blocks(in text: String) -> [[String: Any]] {
+        TextBlock.blocks(in: text).map(object)
+    }
+
     private static func object(of block: TextBlock) -> [String: Any] {
         var values: [String: Any] = [:]
         for field in block.fields {
@@ -316,7 +320,7 @@ final class InlineScript: @unchecked Sendable {
             }
         }
         let blocks: @convention(block) (JSValue) -> [[String: Any]] = { text in
-            TextBlock.blocks(in: text.isString ? text.toString() : "").map(Self.object)
+            Self.blocks(in: text.isString ? text.toString() : "")
         }
         let openspot = JSValue(newObjectIn: context)
         openspot?.setObject(blocks, forKeyedSubscript: "blocks" as NSString)

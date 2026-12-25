@@ -99,26 +99,6 @@ final class WishesChipTests: AttachmentCase {
         try await wait("the list read again") { self.model.runsByID["wishes"]?.list.lastRun == "share" && self.shownWishes == ["Rug"] }
     }
 
-    func testARowWhoseRemovalFailsComesBackToTheList() async throws {
-        try script("jars", toml: "title = 'Jars'", """
-        case "$1" in
-          remove) echo 'The jar is stuck.' >&2; exit 1 ;;
-          *) printf 'frame=\\n\\nbox=jars\\nrole=list\\n\\nitem=plum\\nparent=jars\\ntitle=Plum\\n\\nitem=fig\\nparent=jars\\ntitle=Fig\\n\\nbutton=remove\\nparent=jars\\ntitle=Remove\\nshortcut=cmd+backspace\\nconfirm=Removing the jar.\\nclose=false\\n' ;;
-        esac
-        """)
-        await openPanel()
-        model.press("jars")
-        try await wait("the jars") { self.model.openItems?.shown.map(\.title) == ["Plum", "Fig"] }
-
-        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "backspace", isCommand: true)))
-        XCTAssertEqual(model.openItems?.shown.map(\.title), ["Fig"])
-        let waiting = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait })
-        model.toasts.dismiss(waiting.id)
-
-        try await wait("the jar back") { self.model.openItems?.shown.map(\.title) == ["Plum", "Fig"] }
-        XCTAssertTrue(host.notes.contains { $0.contains("The jar is stuck.") })
-    }
-
     private var shownWishes: [String] {
         model.openItems?.shown.map(\.title).filter { ["Desk lamp", "Rug"].contains($0) }.sorted() ?? []
     }

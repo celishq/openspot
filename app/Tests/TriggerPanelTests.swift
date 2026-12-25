@@ -125,6 +125,39 @@ final class TriggerPanelTests: PanelCase {
         try await wait("the call") { (try? String(contentsOf: calls, encoding: .utf8)) == "go\n" }
     }
 
+    func testARowWhoseRemovalFailsComesBackToTheList() async throws {
+        try script("jars", toml: "title = 'Jars'", """
+        case "$1" in
+          remove) echo 'The jar is stuck.' >&2; exit 1 ;;
+          *) printf 'frame=\\n\\nbox=jars\\nrole=list\\n\\nitem=plum\\nparent=jars\\ntitle=Plum\\n\\nitem=fig\\nparent=jars\\ntitle=Fig\\n\\nbutton=remove\\nparent=jars\\ntitle=Remove\\nshortcut=cmd+backspace\\nconfirm=Removing the jar.\\nclose=false\\n' ;;
+        esac
+        """)
+        await openPanel()
+        model.press("jars")
+        try await wait("the jars") { self.model.openItems?.shown.map(\.title) == ["Plum", "Fig"] }
+
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "backspace", isCommand: true)))
+        XCTAssertEqual(model.openItems?.shown.map(\.title), ["Fig"])
+        let waiting = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait })
+        model.toasts.dismiss(waiting.id)
+
+        try await wait("the jar back") { self.model.openItems?.shown.map(\.title) == ["Plum", "Fig"] }
+        XCTAssertTrue(host.notes.contains { $0.contains("The jar is stuck.") })
+    }
+
+    func testAHeldKeyOfAButtonIsTakenAndPressesItOnce() async throws {
+        let calls = try going("frame", shows: "frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\nshortcut=cmd+1\\n")
+        await openPanel()
+        model.pushFirst("frame", moving: true)
+        try await wait("the button") { self.model.openParts?.parts.contains { $0.id == "go" } == true }
+
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "1", isCommand: true, isRepeat: true)))
+        XCTAssertEqual(model.runsByID["frame"]?.calls.contains { $0.handler == "go" }, false)
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "1", isCommand: true)))
+
+        try await wait("the call") { (try? String(contentsOf: calls, encoding: .utf8)) == "go\n" }
+    }
+
     func testAButtonHandsItsActionTheValuesItHadAtThePress() async throws {
         let shown = folder.appendingPathComponent("shown")
         let calls = folder.appendingPathComponent("calls")
