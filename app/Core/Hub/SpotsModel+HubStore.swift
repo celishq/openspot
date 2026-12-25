@@ -30,7 +30,7 @@ extension SpotsModel {
 
     public func removeFromStore(reason: String = "") {
         asOnePress {
-            guard let item = hub.pickedItem, item.removalRight != nil, item.act == nil, let store = hubStore else { return }
+            guard let item = hub.pageItem, item.removalRight != nil, item.act == nil, let store = hubStore else { return }
             let account = account
             Task {
                 await store.remove(item.id, reason: reason, by: account)

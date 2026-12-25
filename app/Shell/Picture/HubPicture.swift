@@ -28,7 +28,7 @@ enum HubPicture {
                 let ids = at == "none" ? [] : at.split(separator: ",").map(String.init)
                 await until { ids.allSatisfy { id in model.hub.items.contains { $0.id == id } } }
                 model.choose(Set(ids))
-                await until { ids.count != 1 || model.hub.pickedItem?.spot == nil || model.hubStore?.page?.id == at || model.hubStore?.installedPage?.id == at }
+                await until { ids.count != 1 || model.hub.pageItem?.spot == nil || model.hubStore?.page?.id == at || model.hubStore?.installedPage?.id == at }
             }
             if let view = scene.view { model.show(layout: view) }
             if let grouping = scene.grouping { model.show(grouping: grouping) }
@@ -57,7 +57,7 @@ enum HubPicture {
             }
             if let point = scene.actionsAt {
                 let origin = model.hub.panelOrigin
-                model.showPickedMenu(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
+                model.showPageMenu(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
                 await until { model.isMenuGrown }
                 if let index = model.menu?.shown.firstIndex(where: { !$0.children.isEmpty }) { model.point(at: .menuRow(index)) }
             }

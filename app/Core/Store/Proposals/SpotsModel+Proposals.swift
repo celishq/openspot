@@ -35,7 +35,7 @@ extension SpotsModel {
 
     private func judgeProposal(_ verdict: StoreVerdict, reason: String) {
         asOnePress {
-            guard let proposal = hub.pickedItem?.proposal, proposal.state == .waiting else { return }
+            guard let proposal = hub.pageItem?.proposal, proposal.state == .waiting else { return }
             hub.change(proposal.event, to: .judging(verdict))
             let (places, account) = (files, account)
             Task {

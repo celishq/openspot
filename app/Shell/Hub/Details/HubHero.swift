@@ -80,7 +80,7 @@ struct HubHero: PageView {
                     .modifier(HubCardLift(model: model, id: item.id, size: card.size))
                     .modifier(StageWell())
             }
-        case .page, .row:
+        case .page, .setting:
             EmptyView()
         }
     }

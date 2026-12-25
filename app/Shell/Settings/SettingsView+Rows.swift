@@ -80,7 +80,11 @@ extension SettingsView {
 
 extension View {
     func settingsTarget(_ item: String, of book: SettingsBook) -> some View {
-        listRowBackground(book.target == item ? Color.accentColor.opacity(SpotTheme.settingsTarget) : nil)
-            .id(item)
+        background {
+            if book.target == item {
+                Color.accentColor.opacity(SpotTheme.settingsTarget).padding(-SpotTokens.pageRowInset)
+            }
+        }
+        .id(item)
     }
 }

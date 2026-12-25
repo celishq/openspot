@@ -26,7 +26,7 @@ extension SpotsModel {
 
     public func handleKey(_ key: ActionKey, editing: HubEditing) -> Bool {
         guard !isHubOpen || editing == .none || key.name == "escape" || key.isCommand && key.name.count == 1 else { return false }
-        guard key != ActionKey(name: "w", isCommand: true) || hasHubPage else { return false }
+        guard key != ActionKey(name: "w", isCommand: true) || hasStoreAsk else { return false }
         return takeZoomKey(key) || handleKey(key)
     }
 
@@ -37,7 +37,7 @@ extension SpotsModel {
     }
 
     public func takeSearchKey(_ key: ActionKey, editing: HubEditing) -> HubSearchTurn? {
-        guard isHubOpen, menu == nil, !hasHubPage, gesture == nil, carry == nil, let turn = hub.searchTurn(of: key, editing: editing) else { return nil }
+        guard isHubOpen, menu == nil, !hasStoreAsk, gesture == nil, carry == nil, let turn = hub.searchTurn(of: key, editing: editing) else { return nil }
         asOnePress {
             switch turn {
             case .focus: hub.focusSearch()
@@ -90,8 +90,8 @@ extension SpotsModel {
             guard let id = hub.row(at: point) else { return openPaneMenu(at: point) }
             hub.session.hasListFocus = true
             hub.pick(id)
-            takePick()
-            openPickedMenu(at: point)
+            takePage()
+            openPageMenu(at: point)
         }
     }
 
@@ -106,10 +106,10 @@ extension SpotsModel {
         openMenu(on: Target(entry: visible[placement.index], item: nil))
     }
 
-    public func showPickedMenu(at click: CGPoint? = nil) {
+    public func showPageMenu(at click: CGPoint? = nil) {
         asOnePress {
             guard isHubOpen, menu == nil else { return }
-            openPickedMenu(at: click, from: click.map(hub.toolbarFoot))
+            openPageMenu(at: click, from: click.map(hub.toolbarFoot))
         }
     }
 
@@ -120,9 +120,9 @@ extension SpotsModel {
         return ActionMenuFrame(row: item, pointer: pointer, height: menu.fullHeight, bounds: shown)
     }
 
-    var hubPageRow: KeyRow {
+    var storeAskRow: KeyRow {
         .any { [self] key in
-            guard hasHubPage else { return nil }
+            guard hasStoreAsk else { return nil }
             guard key.name == "escape" || (key.isCommand && key.name == "w") else { return false }
             hubStore?.dismissAsk()
             return true
@@ -134,7 +134,7 @@ extension SpotsModel {
         return [
             KeyRow("up", act: { [self] key in hub.session.hasListFocus ? movePick(by: -1, isRepeat: key.isRepeat) : nil }),
             KeyRow("down", act: { [self] key in hub.session.hasListFocus ? movePick(by: 1, isRepeat: key.isRepeat) : nil }),
-            KeyRow("k", command: true, act: { [self] _ in hub.session.hasListFocus && hub.pickedItem?.spot != nil ? openPickedMenu() : nil }),
+            KeyRow("k", command: true, act: { [self] _ in hub.session.hasListFocus && hub.pageItem?.spot != nil ? openPageMenu() : nil }),
             KeyRow(" ", act: { [self] _ in switchPicked() }),
             KeyRow("backspace", command: true, act: { [self] _ in hub.session.hasListFocus && hub.choice.trashes ? trashPicked() : nil }),
         ] + HubTab.allCases.enumerated().map { [self] index, tab in
@@ -159,8 +159,8 @@ extension SpotsModel {
     }
 
     @discardableResult
-    private func openPickedMenu(at point: CGPoint? = nil, from trigger: CGRect? = nil) -> Bool {
-        guard let id = hub.picked, let entry = entries.first(where: { $0.id == id && $0.item == nil }), let row = trigger ?? hub.rect(ofRow: id) else { return false }
+    private func openPageMenu(at point: CGPoint? = nil, from trigger: CGRect? = nil) -> Bool {
+        guard let picked = hub.picked, let id = hub.pageItem?.id, let entry = entries.first(where: { $0.id == id && $0.item == nil }), let row = trigger ?? hub.rect(ofRow: picked) else { return false }
         hub.session.menuRow = row
         hub.session.menuPointer = point
         openMenu(on: Target(entry: entry, item: nil))

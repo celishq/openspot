@@ -4,7 +4,7 @@ import SwiftUI
 extension SettingsView {
     @ViewBuilder
     func spotPage(of standing: SpotStanding) -> some View {
-        ForEach(inspected.parts, id: \.self) { part in
+        ForEach(HubPart.ofSpot, id: \.self) { part in
             self.part(part, of: standing, inspected)
         }
     }

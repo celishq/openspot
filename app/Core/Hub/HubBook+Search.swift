@@ -40,6 +40,7 @@ extension HubBook {
         found = next
         regroup()
         followsSearch = isSearching
+        if !isSearching { settle() }
         return true
     }
 
@@ -67,7 +68,7 @@ extension HubBook {
         let count = shownAll.contains(HubGroup.settings) ? Int.max : SpotTokens.hubSearchPicks
         let rows = settingsIndex.rows(matching: words, count: count)
         HubMeter.meter?.rowBuilds += rows.rows.count
-        next.settings = rows.rows.map { HubListItem(id: $0.item, kind: .row($0), title: $0.title, line: $0.name) }
+        next.settings = rows.rows.map { HubListItem(id: $0.row.item, kind: .setting($0), title: $0.row.title, line: $0.row.name) }
         next.settingsCount = rows.total
     }
 

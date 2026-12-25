@@ -18,7 +18,7 @@ public struct KeyboardPage: Equatable, Sendable {
         let ofApp = rows.all.filter { $0.isSpotKey && rows.page(of: $0) == .top(.keyboard) }
         app = rows.rows(in: .keyboard) + ofApp.filter { $0.item == target || isSet($0) }
         panel = rows.panelShortcuts
-        let keys = Dictionary(grouping: rows.all.filter(\.isSpotKey), by: \.spot)
+        let keys = Dictionary(grouping: rows.all.filter { $0.isSpotKey && rows.page(of: $0) != .top(.keyboard) }, by: \.spot)
         for standing in standings.all {
             let own = keys[standing.id] ?? []
             let set = own.filter(isSet)

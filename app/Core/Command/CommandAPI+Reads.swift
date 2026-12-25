@@ -19,7 +19,7 @@ extension CommandAPI {
     func settingRows() async throws -> SettingRows {
         let scan = try places.spots.scan()
         let rows = try await settingCalls.rows(of: nil, config: places.config.read(), scan: scan)
-        return SettingRows(rows, spots: Set(scan.scripts.filter(\.hasSettingsPage).map(\.id)))
+        return SettingRows(rows, spots: Set(scan.scripts.filter(\.isListedInHub).map(\.id)))
     }
 
     func answer(_ call: any NounCall, as name: String) async -> CommandAnswer {

@@ -23,20 +23,20 @@ extension SpotsModel {
     func revealingPane(_ act: () -> Void) {
         let before = panePreview
         act()
-        takePick()
+        takePage()
         guard isHubOpen, !hub.isPaneShown, panePreview != before, panePreview?.isInPane == true else { return }
         showPane(true)
     }
 
     var shownPage: SettingsPage.Section? {
-        guard isHubOpen, case .page(let section)? = hub.pickedItem?.kind else { return nil }
+        guard isHubOpen, case .page(let section)? = hub.pageItem?.kind else { return nil }
         return section
     }
 
     func takePanePreview() {
-        if let pointed = hub.session.pointedPlace, pointed.spot != hub.picked { hub.session.pointedPlace = nil }
+        if let pointed = hub.session.pointedPlace, pointed.spot != hub.pageItem?.id { hub.session.pointedPlace = nil }
         if shownPage != .look { hub.session.pointedLook = nil }
-        let next = isHubOpen ? PanePreview(of: hub.pickedItem, pointed: hub.session.pointedPlace?.row, alias: hub.picked.flatMap(openedAlias), demo: demoType, look: hub.session.pointedLook) : nil
+        let next = isHubOpen ? PanePreview(of: hub.pageItem, pointed: hub.session.pointedPlace?.row, alias: (hub.pageItem?.id).flatMap(openedAlias), demo: demoType, look: hub.session.pointedLook) : nil
         let last = panePreview
         guard next != last else { return takeDemoMenu() }
         panePreview = next

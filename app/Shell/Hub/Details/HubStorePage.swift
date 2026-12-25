@@ -7,7 +7,7 @@ struct HubStorePage: PageView {
 
     var body: some View {
         if let store = model.hubStore, let page = store.page, page.id == item.id, !store.isFetchingPage {
-            ForEach(item.parts, id: \.self) { part in
+            ForEach(HubPart.ofStore, id: \.self) { part in
                 switch part {
                 case .stage, .title:
                     HubHero(model: model, item: item, part: part)

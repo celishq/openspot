@@ -25,13 +25,14 @@ extension HubBook {
     }
 
     private var stop: HubStop {
-        HubStop(tab: tab, picked: picked, page: settingsPage)
+        guard foundRow != nil, let pageItem else { return HubStop(tab: tab, picked: picked, page: settingsPage) }
+        return HubStop(tab: pageItem.isYours ? .spots : .settings, picked: pageItem.id, page: settingsPage)
     }
 
     func leave() -> HubStop {
         endOpening()
         var left = here ?? stop
-        left.listOffset = listOffset
+        left.listOffset = foundRow == nil ? listOffset : nil
         return left
     }
 
@@ -48,7 +49,7 @@ extension HubBook {
         land(on: next.tab, picking: next.picked, start: next.listOffset.map(HubListStart.init(kept:)) ?? next.picked.map(HubListStart.row))
         if next.listOffset != nil { listOffset = next.listOffset }
         subpage = next.page.flatMap { page in next.picked.map { ($0, page) } }
-        isPickStale = true
+        isPageStale = true
         here = next
         takeTrail()
     }
