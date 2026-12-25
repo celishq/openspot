@@ -275,6 +275,12 @@
             "string"
           ]
         },
+        "openspot.folder.change" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
         "openspot.mac.sleep" : {
           "type" : "boolean"
         },

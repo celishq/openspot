@@ -210,6 +210,7 @@ extension SpotRun {
     }
 
     func showOnce() {
-        if spot.hasSheet { show(need: .change) }
+        guard spot.hasSheet else { return }
+        show(need: .change, event: spot.triggers.searchesSheet && !list.query.isEmpty ? .sheet : nil)
     }
 }

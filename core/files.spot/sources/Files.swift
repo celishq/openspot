@@ -22,6 +22,7 @@ struct Files {
             if call.value("openspot.event") == "openspot.panel.open" { offer(call); return "" }
             let folders = begin(call)
             return list(Search(""), folders: folders)
+        case "openspot.folder.change": offer(call)
         case "openspot.sheet.text": return list(Search(call.value("openspot.value") ?? ""), folders: call.values("setting.folders"))
         case "press":
             let item = call.value("openspot.item") ?? ""

@@ -15,6 +15,7 @@ extension SpotsModel {
             openHubStore()
             enterArrange(motion: nil) { hubState = .front }
             loadHub(at: tab)
+            endAttachmentOpening()
             frontAtEnd = .hub
         }
     }
@@ -59,6 +60,7 @@ extension SpotsModel {
             updateVisible()
         }
         takePanePreview()
+        endAttachmentOpening()
         frontAtEnd = .hub
     }
 

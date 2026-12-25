@@ -11,7 +11,7 @@ Openspot reads nothing from the app in front until you press Tab.
 | ---------- | ------------------------------------------------------------------------------------------- |
 | Active App | The files you selected in Finder, else the text you selected, else your browser's front tab. |
 | Clipboard  | What you copied in the last 2 minutes, once you [turn Clipboard on](find-what-you-copied.md). |
-| Files      | A download, a screenshot or a file that came to a watched folder in the last 2 minutes. Choose the folders in its Settings. |
+| Files      | A download, a screenshot or a file that came to a watched folder in the last 2 minutes, or comes while the panel is open. Choose the folders in its Settings. |
 
 To hand on a file from Files or from the search, use its `⌘K` menu.
 

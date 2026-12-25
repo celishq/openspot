@@ -165,6 +165,7 @@ yes under Skip may come [only while the spot shows](#when-an-event-reaches-your-
 | `openspot.device.connect`   | read | When a USB device connects.                                 | `value`: its name                      | yes   | yes  |
 | `openspot.calendar.change`  | read | When a calendar entry from yesterday through your days changes. | None                               | no    | yes  |
 | `openspot.reminders.change` | read | When a reminder due through your days, or done since yesterday, changes. | None                      | no    | yes  |
+| `openspot.folder.change`    | act  | When a file or folder comes to, leaves or is renamed in a folder people chose in the settings of your spot. | `value`: the path of the folder that changed | yes | no |
 | `openspot.window.open`      | act  | When a window of an app opens. Needs the use `windows`.     | `value`: the app's bundle ID           | yes   | no   |
 | `openspot.window.close`     | act  | When a window of an app closes, also when the app quits. Needs the use `windows`. | `value`: the app's bundle ID | yes | no |
 | `openspot.channel.message`  | act  | When a message comes to a [channel](../connect/channels.md) that people picked for your spot, or changes. | `value`: the text; `message`: its id; `version`: names its words as they are now; `channel`: its name; `address`; `sent`; `wait`: until when its sender waits | yes | no |
@@ -195,6 +196,12 @@ yes under Skip may come [only while the spot shows](#when-an-event-reaches-your-
 - When you turn a spot on, the windows that are open bring no event. A window on another Space that Openspot hasn't seen
   yet brings none when it closes.
 - No event comes while the screen is locked.
+
+#### Folders
+
+- Openspot watches each folder in a setting whose [`takes`](spot-toml.md#settings) names `folder`, and nothing inside its
+  subfolders.
+- One event comes for a burst of changes. A hidden file, such as `.DS_Store`, and a change inside a file bring none.
 
 #### Messages of a channel
 
