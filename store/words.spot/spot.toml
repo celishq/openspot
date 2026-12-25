@@ -3,7 +3,7 @@ main = "words.js"
 title = "Words"
 icon = "character.book.closed"
 detail = "Learn a few words each day"
-size = ["strip", "large"]
+size = ["large"]
 places = ["card"]
 keywords = ["flashcards", "vocabulary", "language", "learn", "cards", "слова", "картки", "tarjetas"]
 
