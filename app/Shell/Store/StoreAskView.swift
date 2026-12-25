@@ -33,7 +33,7 @@ struct StoreAskView: View {
         case .install(let review), .clash(let review): review.id
         case .update(let change), .revert(let change): change.id
         }
-        return (model.hub.store + model.hub.installed).first { $0.id == id }
+        return (model.hub.store + model.hub.own).first { $0.id == id }
     }
 
     var body: some View {

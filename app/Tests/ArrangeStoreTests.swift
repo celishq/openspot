@@ -392,7 +392,7 @@ final class ArrangeStoreTests: PanelCase {
         _ = await model.showStore(nil, search: nil)
 
         XCTAssertEqual(model.hub.listStart, .top)
-        XCTAssertEqual(model.hub.selection.picked, model.hub.store.first { $0.offered?.isInstalled == false }?.id)
+        XCTAssertEqual(model.hub.selection.picked, model.hub.store.first { $0.store?.isInstalled == false }?.id)
     }
 
     func testShowStoreOpensTheSpotInDiscover() async throws {

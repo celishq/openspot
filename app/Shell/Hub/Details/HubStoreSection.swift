@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct HubStoreStanding: View {
+struct HubStoreSection: View {
     let model: SpotsModel
     let item: HubListItem
 

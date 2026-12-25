@@ -6,7 +6,7 @@ extension SpotsModel {
             guard isHubOpen else { return }
             let tab = hubTab(of: place)
             switch place {
-            case .page(.top(.attention)): hub.open(picking: hub.installed.first(where: \.needsYou)?.id, in: tab)
+            case .page(.top(.attention)): hub.open(picking: hub.own.first(where: \.needsYou)?.id, in: tab)
             case .page(.top(let section)): hub.open(picking: Self.item(of: section), in: tab)
             case .page(.accessOf(let id)):
                 hub.open(picking: Self.item(of: .access), in: tab)

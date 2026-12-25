@@ -128,7 +128,7 @@ final class ReviewQueueSpotTests: PanelCase {
         try await wait("the window with the name") { self.model.isHubOpen && self.model.hub.opening?.title == "Mugs Version 1" }
         XCTAssertEqual(model.hub.proposals.filter { !$0.isOpening }, [])
         files.finish()
-        try await wait("the page of the release") { self.model.hub.pickedItem?.offered?.proposal?.event == mugs.id && self.model.hub.opening == nil }
+        try await wait("the page of the release") { self.model.hub.pickedItem?.store?.proposal?.event == mugs.id && self.model.hub.opening == nil }
         XCTAssertEqual(model.hub.selection.picked, "mugs")
         XCTAssertNotEqual(cups.id, mugs.id)
     }
@@ -166,7 +166,7 @@ final class ReviewQueueSpotTests: PanelCase {
     private func openPage(of release: StoreRelease) async throws {
         try await openQueue()
         try await press("approve", of: release)
-        try await wait("the page of the release") { self.model.hub.pickedItem?.offered?.proposal?.state == .waiting }
+        try await wait("the page of the release") { self.model.hub.pickedItem?.store?.proposal?.state == .waiting }
     }
 
     func testThePageOfAReleaseShowsItsVerdictUntilItIsLeft() async throws {
@@ -190,7 +190,7 @@ final class ReviewQueueSpotTests: PanelCase {
         model.rejectProposal(reason: "No.")
 
         XCTAssertEqual(model.hub.pickedItem?.act, .judging(.rejected))
-        try await wait("the release to judge") { self.model.hub.pickedItem?.offered?.proposal?.state == .waiting }
+        try await wait("the release to judge") { self.model.hub.pickedItem?.store?.proposal?.state == .waiting }
         XCTAssertNil(model.hub.pickedItem?.act)
         XCTAssertTrue(verdicts().isEmpty)
     }

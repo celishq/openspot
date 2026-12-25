@@ -111,7 +111,7 @@ final class PublishStateTests: XCTestCase {
     }
 
     private func named(_ id: String, _ own: HubOwnSpot) -> HubListItem {
-        HubListItem(id: id, kind: .spot(own), title: id, line: "")
+        HubListItem(id: id, kind: .own(own), title: id, line: "")
     }
 
     private func yours(published: PublishState?, version: Int?, isEdited: Bool) -> HubOwnSpot {

@@ -42,7 +42,7 @@ public final class HubBook {
     @ObservationIgnored private var kept: [HubTab: HubTabState] = [:]
     @ObservationIgnored private var folded: Set<String> = []
     @ObservationIgnored private var heldUpdates: Set<String> = []
-    public private(set) var installed: [HubListItem] = []
+    public private(set) var own: [HubListItem] = []
     public private(set) var store: [HubListItem] = []
     @ObservationIgnored private var stores: [StoreShelf] = []
     @ObservationIgnored var isPageStale = false
@@ -89,12 +89,12 @@ public final class HubBook {
     }
 
     @discardableResult
-    func take(installed nextInstalled: [HubListItem], store nextStore: [HubListItem], pages nextPageGroups: [[HubListItem]] = [], stores nextStores: [StoreShelf] = []) -> Bool {
-        if nextInstalled != installed || nextStore != store || nextPageGroups != pageGroups || nextStores != stores {
+    func take(own nextOwn: [HubListItem], store nextStore: [HubListItem], pages nextPageGroups: [[HubListItem]] = [], stores nextStores: [StoreShelf] = []) -> Bool {
+        if nextOwn != own || nextStore != store || nextPageGroups != pageGroups || nextStores != stores {
             stores = nextStores
-            if nextInstalled != installed {
-                search.take(nextInstalled, of: .spots)
-                installed = nextInstalled
+            if nextOwn != own {
+                search.take(nextOwn, of: .spots)
+                own = nextOwn
             }
             if nextStore != store {
                 search.take(nextStore, of: .store)
@@ -327,16 +327,16 @@ public final class HubBook {
             listed = pageGroups.enumerated().map { HubGroup(id: "\(HubGroup.pages)/\($0.offset)", title: "", items: $0.element) }
         case .spots:
             listed = [
-                HubGroup(title: "Needs You", items: installed.filter(\.needsYou), isCounted: true),
-                HubGroup(updates: installed.filter { heldUpdates.contains($0.id) && !$0.needsYou }),
-            ] + grouping.groups(of: installed.filter { !$0.needsYou && !heldUpdates.contains($0.id) })
+                HubGroup(title: "Needs You", items: own.filter(\.needsYou), isCounted: true),
+                HubGroup(updates: own.filter { heldUpdates.contains($0.id) && !$0.needsYou }),
+            ] + grouping.groups(of: own.filter { !$0.needsYou && !heldUpdates.contains($0.id) })
         case .store:
             listed = HubShelf.groups(of: store, updates: heldUpdates, stores: stores)
         }
         sections = listed.filter { !$0.items.isEmpty || $0.state != nil }
-        let updates = installed.filter(\.hasUpdate).count
+        let updates = own.filter(\.hasUpdate).count
         if updates != updateCount { updateCount = updates }
-        let nextOverview = HubOverview(installed: installed, store: store)
+        let nextOverview = HubOverview(own: own, store: store)
         if nextOverview != overview { overview = nextOverview }
     }
 
@@ -359,7 +359,7 @@ public final class HubBook {
     }
 
     private func holdUpdates() {
-        heldUpdates.formUnion((installed + store).filter(\.hasUpdate).map(\.id))
+        heldUpdates.formUnion((own + store).filter(\.hasUpdate).map(\.id))
     }
 
     private func unfold(_ id: String?) {
@@ -422,7 +422,7 @@ public final class HubBook {
         case .overview: nil
         case .settings(.top(let section), _): pageGroups.joined().first { $0.kind == .page(section) }
         case .settings(.accessOf, _): pageGroups.joined().first { $0.kind == .page(.access) }
-        case .settings(.spotOf(let id), _): installed.first { $0.id == id }
+        case .settings(.spotOf(let id), _): own.first { $0.id == id }
         case .store(let id): store.first { $0.id == id }
         }
     }
@@ -430,7 +430,7 @@ public final class HubBook {
     private func lists(_ id: String?, in tab: HubTab) -> Bool {
         guard let id else { return true }
         return switch tab {
-        case .spots: installed.contains { $0.id == id }
+        case .spots: own.contains { $0.id == id }
         case .store: store.contains { $0.id == id }
         case .settings: pageGroups.joined().contains { $0.id == id }
         }

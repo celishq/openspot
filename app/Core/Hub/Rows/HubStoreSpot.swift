@@ -2,7 +2,7 @@ import Foundation
 
 public struct HubStoreSpot: Equatable, Sendable {
     public let spot: Spot
-    public var standing = HubStanding()
+    public var status = HubStatus()
     public var isInstalled = false
     public var level: SpotLevel?
     public var published: Date?
@@ -16,10 +16,10 @@ public struct HubStoreSpot: Equatable, Sendable {
 
     var offer: HubOffer? {
         if let proposal { return if case .judged(let verdict) = proposal.state { .judged(verdict) } else { .approve } }
-        return isInstalled ? standing.offer ?? .openInSpots : .get
+        return isInstalled ? status.offer ?? .openInSpots : .get
     }
 
     var mark: HubMark {
-        standing.hasUpdate ? .update : isInstalled ? .installed : .get
+        status.hasUpdate ? .update : isInstalled ? .installed : .get
     }
 }

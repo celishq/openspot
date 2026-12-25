@@ -548,7 +548,7 @@ final class RelayStoreTests: XCTestCase {
 
     func testAProposalOffersApproveUntilItIsJudged() {
         var item = HubListItem(id: "cups", kind: .store(HubStoreSpot(Spot(id: "cups", name: "Cups", url: URL(fileURLWithPath: "/cups.spot")))), title: "Cups", line: "")
-        item.offered?.isInstalled = true
+        item.store?.isInstalled = true
         let offer = { (state: Proposal.State) in
             item.take(Proposal(event: "event", title: "Cups Version 1", item: "cups", state: state))
             return item.offer

@@ -91,7 +91,7 @@ extension SpotsModel {
     @discardableResult
     func getPage() -> Bool {
         asOnePress {
-            guard let item = hub.pageItem, item.offered?.isInstalled == false, item.act == nil, let store = hubStore, store.page?.id == item.id else { return false }
+            guard let item = hub.pageItem, item.store?.isInstalled == false, item.act == nil, let store = hubStore, store.page?.id == item.id else { return false }
             hub.install(item.id, true)
             Task {
                 await store.installPage()
@@ -121,7 +121,7 @@ extension SpotsModel {
     private func openStore() {
         asOnePress {
             guard isHubOpen else { return }
-            hub.open(picking: hub.store.first { $0.offered?.isInstalled == false }?.id, in: .store, fromTop: true)
+            hub.open(picking: hub.store.first { $0.store?.isInstalled == false }?.id, in: .store, fromTop: true)
         }
     }
 
@@ -156,7 +156,7 @@ extension SpotsModel {
     }
 
     public func fetchStoreSpot(_ id: String) {
-        guard let item = hub.items.first(where: { $0.id == id }), item.offered?.isInstalled == false, let store = hubStore else { return }
+        guard let item = hub.items.first(where: { $0.id == id }), item.store?.isInstalled == false, let store = hubStore else { return }
         store.fetch(id)
     }
 }

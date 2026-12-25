@@ -14,7 +14,7 @@ public enum PanePreview: Equatable, Sendable {
             self = .look(look)
         case .page(.contextMenu):
             self = .menu(type)
-        case .spot:
+        case .own:
             if row == .alias, let word {
                 self = .alias(spot: item.id, word: word)
                 return

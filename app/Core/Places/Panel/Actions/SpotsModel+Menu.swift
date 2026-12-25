@@ -160,7 +160,7 @@ extension SpotsModel {
     }
 
     private func hubActions(on target: Target) -> [CommandAction] {
-        guard isHubOpen, hub.session.menuRow != nil, openSheetID(over: target) == nil, target.item == nil, hub.installed.contains(where: { $0.id == target.entry.id }) else { return [] }
+        guard isHubOpen, hub.session.menuRow != nil, openSheetID(over: target) == nil, target.item == nil, hub.own.contains(where: { $0.id == target.entry.id }) else { return [] }
         return [.showInStore, .reset]
     }
 

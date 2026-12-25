@@ -32,6 +32,6 @@ struct HubAbout: PageView {
             }
             canDoGroup(page)
         }
-        HubStoreStanding(model: model, item: item)
+        HubStoreSection(model: model, item: item)
     }
 }

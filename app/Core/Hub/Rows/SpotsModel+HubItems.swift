@@ -5,9 +5,9 @@ extension SpotsModel {
         guard isHubOpen else { return }
         let running = ownItems()
         let listed = Set(running.map(\.id))
-        let yours = running + turnedOffItems { !listed.contains($0.id) }
+        let own = running + turnedOffItems { !listed.contains($0.id) }
         let settings = SettingsPage.Section.groups.map { $0.map(settingsItem) }
-        hub.take(installed: yours, store: storeItems(yours: yours), pages: settings, stores: hubStore?.stores ?? [])
+        hub.take(own: own, store: storeItems(own: own), pages: settings, stores: hubStore?.stores ?? [])
         if pressDepth == 0 { takePage() }
     }
 
@@ -23,9 +23,9 @@ extension SpotsModel {
             .map { entry in
                 let id = entry.id
                 var own = HubOwnSpot(entry.spot)
-                own.standing.place = placed.contains(id) ? .onPanel : arranges(entry) ? .offPanel : HubPlace(withoutCard: entry.spot)
-                own.standing.hasUpdate = updates.contains(id)
-                own.standing.fix = waiting[id] ?? nil
+                own.status.place = placed.contains(id) ? .onPanel : arranges(entry) ? .offPanel : HubPlace(withoutCard: entry.spot)
+                own.status.hasUpdate = updates.contains(id)
+                own.status.fix = waiting[id] ?? nil
                 own.needsPermission = waiting[id] != nil
                 own.location = hubLocation(of: entry.spot)
                 own.size = entry.size
@@ -39,7 +39,7 @@ extension SpotsModel {
                     own.inStore = own.listing.flatMap { storeWatch?.releases[$0] }.map { .released($0.version, $0.status) } ?? .notPublished
                     own.removalRight = own.listing.map(removals.own.contains) == true ? .owner : nil
                 }
-                return HubListItem(id: id, kind: .spot(own), title: entry.spot.name, line: entry.spot.subtitle ?? entry.state.subtitle ?? "", act: storeAct(on: id), search: Self.foundItem(entry).searchText)
+                return HubListItem(id: id, kind: .own(own), title: entry.spot.name, line: entry.spot.subtitle ?? entry.state.subtitle ?? "", act: storeAct(on: id), search: Self.foundItem(entry).searchText)
             }
     }
 
@@ -49,27 +49,27 @@ extension SpotsModel {
             .sorted { $0.comesBefore($1) }
             .map { spot in
                 var own = HubOwnSpot(spot)
-                own.standing.place = .turnedOff
+                own.status.place = .turnedOff
                 own.location = hubLocation(of: spot)
                 own.picture = settingsBook.pictures[spot.id]
-                return HubListItem(id: spot.id, kind: .spot(own), title: spot.name, line: spot.subtitle ?? "")
+                return HubListItem(id: spot.id, kind: .own(own), title: spot.name, line: spot.subtitle ?? "")
             }
     }
 
-    private func storeItems(yours: [HubListItem]) -> [HubListItem] {
-        let had = Dictionary(yours.map { ($0.id, $0) }) { first, _ in first }
+    private func storeItems(own: [HubListItem]) -> [HubListItem] {
+        let had = Dictionary(own.map { ($0.id, $0) }) { first, _ in first }
         let home = StoreSource.relay(files.defaultStore(in: config)).address
         let listedAtHome = Set(hubStore?.stores.first { $0.id == home }?.spots ?? [])
         let removals = storeRemovals
         return (hubStore?.offered ?? []).map { card in
-            var offered = HubStoreSpot(card.spot)
-            offered.isInstalled = card.copy != .missing
-            if offered.isInstalled, let standing = had[card.id]?.standing { offered.standing = standing }
-            offered.level = SpotReach(spot: card.spot).level
-            offered.published = card.published
-            offered.listing = card.listing
-            offered.removalRight = listedAtHome.contains(card.id) ? card.listing.flatMap(removals.right) : nil
-            return HubListItem(id: card.id, kind: .store(offered), title: card.spot.name, line: card.spot.subtitle ?? "", act: storeAct(on: card.id))
+            var store = HubStoreSpot(card.spot)
+            store.isInstalled = card.copy != .missing
+            if store.isInstalled, let status = had[card.id]?.status { store.status = status }
+            store.level = SpotReach(spot: card.spot).level
+            store.published = card.published
+            store.listing = card.listing
+            store.removalRight = listedAtHome.contains(card.id) ? card.listing.flatMap(removals.right) : nil
+            return HubListItem(id: card.id, kind: .store(store), title: card.spot.name, line: card.spot.subtitle ?? "", act: storeAct(on: card.id))
         }
     }
 

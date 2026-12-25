@@ -129,7 +129,7 @@ final class AccessGrantTests: PanelCase {
         _ = try await callApp(["access", "grant", "--next"])
 
         try await wait("the ask for the screen") { self.accesses.asks == [.screen] }
-        try await wait("the restart offered") { self.model.grant?.allow == "Quit & Reopen" }
+        try await wait("the restart store") { self.model.grant?.allow == "Quit & Reopen" }
         XCTAssertEqual(self.host.restarts, 0)
         model.endGrant()
         _ = try await callApp(["access", "grant", "screen"])
@@ -142,7 +142,7 @@ final class AccessGrantTests: PanelCase {
         try await wait("the screen step") { self.model.grant?.step == .screen }
         host.restarts = 0
         _ = try await callApp(["access", "grant", "--next"])
-        try await wait("the restart offered") { self.model.grant?.allow == "Quit & Reopen" }
+        try await wait("the restart store") { self.model.grant?.allow == "Quit & Reopen" }
         _ = try await callApp(["access", "grant", "--next"])
         try await wait("the restart for the screen") { self.host.restarts == 1 }
 
@@ -739,6 +739,6 @@ final class AccessGrantTests: PanelCase {
 
         await model.settingsBook.read()
 
-        try await wait("the fix") { self.model.hub.installed.first { $0.id == "standup" }?.standing?.fix == "Allow…" }
+        try await wait("the fix") { self.model.hub.own.first { $0.id == "standup" }?.status?.fix == "Allow…" }
     }
 }

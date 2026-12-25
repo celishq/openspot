@@ -9,7 +9,7 @@ extension SpotsModel {
                 .filter { arranges($0) && !placed.contains($0.id) }
                 .sorted { $0.spot.comesBefore($1.spot) }
                 .map { entry in
-                    var item = HubListItem(id: entry.id, kind: .spot(HubOwnSpot(entry.spot)), title: entry.spot.name, line: entry.spot.subtitle ?? "")
+                    var item = HubListItem(id: entry.id, kind: .own(HubOwnSpot(entry.spot)), title: entry.spot.name, line: entry.spot.subtitle ?? "")
                     item.search = Self.foundItem(entry).searchText
                     return item
                 }

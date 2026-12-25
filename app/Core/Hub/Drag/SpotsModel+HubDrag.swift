@@ -34,7 +34,7 @@ extension SpotsModel {
 
     private func lifted(_ id: String, at start: CGPoint, from source: CGRect?) -> (SpotDrag, SpotCarry)? {
         guard let item = hub.items.first(where: { $0.id == id }) else { return nil }
-        if item.own != nil || item.offered?.isInstalled == true {
+        if item.own != nil || item.store?.isInstalled == true {
             guard let entry = self.card(id: id), arranges(entry) else { return nil }
             let carry = SpotCarry(entry: entry, size: entry.ownSize, look: nil, at: start, of: source)
             if let index = visible.firstIndex(where: { $0.id == id }) {
@@ -42,7 +42,7 @@ extension SpotsModel {
             }
             return (SpotDrag(guest: id, origin: .list, size: entry.ownSize, placements: placements, panel: panel, choices: sizes(of: entry)), carry)
         }
-        guard let spot = item.offered?.spot, !hub.proposals.contains { $0.item == id }, !hub.isInstalling(id) else { return nil }
+        guard let spot = item.store?.spot, !hub.proposals.contains { $0.item == id }, !hub.isInstalling(id) else { return nil }
         let entry = Entry(spot: spot, run: nil)
         let carry = SpotCarry(entry: entry, size: entry.ownSize, look: sampleCard(of: spot, id: id).state, at: start, of: source)
         return (SpotDrag(guest: id, origin: .store, size: entry.ownSize, placements: placements, panel: panel, choices: sizes(of: entry)), carry)

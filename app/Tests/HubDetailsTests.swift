@@ -48,9 +48,9 @@ final class HubDetailsTests: PanelCase {
         var item = try XCTUnwrap(hub.pickedItem)
         XCTAssertEqual(item.offer, .publish(nil))
         XCTAssertEqual(item.place, .onPanel)
-        item.own?.standing.hasUpdate = true
+        item.own?.status.hasUpdate = true
         XCTAssertEqual(item.offer, .update)
-        item.own?.standing.fix = "Allow…"
+        item.own?.status.fix = "Allow…"
         XCTAssertEqual(item.offer, .allow("Allow…"))
         model.setOnPanel(false, of: ["beta"])
         XCTAssertEqual(hub.pickedItem?.offer, .publish(nil))
@@ -75,7 +75,7 @@ final class HubDetailsTests: PanelCase {
         let picture = URL(fileURLWithPath: "/looks/Paper.jpg")
         for place in [HubPlace.onPanel, .offPanel, .search(.search), .turnedOff] {
             var item = HubOwnSpot(Spot(id: "sum", name: "Sum", url: folder))
-            item.standing.place = place
+            item.status.place = place
             item.picture = picture
 
             XCTAssertEqual(item.stage(isPaneShown: true), .picture(picture))
@@ -96,22 +96,22 @@ final class HubDetailsTests: PanelCase {
     func testOnlyYourOwnSpotSaysThatItHasNoCard() {
         let spot = Spot(id: "sum", name: "Sum", url: folder)
         var own = HubOwnSpot(spot)
-        own.standing.place = .search(.search)
-        var offered = HubStoreSpot(spot)
-        offered.isInstalled = true
-        offered.standing = own.standing
+        own.status.place = .search(.search)
+        var store = HubStoreSpot(spot)
+        store.isInstalled = true
+        store.status = own.status
 
-        XCTAssertNotNil(HubListItem(id: "sum", kind: .spot(own), title: "Sum", line: "").note)
-        XCTAssertNil(HubListItem(id: "sum", kind: .store(offered), title: "Sum", line: "").note)
+        XCTAssertNotNil(HubListItem(id: "sum", kind: .own(own), title: "Sum", line: "").note)
+        XCTAssertNil(HubListItem(id: "sum", kind: .store(store), title: "Sum", line: "").note)
     }
 
     func testTheIconOfARowStaysTheSameWhenItsStandingChanges() {
         var own = HubOwnSpot(Spot(id: "sum", name: "Sum", url: folder))
-        let before = HubListItem(id: "sum", kind: .spot(own), title: "Sum", line: "")
+        let before = HubListItem(id: "sum", kind: .own(own), title: "Sum", line: "")
         own.isRunning = true
-        own.standing.hasUpdate = true
+        own.status.hasUpdate = true
 
-        XCTAssertEqual(HubListItem(id: "sum", kind: .spot(own), title: "Sum", line: "").icon, before.icon)
+        XCTAssertEqual(HubListItem(id: "sum", kind: .own(own), title: "Sum", line: "").icon, before.icon)
     }
 
     func testARowShowsAtMostOneMarkWithNeedsYouBeforeAnUpdateBeforeARun() async throws {
@@ -126,7 +126,7 @@ final class HubDetailsTests: PanelCase {
         XCTAssertNil(item.mark)
         item.own?.isRunning = true
         XCTAssertEqual(item.mark, .running)
-        item.own?.standing.hasUpdate = true
+        item.own?.status.hasUpdate = true
         XCTAssertEqual(item.mark, .update)
         item.own?.needsPermission = true
         XCTAssertEqual(item.mark, .needsYou(.permission))

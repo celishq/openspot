@@ -6,16 +6,16 @@ final class HubAlertTests: XCTestCase {
     private func item(_ id: String, onPanel: Bool = true, needsYou: Bool = false, hasUpdate: Bool = false) -> HubListItem {
         var own = HubOwnSpot(Spot(id: id, name: id, url: URL(fileURLWithPath: "/tmp")))
         own.location = .yours
-        own.standing.place = onPanel ? .onPanel : .search(.search)
-        own.standing.hasUpdate = hasUpdate
+        own.status.place = onPanel ? .onPanel : .search(.search)
+        own.status.hasUpdate = hasUpdate
         own.needsPermission = needsYou
-        return HubListItem(id: id, kind: .spot(own), title: id, line: "")
+        return HubListItem(id: id, kind: .own(own), title: id, line: "")
     }
 
     private func book() -> HubBook {
         let book = HubBook()
         let pin = HubListItem(id: "openspot:account", kind: .page(.account), title: "Account", line: "")
-        book.take(installed: [item("a"), item("b", needsYou: true), item("c", onPanel: false, hasUpdate: true), item("d", needsYou: true, hasUpdate: true)], store: [], pages: [[pin]])
+        book.take(own: [item("a"), item("b", needsYou: true), item("c", onPanel: false, hasUpdate: true), item("d", needsYou: true, hasUpdate: true)], store: [], pages: [[pin]])
         book.open()
         return book
     }
@@ -44,7 +44,7 @@ final class HubAlertTests: XCTestCase {
 
     func testAnAlertSectionShowsOnlyWhenItHoldsASpot() {
         let book = HubBook()
-        book.take(installed: [item("a"), item("b", hasUpdate: true)], store: [])
+        book.take(own: [item("a"), item("b", hasUpdate: true)], store: [])
 
         book.open()
 

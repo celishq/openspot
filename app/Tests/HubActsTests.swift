@@ -15,7 +15,7 @@ final class HubActsTests: PanelCase {
     }
 
     private var offPanel: [String] {
-        hub.installed.filter { $0.place == .offPanel }.map(\.id)
+        hub.own.filter { $0.place == .offPanel }.map(\.id)
     }
 
     private func keep(row id: String, at rect: CGRect) {
@@ -38,7 +38,7 @@ final class HubActsTests: PanelCase {
         try script("quiet", toml: "title = 'Quiet'\nenabled = false", "")
         try await arrange()
 
-        let off = try XCTUnwrap(hub.installed.first { $0.id == "quiet" })
+        let off = try XCTUnwrap(hub.own.first { $0.id == "quiet" })
         XCTAssertEqual(off.mark, .off)
         XCTAssertNil(off.place?.note)
         XCTAssertEqual(hub.groups.map(\.title), ["On the Panel", "Turned Off"])
@@ -50,7 +50,7 @@ final class HubActsTests: PanelCase {
         let api = try XCTUnwrap(model.runs.api)
         _ = await api.work(for: CommandRequest.test(["setting", "set", "--spot", "quiet", "enabled", "true"], in: model.files.environment))?()
         try await wait("the spot runs") { self.model.runsByID["quiet"] != nil }
-        try await wait("its mark goes") { self.hub.installed.first { $0.id == "quiet" }?.mark != .off }
+        try await wait("its mark goes") { self.hub.own.first { $0.id == "quiet" }?.mark != .off }
     }
 
     func testCommandClickAddsARowShiftClickPicksARangeAndAClickPicksOne() async throws {
@@ -145,7 +145,7 @@ final class HubActsTests: PanelCase {
     func testASpotThatComesWithOpenspotStaysWhenTheChoiceMovesTheRestToTheTrash() async throws {
         try "#!/bin/sh\necho\n".writeScript(to: core.spotFile("cups"), toml: "title = 'Cups'")
         try await arrange()
-        _ = try XCTUnwrap(hub.installed.first { $0.id == "cups" })
+        _ = try XCTUnwrap(hub.own.first { $0.id == "cups" })
 
         model.pick("cups")
         XCTAssertFalse(hub.selection.choice.trashes)
@@ -161,13 +161,13 @@ final class HubActsTests: PanelCase {
     func testEachActionOfManyPickedSpotsAppliesWhenItFitsAtLeastOne() {
         let url = URL(fileURLWithPath: "/tmp")
         func item(_ id: String) -> HubListItem {
-            HubListItem(id: id, kind: .spot(HubOwnSpot(Spot(id: id, name: id, url: url))), title: id, line: "")
+            HubListItem(id: id, kind: .own(HubOwnSpot(Spot(id: id, name: id, url: url))), title: id, line: "")
         }
         var old = item("old")
-        old.own?.standing.hasUpdate = true
-        old.own?.standing.place = .onPanel
+        old.own?.status.hasUpdate = true
+        old.own?.status.place = .onPanel
         var off = item("off")
-        off.own?.standing.place = .offPanel
+        off.own?.status.place = .offPanel
         off.own?.canRemove = true
 
         let choice = HubChoice([old, off, item("plain")])
@@ -404,7 +404,7 @@ final class HubActsTests: PanelCase {
         model.pick("beta")
         let selected = model.selection.card
         let placements = model.placements
-        let onPanel = hub.installed.map(\.place)
+        let onPanel = hub.own.map(\.place)
         let keys = [space, ActionKey(name: "backspace", isCommand: true), down, ActionKey(name: "up"), ActionKey(name: "left"), ActionKey(name: "right"), ActionKey(name: "left", isShift: true), ActionKey(name: "down", isShift: true)]
 
         let taken = keys.filter(typeInSearch).map(\.name)
@@ -413,7 +413,7 @@ final class HubActsTests: PanelCase {
         XCTAssertEqual(hub.selection.picked, "beta")
         XCTAssertEqual(model.selection.card, selected)
         XCTAssertEqual(model.placements, placements)
-        XCTAssertEqual(hub.installed.map(\.place), onPanel)
+        XCTAssertEqual(hub.own.map(\.place), onPanel)
         XCTAssertNotNil(model.entry("beta"))
     }
 

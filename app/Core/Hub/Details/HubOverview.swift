@@ -7,9 +7,9 @@ public struct HubOverview: Equatable, Sendable {
 
     init() {}
 
-    init(installed: [HubListItem], store: [HubListItem]) {
-        needsYou = installed.filter(\.needsYou)
-        updates = installed.filter(\.hasUpdate)
+    init(own: [HubListItem], store: [HubListItem]) {
+        needsYou = own.filter(\.needsYou)
+        updates = own.filter(\.hasUpdate)
         picks = HubShelf.featured(of: store)
     }
 

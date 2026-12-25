@@ -58,7 +58,7 @@ extension SpotsModel {
         if placement(of: item.id) != nil { select(item.id) } else if item.place == .offPanel { cardPick = .nothing }
         switch item.kind {
         case .page, .setting: break
-        case .spot:
+        case .own:
             settingsBook.readSettingItems(of: item.id)
             showInstalledPage(item.id)
         case .store: showStorePage(item.id)

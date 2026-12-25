@@ -176,7 +176,7 @@ final class HubHistoryTests: PanelCase {
     private func delete(_ name: String) async throws {
         try FileManager.default.removeItem(at: spots.spotFile(name).deletingLastPathComponent())
         await model.reload()
-        XCTAssertNil(hub.installed.first { $0.id == name })
+        XCTAssertNil(hub.own.first { $0.id == name })
     }
 
     func testBackAndForwardPassASpotThatIsGone() async throws {

@@ -2,7 +2,7 @@ import Foundation
 
 public struct HubOwnSpot: Equatable, Sendable {
     public let spot: Spot
-    public var standing = HubStanding()
+    public var status = HubStatus()
     public var location = HubLocation.openspot
     public var size: SpotSize?
     public var isRunning = false
@@ -34,18 +34,18 @@ public struct HubOwnSpot: Equatable, Sendable {
     }
 
     var offer: HubOffer? {
-        standing.offer ?? publishState?.offer
+        status.offer ?? publishState?.offer
     }
 
     var mark: HubMark? {
-        if standing.place == .turnedOff { return .off }
+        if status.place == .turnedOff { return .off }
         if let need { return .needsYou(need) }
-        if standing.hasUpdate { return .update }
+        if status.hasUpdate { return .update }
         if case .changed = publishState { return .changed }
         return isRunning ? .running : nil
     }
 
     public func stage(isPaneShown: Bool) -> HubStage? {
-        picture.map(HubStage.picture) ?? standing.place?.stage(isPaneShown: isPaneShown)
+        picture.map(HubStage.picture) ?? status.place?.stage(isPaneShown: isPaneShown)
     }
 }

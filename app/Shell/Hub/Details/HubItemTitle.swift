@@ -66,7 +66,7 @@ struct HubItemTitle: PageView {
             } else {
                 let isRunning = item.act != nil && item.act != .judging(.rejected)
                 HStack(spacing: SpotTokens.hubHeroGap) {
-                    if item.offered?.proposal != nil {
+                    if item.store?.proposal != nil {
                         HubRejectButton(model: model, item: item)
                     }
                     Button { model.takeOffer() } label: {

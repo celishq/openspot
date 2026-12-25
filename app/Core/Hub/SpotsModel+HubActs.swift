@@ -29,7 +29,7 @@ extension SpotsModel {
 
     public func updateAll() {
         asOnePress {
-            guard let store = hubStore, hub.installed.contains(where: \.hasUpdate) else { return }
+            guard let store = hubStore, hub.own.contains(where: \.hasUpdate) else { return }
             Task { await store.updateAll() }
         }
     }

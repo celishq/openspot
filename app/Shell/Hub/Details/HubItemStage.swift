@@ -16,7 +16,7 @@ struct HubItemStage: PageView {
     @ViewBuilder
     private var stage: some View {
         switch item.kind {
-        case .spot(let own):
+        case .own(let own):
             switch own.stage(isPaneShown: model.hub.pane.isShown) {
             case .card:
                 if let entry = model.entry(item.id) {
@@ -47,12 +47,12 @@ struct HubItemStage: PageView {
             case nil:
                 EmptyView()
             }
-        case .store(let offered):
+        case .store(let store):
             if let store = model.hubStore, let page = store.page, page.id == item.id {
                 StorePreview(store: store, model: model, page: page)
             } else {
-                let card = model.sampleCard(of: offered.spot, id: item.id)
-                CardPreview(spot: offered.spot, card: card, scale: 1)
+                let card = model.sampleCard(of: store.spot, id: item.id)
+                CardPreview(spot: store.spot, card: card, scale: 1)
                     .modifier(HubCardLift(model: model, id: item.id, size: card.size))
                     .modifier(StageWell())
             }

@@ -3,7 +3,7 @@ import Foundation
 public struct HubListItem: Identifiable, Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         case page(SettingsPage.Section)
-        case spot(HubOwnSpot)
+        case own(HubOwnSpot)
         case store(HubStoreSpot)
         case setting(FoundSetting)
     }
@@ -16,42 +16,42 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var search: SearchText?
 
     public var own: HubOwnSpot? {
-        get { if case .spot(let own) = kind { own } else { nil } }
-        set { if let newValue { kind = .spot(newValue) } }
+        get { if case .own(let own) = kind { own } else { nil } }
+        set { if let newValue { kind = .own(newValue) } }
     }
 
-    public var offered: HubStoreSpot? {
-        get { if case .store(let offered) = kind { offered } else { nil } }
+    public var store: HubStoreSpot? {
+        get { if case .store(let store) = kind { store } else { nil } }
         set { if let newValue { kind = .store(newValue) } }
     }
 
     public var spot: Spot? {
-        own?.spot ?? offered?.spot
+        own?.spot ?? store?.spot
     }
 
-    public var standing: HubStanding? {
-        own?.standing ?? offered?.standing
+    public var status: HubStatus? {
+        own?.status ?? store?.status
     }
 
     public var place: HubPlace? {
-        standing?.place
+        status?.place
     }
 
     public var note: String? {
-        own?.standing.place?.note
+        own?.status.place?.note
     }
 
     public var icon: HubIcon {
         switch kind {
         case .page(let section): .page(section)
-        case .spot(let own): .spot(own.spot)
-        case .store(let offered): .spot(offered.spot)
+        case .own(let own): .spot(own.spot)
+        case .store(let store): .spot(store.spot)
         case .setting(let found): .setting(found)
         }
     }
 
     public var hasUpdate: Bool {
-        standing?.hasUpdate == true
+        status?.hasUpdate == true
     }
 
     public var needsYou: Bool {
@@ -59,24 +59,24 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     }
 
     public var removalRight: StoreRemovals.Right? {
-        own?.removalRight ?? offered?.removalRight
+        own?.removalRight ?? store?.removalRight
     }
 
     var listing: SpotListing? {
-        own?.listing ?? offered?.listing
+        own?.listing ?? store?.listing
     }
 
     public var offer: HubOffer? {
-        own?.offer ?? offered?.offer
+        own?.offer ?? store?.offer
     }
 
     public var mark: HubMark? {
-        own?.mark ?? offered?.mark
+        own?.mark ?? store?.mark
     }
 
     mutating func take(_ proposal: Proposal?) {
-        guard offered != nil else { return }
-        offered?.proposal = proposal
+        guard store != nil else { return }
+        store?.proposal = proposal
         if case .judging(let verdict)? = proposal?.state { act = .judging(verdict) }
     }
 }

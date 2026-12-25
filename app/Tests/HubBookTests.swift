@@ -23,7 +23,7 @@ final class HubBookTests: PanelCase {
     func testArrangeOpensManageWithTheFirstRowPicked() async throws {
         try await openHub()
 
-        XCTAssertEqual(Array(hub.installed.map(\.id).prefix(2)), ["alpha", "beta"])
+        XCTAssertEqual(Array(hub.own.map(\.id).prefix(2)), ["alpha", "beta"])
         XCTAssertEqual(hub.selection.picked, "alpha")
         XCTAssertEqual(model.openPage, .spotOf("alpha"))
         XCTAssertFalse(hub.isEmpty)
@@ -46,24 +46,24 @@ final class HubBookTests: PanelCase {
     func testTheOverviewListsWhatNeedsYouEachUpdateAndAFewStorePicksWithNoFullAccess() {
         let url = URL(fileURLWithPath: "/tmp")
         func item(_ id: String, kind: HubListItem.Kind? = nil) -> HubListItem {
-            HubListItem(id: id, kind: kind ?? .spot(HubOwnSpot(Spot(id: id, name: id, url: url))), title: id, line: "")
+            HubListItem(id: id, kind: kind ?? .own(HubOwnSpot(Spot(id: id, name: id, url: url))), title: id, line: "")
         }
         var waiting = item("waiting")
         waiting.own?.needsPermission = true
         var old = item("old")
-        old.own?.standing.hasUpdate = true
+        old.own?.status.hasUpdate = true
         var wide = Spot(id: "wide", name: "Wide", url: url)
         wide.uses = [.fullAccess]
         var had = item("had", kind: .store(HubStoreSpot(Spot(id: "had", name: "Had", url: url))))
-        had.offered?.isInstalled = true
-        let offered = ["one", "two", "three", "four"].map { item($0, kind: .store(HubStoreSpot(Spot(id: $0, name: $0, url: url)))) }
+        had.store?.isInstalled = true
+        let store = ["one", "two", "three", "four"].map { item($0, kind: .store(HubStoreSpot(Spot(id: $0, name: $0, url: url)))) }
 
-        let overview = HubOverview(installed: [item("calm"), waiting, old], store: [had, item("wide", kind: .store(HubStoreSpot(wide)))] + offered)
+        let overview = HubOverview(own: [item("calm"), waiting, old], store: [had, item("wide", kind: .store(HubStoreSpot(wide)))] + store)
 
         XCTAssertEqual(overview.needsYou.map(\.id), ["waiting"])
         XCTAssertEqual(overview.updates.map(\.id), ["old"])
         XCTAssertEqual(overview.picks.map(\.id), ["one", "two", "three"])
-        XCTAssertTrue(HubOverview(installed: [item("calm")], store: []).isEmpty)
+        XCTAssertTrue(HubOverview(own: [item("calm")], store: []).isEmpty)
     }
 
     func testAReopenShowsThePickAndTheScrollItWasLeftAtAndAnOpenForASpotPicksIt() async throws {
@@ -162,7 +162,7 @@ final class HubBookTests: PanelCase {
         XCTAssertEqual(hub.groups.map(\.title), ["", "", "", "", ""])
         XCTAssertEqual(Array(hub.items.map(\.title)), ["Sign In", "General", "Appearance", "Keyboard", "Context Menu", "Channels", "Privacy", "Developer"])
         XCTAssertEqual(hub.items.first?.line, "Openspot Account")
-        XCTAssertFalse(hub.installed.contains { $0.id == "openspot:account" })
+        XCTAssertFalse(hub.own.contains { $0.id == "openspot:account" })
         model.show(grouping: .location)
         XCTAssertEqual(hub.groups.map { $0.items.map(\.id) }, pages)
     }

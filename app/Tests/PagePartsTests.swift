@@ -72,17 +72,17 @@ final class PagePartsTests: XCTestCase {
         let url = URL(fileURLWithPath: "/tmp")
         let spot = Spot(id: "cafe", name: "Cafe", url: url)
         var yours = HubOwnSpot(spot)
-        yours.standing.place = .onPanel
+        yours.status.place = .onPanel
         XCTAssertNil(yours.offer)
-        yours.standing.hasUpdate = true
+        yours.status.hasUpdate = true
         XCTAssertEqual(yours.offer, .update)
 
-        var offered = HubStoreSpot(spot)
-        XCTAssertEqual(offered.offer, .get)
-        offered.isInstalled = true
-        offered.standing.place = .onPanel
-        XCTAssertEqual(offered.offer, .openInSpots)
-        offered.standing.hasUpdate = true
-        XCTAssertEqual(offered.offer, .update)
+        var store = HubStoreSpot(spot)
+        XCTAssertEqual(store.offer, .get)
+        store.isInstalled = true
+        store.status.place = .onPanel
+        XCTAssertEqual(store.offer, .openInSpots)
+        store.status.hasUpdate = true
+        XCTAssertEqual(store.offer, .update)
     }
 }
