@@ -30,6 +30,10 @@ struct FloatHost: NodeHost, @MainActor Equatable {
         model.pick(item, of: entry, in: .float)
     }
 
+    func point(at item: SpotItem) {
+        model.point(at: .floatItem(run.spot.id, item))
+    }
+
     func dragOut(_ items: [SpotItem]) {
         model.dragOut(items, of: run.spot.id)
     }

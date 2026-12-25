@@ -384,11 +384,23 @@ public struct ItemList: Equatable, Sendable {
         shown[topCount..<(shown.count - bottomCount)]
     }
 
-    public func lineItem(at y: CGFloat) -> SpotItem? {
+    public func rows(in pin: SpotItem.Pin?) -> ArraySlice<SpotItem> {
+        switch pin {
+        case .top: pinnedTop
+        case .bottom: pinnedBottom
+        case nil: scrolling
+        }
+    }
+
+    public func section(startingAt item: SpotItem, in pin: SpotItem.Pin?) -> String? {
+        pin == nil ? sectionStarts[item.run] : nil
+    }
+
+    public func lineItem(at y: CGFloat, in pin: SpotItem.Pin?) -> SpotItem? {
         let step = SpotTokens.listRow + SpotTokens.listRowGap
         guard y >= 0 else { return nil }
-        let rows = scrolling
-        if sectionStarts.isEmpty {
+        let rows = rows(in: pin)
+        if pin != nil || sectionStarts.isEmpty {
             let line = Int(y / step)
             let item = y.truncatingRemainder(dividingBy: step) < SpotTokens.listRow && line < rows.count ? rows[rows.startIndex + line] : nil
             return item?.isSelectable == true ? item : nil

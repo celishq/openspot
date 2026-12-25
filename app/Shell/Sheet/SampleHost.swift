@@ -7,6 +7,7 @@ struct SampleHost: NodeHost {
     let onSet: (SpotPart, String) -> Void
     let onPress: (SpotPart) -> Void
     let onPick: (SpotItem) -> Void
+    let onPoint: (SpotItem) -> Void
     let picked: (() -> Int)?
 
     func set(_ part: SpotPart, to value: String) {
@@ -19,6 +20,10 @@ struct SampleHost: NodeHost {
 
     func run(_ item: SpotItem) {
         onPick(item)
+    }
+
+    func point(at item: SpotItem) {
+        onPoint(item)
     }
 
     var send: ((String, String) -> Void)? {

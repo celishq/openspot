@@ -24,7 +24,7 @@ struct SpotSheetBody: View {
     var body: some View {
         if let panel, panel.holdsParts {
             if let search, panel.top.hasField { SpotSheetSearchRow(word: list.prompt ?? SearchPrompt.word(for: search)) }
-            SheetPartsView(panel: panel, host: host ?? SampleHost(panel: panel, items: list, onSet: onSet, onPress: onPress, onPick: onPick, picked: selection))
+            SheetPartsView(panel: panel, host: host ?? SampleHost(panel: panel, items: list, onSet: onSet, onPress: onPress, onPick: onPick, onPoint: onPoint, picked: selection))
         } else {
             SpotItemsView(list: list, recording: isHeld ? nil : recording, recordingWords: recordingWords, keys: keys, onRun: onPick, onPoint: onPoint, onHover: { host?.hover($0) }, selection: selection, onDragOut: onDragOut, failure: failure, tips: tips, shakes: shakes, onNearEnd: { host?.nearsEnd() }, onScrolled: { host?.scrolled(toTop: $0, toEnd: $1) }, room: room)
         }

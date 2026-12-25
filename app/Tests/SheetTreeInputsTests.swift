@@ -138,6 +138,22 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertFalse(self.calls(in: calls).contains("a-keep"))
     }
 
+    func testPointingAtARowTakesTheSelectionFromAButtonButNotFromATextField() async throws {
+        _ = try await open("frame=\\nclass=gap-inner\\n\\nfield=name\\ntitle=Name\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n\\nitem=b\\nparent=list\\ntitle=Banana\\n\\nbutton=add\\ntitle=Add\\nclose=false\\n")
+        try await wait("the items") { self.titles == ["Apple", "Banana"] }
+        let banana = try XCTUnwrap(model.openItems?.shown.last)
+
+        model.focusPart(try part("name"))
+        model.point(at: .item(banana))
+        XCTAssertEqual(model.openParts?.selectedPart?.id, "name")
+        XCTAssertEqual(model.openItems?.selectedItem?.run, "a")
+
+        model.focusPart(try part("add"))
+        model.point(at: .item(banana))
+        XCTAssertNil(model.openParts?.selectedPart)
+        XCTAssertEqual(model.openItems?.selectedItem?.run, "b")
+    }
+
     func testARightOrForceClickOnAnItemOfASheetOpensItsMenuAndOffAnItemOpensNone() async throws {
         _ = try await open(list)
         try await wait("the items") { self.titles == ["Apple", "Banana"] }

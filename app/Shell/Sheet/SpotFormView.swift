@@ -20,7 +20,7 @@ struct SpotFormView: View {
 
     var body: some View {
         if let choices = draft.choices {
-            SpotItemsView(list: choices, onRun: onChoose, selection: selection)
+            SpotItemsView(list: choices, onRun: onChoose, onPoint: { _ in }, onHover: { _ in }, selection: selection)
         } else {
             fields
         }

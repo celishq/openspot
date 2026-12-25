@@ -28,10 +28,10 @@ extension SpotsModel {
                 arrangeByKey()
             case .item(let item):
                 guard !menuOwnsPointer else { return }
-                openSheet?.list.select(run: item.run)
+                openSheet?.point(at: item)
             case .floatItem(let id, let item):
                 guard runs.floating.contains(id) else { return }
-                runsByID[id]?.list.select(run: item.run)
+                runsByID[id]?.point(at: item)
             }
         }
     }

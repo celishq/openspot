@@ -39,13 +39,13 @@ final class ItemListTests: XCTestCase {
         let step = SpotTokens.listRow + SpotTokens.listRowGap
         let title = SpotTokens.listSection + SpotTokens.listRowGap
 
-        XCTAssertNil(list.lineItem(at: title / 2))
-        XCTAssertEqual(list.lineItem(at: title + 1)?.run, "1")
-        XCTAssertEqual(list.lineItem(at: title + step + 1)?.run, "2")
-        XCTAssertNil(list.lineItem(at: title + 2 * step + 1))
-        XCTAssertEqual(list.lineItem(at: 2 * title + 2 * step + 1)?.run, "3")
-        XCTAssertNil(list.lineItem(at: title + step - SpotTokens.listRowGap / 2))
-        XCTAssertNil(list.lineItem(at: 9 * step))
+        XCTAssertNil(list.lineItem(at: title / 2, in: nil))
+        XCTAssertEqual(list.lineItem(at: title + 1, in: nil)?.run, "1")
+        XCTAssertEqual(list.lineItem(at: title + step + 1, in: nil)?.run, "2")
+        XCTAssertNil(list.lineItem(at: title + 2 * step + 1, in: nil))
+        XCTAssertEqual(list.lineItem(at: 2 * title + 2 * step + 1, in: nil)?.run, "3")
+        XCTAssertNil(list.lineItem(at: title + step - SpotTokens.listRowGap / 2, in: nil))
+        XCTAssertNil(list.lineItem(at: 9 * step, in: nil))
     }
 
     func testAListWhoseSearchTurnsOffHoldsNoTextAndFindsNothing() {
@@ -541,6 +541,21 @@ final class ItemListTests: XCTestCase {
 
         XCTAssertEqual(list.shown.map(\.title), ["Safari", "Slack", "Notes"])
         XCTAssertEqual(list, landed)
+    }
+
+    func testAPointInEachGroupOfRowsFindsTheRowOfThatGroup() {
+        let list = ItemList(items: [
+            SpotItem(title: "Key", run: "key", pin: .top), SpotItem(title: "Apple", run: "apple", section: "Fruit"),
+            SpotItem(title: "Types", run: "types", pin: .bottom), SpotItem(title: "Share", run: "share", pin: .bottom)
+        ])
+        let step = SpotTokens.listRow + SpotTokens.listRowGap
+
+        XCTAssertEqual(list.lineItem(at: 1, in: .top)?.run, "key")
+        XCTAssertNil(list.lineItem(at: step + 1, in: .top))
+        XCTAssertEqual(list.lineItem(at: 1, in: .bottom)?.run, "types")
+        XCTAssertNil(list.lineItem(at: step - SpotTokens.listRowGap / 2, in: .bottom))
+        XCTAssertEqual(list.lineItem(at: step + 1, in: .bottom)?.run, "share")
+        XCTAssertNil(list.lineItem(at: 1, in: nil))
     }
 
     func testASearchKeepsThePinnedRowsAroundTheRowsThatScroll() {

@@ -8,8 +8,8 @@ struct SpotItemsView: View {
     var recordingWords = "Press keys"
     var keys: KeyRecording?
     let onRun: (SpotItem) -> Void
-    var onPoint: (SpotItem) -> Void = { _ in }
-    var onHover: (SpotItem?) -> Void = { _ in }
+    let onPoint: (SpotItem) -> Void
+    let onHover: (SpotItem?) -> Void
     var selection: (() -> Int)?
     var onDragOut: ([SpotItem]) -> Void = { _ in }
     var failure: (String) -> String? = { _ in nil }
@@ -65,11 +65,9 @@ struct SpotItemsView: View {
         }
     }
 
+    @ViewBuilder
     private func pinned(_ pin: SpotItem.Pin) -> some View {
-        ForEach(pin == .top ? list.pinnedTop : list.pinnedBottom, id: \.run) { item in
-            Button { onRun(item) } label: { rowLabel(item) }
-                .buttonStyle(.plain)
-        }
+        if !list.rows(in: pin).isEmpty { group(pin) }
     }
 
     private var emptyText: String {
@@ -94,7 +92,7 @@ struct SpotItemsView: View {
 
     private var pinnedScroll: some View {
         ScrollViewReader { proxy in
-            ScrollView(showsIndicators: false) { lines }
+            ScrollView(showsIndicators: false) { group(nil) }
                 .modifier(ItemsFollow(selection: selected, items: list.shown, proxy: proxy))
                 .modifier(SpotArrowScroll(nudge: { [list] in list.nudge }, searches: 0, row: SpotTokens.listRow + SpotTokens.listRowGap, onEdges: onScrolled))
                 .onChange(of: list.landedSearches) {
@@ -106,7 +104,7 @@ struct SpotItemsView: View {
 
     private var lineScroll: some View {
         ScrollViewReader { proxy in
-            ScrollView(showsIndicators: false) { lines }
+            ScrollView(showsIndicators: false) { group(nil) }
                 .safeAreaPadding(.top, SpotTokens.padding)
                 .safeAreaPadding(.bottom, bottomInset)
                 .modifier(ItemsFollow(selection: selected, items: list.shown, proxy: proxy))
@@ -122,36 +120,44 @@ struct SpotItemsView: View {
         SpotItemGrid(list: list, selection: selected, bottomInset: bottomInset, bottomFade: Self.bottomFade, onRun: onRun, onPoint: onPoint, onHover: onHover, onDragOut: onDragOut)
     }
 
-    private var lines: some View {
-        let nearEnd = list.scrolling.dropLast(SpotTokens.firstScreen(perLine: 1)).last?.run ?? list.scrolling.first?.run
-        return LazyVStack(spacing: SpotTokens.listRowGap) {
-            ForEach(list.scrolling, id: \.run) { item in
-                VStack(spacing: SpotTokens.listRowGap) {
-                    if let section = list.sectionStarts[item.run] {
-                        Text(section)
-                            .font(SpotType.detail.weight(.semibold))
-                            .modifier(SpotSecondaryText())
-                            .padding(.horizontal, SpotTokens.padding)
-                            .frame(maxWidth: .infinity, minHeight: SpotTokens.listSection, maxHeight: SpotTokens.listSection, alignment: .bottomLeading)
-                    }
-                    Group {
-                        if item.isSelectable {
-                            Button {
-                                onRun(item)
-                            } label: {
-                                rowLabel(item)
-                            }
-                            .buttonStyle(.plain)
-                        } else {
-                            rowLabel(item)
-                        }
-                    }
-                    .modifier(SpotFileDragSource(items: [item], hasFiles: item.file != nil, onDrop: onDragOut))
-                    .onAppear { [onNearEnd] in if item.run == nearEnd { onNearEnd() } }
-                }
+    private func group(_ pin: SpotItem.Pin?) -> some View {
+        Group {
+            if pin == nil {
+                LazyVStack(spacing: SpotTokens.listRowGap) { rows(in: pin) }
+            } else {
+                VStack(spacing: SpotTokens.listRowGap) { rows(in: pin) }
             }
         }
-        .modifier(SpotPointerMove(at: { [list, onPoint] in if let item = $0.flatMap({ list.lineItem(at: $0.y) }) { onPoint(item) } }, hover: { [list, onHover] in onHover($0.flatMap { list.lineItem(at: $0.y) }) }))
+        .modifier(SpotPointerMove(at: { [list, onPoint] in if let item = $0.flatMap({ list.lineItem(at: $0.y, in: pin) }) { onPoint(item) } }, hover: { [list, onHover] in onHover($0.flatMap { list.lineItem(at: $0.y, in: pin) }) }))
+    }
+
+    private func rows(in pin: SpotItem.Pin?) -> some View {
+        let nearEnd = pin == nil ? list.scrolling.dropLast(SpotTokens.firstScreen(perLine: 1)).last?.run ?? list.scrolling.first?.run : nil
+        return ForEach(list.rows(in: pin), id: \.run) { item in
+            VStack(spacing: SpotTokens.listRowGap) {
+                if let section = list.section(startingAt: item, in: pin) {
+                    Text(section)
+                        .font(SpotType.detail.weight(.semibold))
+                        .modifier(SpotSecondaryText())
+                        .padding(.horizontal, SpotTokens.padding)
+                        .frame(maxWidth: .infinity, minHeight: SpotTokens.listSection, maxHeight: SpotTokens.listSection, alignment: .bottomLeading)
+                }
+                Group {
+                    if item.isSelectable {
+                        Button {
+                            onRun(item)
+                        } label: {
+                            rowLabel(item)
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        rowLabel(item)
+                    }
+                }
+                .modifier(SpotFileDragSource(items: [item], hasFiles: item.file != nil, onDrop: onDragOut))
+                .onAppear { [onNearEnd] in if item.run == nearEnd { onNearEnd() } }
+            }
+        }
     }
 
     private func rowLabel(_ item: SpotItem) -> some View {

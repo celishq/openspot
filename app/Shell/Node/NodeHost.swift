@@ -10,6 +10,7 @@ protocol NodeHost {
     func focus(_ part: SpotPart)
     func act(of part: SpotPart) -> ScriptCall?
     func run(_ item: SpotItem)
+    func point(at item: SpotItem)
     func hover(_ item: SpotItem?)
     func dragOut(_ items: [SpotItem])
     func nearsEnd()
@@ -44,6 +45,7 @@ extension NodeHost {
     func focus(_ part: SpotPart) {}
     func act(of part: SpotPart) -> ScriptCall? { nil }
     func run(_ item: SpotItem) {}
+    func point(at item: SpotItem) {}
     func hover(_ item: SpotItem?) {}
     func dragOut(_ items: [SpotItem]) {}
     func setCardPart(_ id: String, to value: String) {}
