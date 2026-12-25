@@ -14,7 +14,7 @@ extension HubBook {
     }
 
     func endJudged() {
-        let isLeft = { [picked] (proposal: Proposal) in proposal.isJudged && proposal.item != picked }
+        let isLeft = { [picked = selection.picked] (proposal: Proposal) in proposal.isJudged && proposal.item != picked }
         if proposals.contains(where: isLeft) { proposals.removeAll(where: isLeft) }
     }
 

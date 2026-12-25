@@ -56,10 +56,10 @@ final class HubSearchTests: PanelCase {
             nonisolated(unsafe) var told: [String] = []
             withObservationTracking { _ = hub.overview } onChange: { told.append("overview") }
             withObservationTracking { _ = hub.updateCount } onChange: { told.append("updateCount") }
-            withObservationTracking { _ = hub.picked } onChange: { told.append("picked") }
+            withObservationTracking { _ = hub.selection.picked } onChange: { told.append("picked") }
             withObservationTracking { _ = hub.pickedItem } onChange: { told.append("pickedItem") }
-            withObservationTracking { _ = hub.choice } onChange: { told.append("choice") }
-            withObservationTracking { _ = hub.chosen } onChange: { told.append("chosen") }
+            withObservationTracking { _ = hub.selection.choice } onChange: { told.append("choice") }
+            withObservationTracking { _ = hub.selection.chosen } onChange: { told.append("chosen") }
             withObservationTracking { _ = model.openPage } onChange: { told.append("page") }
 
             for typed in ["a", "al", "alps"] {
@@ -78,16 +78,16 @@ final class HubSearchTests: PanelCase {
         await model.reload()
         model.openHub()
         model.searchHub("a")
-        XCTAssertTrue(hub.isSearching)
+        XCTAssertTrue(hub.search.isSearching)
         nonisolated(unsafe) var told: [String] = []
-        withObservationTracking { _ = hub.isSearching } onChange: { told.append("isSearching") }
+        withObservationTracking { _ = hub.search.isSearching } onChange: { told.append("isSearching") }
         withObservationTracking { _ = hub.offersGrouping } onChange: { told.append("offersGrouping") }
 
         model.searchHub("al")
 
         XCTAssertEqual(told, [])
         model.searchHub("")
-        XCTAssertFalse(hub.isSearching)
+        XCTAssertFalse(hub.search.isSearching)
         XCTAssertEqual(told.sorted(), ["isSearching", "offersGrouping"])
     }
 

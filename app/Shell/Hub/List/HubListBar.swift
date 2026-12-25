@@ -9,7 +9,7 @@ struct HubListBar: View {
         let hub = model.hub
         HubFootBar {
             add
-            HubSearchField(model: model, text: hub.query, focus: hub.searchFocus)
+            HubSearchField(model: model, text: hub.search.query, focus: hub.search.focus)
                 .padding(.horizontal, SpotTokens.hubRowPadding)
                 .frame(height: SpotTokens.glyph)
                 .spotGlass(in: Capsule())

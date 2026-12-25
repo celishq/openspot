@@ -61,7 +61,7 @@ final class HubGroupingTests: PanelCase {
     func testTheHubIsGroupedByThePanelBelowOpenspotsOwnRows() async throws {
         try await openHub()
         model.pick("beta")
-        model.setOnPanel(false, of: [try XCTUnwrap(hub.picked)])
+        model.setOnPanel(false, of: [try XCTUnwrap(hub.selection.picked)])
 
         XCTAssertEqual(hub.grouping, .panel)
         XCTAssertEqual(hub.groups.map(\.title), ["On the Panel", "Off the Panel"])
@@ -81,7 +81,7 @@ final class HubGroupingTests: PanelCase {
         try script("sum", toml: "title = 'Sum'\nplaces = []\n[on]\nsearch = true", "")
         try await openHub()
         model.pick("beta")
-        model.setOnPanel(false, of: [try XCTUnwrap(hub.picked)])
+        model.setOnPanel(false, of: [try XCTUnwrap(hub.selection.picked)])
 
         XCTAssertEqual(hub.groups.map(\.title), ["On the Panel", "Off the Panel", "In Search"])
         XCTAssertEqual(hub.groups[2].items.map(\.id), ["sum"])
@@ -107,11 +107,11 @@ final class HubGroupingTests: PanelCase {
         XCTAssertFalse(hub.offersGrouping)
         XCTAssertEqual(hub.groups.map(\.title), ["On the Panel"])
         XCTAssertEqual(hub.items.map(\.id), ["clockwork"])
-        try await wait("the pick to follow the first result") { self.hub.picked == "clockwork" }
+        try await wait("the pick to follow the first result") { self.hub.selection.picked == "clockwork" }
         model.show(tab: .store)
-        XCTAssertEqual(hub.query, "clock")
+        XCTAssertEqual(hub.search.query, "clock")
         XCTAssertEqual(hub.items.map(\.id), ["clock"])
-        XCTAssertEqual(hub.picked, "clock")
+        XCTAssertEqual(hub.selection.picked, "clock")
         model.show(tab: .settings)
         XCTAssertEqual(hub.groups.map(\.title), ["Settings"])
         XCTAssertEqual(hub.items.map(\.id), ["clockwork/hands"])
@@ -126,9 +126,9 @@ final class HubGroupingTests: PanelCase {
         model.fold(group)
 
         XCTAssertEqual(hub.groups.first?.isFolded, true)
-        XCTAssertEqual(hub.picked, "alpha")
+        XCTAssertEqual(hub.selection.picked, "alpha")
         _ = model.movePick(by: 1)
-        XCTAssertFalse(hub.groups.first?.items.contains { $0.id == hub.picked } ?? true)
+        XCTAssertFalse(hub.groups.first?.items.contains { $0.id == hub.selection.picked } ?? true)
         model.fold(group)
         XCTAssertEqual(hub.groups.first?.isFolded, false)
     }

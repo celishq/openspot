@@ -129,7 +129,7 @@ final class ReviewQueueSpotTests: PanelCase {
         XCTAssertEqual(model.hub.proposals.filter { !$0.isOpening }, [])
         files.finish()
         try await wait("the page of the release") { self.model.hub.pickedItem?.offered?.proposal?.event == mugs.id && self.model.hub.opening == nil }
-        XCTAssertEqual(model.hub.picked, "mugs")
+        XCTAssertEqual(model.hub.selection.picked, "mugs")
         XCTAssertNotEqual(cups.id, mugs.id)
     }
 
@@ -199,7 +199,7 @@ final class ReviewQueueSpotTests: PanelCase {
         let cups = try await publish("cups")
         let mugs = try await publish("mugs")
         try await openPage(of: cups)
-        let page = try XCTUnwrap(model.hub.picked)
+        let page = try XCTUnwrap(model.hub.selection.picked)
 
         let opening = Task { [model] in try await model?.showStore(proposal: mugs.id, title: nil) { throw ServerFault.noNetwork } }
         _ = await opening.result

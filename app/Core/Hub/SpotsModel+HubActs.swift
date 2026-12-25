@@ -32,15 +32,15 @@ extension SpotsModel {
 
     public func findInHub() {
         asOnePress {
-            hub.focusSearch()
+            hub.search.focusField()
         }
     }
 
     public func takeSearchKey(_ key: ActionKey, editing: HubEditing) -> HubSearchTurn? {
-        guard isHubOpen, menu == nil, !hasStoreAsk, gesture == nil, carry == nil, let turn = hub.searchTurn(of: key, editing: editing) else { return nil }
+        guard isHubOpen, menu == nil, !hasStoreAsk, gesture == nil, carry == nil, let turn = hub.search.turn(of: key, editing: editing, isFieldShown: hub.isListShown) else { return nil }
         asOnePress {
             switch turn {
-            case .focus: hub.focusSearch()
+            case .focus: hub.search.focusField()
             case .clear: searchHub("")
             case .close: closeHub()
             case .follow: followSearch()
@@ -56,14 +56,14 @@ extension SpotsModel {
 
     public func trashChosen() {
         asOnePress {
-            guard hub.choice.trashes else { return }
+            guard hub.selection.choice.trashes else { return }
             for item in hub.chosenItems where item.own?.canRemove == true { _ = act(.delete, on: item.id) }
         }
     }
 
     public func updateChosen() {
         asOnePress {
-            guard let store = hubStore, hub.choice.updates else { return }
+            guard let store = hubStore, hub.selection.choice.updates else { return }
             let ids = hub.chosenItems.filter(\.hasUpdate).map(\.id)
             Task { await store.update(ids) }
         }
@@ -136,7 +136,7 @@ extension SpotsModel {
             KeyRow("down", act: { [self] key in hub.session.hasListFocus ? movePick(by: 1, isRepeat: key.isRepeat) : nil }),
             KeyRow("k", command: true, act: { [self] _ in hub.session.hasListFocus && hub.pageItem?.spot != nil ? openPageMenu() : nil }),
             KeyRow(" ", act: { [self] _ in switchPicked() }),
-            KeyRow("backspace", command: true, act: { [self] _ in hub.session.hasListFocus && hub.choice.trashes ? trashPicked() : nil }),
+            KeyRow("backspace", command: true, act: { [self] _ in hub.session.hasListFocus && hub.selection.choice.trashes ? trashPicked() : nil }),
         ] + HubTab.allCases.enumerated().map { [self] index, tab in
             KeyRow("\(index + 1)", command: true, does: { _ in self.show(tab: tab) })
         }
@@ -160,7 +160,7 @@ extension SpotsModel {
 
     @discardableResult
     private func openPageMenu(at point: CGPoint? = nil, from trigger: CGRect? = nil) -> Bool {
-        guard let picked = hub.picked, let id = hub.pageItem?.id, let entry = entries.first(where: { $0.id == id && $0.item == nil }), let row = trigger ?? hub.rect(ofRow: picked) else { return false }
+        guard let picked = hub.selection.picked, let id = hub.pageItem?.id, let entry = entries.first(where: { $0.id == id && $0.item == nil }), let row = trigger ?? hub.rect(ofRow: picked) else { return false }
         hub.session.menuRow = row
         hub.session.menuPointer = point
         openMenu(on: Target(entry: entry, item: nil))

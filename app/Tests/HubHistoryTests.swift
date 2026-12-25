@@ -16,14 +16,14 @@ final class HubHistoryTests: PanelCase {
         await model.reload()
         model.openHub()
         try await wait("the store tab lists the store", until: { hub.store.count == 2 })
-        return hub.picked
+        return hub.selection.picked
     }
 
     private func walkBack() -> [String?] {
         var picks: [String?] = []
-        while hub.canGoBack {
+        while hub.trail.canGoBack {
             model.goBack()
-            picks.append(hub.picked)
+            picks.append(hub.selection.picked)
         }
         return picks
     }
@@ -48,12 +48,12 @@ final class HubHistoryTests: PanelCase {
         _ = model.movePick(by: 1)
         model.searchHub("gam")
         XCTAssertEqual(model.takeSearchKey(ActionKey(name: "down"), editing: .none), .follow)
-        XCTAssertEqual(hub.picked, "gamma")
+        XCTAssertEqual(hub.selection.picked, "gamma")
         model.choose(["delta"], isKey: true)
         model.pick("alpha")
 
         XCTAssertEqual(walkBack(), ["beta", first])
-        XCTAssertEqual(hub.query, "")
+        XCTAssertEqual(hub.search.query, "")
     }
 
     func testTheSamePageTwiceInARowIsOneStop() async throws {
@@ -72,11 +72,11 @@ final class HubHistoryTests: PanelCase {
         model.pick("beta")
         model.pick("gamma")
         model.goBack()
-        XCTAssertTrue(hub.canGoForward)
+        XCTAssertTrue(hub.trail.canGoForward)
 
         model.pick("delta")
 
-        XCTAssertFalse(hub.canGoForward)
+        XCTAssertFalse(hub.trail.canGoForward)
         XCTAssertEqual(walkBack().first, "beta")
     }
 
@@ -88,21 +88,21 @@ final class HubHistoryTests: PanelCase {
         model.pick("paste")
         hub.keep(listOffset: 30)
         model.show(tab: .spots)
-        XCTAssertTrue(hub.canGoBack)
+        XCTAssertTrue(hub.trail.canGoBack)
 
         model.goBack()
         XCTAssertEqual(hub.tab, .store)
-        XCTAssertEqual(hub.picked, "paste")
+        XCTAssertEqual(hub.selection.picked, "paste")
         XCTAssertEqual(hub.listStart, .offset(30))
         model.goBack()
         model.goBack()
         XCTAssertEqual(hub.tab, .spots)
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.picked, "beta")
         XCTAssertEqual(hub.listStart, .offset(120))
         model.goForward()
         model.goForward()
         XCTAssertEqual(hub.tab, .store)
-        XCTAssertEqual(hub.picked, "paste")
+        XCTAssertEqual(hub.selection.picked, "paste")
         XCTAssertEqual(hub.listStart, .offset(30))
     }
 
@@ -115,7 +115,7 @@ final class HubHistoryTests: PanelCase {
 
         model.goBack()
 
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.picked, "beta")
         XCTAssertEqual(hub.groups.first { $0.id == group.id }?.isFolded, false)
         XCTAssertEqual(model.openPage, .spotOf("beta"))
     }
@@ -127,17 +127,17 @@ final class HubHistoryTests: PanelCase {
         model.pick(access)
 
         model.openSettingsPage(.accessOf(.screen))
-        XCTAssertEqual(hub.picked, access)
+        XCTAssertEqual(hub.selection.picked, access)
         XCTAssertEqual(model.openPage, .accessOf(.screen))
         model.openSettingsPage(.spotOf("beta"))
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.picked, "beta")
         XCTAssertEqual(model.openPage, .spotOf("beta"))
 
         model.goBack()
-        XCTAssertEqual(hub.picked, access)
+        XCTAssertEqual(hub.selection.picked, access)
         XCTAssertEqual(model.openPage, .accessOf(.screen))
         model.goBack()
-        XCTAssertEqual(hub.picked, access)
+        XCTAssertEqual(hub.selection.picked, access)
         XCTAssertEqual(model.openPage, .top(.access))
         model.goForward()
         XCTAssertEqual(model.openPage, .accessOf(.screen))
@@ -153,7 +153,7 @@ final class HubHistoryTests: PanelCase {
             model.openPage(ofSpot: "gamma")
 
             XCTAssertEqual(meter.pageLoads, loads + 1)
-            XCTAssertEqual(hub.picked, "gamma")
+            XCTAssertEqual(hub.selection.picked, "gamma")
             XCTAssertEqual(model.openPage, .spotOf("gamma"))
         }
     }

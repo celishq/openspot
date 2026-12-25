@@ -38,10 +38,10 @@ extension SpotsModel {
     public func get(_ id: String) {
         asOnePress {
             hub.pick(id)
-            guard hub.picked == id, let store = hubStore else { return }
+            guard hub.selection.picked == id, let store = hubStore else { return }
             let session = hub.session
             Task {
-                guard await store.show(id, search: nil), hub.session === session, hub.picked == id else { return }
+                guard await store.show(id, search: nil), hub.session === session, hub.selection.picked == id else { return }
                 getPage()
             }
         }
@@ -68,7 +68,7 @@ extension SpotsModel {
     public func searchHub(_ text: String) {
         asOnePress {
             guard hub.search(text, settings: settingsBook.index) else { return }
-            guard hub.isSearching else { return hub.session.follow.cancel() }
+            guard hub.search.isSearching else { return hub.session.follow.cancel() }
             hub.session.follow.after(.seconds(MotionTokens.searchPause)) { [weak self] in self?.followSearch() }
         }
     }
@@ -167,7 +167,7 @@ extension SpotsModel {
             return true
         }
         openStorePage(id)
-        return hub.picked == id
+        return hub.selection.picked == id
     }
 
     private func openStore() {
@@ -188,7 +188,7 @@ extension SpotsModel {
     func openFresh(_ id: String, wasOpen: Bool) -> Bool {
         openStorePage(id)
         if !wasOpen { hub.forgetTrail() }
-        return hub.picked == id
+        return hub.selection.picked == id
     }
 
     public func openNewSpot() {

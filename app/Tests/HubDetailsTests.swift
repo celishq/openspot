@@ -33,7 +33,7 @@ final class HubDetailsTests: PanelCase {
         model.show(tab: .store)
         model.pick("clock")
 
-        XCTAssertEqual(model.hub.picked, "clock")
+        XCTAssertEqual(model.hub.selection.picked, "clock")
         try await wait("the page of clock", until: { model.hubStore?.page?.id == "clock" })
     }
 

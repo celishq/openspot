@@ -23,7 +23,7 @@ final class HubFoundSettingTests: PanelCase {
 
         find("mug size", "cups/size")
 
-        XCTAssertEqual(hub.picked, "cups/size")
+        XCTAssertEqual(hub.selection.picked, "cups/size")
         XCTAssertEqual(hub.pageItem?.id, "cups")
         XCTAssertNotNil(hub.pageItem?.own)
         XCTAssertEqual(hub.shownTitle, "Cups")
@@ -39,7 +39,7 @@ final class HubFoundSettingTests: PanelCase {
 
         find(row.title, row.item)
 
-        XCTAssertEqual(hub.picked, row.item)
+        XCTAssertEqual(hub.selection.picked, row.item)
         XCTAssertEqual(hub.pageItem?.id, SpotsModel.item(of: .look))
         XCTAssertEqual(model.shownPage, .look)
         XCTAssertEqual(model.settingsBook.target, row.item)
@@ -62,7 +62,7 @@ final class HubFoundSettingTests: PanelCase {
         model.takeOffPanel("cups")
 
         XCTAssertEqual(hub.pageItem?.place, .offPanel)
-        XCTAssertEqual(hub.picked, "cups/size")
+        XCTAssertEqual(hub.selection.picked, "cups/size")
     }
 
     func testClearingTheSearchKeepsThePageOfAFoundSetting() async throws {
@@ -84,7 +84,7 @@ final class HubFoundSettingTests: PanelCase {
 
         model.searchHub("")
 
-        XCTAssertEqual(hub.picked, SpotsModel.item(of: .look))
+        XCTAssertEqual(hub.selection.picked, SpotsModel.item(of: .look))
         XCTAssertEqual(model.openPage, .look)
         XCTAssertEqual(model.settingsBook.target, row.item)
     }
@@ -107,7 +107,7 @@ final class HubFoundSettingTests: PanelCase {
         model.goBack()
 
         XCTAssertEqual(hub.tab, .spots)
-        XCTAssertEqual(hub.picked, "cups")
+        XCTAssertEqual(hub.selection.picked, "cups")
         XCTAssertEqual(model.openPage, .spotOf("cups"))
     }
 
@@ -118,7 +118,7 @@ final class HubFoundSettingTests: PanelCase {
 
         model.openSettingsPage(.accessOf(.screen))
 
-        XCTAssertEqual(hub.picked, "cups")
+        XCTAssertEqual(hub.selection.picked, "cups")
         XCTAssertEqual(hub.page, .settings(.accessOf(.screen)))
         XCTAssertEqual(hub.pageItem?.id, SpotsModel.item(of: .access))
         XCTAssertEqual(hub.shownTitle, "Privacy")

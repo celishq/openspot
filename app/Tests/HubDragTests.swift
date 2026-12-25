@@ -241,9 +241,9 @@ final class HubDragTests: PanelCase {
         model.dragItem("clock", to: point(at: cell))
         model.dropItem(at: point(at: cell))
 
-        XCTAssertEqual(model.hub.picked, "ticker")
+        XCTAssertEqual(model.hub.selection.picked, "ticker")
         try await wait("clock lands in its slot", until: { place(of: "clock")?.cell == cell })
-        XCTAssertEqual(model.hub.picked, "ticker")
+        XCTAssertEqual(model.hub.selection.picked, "ticker")
         XCTAssertEqual(model.hubStore?.page?.id, "ticker")
     }
 

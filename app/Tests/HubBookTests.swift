@@ -15,16 +15,16 @@ final class HubBookTests: PanelCase {
         let rows = hub.groups.filter { !$0.isFolded }.flatMap(\.items).map(\.id)
 
         _ = model.movePick(by: -1)
-        XCTAssertEqual(hub.picked, rows.last)
+        XCTAssertEqual(hub.selection.picked, rows.last)
         _ = model.movePick(by: 1)
-        XCTAssertEqual(hub.picked, rows.first)
+        XCTAssertEqual(hub.selection.picked, rows.first)
     }
 
     func testArrangeOpensManageWithTheFirstRowPicked() async throws {
         try await openHub()
 
         XCTAssertEqual(Array(hub.installed.map(\.id).prefix(2)), ["alpha", "beta"])
-        XCTAssertEqual(hub.picked, "alpha")
+        XCTAssertEqual(hub.selection.picked, "alpha")
         XCTAssertEqual(model.openPage, .spotOf("alpha"))
         XCTAssertFalse(hub.isEmpty)
     }
@@ -34,13 +34,13 @@ final class HubBookTests: PanelCase {
 
         model.choose([])
 
-        XCTAssertNil(hub.picked)
+        XCTAssertNil(hub.selection.picked)
         XCTAssertNil(hub.pickedItem)
-        XCTAssertEqual(hub.choice.count, 0)
+        XCTAssertEqual(hub.selection.choice.count, 0)
         model.takeHubItems()
-        XCTAssertNil(hub.picked)
+        XCTAssertNil(hub.selection.picked)
         model.pick("beta")
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.picked, "beta")
     }
 
     func testTheOverviewListsWhatNeedsYouEachUpdateAndAFewStorePicksWithNoFullAccess() {
@@ -75,11 +75,11 @@ final class HubBookTests: PanelCase {
         XCTAssertFalse(model.settingsBook.isOpen)
         model.openHub()
 
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.picked, "beta")
         XCTAssertEqual(hub.listStart, .offset(120))
         model.closeHub(givesPanel: true)
         model.openPage(ofSpot: "alpha")
-        XCTAssertEqual(hub.picked, "alpha")
+        XCTAssertEqual(hub.selection.picked, "alpha")
         XCTAssertEqual(hub.listStart, .row("alpha"))
     }
 
@@ -101,16 +101,16 @@ final class HubBookTests: PanelCase {
         try await openHub()
         let escape = ActionKey(name: "escape")
 
-        XCTAssertEqual(hub.searchTurn(of: ActionKey(name: "a"), editing: .none), .focus)
-        XCTAssertEqual(hub.searchTurn(of: ActionKey(name: "?"), editing: .none), .focus)
-        XCTAssertNil(hub.searchTurn(of: ActionKey(name: "a"), editing: .text))
-        XCTAssertNil(hub.searchTurn(of: ActionKey(name: " "), editing: .none))
-        XCTAssertNil(hub.searchTurn(of: ActionKey(name: "f", isCommand: true), editing: .none))
-        XCTAssertNil(hub.searchTurn(of: ActionKey(name: "down"), editing: .none))
-        XCTAssertNil(hub.searchTurn(of: escape, editing: .text))
+        XCTAssertEqual(hub.search.turn(of: ActionKey(name: "a"), editing: .none, isFieldShown: true), .focus)
+        XCTAssertEqual(hub.search.turn(of: ActionKey(name: "?"), editing: .none, isFieldShown: true), .focus)
+        XCTAssertNil(hub.search.turn(of: ActionKey(name: "a"), editing: .text, isFieldShown: true))
+        XCTAssertNil(hub.search.turn(of: ActionKey(name: " "), editing: .none, isFieldShown: true))
+        XCTAssertNil(hub.search.turn(of: ActionKey(name: "f", isCommand: true), editing: .none, isFieldShown: true))
+        XCTAssertNil(hub.search.turn(of: ActionKey(name: "down"), editing: .none, isFieldShown: true))
+        XCTAssertNil(hub.search.turn(of: escape, editing: .text, isFieldShown: true))
         model.searchHub("al")
         XCTAssertEqual(model.takeSearchKey(escape, editing: .none), .clear)
-        XCTAssertEqual(hub.query, "")
+        XCTAssertEqual(hub.search.query, "")
         XCTAssertEqual(model.takeSearchKey(escape, editing: .none), .close)
         XCTAssertFalse(model.isArranging)
     }
@@ -118,24 +118,24 @@ final class HubBookTests: PanelCase {
     func testALetterTypedInTheSearchIsTypingWhileEscapeTheArrowsAndReturnKeepTheirTurns() async throws {
         try await openHub()
 
-        XCTAssertNil(hub.searchTurn(of: ActionKey(name: "a"), editing: .search))
-        XCTAssertNil(hub.searchTurn(of: ActionKey(name: "?"), editing: .search))
-        XCTAssertEqual(hub.searchTurn(of: ActionKey(name: "escape"), editing: .search), .close)
+        XCTAssertNil(hub.search.turn(of: ActionKey(name: "a"), editing: .search, isFieldShown: true))
+        XCTAssertNil(hub.search.turn(of: ActionKey(name: "?"), editing: .search, isFieldShown: true))
+        XCTAssertEqual(hub.search.turn(of: ActionKey(name: "escape"), editing: .search, isFieldShown: true), .close)
         model.searchHub("al")
-        XCTAssertEqual(hub.searchTurn(of: ActionKey(name: "down"), editing: .search), .follow)
-        XCTAssertEqual(hub.searchTurn(of: ActionKey(name: "return"), editing: .search), .follow)
+        XCTAssertEqual(hub.search.turn(of: ActionKey(name: "down"), editing: .search, isFieldShown: true), .follow)
+        XCTAssertEqual(hub.search.turn(of: ActionKey(name: "return"), editing: .search, isFieldShown: true), .follow)
         XCTAssertEqual(model.takeSearchKey(ActionKey(name: "escape"), editing: .search), .clear)
-        XCTAssertEqual(hub.query, "")
+        XCTAssertEqual(hub.search.query, "")
     }
 
     func testALetterTypedOutsideTheSearchAsksTheSearchToTakeFocusAndALetterInsideAsksNothing() async throws {
         try await openHub()
-        let start = hub.searchFocus
+        let start = hub.search.focus
 
         XCTAssertEqual(model.takeSearchKey(ActionKey(name: "a"), editing: .none), .focus)
-        XCTAssertEqual(hub.searchFocus, start + 1)
+        XCTAssertEqual(hub.search.focus, start + 1)
         XCTAssertNil(model.takeSearchKey(ActionKey(name: "l"), editing: .search))
-        XCTAssertEqual(hub.searchFocus, start + 1)
+        XCTAssertEqual(hub.search.focus, start + 1)
     }
 
     func testTheWindowTitleIsTheHubTheResultsOrTheOpenedSpotAndAPickTellsNoReaderOfIt() async throws {
@@ -208,7 +208,7 @@ final class HubBookTests: PanelCase {
 
         model.pick("openspot:account")
 
-        XCTAssertEqual(hub.picked, "openspot:account")
+        XCTAssertEqual(hub.selection.picked, "openspot:account")
         XCTAssertEqual(model.openPage, .account)
     }
 
@@ -218,7 +218,7 @@ final class HubBookTests: PanelCase {
         XCTAssertTrue(model.openSettings())
 
         XCTAssertTrue(model.isHubOpen)
-        XCTAssertEqual(hub.picked, "openspot:general")
+        XCTAssertEqual(hub.selection.picked, "openspot:general")
         XCTAssertEqual(model.openPage, .general)
     }
 
@@ -231,7 +231,7 @@ final class HubBookTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
         XCTAssertTrue(model.isHubOpen)
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.picked, "beta")
         XCTAssertEqual(model.openPage, .spotOf("beta"))
     }
 
@@ -240,11 +240,11 @@ final class HubBookTests: PanelCase {
         model.pick("beta")
         XCTAssertEqual(hub.pickedItem?.place, .onPanel)
 
-        model.setOnPanel(false, of: [try XCTUnwrap(hub.picked)])
+        model.setOnPanel(false, of: [try XCTUnwrap(hub.selection.picked)])
 
         XCTAssertEqual(hub.pickedItem?.place, .offPanel)
         XCTAssertFalse(model.visible.contains { $0.id == "beta" })
-        model.setOnPanel(true, of: [try XCTUnwrap(hub.picked)])
+        model.setOnPanel(true, of: [try XCTUnwrap(hub.selection.picked)])
         XCTAssertEqual(hub.pickedItem?.place, .onPanel)
         XCTAssertTrue(model.visible.contains { $0.id == "beta" })
     }
@@ -259,7 +259,7 @@ final class HubBookTests: PanelCase {
         XCTAssertEqual(model.selectedEntry?.id, "beta")
         model.point(at: .panel(CGPoint(x: alpha.rect.midX, y: alpha.rect.midY)))
         XCTAssertEqual(model.selectedEntry?.id, "alpha")
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.picked, "beta")
     }
 
     func testNewSpotLeavesTheHubForTheFormThatMakesASpot() async throws {
@@ -277,7 +277,7 @@ final class HubBookTests: PanelCase {
         model.pick("beta")
         XCTAssertEqual(model.selectedEntry?.id, "beta")
 
-        model.setOnPanel(false, of: [try XCTUnwrap(hub.picked)])
+        model.setOnPanel(false, of: [try XCTUnwrap(hub.selection.picked)])
 
         XCTAssertNil(model.selectedEntry)
         model.pick("alpha")

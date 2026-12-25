@@ -7,7 +7,7 @@ struct HubList: View {
 
     var body: some View {
         let hub = model.hub
-        List(selection: Binding(get: { hub.chosen }, set: { model.choose($0, isKey: NSApp.currentEvent?.type == .keyDown) })) {
+        List(selection: Binding(get: { hub.selection.chosen }, set: { model.choose($0, isKey: NSApp.currentEvent?.type == .keyDown) })) {
             ForEach(hub.groups) { group in
                 if group.title.isEmpty {
                     Section {
@@ -42,7 +42,7 @@ struct HubList: View {
         .background { HubListOutline(hub: hub) }
         .overlay {
             if hub.isEmpty, hub.elsewhere == nil {
-                Text(hub.isSearching ? "No results" : "No spots here")
+                Text(hub.search.isSearching ? "No results" : "No spots here")
                     .foregroundStyle(.secondary)
             }
         }

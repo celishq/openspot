@@ -31,13 +31,13 @@ final class HubSearchFollowTests: PanelCase {
 
             XCTAssertEqual(hub.items.first?.id, "alps")
             XCTAssertEqual(meter.pageLoads, loads)
-            XCTAssertEqual(hub.picked, "beta")
+            XCTAssertEqual(hub.selection.picked, "beta")
             XCTAssertEqual(hub.pickedItem?.id, "beta")
             XCTAssertEqual(model.openPage, .spotOf("beta"))
             XCTAssertEqual(model.selectedEntry?.id, "beta")
             try await wait("the pause after the last key") { self.clock.isSleeping(for: MotionTokens.searchPause) }
             clock.advance(by: MotionTokens.searchPause)
-            try await wait("the details to follow the first result") { self.hub.picked == "alps" }
+            try await wait("the details to follow the first result") { self.hub.selection.picked == "alps" }
             XCTAssertEqual(meter.pageLoads, loads + 1)
             XCTAssertEqual(model.openPage, .spotOf("alps"))
             XCTAssertEqual(model.selectedEntry?.id, "alps")
@@ -50,12 +50,12 @@ final class HubSearchFollowTests: PanelCase {
         model.searchHub("alt")
         XCTAssertEqual(model.takeSearchKey(ActionKey(name: "down"), editing: .none), .follow)
 
-        XCTAssertEqual(hub.picked, "alto")
+        XCTAssertEqual(hub.selection.picked, "alto")
         XCTAssertEqual(model.openPage, .spotOf("alto"))
         XCTAssertNil(model.takeSearchKey(ActionKey(name: "down"), editing: .none))
         model.searchHub("alps")
         XCTAssertEqual(model.takeSearchKey(ActionKey(name: "return"), editing: .none), .follow)
-        XCTAssertEqual(hub.picked, "alps")
+        XCTAssertEqual(hub.selection.picked, "alps")
     }
 
     func testAPickWhileTheSearchWaitsKeepsThePick() async throws {
@@ -65,7 +65,7 @@ final class HubSearchFollowTests: PanelCase {
         model.pick("alto")
         clock.advance(by: MotionTokens.searchPause)
 
-        XCTAssertEqual(hub.picked, "alto")
+        XCTAssertEqual(hub.selection.picked, "alto")
         XCTAssertEqual(model.openPage, .spotOf("alto"))
     }
 
@@ -96,7 +96,7 @@ final class HubSearchFollowTests: PanelCase {
 
         XCTAssertNotEqual(model.takeSearchKey(ActionKey(name: "down"), editing: .none), .follow)
         XCTAssertFalse(model.hub.session.follow.isPending)
-        XCTAssertEqual(hub.picked, "alto")
+        XCTAssertEqual(hub.selection.picked, "alto")
     }
 
     func testClosingWithinThePauseLeavesThePick() async throws {
@@ -107,6 +107,6 @@ final class HubSearchFollowTests: PanelCase {
         model.closeHub(givesPanel: true)
 
         XCTAssertFalse(session.follow.isPending)
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.picked, "beta")
     }
 }
