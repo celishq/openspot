@@ -117,6 +117,7 @@ The spot `openspot` keeps these:
 - Each key in these tables fails in a read, and needs `app` when a spot sets it. `attachment` and `menu` do neither, and
   `restore-within` and `undo-within` need no use.
 - `--spot` names another spot, and then it needs `spots`.
+- A value that the [type](spot-toml.md#settings) of the setting doesn't take fails, and the old value stays.
 - A spot can't set [`files`](spot-toml.md#files). Only you change it, in the spot's Settings or in Terminal.
 
 </details>

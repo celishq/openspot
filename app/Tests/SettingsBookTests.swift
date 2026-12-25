@@ -990,6 +990,23 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(config.arrangement.key(of: "cups"), ActionKey(text: "cmd+j"))
     }
 
+    func testASettingTakesOnlyAValueOfItsType() async throws {
+        try script("cups", toml: "title = 'Cups'\n[settings]\nsize = { type = 'number' }\nkinds = { type = '[choice]', options = ['a', 'b'] }", "")
+        await read()
+
+        for (key, good, bad) in [("size", "4", "big"), ("kinds", "a\nb", "a\nc")] {
+            let kept = try await callApp(["setting", "set", "--spot", "cups", key, good])
+            XCTAssertEqual(kept.code, 0, kept.errors)
+            let refused = try await callApp(["setting", "set", "--spot", "cups", key, bad])
+
+            XCTAssertEqual(refused.code, 1, key)
+            XCTAssertTrue(refused.errors.contains("\(key) takes"), refused.errors)
+            XCTAssertEqual(config.setting(key, of: "cups"), good)
+            let removed = try await callApp(["setting", "set", "--spot", "cups", key, ""])
+            XCTAssertEqual(removed.code, 0, removed.errors)
+        }
+    }
+
     func testAKeyOfASpotThatIsOffIsNotTaken() async throws {
         try script("cups", toml: "title = 'Cups'", "")
         try script("mugs", toml: "title = 'Mugs'", "")
