@@ -478,7 +478,7 @@ final class SpotVerbTests: PanelCase {
         model.openHub()
         model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
         model.pick("weather")
-        model.showPickedMenu(at: CGPoint(x: 40, y: 20))
+        model.showPageMenu(at: CGPoint(x: 40, y: 20))
         let menu = try XCTUnwrap(model.menu)
         model.placeMenu(ActionMenuFrame(item: CGRect(x: 40, y: 20, width: 0, height: 30), menu: menu, bounds: CGRect(x: 0, y: 0, width: 1200, height: 800)))
         let parent = try XCTUnwrap(menu.shown.firstIndex { $0.title == "Change Icon" })
@@ -509,7 +509,7 @@ final class SpotVerbTests: PanelCase {
         model.openHub()
         model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
         model.pick("weather")
-        model.showPickedMenu(at: CGPoint(x: 40, y: 20))
+        model.showPageMenu(at: CGPoint(x: 40, y: 20))
         host.heldEnds = []
 
         model.closeMenu()

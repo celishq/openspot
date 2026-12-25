@@ -255,7 +255,7 @@ final class HubActsTests: PanelCase {
         model.pick("beta")
         let click = CGPoint(x: 1380 - 900, y: 26 - 40)
 
-        model.showPickedMenu(at: click)
+        model.showPageMenu(at: click)
 
         let menu = try XCTUnwrap(model.menu)
         let frame = model.restingFrame(of: menu, item: try XCTUnwrap(model.menuCard), bounds: .zero)
@@ -270,7 +270,7 @@ final class HubActsTests: PanelCase {
         hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.pick("beta")
 
-        model.showPickedMenu(at: CGPoint(x: 100, y: -10))
+        model.showPageMenu(at: CGPoint(x: 100, y: -10))
 
         let found = { (words: String, menu: ActionMenu?) -> [String] in
             var menu = menu

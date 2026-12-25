@@ -10,7 +10,7 @@ struct HubDetailsToolbar: ToolbarContent {
         }
         ToolbarSpacer(.flexible)
         ToolbarItem {
-            HubPickedActions(model: model)
+            HubPageActions(model: model)
         }
     }
 }

@@ -176,7 +176,7 @@ public final class SettingsBook {
     @concurrent
     private nonisolated static func facts(_ basis: SettingsBasis, api: CommandAPI) async -> (facts: SettingsFacts, index: SettingsIndex) {
         let facts = SettingsFacts(basis, system: api.system.facts, in: api)
-        return (facts, SettingsIndex(rows: facts.rows.shown))
+        return (facts, SettingsIndex(rows: facts.rows))
     }
 
     private func lacks(_ place: SettingsPlace) -> Bool {
@@ -226,17 +226,13 @@ public final class SettingsBook {
         page = next
     }
 
-    func reveal(_ row: SettingRow) {
-        if let page = rows.page(of: row) { show(page) }
-        target = row.item
-    }
-
     private func settleKeyboardPage() {
         let next = KeyboardPage(rows: rows, spots: spots, target: target, isSet: { value(of: $0) != .unset })
         if next != keyboardPage { keyboardPage = next }
     }
 
     public func point(at row: SettingRow) {
+        guard target != row.item else { return }
         target = row.item
     }
 

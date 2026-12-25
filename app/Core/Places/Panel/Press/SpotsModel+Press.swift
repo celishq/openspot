@@ -11,7 +11,7 @@ extension SpotsModel {
         pressDepth += 1
         defer {
             if pressDepth == 1, frontAtEnd == .panel { bringFront() }
-            if pressDepth == 1 { takePick() }
+            if pressDepth == 1 { takePage() }
             if pressDepth == 1, hintIsStale || peekPane.isPeeking { takePeek() }
             if pressDepth == 1, hintIsStale { takeHint() }
             if pressDepth == 1, frontAtEnd == .hub { bringFront() }

@@ -58,6 +58,7 @@ extension SettingsView {
                 .frame(width: SpotTokens.pageSwitchWidth, alignment: .trailing)
         }
         .help(row.key?.title ?? row.toggle?.title ?? row.title)
+        .settingsTarget((row.key ?? row.toggle)?.item ?? row.id, of: book)
     }
 
     @ViewBuilder

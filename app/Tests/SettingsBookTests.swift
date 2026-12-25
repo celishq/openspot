@@ -219,8 +219,8 @@ final class SettingsBookTests: PanelCase {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill Cups'\n[actions.later]\ntitle = 'Cups Fill Later'", "")
         await read()
 
-        let found = book.index.rows(matching: SearchQuery(text: "cups fill"), count: .max).rows.map(\.item)
-        let initials = book.index.rows(matching: SearchQuery(text: "fc"), count: .max).rows.map(\.item)
+        let found = book.index.rows(matching: SearchQuery(text: "cups fill"), count: .max).rows.map(\.row.item)
+        let initials = book.index.rows(matching: SearchQuery(text: "fc"), count: .max).rows.map(\.row.item)
 
         XCTAssertEqual(found.filter { $0.hasPrefix("cups/key.") }, ["cups/key.later", "cups/key.fill"])
         XCTAssertEqual(initials.filter { $0.hasPrefix("cups/key.") }, ["cups/key.fill"])
@@ -230,8 +230,8 @@ final class SettingsBookTests: PanelCase {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         await read()
 
-        let shortcuts = book.index.rows(matching: SearchQuery(text: "shortcut"), count: .max).rows
-        let keys = book.index.rows(matching: SearchQuery(text: "key"), count: .max).rows.filter { $0.kind == .key }
+        let shortcuts = book.index.rows(matching: SearchQuery(text: "shortcut"), count: .max).rows.map(\.row)
+        let keys = book.index.rows(matching: SearchQuery(text: "key"), count: .max).rows.map(\.row).filter { $0.kind == .key }
 
         XCTAssertEqual(Set(shortcuts.map(\.item)), Set(book.rows.all.filter { $0.kind == .key }.map(\.item)))
         XCTAssertTrue(shortcuts.contains { $0.item == "cups/key.fill" })
@@ -306,7 +306,7 @@ final class SettingsBookTests: PanelCase {
         try script("cups", toml: "title = 'Cups'", "")
         await read()
 
-        let found = book.index.rows(matching: SearchQuery(text: "alias"), count: .max).rows.map(\.item)
+        let found = book.index.rows(matching: SearchQuery(text: "alias"), count: .max).rows.map(\.row.item)
 
         XCTAssertNotNil(book.rows.row("openspot/updates/alias"))
         XCTAssertTrue(found.contains("cups/alias"))

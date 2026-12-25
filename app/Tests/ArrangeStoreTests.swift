@@ -282,7 +282,7 @@ final class ArrangeStoreTests: PanelCase {
 
         XCTAssertEqual(model.hub.picked, "clock")
         try await wait("the page of clock", until: { model.hubStore?.page?.id == "clock" })
-        model.getPicked()
+        model.getPage()
         try await wait("clock lands first on the panel", until: {
             model.visible.firstIndex { $0.id == "clock" }.map { model.placements[$0].cell } == PanelCell(row: 0, column: 0)
         })

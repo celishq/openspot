@@ -5,11 +5,11 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         case page(SettingsPage.Section)
         case spot(Spot)
         case store(Spot)
-        case row(SettingRow)
+        case setting(FoundSetting)
 
         public var spot: Spot? {
             switch self {
-            case .page, .row: nil
+            case .page, .setting: nil
             case .spot(let spot), .store(let spot): spot
             }
         }
@@ -51,7 +51,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         switch kind {
         case .spot(let spot): size ?? spot.size
         case .store(let spot): card?.size ?? spot.size
-        case .page, .row: nil
+        case .page, .setting: nil
         }
     }
 
@@ -77,7 +77,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         case .store where proposal != nil: if case .judged(let verdict)? = proposal?.state { .judged(verdict) } else { .approve }
         case .store where !isInstalled: .get
         case .spot, .store: fix.map(HubOffer.allow) ?? (hasUpdate ? .update : isYours ? publishState?.offer : .openInSpots)
-        case .page, .row: nil
+        case .page, .setting: nil
         }
     }
 
@@ -143,7 +143,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         case .store: hasUpdate ? .update : isInstalled ? .installed : .get
         case .spot where isOff: .off
         case .spot: need.map(HubMark.needsYou) ?? (hasUpdate ? .update : isChanged ? .changed : isRunning ? .running : nil)
-        case .page, .row: nil
+        case .page, .setting: nil
         }
     }
 
@@ -153,14 +153,6 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         case .on: return .remove
         case .off: return .add
         case .none: return nil
-        }
-    }
-
-    public var parts: [HubPart] {
-        switch kind {
-        case .spot: [.stage, .title, .banner, .settings, .openIt, .hidden, .permissions, .about]
-        case .store: [.stage, .title, .facts, .about]
-        case .page, .row: []
         }
     }
 }

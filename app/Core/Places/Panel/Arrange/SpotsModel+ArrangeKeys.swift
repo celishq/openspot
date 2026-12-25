@@ -10,7 +10,7 @@ extension SpotsModel {
             KeyRow(arrow.rawValue, command: nil, shift: false, does: { key in self.moveSelection(dx: arrow.dx, dy: arrow.dy, toEdge: key.isCommand) })
         }
         let rows: [KeyRow] = [
-            hubPageRow,
+            storeAskRow,
             .any { [self] key in
                 guard gesture != nil || carry != nil else { return nil }
                 if key.name == "escape" {

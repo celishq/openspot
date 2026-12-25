@@ -10,4 +10,7 @@ public enum HubPart: Hashable, Sendable {
     case permissions
     case facts
     case about
+
+    public static let ofSpot: [HubPart] = [.stage, .title, .banner, .settings, .openIt, .hidden, .permissions, .about]
+    public static let ofStore: [HubPart] = [.stage, .title, .facts, .about]
 }

@@ -53,11 +53,8 @@ final class PagePartsTests: XCTestCase {
     }
 
     func testYourSpotsPageAndAStorePageEachHaveTheirPartsInOneOrder() {
-        let url = URL(fileURLWithPath: "/tmp")
-        let spot = Spot(id: "cafe", name: "Cafe", url: url)
-
-        XCTAssertEqual(HubListItem(id: "cafe", kind: .spot(spot), title: "Cafe", line: "").parts, [.stage, .title, .banner, .settings, .openIt, .hidden, .permissions, .about])
-        XCTAssertEqual(HubListItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "").parts, [.stage, .title, .facts, .about])
+        XCTAssertEqual(HubPart.ofSpot, [.stage, .title, .banner, .settings, .openIt, .hidden, .permissions, .about])
+        XCTAssertEqual(HubPart.ofStore, [.stage, .title, .facts, .about])
     }
 
     func testTheFactsNameTheVersionWithItsDateAndTheSizeWithItsFiles() {

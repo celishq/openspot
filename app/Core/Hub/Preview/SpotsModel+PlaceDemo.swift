@@ -12,7 +12,7 @@ extension SpotsModel {
     private func preview(_ row: PointedPlace.Row?) {
         asOnePress {
             revealingPane {
-                let pointed = row.flatMap { row in hub.picked.map { PointedPlace(spot: $0, row: row) } }
+                let pointed = row.flatMap { row in hub.pageItem.map { PointedPlace(spot: $0.id, row: row) } }
                 if pointed != hub.session.pointedPlace { hub.session.pointedPlace = pointed }
                 takePanePreview()
             }

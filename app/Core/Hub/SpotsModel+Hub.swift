@@ -48,7 +48,7 @@ extension SpotsModel {
             let session = hub.session
             Task {
                 guard await store.show(id, search: nil), hub.session === session, hub.picked == id else { return }
-                getPicked()
+                getPage()
             }
         }
     }
@@ -125,9 +125,9 @@ extension SpotsModel {
 
     public func takeOffer() {
         asOnePress {
-            guard let item = hub.pickedItem else { return }
+            guard let item = hub.pageItem else { return }
             switch item.offer {
-            case .get: getPicked()
+            case .get: getPage()
             case .update:
                 guard let store = hubStore else { return }
                 Task { await store.update(item.id) }
@@ -147,9 +147,9 @@ extension SpotsModel {
     }
 
     @discardableResult
-    func getPicked() -> Bool {
+    func getPage() -> Bool {
         asOnePress {
-            guard let item = hub.pickedItem, case .store = item.kind, !item.isInstalled, item.act == nil, let store = hubStore, store.page?.id == item.id else { return false }
+            guard let item = hub.pageItem, case .store = item.kind, !item.isInstalled, item.act == nil, let store = hubStore, store.page?.id == item.id else { return false }
             hub.install(item.id, true)
             Task {
                 await store.installPage()
@@ -216,7 +216,7 @@ extension SpotsModel {
         isHubOpen && hub.tab == .store && hubStore?.isSettled != true
     }
 
-    var hasHubPage: Bool {
+    var hasStoreAsk: Bool {
         hubStore?.ask != nil
     }
 
@@ -293,7 +293,7 @@ extension SpotsModel {
             case .row(let item):
                 guard let row = settingsBook.rows.row(item), let page = settingsBook.rows.page(of: row) else { return showSettings(at: .general) }
                 showSettings(at: .page(page))
-                takePick()
+                takePage()
                 settingsBook.point(at: row)
             case .adding(let item):
                 showSettings(at: .row(item))
@@ -323,7 +323,11 @@ extension SpotsModel {
     }
 
     private func isInHub(_ spot: Spot) -> Bool {
-        [.mine, .core].contains(origin(of: spot)) || spot.isListedOfApp
+        switch origin(of: spot) {
+        case .mine, .core: true
+        case .builtIn: spot.isOfApp && spot.isListedInHub
+        case .store, nil: false
+        }
     }
 
     private func hubLocation(of spot: Spot) -> HubLocation {
@@ -391,26 +395,26 @@ extension SpotsModel {
         }
         let settings = SettingsPage.Section.groups.map { $0.map(settingsItem) }
         hub.take(installed: yours, store: offered, pages: settings, stores: hubStore?.stores ?? [], cards: (hubStore?.samples ?? [:]).mapValues(\.card))
-        if pressDepth == 0 { takePick() }
+        if pressDepth == 0 { takePage() }
     }
 
-    func takePick() {
-        if hub.isPickStale, hub.opening == nil { showPicked() }
+    func takePage() {
+        if hub.isPageStale, hub.opening == nil { showPage() }
     }
 
-    private func showPicked() {
-        hub.isPickStale = false
+    private func showPage() {
+        hub.isPageStale = false
         defer { takePanePreview() }
         HubMeter.meter?.pageLoads += 1
         guard isHubOpen else { return }
-        guard let item = hub.pickedItem else { return }
+        guard let item = hub.pageItem else { return }
         let card = placement(of: item.id)
         let next = card.map { PanelSelection.card($0.index) } ?? (item.panel == .off ? .nothing : selection)
         if next != selection { selection = next }
         let page = hub.settingsPage
         switch item.kind {
         case .page(let section): settingsBook.show(page ?? .top(section))
-        case .row(let row): settingsBook.reveal(row)
+        case .setting: break
         case .spot:
             settingsBook.show(page ?? .spotOf(item.id))
             settingsBook.readSettingItems(of: item.id)
@@ -418,6 +422,7 @@ extension SpotsModel {
             storeWatch?.see(item.id)
         case .store: showStorePage(item.id)
         }
+        if case .setting(let found)? = hub.pickedItem?.kind { settingsBook.point(at: found.row) }
     }
 
     static let newSpot = "openspot/new"
