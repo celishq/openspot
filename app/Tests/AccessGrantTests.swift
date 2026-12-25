@@ -31,7 +31,7 @@ final class AccessGrantTests: PanelCase {
     }
 
     private var isAtStandup: Bool {
-        model.settingsBook.page == .spotOf("standup")
+        model.openPage == .spotOf("standup")
     }
 
     private let ask = "openspot/access"

@@ -117,7 +117,7 @@ final class HubHistoryTests: PanelCase {
 
         XCTAssertEqual(hub.picked, "beta")
         XCTAssertEqual(hub.groups.first { $0.id == group.id }?.isFolded, false)
-        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
+        XCTAssertEqual(model.openPage, .spotOf("beta"))
     }
 
     func testASettingsLinkInsideAHubPageShowsTheLinkedPageAndBackReturns() async throws {
@@ -128,19 +128,19 @@ final class HubHistoryTests: PanelCase {
 
         model.openSettingsPage(.accessOf(.screen))
         XCTAssertEqual(hub.picked, access)
-        XCTAssertEqual(model.settingsBook.page, .accessOf(.screen))
+        XCTAssertEqual(model.openPage, .accessOf(.screen))
         model.openSettingsPage(.spotOf("beta"))
         XCTAssertEqual(hub.picked, "beta")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
+        XCTAssertEqual(model.openPage, .spotOf("beta"))
 
         model.goBack()
         XCTAssertEqual(hub.picked, access)
-        XCTAssertEqual(model.settingsBook.page, .accessOf(.screen))
+        XCTAssertEqual(model.openPage, .accessOf(.screen))
         model.goBack()
         XCTAssertEqual(hub.picked, access)
-        XCTAssertEqual(model.settingsBook.page, .top(.access))
+        XCTAssertEqual(model.openPage, .top(.access))
         model.goForward()
-        XCTAssertEqual(model.settingsBook.page, .accessOf(.screen))
+        XCTAssertEqual(model.openPage, .accessOf(.screen))
     }
 
     func testAPressThatOpensTheHubAtASpotLoadsItsPageOnce() async throws {
@@ -154,7 +154,7 @@ final class HubHistoryTests: PanelCase {
 
             XCTAssertEqual(meter.pageLoads, loads + 1)
             XCTAssertEqual(hub.picked, "gamma")
-            XCTAssertEqual(model.settingsBook.page, .spotOf("gamma"))
+            XCTAssertEqual(model.openPage, .spotOf("gamma"))
         }
     }
 

@@ -218,7 +218,7 @@ final class AttachmentReadTests: AttachmentCase {
         pressReturn()
 
         XCTAssertTrue(model.isHubOpen)
-        XCTAssertEqual(model.settingsBook.page, .accessOf(.automation))
+        XCTAssertEqual(model.openPage, .accessOf(.automation))
         XCTAssertNil(model.openSheetID)
     }
 
@@ -228,7 +228,7 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
         XCTAssertTrue(model.isHubOpen)
-        XCTAssertEqual(model.settingsBook.page, .spotOf("tab"))
+        XCTAssertEqual(model.openPage, .spotOf("tab"))
         XCTAssertNil(model.menu)
     }
 
@@ -244,7 +244,7 @@ final class AttachmentReadTests: AttachmentCase {
         try pressAction("Settings")
 
         XCTAssertTrue(model.isHubOpen)
-        XCTAssertEqual(model.settingsBook.page, .spotOf("tab"))
+        XCTAssertEqual(model.openPage, .spotOf("tab"))
     }
 
     func testAReopenWhileAChipReadsShowsItUnreadAndTheNextTabReadsAgain() async throws {
@@ -324,7 +324,7 @@ final class AttachmentReadTests: AttachmentCase {
 
         pressReturn()
 
-        XCTAssertEqual(model.settingsBook.page, .spotOf("tab"))
+        XCTAssertEqual(model.openPage, .spotOf("tab"))
         XCTAssertNil(model.openSheetID)
     }
 }

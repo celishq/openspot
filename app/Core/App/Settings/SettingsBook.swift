@@ -19,9 +19,8 @@ public final class SettingsBook {
         author.map { $0.account == settledAuthor } ?? false
     }
     public private(set) var index = SettingsIndex()
-    public private(set) var page = SettingsPage.general
-    public private(set) var target: String? {
-        didSet { if target != oldValue { settleKeyboardPage() } }
+    public var target: String? {
+        model?.hub.page.mark
     }
     public private(set) var keyboardPage = KeyboardPage()
     public private(set) var recording: String?
@@ -218,12 +217,12 @@ public final class SettingsBook {
         take(search: rows)
     }
 
-    func show(_ next: SettingsPage) {
-        guard next != page else { return }
-        recording = nil
-        target = nil
-        keyboard.end()
-        page = next
+    func turn(from last: HubPage, to next: HubPage) {
+        if !next.isSame(as: last) {
+            recording = nil
+            keyboard.end()
+        }
+        if next.mark != last.mark { settleKeyboardPage() }
     }
 
     private func settleKeyboardPage() {
@@ -232,8 +231,8 @@ public final class SettingsBook {
     }
 
     public func point(at row: SettingRow) {
-        guard target != row.item else { return }
-        target = row.item
+        model?.hub.mark(setting: row.item)
+        settleKeyboardPage()
     }
 
     public func startRecording(_ row: SettingRow) {

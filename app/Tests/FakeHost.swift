@@ -261,7 +261,7 @@ final class FakeHost: SpotsHost {
     var hubOpenings: [String] = []
 
     static func hubLook(of model: SpotsModel) -> String {
-        "\(model.hub.tab) \(model.hub.picked ?? "-") \(String(describing: model.settingsBook.page))"
+        "\(model.hub.tab) \(model.hub.picked ?? "-") \(String(describing: model.openPage))"
     }
 
     var asides: [Bool] = []
@@ -328,5 +328,11 @@ final class FakeHost: SpotsHost {
 
     func showPlayground(at place: PlaygroundPlace?) async -> Bool {
         true
+    }
+}
+
+extension SpotsModel {
+    var openPage: SettingsPage? {
+        if case .settings(let page, _) = hub.page { page } else { nil }
     }
 }

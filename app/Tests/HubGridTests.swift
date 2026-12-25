@@ -107,7 +107,7 @@ final class HubGridTests: PanelCase {
         model.pick("beta")
 
         XCTAssertEqual(hub.picked, "beta")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
+        XCTAssertEqual(model.openPage, .spotOf("beta"))
         XCTAssertEqual(hub.shownLayout, .grid)
     }
 
@@ -157,7 +157,7 @@ final class HubGridTests: PanelCase {
 
         model.pick("clockwork/hands")
 
-        XCTAssertEqual(model.settingsBook.page, .spotOf("clockwork"))
+        XCTAssertEqual(model.openPage, .spotOf("clockwork"))
         XCTAssertEqual(model.settingsBook.target, "clockwork/hands")
     }
 }

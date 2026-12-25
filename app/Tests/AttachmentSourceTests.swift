@@ -300,7 +300,7 @@ final class AttachmentSourceTests: AttachmentCase {
         XCTAssertEqual(actions, ["Open Settings"])
         pressReturn()
 
-        XCTAssertEqual(model.settingsBook.page, .spotOf("copy"))
+        XCTAssertEqual(model.openPage, .spotOf("copy"))
     }
 
     func testAFailureWithAFixShowsTheFixAsTheFirstRowAndReturnRunsIt() async throws {
@@ -320,6 +320,6 @@ final class AttachmentSourceTests: AttachmentCase {
         try await wait("the fix row") { self.actions == ["Allow Accessibility"] }
         pressReturn()
 
-        XCTAssertEqual(model.settingsBook.page, .accessOf(.accessibility))
+        XCTAssertEqual(model.openPage, .accessOf(.accessibility))
     }
 }

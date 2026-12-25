@@ -60,7 +60,7 @@ final class HubSearchTests: PanelCase {
             withObservationTracking { _ = hub.pickedItem } onChange: { told.append("pickedItem") }
             withObservationTracking { _ = hub.choice } onChange: { told.append("choice") }
             withObservationTracking { _ = hub.chosen } onChange: { told.append("chosen") }
-            withObservationTracking { _ = model.settingsBook.page } onChange: { told.append("page") }
+            withObservationTracking { _ = model.openPage } onChange: { told.append("page") }
 
             for typed in ["a", "al", "alps"] {
                 model.searchHub(typed)

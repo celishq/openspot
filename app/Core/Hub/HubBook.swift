@@ -7,6 +7,7 @@ import Observation
 public final class HubBook {
     public internal(set) var picked: String?
     public private(set) var pickedItem: HubListItem?
+    public private(set) var page = HubPage.overview
     public private(set) var pageItem: HubListItem?
     public internal(set) var proposals: [Proposal] = []
     public private(set) var marked: [String] = []
@@ -70,8 +71,8 @@ public final class HubBook {
     @ObservationIgnored var back: [HubStop] = []
     @ObservationIgnored var here: HubStop?
     @ObservationIgnored var forward: [HubStop] = []
-    @ObservationIgnored var subpage: (owner: String, page: SettingsPage)?
     @ObservationIgnored var isPageStale = false
+    @ObservationIgnored var loadedPage = HubPage.overview
     @ObservationIgnored var yours = SearchList<HubListItem>()
     @ObservationIgnored var offered = SearchList<HubListItem>()
     @ObservationIgnored private var pageGroups: [[HubListItem]] = []
@@ -206,7 +207,7 @@ public final class HubBook {
     }
 
     private func take(tab next: HubTab) -> HubTabState {
-        kept[tab] = HubTabState(picked: picked, listOffset: listOffset, folded: folded)
+        kept[tab] = HubTabState(picked: picked, page: page, listOffset: listOffset, folded: folded)
         let state = kept[next] ?? HubTabState()
         tab = next
         folded = state.folded
@@ -226,6 +227,7 @@ public final class HubBook {
         let start = state.listOffset.map(HubListStart.init(kept:)) ?? .top
         go(to: start)
         settle()
+        if let picked, picked == state.picked { open(state.page) }
     }
 
     func open(picking id: String? = nil, in home: HubTab = .spots, fromTop: Bool = false) {
@@ -247,18 +249,27 @@ public final class HubBook {
         mark([])
         if let start { go(to: start) }
         settle()
+        if let pickedItem { open(HubPage(of: pickedItem)) }
     }
 
-    var settingsPage: SettingsPage? {
-        subpage.flatMap { $0.owner == picked ? $0.page : nil }
+    @discardableResult
+    func open(_ next: HubPage) -> Bool {
+        guard !next.isSame(as: page) else { return false }
+        page = next.marking(nil)
+        takePageItem()
+        return true
+    }
+
+    func mark(setting item: String) {
+        let next = page.marking(item)
+        if next != page { page = next }
     }
 
     @discardableResult
     func go(to page: SettingsPage) -> Bool {
-        guard let picked, page != settingsPage else { return false }
+        guard picked != nil, !self.page.isSame(as: .settings(page)) else { return false }
         let last = leave()
-        subpage = (picked, page)
-        isPageStale = true
+        open(.settings(page))
         record(from: last)
         return true
     }
@@ -266,9 +277,7 @@ public final class HubBook {
     @discardableResult
     func visit(_ id: String) -> Bool {
         let last = leave()
-        if id == picked, marked.isEmpty, settingsPage != nil {
-            subpage = nil
-            isPageStale = true
+        if id == picked, marked.isEmpty, let pickedItem, open(HubPage(of: pickedItem)) {
             record(from: last)
             return true
         }
@@ -461,27 +470,22 @@ public final class HubBook {
         var moved = false
         if picked != nil { isCleared = false }
         if followsSearch, !list.contains(where: { $0.id == picked }) { return false }
-        let held = isSearching ? nil : foundRow.flatMap { page(of: $0) == nil ? nil : $0 }
-        if let held, let page = page(of: held), list.contains(where: { $0.id == page.id }) {
-            subpage = settingsPage.map { (page.id, $0) }
-            picked = page.id
+        let held = isSearching || item(of: page) == nil ? nil : foundRow
+        if held != nil, let owner = item(of: page), list.contains(where: { $0.id == owner.id }) {
+            picked = owner.id
         } else if held == nil, !list.isEmpty, !isCleared, !list.contains(where: { $0.id == picked }) {
             picked = list.first?.id
             moved = true
         }
-        var item = list.first { $0.id == picked } ?? held
         endJudged()
-        if let id = item?.id, installing.contains(id) { item?.act = .getting }
-        if case .store? = item?.kind { item?.proposal = proposals.first { $0.item == picked } }
+        let item = (list.first { $0.id == picked } ?? held).map(current)
+        let nextPage = item.map(HubPage.init) ?? .overview
+        if held == nil, nextPage != pickedItem.map(HubPage.init), nextPage != page { page = nextPage }
         if item != pickedItem {
             pickedItem = item
             isPageStale = true
         }
-        let nextPage = item.flatMap(page)
-        if nextPage != pageItem {
-            pageItem = nextPage
-            isPageStale = true
-        }
+        takePageItem()
         let nextChosen = marked.isEmpty ? Set(picked.map { [$0] } ?? []) : Set(marked)
         if nextChosen != chosen { chosen = nextChosen }
         let nextChoice = HubChoice(chosenItems)
@@ -494,12 +498,28 @@ public final class HubBook {
         return item
     }
 
-    private func page(of item: HubListItem) -> HubListItem? {
-        guard case .setting(let found) = item.kind else { return item }
-        return switch found.page {
-        case .top(let section): pageGroups.joined().first { $0.kind == .page(section) }
-        case .accessOf: pageGroups.joined().first { $0.kind == .page(.access) }
-        case .spotOf(let id): installed.first { $0.id == id }
+    private func current(_ item: HubListItem) -> HubListItem {
+        var item = item
+        if installing.contains(item.id) { item.act = .getting }
+        if case .store = item.kind { item.proposal = proposals.first { $0.item == item.id } }
+        return item
+    }
+
+    private func takePageItem() {
+        isPageStale = isPageStale || !page.isSame(as: loadedPage)
+        let next = item(of: page).map(current)
+        guard next != pageItem else { return }
+        pageItem = next
+        isPageStale = true
+    }
+
+    private func item(of page: HubPage) -> HubListItem? {
+        switch page {
+        case .overview: nil
+        case .settings(.top(let section), _): pageGroups.joined().first { $0.kind == .page(section) }
+        case .settings(.accessOf, _): pageGroups.joined().first { $0.kind == .page(.access) }
+        case .settings(.spotOf(let id), _): installed.first { $0.id == id }
+        case .store(let id): store.first { $0.id == id }
         }
     }
 

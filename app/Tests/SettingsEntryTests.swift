@@ -34,7 +34,7 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
         XCTAssertTrue(model.isHubOpen)
-        XCTAssertEqual(book.page, .spotOf("draw"))
+        XCTAssertEqual(model.openPage, .spotOf("draw"))
     }
 
     func testTheHintNamesNoSettingsKeyWhenASpotIsBoundToCommandComma() async throws {
@@ -56,7 +56,7 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
         XCTAssertTrue(model.isHubOpen)
-        XCTAssertEqual(book.page, .spotOf("draw"))
+        XCTAssertEqual(model.openPage, .spotOf("draw"))
     }
 
     func testASheetNamesItsSettingsInTheHintAndInTheMenuOfARow() async throws {
@@ -70,7 +70,7 @@ final class SettingsEntryTests: PanelCase {
         let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Settings" }, "\(model.menu?.shown.map(\.title) ?? [])")
         model.pressMenu(row: row)
 
-        XCTAssertEqual(book.page, .spotOf("draw"))
+        XCTAssertEqual(model.openPage, .spotOf("draw"))
     }
 
     func testTheSettingsActionOfACardOpensSettingsAtItsSpot() async throws {
@@ -80,7 +80,7 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertTrue(model.openSettings(at: .spotOf("draw")))
 
         XCTAssertTrue(model.isHubOpen)
-        XCTAssertEqual(book.page, .spotOf("draw"))
+        XCTAssertEqual(model.openPage, .spotOf("draw"))
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(host.hubOpenings, [FakeHost.hubLook(of: model)])
     }
@@ -91,7 +91,7 @@ final class SettingsEntryTests: PanelCase {
 
         model.pushFirst("windows", moving: true)
 
-        XCTAssertEqual(book.page, .spotOf("windows"))
+        XCTAssertEqual(model.openPage, .spotOf("windows"))
         XCTAssertNil(model.openSheetID)
     }
 
@@ -99,9 +99,9 @@ final class SettingsEntryTests: PanelCase {
         await model.reload()
 
         try pressFix("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
-        try await wait("Settings at Screen Recording") { self.book.page == .accessOf(.screen) }
+        try await wait("Settings at Screen Recording") { self.model.openPage == .accessOf(.screen) }
         try pressFix("x-apple.systempreferences:com.apple.LoginItems-Settings.extension")
-        try await wait("Settings at the helper") { self.book.page == .accessOf(.helper) }
+        try await wait("Settings at the helper") { self.model.openPage == .accessOf(.helper) }
 
         XCTAssertEqual(host.opened, [])
     }
@@ -120,7 +120,7 @@ final class SettingsEntryTests: PanelCase {
         model.toast(.failure("Openspot cannot use `ctrl+space` to open, because another app uses it. Choose another key.", fix: .settings(.general)))
         model.toasts.press(try XCTUnwrap(model.toasts.queue.last).id)
 
-        try await wait("Settings at General") { self.book.page == .general }
+        try await wait("Settings at General") { self.model.openPage == .general }
     }
 
     func testTheFactsLoadOnlyWhileTheWindowIsOpenAndEachLandingWaitsForThem() async throws {
@@ -131,7 +131,7 @@ final class SettingsEntryTests: PanelCase {
 
         model.openSettings(at: .row("cups/key.fill"))
 
-        try await wait("the facts and the row") { self.book.page == .spotOf("cups") && self.book.target == "cups/key.fill" }
+        try await wait("the facts and the row") { self.model.openPage == .spotOf("cups") && self.book.target == "cups/key.fill" }
         book.closed()
         let rows = book.rows.all.count
         try script("mugs", toml: "title = 'Mugs'\n[actions.fill]\ntitle = 'Fill'", "")
@@ -154,7 +154,7 @@ final class SettingsEntryTests: PanelCase {
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.item?.run == "weather/city" }))
         model.runSelected()
         XCTAssertTrue(model.isHubOpen)
-        try await wait("Settings at the row") { self.book.page == .spotOf("weather") && self.book.target == "weather/city" }
+        try await wait("Settings at the row") { self.model.openPage == .spotOf("weather") && self.book.target == "weather/city" }
     }
 
     func testThePanelsSearchLeavesOutASettingThatNoPageShows() async throws {
