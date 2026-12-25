@@ -7,17 +7,13 @@ struct CardPreview: View {
     let size: SpotSize
     var scale: CGFloat?
     var state: SpotState?
-    let pictureTimes: [String: Double]
-    let isBare: Bool
 
-    init(spot: Spot, face: ViewTree, size: SpotSize, scale: CGFloat? = nil, state: SpotState? = nil, pictureTimes: [String: Double] = [:], isBare: Bool = false) {
+    init(spot: Spot, face: ViewTree, size: SpotSize, scale: CGFloat? = nil, state: SpotState? = nil) {
         self.spot = spot
         self.face = face
         self.size = size
         self.scale = scale
         self.state = state
-        self.pictureTimes = pictureTimes
-        self.isBare = isBare
     }
 
     init(spot: Spot, card: SampleCard, scale: CGFloat?) {
@@ -32,9 +28,9 @@ struct CardPreview: View {
             .environment(\.spotIsOnSolid, isSolid)
             .padding(isDrawn ? 0 : SpotTokens.padding)
             .frame(width: frame.width, height: frame.height)
-            .background(SpotTheme.ink.opacity(isSolid || isBare ? 0 : SpotTheme.fill), in: shape)
+            .background(SpotTheme.ink.opacity(isSolid ? 0 : SpotTheme.fill), in: shape)
             .background { if isSolid { shape.fill(SpotTheme.solid) } }
-            .spotGlass(!isSolid && !isBare, in: shape)
+            .spotGlass(!isSolid, in: shape)
             .environment(\.spotIsShown, true)
             .scaleEffect(scale(of: frame))
             .frame(width: frame.width * scale(of: frame), height: frame.height * scale(of: frame))
@@ -42,7 +38,7 @@ struct CardPreview: View {
     }
 
     private var isSolid: Bool {
-        state?.isActive == true && !isBare
+        state?.isActive == true
     }
 
     private func scale(of frame: CGSize) -> CGFloat {
@@ -52,7 +48,7 @@ struct CardPreview: View {
     @ViewBuilder
     private func content(isDrawn: Bool) -> some View {
         if isDrawn {
-            CardTreeView(face: face, size: size, spot: spot.id, pictureTimes: pictureTimes)
+            CardTreeView(face: face, size: size, spot: spot.id)
         } else if size == .small {
             glyph.frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if size.rows > 1 {

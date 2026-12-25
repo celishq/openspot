@@ -21,7 +21,7 @@ struct HubRowMark: View {
                 .font(SpotType.pageBadge)
                 .foregroundStyle(SpotTheme.settingsBadgeInk)
                 .frame(width: SpotTokens.pageBadge, height: SpotTokens.pageBadge)
-                .background(SpotTheme.hubMark(.attention), in: Circle())
+                .background(SpotTheme.settingsBadge, in: Circle())
                 .help(mark.title)
                 .accessibilityLabel(mark.title)
         case .update, .changed:
@@ -31,7 +31,7 @@ struct HubRowMark: View {
                 .accessibilityLabel(mark.title)
         case .running:
             Circle()
-                .fill(SpotTheme.hubMark(.alive))
+                .fill(SpotTheme.settingsDone)
                 .frame(width: SpotTokens.hubDot, height: SpotTokens.hubDot)
                 .help(mark.title)
                 .accessibilityLabel(mark.title)

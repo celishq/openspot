@@ -8,7 +8,9 @@ struct HubRow: View {
     var body: some View {
         let isAccount = item.kind == .page(.account)
         HStack(spacing: 0) {
-            if isAccount {
+            if item.spot != nil {
+                HubSpotLabel(title: item.title, line: item.line, icon: icon(side: SpotTokens.hubSpotIcon))
+            } else if isAccount {
                 HubAccountLabel(item: item, icon: icon(side: SpotTokens.hubAccountIcon))
             } else {
                 Label {
@@ -19,12 +21,23 @@ struct HubRow: View {
                 }
             }
             Spacer(minLength: SpotTokens.hubRowPadding)
-            if let mark = item.mark {
+            if let level = item.level, level.isMarked {
+                Image(systemName: level.symbol)
+                    .foregroundStyle(.secondary)
+                    .padding(.trailing, SpotTokens.hubRowPadding)
+                    .help(level.title)
+                    .accessibilityLabel(level.title)
+            }
+            if item.mark == .get {
+                Button { model.get(item.id) } label: { HubRowMark(mark: .get) }
+                    .buttonStyle(.plain)
+                    .fixedSize()
+            } else if let mark = item.mark {
                 HubRowMark(mark: mark)
                     .fixedSize()
             }
         }
-        .frame(height: isAccount ? SpotTokens.hubAccountRow : SpotTokens.hubListRow)
+        .frame(height: item.spot != nil ? SpotTokens.hubSpotRow : isAccount ? SpotTokens.hubAccountRow : SpotTokens.hubListRow)
         .modifier(HubItemDrag(model: model, id: item.id))
         .modifier(HubRowNote(note: item.note))
         .accessibilityLabel(item.title)

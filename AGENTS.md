@@ -146,18 +146,9 @@ its Settings, `⌘` Return presses the main button where one shows or pastes a v
   (`SpotBackdropTint`), both masked by the same small picture of the fade (`SpotBackdropFade`), drawn again only when
   the backdrop's resting shape changes. While its area moves, each frame's picture is cut from slices of one drawn picture (`BackdropFade.slices`), and drawn afresh only when the area has no straight band. The backdrop hides by opacity alone. The Hub's pane shows the panel on the system's inspector background, with no backdrop. A blur that covers the screen
   samples it at `SpotTokens.backdropCoverScale`, since the system blurs it again in each frame in which anything under it changes.
-- The Hub's grid, in `Hub/Grid` of Core and Shell, builds nothing as it scrolls. Core works out each tile's value (`Tile`) and place (`TileLayout`)
-  when the list loads, and a click, a drag and a scroll to a row read that place. A cell (`TileCell`) is reused and shows
-  its tile in layers of its own, since AppKit draws a view again for each strip a scroll exposes. A scroll step touches only the
-  tiles that enter or leave (`TileBand`).
-- The grid scrolls in an AppKit scroll view of its own (`TileScroll`), so a scroll step changes no SwiftUI state. The list lies on
-  the system's sidebar glass, with nothing painted over it, and its tiles pass under the tabs, the title bar and the bars at its foot, where the system blurs them, once at each end
-  (`TileColumn`). The bars at its foot share one glass, since they never fade.
-- A tile's card is a still picture, drawn once by the card's own view off screen (`CardStudio`), and again only when what it shows changes
-  (`TileCard`), its width changes or the theme does. The tile's name, marks and ring are a second kept picture (`TileLabel`), over the card. Both
-  are drawn ahead by `TilePictures`, nearest first, and only while the list is still (`ScrollRest`), so a scroll moves finished pictures and checks none. A view that loads
-  what it shows takes `spotLoad` in place of `task`, so the picture waits for it.
-- Only a card on the panel, on its copy in the Hub's pane or carried over either is glass. Every other card, such as a Store tile or the stage of
+- The Hub's list is the system's sidebar list in each tab, one `HubRow` for each item: the icon, the name and a short description. It draws no card of a spot, since the pane shows the
+  panel and a spot's page shows its card. A view that loads what it shows takes `spotLoad` in place of `task`, so a kept picture of it (`KeptIcon`) waits for the load.
+- Only a card on the panel, on its copy in the Hub's pane or carried over either is glass. Every other card, such as the stage of
   a spot's page, is flat: its stage sets `spotMaterial` to flat.
 - A picture drawn off screen cannot hold system glass. It goes through `SpotPicture`, which turns the glass off, and the
   glass check fails on a file of `Shell/Picture` that draws one another way.

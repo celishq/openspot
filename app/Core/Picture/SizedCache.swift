@@ -1,6 +1,6 @@
 import CoreGraphics
 
-public struct TileCache<Key: Hashable, Picture> {
+public struct SizedCache<Key: Hashable, Picture> {
     private let limit: Int
     private let bytes: (Picture) -> Int
     private var kept: [Key: Picture] = [:]

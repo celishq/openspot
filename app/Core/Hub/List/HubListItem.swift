@@ -42,17 +42,10 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var isOff = false
     public var search: SearchText?
     public var picture: URL?
+    public var level: SpotLevel?
 
     public var spot: Spot? {
         kind.spot
-    }
-
-    func cardSize(with card: SampleCard?) -> SpotSize? {
-        switch kind {
-        case .spot(let spot): size ?? spot.size
-        case .store(let spot): card?.size ?? spot.size
-        case .page, .setting: nil
-        }
     }
 
     public var panel: PanelMembership {
@@ -87,16 +80,6 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         case .rejected: .rejected
         case .removed(reason: .some): .removed
         default: attention
-        }
-    }
-
-    public var cardStanding: CardStanding? {
-        guard isYours else { return nil }
-        if isOff { return .off }
-        return switch panel {
-        case .on: .onPanel
-        case .off: .offPanel
-        case .none: .noCard
         }
     }
 

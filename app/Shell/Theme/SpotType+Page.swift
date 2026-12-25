@@ -14,9 +14,6 @@ extension SpotType {
 
     static let pageOwnedKeyShare: CGFloat = 0.32
     static let pageLine = Font.system(size: scaleCaption)
-    @MainActor static let tileTitle = NSFont.systemFont(ofSize: scaleBody, weight: .semibold)
-    @MainActor static let tileLine = NSFont.systemFont(ofSize: scaleCaption)
-    @MainActor static let tileMark = NSFont.systemFont(ofSize: scaleCaption, weight: .medium)
     static let pageTitle = Font.system(size: scaleTitle, weight: .bold)
     static let pageGroup = Font.system(size: scaleBody, weight: .bold)
     static let pageHero = Font.system(size: scaleTitle, weight: .bold)

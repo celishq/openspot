@@ -151,7 +151,6 @@ final class ArrangeStoreTests: PanelCase {
 
         XCTAssertNotEqual(store.offered.first { $0.id == "clock" }?.samples, old)
         XCTAssertEqual(tells, 0)
-        try await wait("the tile shows the new sample", until: { model.hub.tiles.flatMap(\.tiles).first { $0.id == "clock" }?.card == store.samples["clock"]?.card })
     }
 
     func testAStorePageSumsUpTheSpotAndNamesItsFacts() async throws {
@@ -387,15 +386,7 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(model.hub.listGoes, goes)
     }
 
-    func testShowStoreWithNoIdOrWordsShowsTheStoreAsAGrid() async throws {
-        try await openHub()
-
-        _ = await model.showStore(nil, search: nil)
-
-        XCTAssertEqual(model.hub.shownLayout, .grid)
-    }
-
-    func testShowStoreWithNoIdOrWordsStartsTheGridAtTheTopAndPicksTheFirstSpotYouLack() async throws {
+    func testShowStoreWithNoIdOrWordsStartsTheListAtTheTopAndPicksTheFirstSpotYouLack() async throws {
         try await openHub()
 
         _ = await model.showStore(nil, search: nil)

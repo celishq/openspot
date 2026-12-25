@@ -92,12 +92,4 @@ extension SpotTheme {
         case .quiet: .secondary
         }
     }
-
-    static func hubMark(_ tone: HubMark.Tone) -> Color {
-        switch tone {
-        case .attention: settingsBadge
-        case .news: settingsSelection
-        case .alive: settingsDone
-        }
-    }
 }

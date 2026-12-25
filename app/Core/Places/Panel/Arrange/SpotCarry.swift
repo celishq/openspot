@@ -10,8 +10,7 @@ public struct SpotCarry: Equatable {
     var isOverHideDrop = false
     public internal(set) var scale: CGFloat
     public let grab: CGPoint
-    let source: CardSource?
-    private(set) var awayScale: CGFloat
+    let source: CGRect?
     private(set) var home = CGPoint.zero
 
     public init(entry: SpotsModel.Entry, size: SpotSize, scale: CGFloat = 1) {
@@ -22,19 +21,17 @@ public struct SpotCarry: Equatable {
         isOverPanel = true
         grab = scale == 1 ? .zero : CGPoint(x: 0.5, y: 0.5)
         source = nil
-        awayScale = 1
     }
 
-    init(entry: SpotsModel.Entry, size: SpotSize, look: SpotState?, at start: CGPoint, of source: CardSource?) {
+    init(entry: SpotsModel.Entry, size: SpotSize, look: SpotState?, at start: CGPoint, of source: CGRect?) {
         let full = Self.full(size)
         self.entry = entry
         self.size = size
         self.look = look
         isOverPanel = false
         self.source = source
-        awayScale = source?.scale ?? 1
-        scale = awayScale
-        grab = if let card = source?.rect {
+        scale = 1
+        grab = if let card = source {
             CGPoint(x: min(max((start.x - card.minX) / card.width, 0), 1), y: min(max((start.y - card.minY) / card.height, 0), 1))
         } else {
             CGPoint(x: SpotTokens.cell / 2 / full.width, y: SpotTokens.cell / 2 / full.height)
@@ -42,13 +39,12 @@ public struct SpotCarry: Equatable {
         home = corner(at: start)
     }
 
-    mutating func goHome(to place: CardSource?) {
+    mutating func goHome(to place: CGRect?) {
         if let place {
-            awayScale = place.scale
-            home = corner(at: CGPoint(x: place.rect.minX + grab.x * place.rect.width, y: place.rect.minY + grab.y * place.rect.height))
+            home = corner(at: CGPoint(x: place.minX + grab.x * place.width, y: place.minY + grab.y * place.height))
         }
         isOverPanel = false
-        scale = awayScale
+        scale = 1
     }
 
     func corner(at point: CGPoint) -> CGPoint {

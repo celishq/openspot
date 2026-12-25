@@ -81,14 +81,14 @@ final class HubSearchTests: PanelCase {
         XCTAssertTrue(hub.isSearching)
         nonisolated(unsafe) var told: [String] = []
         withObservationTracking { _ = hub.isSearching } onChange: { told.append("isSearching") }
-        withObservationTracking { _ = hub.shownLayout } onChange: { told.append("shownLayout") }
+        withObservationTracking { _ = hub.offersGrouping } onChange: { told.append("offersGrouping") }
 
         model.searchHub("al")
 
         XCTAssertEqual(told, [])
         model.searchHub("")
         XCTAssertFalse(hub.isSearching)
-        XCTAssertEqual(told.sorted(), ["isSearching", "shownLayout"])
+        XCTAssertEqual(told.sorted(), ["isSearching", "offersGrouping"])
     }
 
     func testThePanelAndTheHubFindTheSameSpotsInTheSameOrder() async throws {

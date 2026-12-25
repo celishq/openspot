@@ -67,7 +67,6 @@ enum SpotTheme {
     @MainActor static var badgeFace: SpotColor { loaded.badgeFace }
     static let attachmentNearShadow = color(dark: .black.withAlphaComponent(0.35), light: .black.withAlphaComponent(0.10))
     static let attachmentFarShadow = color(dark: .black.withAlphaComponent(0.35), light: .black.withAlphaComponent(0.10))
-    static let hubOffCard = 0.4
     @MainActor static var fill: Double { current.fill }
     static let edgeStrengths = [1, 0.7, 0.45]
     @MainActor static var disc: Double { current.disc }

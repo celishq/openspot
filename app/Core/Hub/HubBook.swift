@@ -20,9 +20,7 @@ public final class HubBook {
     @ObservationIgnored private var anchor: String?
     @ObservationIgnored private var listRows = HubListRows.none
     @ObservationIgnored private(set) var outline = HubOutline()
-    @ObservationIgnored public private(set) var grid: TileLayout?
     @ObservationIgnored private(set) var detailsCard: (id: String, rect: CGRect)?
-    @ObservationIgnored private var gridOrigin: () -> CGPoint = { .zero }
     @ObservationIgnored var keptBounds: CGRect?
     public internal(set) var panelOrigin = CGPoint.zero
     @ObservationIgnored var windowContent = CGRect.zero
@@ -52,11 +50,9 @@ public final class HubBook {
     @ObservationIgnored var settingsIndex = SettingsIndex()
     public private(set) var groups: [HubGroup] = []
     public private(set) var items: [HubListItem] = []
-    public private(set) var tiles: [TileGroup] = []
     public private(set) var isEmpty = true
     public internal(set) var canGoBack = false
     public internal(set) var canGoForward = false
-    public private(set) var layout = HubLayout.list
     public private(set) var grouping = HubGrouping.panel
     public private(set) var tab = HubTab.spots
     public private(set) var updateCount = 0
@@ -67,7 +63,6 @@ public final class HubBook {
     public private(set) var installed: [HubListItem] = []
     public private(set) var store: [HubListItem] = []
     @ObservationIgnored private var stores: [StoreShelf] = []
-    @ObservationIgnored private var cards: [String: SampleCard] = [:]
     @ObservationIgnored var back: [HubStop] = []
     @ObservationIgnored var here: HubStop?
     @ObservationIgnored var forward: [HubStop] = []
@@ -81,12 +76,8 @@ public final class HubBook {
 
     public init() {}
 
-    public var offersLayouts: Bool {
-        !isSearching && tab != .settings
-    }
-
-    public var shownLayout: HubLayout {
-        offersLayouts ? layout : .list
+    public var offersGrouping: Bool {
+        !isSearching && tab == .spots
     }
 
     func install(_ id: String, _ isOn: Bool) {
@@ -106,27 +97,12 @@ public final class HubBook {
         detailsCard = (id, rect)
     }
 
-    public func keep(grid next: TileLayout) {
-        grid = next
-    }
-
-    public func keep(gridOrigin origin: @escaping () -> CGPoint) {
-        gridOrigin = origin
-    }
-
     public func frame(inWindowOf id: String) -> CGRect? {
-        rowPlaces.frame(of: id)
+        outline.index(of: id, in: listRows.count()).flatMap(listRows.frame)
     }
 
     func row(atWindow point: CGPoint) -> String? {
-        rowPlaces.id(at: point)
-    }
-
-    private var rowPlaces: RowPlaces {
-        switch shownLayout {
-        case .list: .outline(outline, rows: listRows)
-        case .grid: isListShown ? grid.map { .tiles($0, origin: gridOrigin(), bounds: keptBounds) } ?? .hidden : .hidden
-        }
+        listRows.index(point).flatMap { outline.id(at: $0, in: listRows.count()) }
     }
 
     public func keep(bounds rect: CGRect) {
@@ -134,9 +110,7 @@ public final class HubBook {
     }
 
     @discardableResult
-    func take(installed nextInstalled: [HubListItem], store nextStore: [HubListItem], pages nextPageGroups: [[HubListItem]] = [], stores nextStores: [StoreShelf] = [], cards nextCards: [String: SampleCard] = [:]) -> Bool {
-        let isNewCards = nextCards != cards
-        cards = nextCards
+    func take(installed nextInstalled: [HubListItem], store nextStore: [HubListItem], pages nextPageGroups: [[HubListItem]] = [], stores nextStores: [StoreShelf] = []) -> Bool {
         if nextInstalled != installed || nextStore != store || nextPageGroups != pageGroups || nextStores != stores {
             stores = nextStores
             if nextInstalled != installed {
@@ -157,8 +131,6 @@ public final class HubBook {
             holdUpdates()
             reshelve()
             regroup()
-        } else if isNewCards {
-            retile()
         }
         mark(marked.filter { id in items.contains { $0.id == id } })
         return settle()
@@ -385,13 +357,6 @@ public final class HubBook {
     }
 
     @discardableResult
-    func show(_ next: HubLayout) -> Bool {
-        guard next != layout else { return false }
-        layout = next
-        return true
-    }
-
-    @discardableResult
     func show(_ next: HubGrouping) -> Bool {
         guard next != grouping else { return false }
         grouping = next
@@ -438,16 +403,10 @@ public final class HubBook {
         if nextElsewhere != elsewhere { elsewhere = nextElsewhere }
         if next != groups { groups = next }
         outline = HubOutline(groups: next, elsewhere: nextElsewhere)
-        retile()
         let flat = next.flatMap(\.items)
         if flat != items { items = flat }
         let none = next.isEmpty
         if none != isEmpty { isEmpty = none }
-    }
-
-    private func retile() {
-        let next = groups.map { TileGroup($0, cards: cards) }
-        if next != tiles { tiles = next }
     }
 
     private func holdUpdates() {

@@ -273,7 +273,7 @@ such as `1-sunny-morning`, and runs none of its code.
 
 ## render panel
 
-`openspot render panel [--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--zoom <zoom>] [--smallest] [--search <query>] [--hold] [--light] <file.png>`
+`openspot render panel [--arrange] [--at <id>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--zoom <zoom>] [--smallest] [--search <query>] [--hold] [--light] <file.png>`
 
 It draws the panel with each installed spot on it, in dark, or in light with `--light`.
 
@@ -283,14 +283,13 @@ It draws the panel with each installed spot on it, in dark, or in light with `--
 | Flag                         | Does                                                                                                                                 |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `--at`                       | Chooses an item, such as `clock`, several, such as `clock,notes`, or `none`.                                                         |
-| `--view`                     | Shows the list as `icon` or `list`.                                                                                                  |
 | `--group`                    | Groups the list by `none`, `location` or `panel`.                                                                                    |
 | `--tab`                      | Opens the tab `settings`, `spots` or `store`.                                                                                        |
 | `--hide-pane`, `--hide-list` | Draws it without its panel pane, or without its list.                                                                                |
 | `--smallest`                 | Draws it at its smallest width.                                                                                                      |
 | `--menu-at`                  | Opens the menu of a right click at a point of the window.                                                                            |
 | `--actions-at`               | Opens the ⋯ menu of the details of a click at a point, with its first submenu open.                                                  |
-| `--drag`                     | Picks up a spot from the pane or the list, or from a tile at the point that `--from` names, and holds it at its point of the window. |
+| `--drag`                     | Picks up a spot from the pane, the list or, at the point that `--from` names, its page, and holds it at its point of the window.      |
 | `--fold`                     | Folds the sections it names, such as `Featured,New`.                                                                                 |
 | `--point`                    | Puts the pointer on the empty slot of the pane at a row and a column, such as `3,1`.                                                 |
 | `--zoom`                     | Draws the panel in the pane at `fit`, `half`, `threeQuarters` or `full` size.                                                        |

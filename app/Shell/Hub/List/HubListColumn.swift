@@ -5,14 +5,7 @@ struct HubListColumn: View {
     let model: SpotsModel
 
     var body: some View {
-        ZStack {
-            switch model.hub.shownLayout {
-            case .grid:
-                HubGrid(model: model)
-            case .list:
-                HubList(model: model)
-            }
-        }
+        HubList(model: model)
         .modifier(HubListDim(hub: model.hub))
         .modifier(HubStoreHold(model: model))
         .scrollEdgeEffectStyle(.soft, for: .top)

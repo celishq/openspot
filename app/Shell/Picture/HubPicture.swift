@@ -30,7 +30,6 @@ enum HubPicture {
                 model.choose(Set(ids))
                 await until { ids.count != 1 || model.hub.pageItem?.spot == nil || model.hubStore?.page?.id == at || model.hubStore?.installedPage?.id == at }
             }
-            if let view = scene.view { model.show(layout: view) }
             if let grouping = scene.grouping { model.show(grouping: grouping) }
             for group in model.hub.groups where scene.folded.contains(group.title) { model.fold(group.id) }
             if scene.hidesPane { model.showPane(false) }

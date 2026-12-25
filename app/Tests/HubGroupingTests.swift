@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class HubGridTests: PanelCase {
+final class HubGroupingTests: PanelCase {
     override func setUpFolder() throws {
         try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
         try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'")
@@ -18,38 +18,35 @@ final class HubGridTests: PanelCase {
         try await wait("Discover lists the store", until: { hub.store.count == 2 })
     }
 
-    func testTheHubStartsInListAndKeepsItsViewAndGroupingUntilTheAppQuits() async throws {
+    func testTheHubKeepsItsGroupingUntilTheAppQuits() async throws {
         try await openHub()
-        XCTAssertEqual(hub.shownLayout, .list)
 
-        model.show(layout: .grid)
         model.show(grouping: .location)
         model.closeHub(givesPanel: true)
         model.openHub()
 
-        XCTAssertEqual(hub.layout, .grid)
         XCTAssertEqual(hub.grouping, .location)
     }
 
-    func testSettingsIsAlwaysAListAndLeavesTheViewOfTheOtherTabs() async throws {
+    func testOnlyTheSpotsTabOffersToGroup() async throws {
         try await openHub()
-        model.show(layout: .grid)
+        XCTAssertTrue(hub.offersGrouping)
 
+        model.show(tab: .store)
+        XCTAssertFalse(hub.offersGrouping)
         model.show(tab: .settings)
-
-        XCTAssertEqual(hub.shownLayout, .list)
-        XCTAssertFalse(hub.offersLayouts)
-
-        model.show(tab: .spots)
-
-        XCTAssertEqual(hub.shownLayout, .grid)
-        XCTAssertTrue(hub.offersLayouts)
+        XCTAssertFalse(hub.offersGrouping)
     }
 
-    func testTheNarrowestListColumnHoldsTwoTilesOfTheGrid() {
-        let room = HubColumns.listWidths.lowerBound - 2 * SpotTokens.hubMargin
-        XCTAssertGreaterThanOrEqual(room, 2 * SpotTokens.hubTileLeast + SpotTokens.hubTileGap)
-        XCTAssertLessThan(SpotTokens.hubTileLeast, SpotTokens.hubTile)
+    func testAStoreRowKnowsWhereItsSpotSendsYourData() async throws {
+        try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("taxes.spot/taxes.sh"), toml: "title = 'Taxes'\nfiles = ['/tmp/openspot-taxes']\n[uses.network]\n\"api.example.com\" = \"Uploads your trades.\"")
+        try keepStore()
+        await model.reload()
+        model.openHub()
+        try await wait("the Store lists its spots", until: { hub.store.count == 3 })
+
+        XCTAssertEqual(hub.store.first { $0.id == "taxes" }?.level, .sharesYourData)
+        XCTAssertNotEqual(hub.store.first { $0.id == "clock" }?.level?.isMarked, true)
     }
 
     func testGroupByLocationListsOpenspotAboveYourSpots() async throws {
@@ -100,26 +97,14 @@ final class HubGridTests: PanelCase {
         XCTAssertNil(model.carry)
     }
 
-    func testATileShowsItsPageBesideTheGrid() async throws {
-        try await openHub()
-        model.show(layout: .grid)
-
-        model.pick("beta")
-
-        XCTAssertEqual(hub.picked, "beta")
-        XCTAssertEqual(model.openPage, .spotOf("beta"))
-        XCTAssertEqual(hub.shownLayout, .grid)
-    }
-
     func testASearchFindsYourSpotsAndSettingsRowsInTheHubAndTheStoreInTheStoreAndPicksTheFirst() async throws {
         takeCalls()
         try await openHub()
         await model.settingsBook.read()
-        model.show(layout: .grid)
 
         model.searchHub("clock")
 
-        XCTAssertEqual(hub.shownLayout, .list)
+        XCTAssertFalse(hub.offersGrouping)
         XCTAssertEqual(hub.groups.map(\.title), ["On the Panel"])
         XCTAssertEqual(hub.items.map(\.id), ["clockwork"])
         try await wait("the pick to follow the first result") { self.hub.picked == "clockwork" }

@@ -40,7 +40,7 @@ extension SpotsModel {
     func bring(to corner: CGPoint, isOverPanel isOver: Bool, isScaled: Bool) {
         guard let held = carry else { return }
         if lift.origin != corner { lift.origin = corner }
-        let scale = isScaled ? hub.scale : held.awayScale
+        let scale = isScaled ? hub.scale : 1
         guard held.isOverPanel != isOver || held.scale != scale else { return }
         change(.move) {
             carry?.isOverPanel = isOver
@@ -136,7 +136,7 @@ extension SpotsModel {
             updateVisible()
             if !drag.isGuest { selection = .card(drag.index) }
             if var held = carry, drag.origin != .panel, !onPanel {
-                held.goHome(to: held.source.flatMap { place(of: $0, id: drag.id) })
+                held.goHome(to: held.source.flatMap { _ in detailsCard(of: drag.id) })
                 lift.origin = held.home
                 carry = held
             } else {
@@ -179,7 +179,7 @@ extension SpotsModel {
         host.nextFrame { [weak self] in
             guard let self else { return }
             guard gesture == nil, carry?.entry.id == id else { return endArrival(of: id) }
-            held.goHome(to: held.source.flatMap { self.place(of: $0, id: id) })
+            held.goHome(to: held.source.flatMap { _ in self.detailsCard(of: id) })
             change(.move, {
                 hub.session.arrivals.removeAll { $0.id == id }
                 lift.origin = held.home

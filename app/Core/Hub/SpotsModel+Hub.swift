@@ -5,12 +5,6 @@ extension SpotsModel {
         choose([id])
     }
 
-    public func show(layout: HubLayout) {
-        asOnePress {
-            _ = hub.show(layout)
-        }
-    }
-
     public func show(tab: HubTab) {
         asOnePress {
             hub.show(tab)
@@ -180,7 +174,6 @@ extension SpotsModel {
         asOnePress {
             guard isHubOpen else { return }
             hub.open(picking: hub.store.first { !$0.isInstalled }?.id, in: .store, fromTop: true)
-            hub.show(HubLayout.grid)
         }
     }
 
@@ -384,6 +377,7 @@ extension SpotsModel {
             item.act = storeAct(on: card.id)
             if listedAtHome.contains(card.id) { item.removalRight = removals.right(toRemove: card.id) }
             item.size = card.samples.size
+            item.level = SpotReach(spot: card.spot).level
             item.isInstalled = card.copy != .missing
             if item.isInstalled, let mine = had[card.id] { item.standing = mine.standing }
             item.author = card.author
@@ -393,7 +387,7 @@ extension SpotsModel {
             return item
         }
         let settings = SettingsPage.Section.groups.map { $0.map(settingsItem) }
-        hub.take(installed: yours, store: offered, pages: settings, stores: hubStore?.stores ?? [], cards: (hubStore?.samples ?? [:]).mapValues(\.card))
+        hub.take(installed: yours, store: offered, pages: settings, stores: hubStore?.stores ?? [])
         if pressDepth == 0 { takePage() }
     }
 

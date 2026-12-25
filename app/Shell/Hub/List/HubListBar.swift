@@ -13,7 +13,7 @@ struct HubListBar: View {
                 .padding(.horizontal, SpotTokens.hubRowPadding)
                 .frame(height: SpotTokens.glyph)
                 .spotGlass(in: Capsule())
-            HubViewMenu(model: model)
+            HubGroupingMenu(model: model)
         }
         .sheet(isPresented: $asksLink) {
             GitHubImportForm(model: model, isShown: $asksLink)
