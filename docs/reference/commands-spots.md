@@ -420,6 +420,7 @@ Each spot has `title=`, `icon=`, `detail=`, `size=`, `origin=` (`core`, `mine` o
 `sample=`, `updated=`, and a `readme=` for each line of its page.
 
 - `step=` is `get`, or `added` once you have it.
+- When two accounts publish a spot of one id, the later one shows under a new id, such as `ports-2`.
 - `copy=` marks a spot whose update waits for `--yes` (`update`) and one you edited (`edited`).
 - First, it updates each spot that `store get` installed and you didn't edit, when the newer version asks for nothing
   new.

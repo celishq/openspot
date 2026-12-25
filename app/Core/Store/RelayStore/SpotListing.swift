@@ -1,6 +1,6 @@
 import Foundation
 
-struct SpotListing: Hashable, Sendable {
+public struct SpotListing: Codable, Hashable, Sendable {
     let spot, account: String
 
     init(spot: String, account: String) {
@@ -9,7 +9,11 @@ struct SpotListing: Hashable, Sendable {
     }
 
     init(_ release: StoreRelease) {
-        self.init(spot: release.last.spot, account: release.proof.owner.id)
+        self.init(release.proof)
+    }
+
+    init(_ proof: SpotProof) {
+        self.init(spot: proof.last.spot, account: proof.owner.id)
     }
 
     static func newest(_ releases: [StoreRelease]) -> [SpotListing: StoreRelease] {

@@ -31,7 +31,7 @@ public final class KeptScan: Sendable {
         let ownFolders = Self.spotFolders(in: own ?? [])
         let taken = ownFolders.filter { $0.lastPathComponent.lowercased() == SpotsFolder.appName }
         loose += taken.map { ScanResult.Refusal(file: $0.lastPathComponent, reason: SpotsFolder.appNameReason) }
-        entries += read(ownFolders.filter { !taken.contains($0) }, origin: .own, into: &stamp, visiting: &visited)
+        entries += read(ownFolders.filter { !taken.contains($0) }, origin: .own, takesIDsOfFolders: folder.takesIDsOfFolders, into: &stamp, visiting: &visited)
         let core = folder.core.map { Self.spotFolders(in: (try? Self.sorted(in: $0)) ?? []) } ?? []
         let app = core.filter { $0.lastPathComponent == SpotsFolder.appName }
         entries += read(core.filter { !app.contains($0) }, origin: .core, into: &stamp, visiting: &visited)
@@ -43,7 +43,7 @@ public final class KeptScan: Sendable {
         return SpotLoad(entries: entries, loose: loose, failure: failure, stamp: stamp)
     }
 
-    private func read(_ folders: [URL], origin: SpotLoad.Origin, into stamp: inout [String: FileStamp], visiting visited: inout Set<String>) -> [SpotLoad.Entry] {
+    private func read(_ folders: [URL], origin: SpotLoad.Origin, takesIDsOfFolders: Bool = false, into stamp: inout [String: FileStamp], visiting visited: inout Set<String>) -> [SpotLoad.Entry] {
         folders.flatMap { folder in
             var states = [folder.path: Self.state(of: folder.path)]
             let files = ((try? Self.sorted(in: folder)) ?? []).filter { file in
@@ -52,7 +52,7 @@ public final class KeptScan: Sendable {
                 return !state.isFolder
             }
             stamp.merge(states) { _, new in new }
-            let key = "\(origin) \(folder.path)"
+            let key = "\(origin) \(takesIDsOfFolders) \(folder.path)"
             visited.insert(key)
             if let kept = kept.withLock({ $0[key] }), kept.states == states { return kept.entries }
             let manifest = Manifest(folder: folder)
@@ -62,7 +62,7 @@ public final class KeptScan: Sendable {
                 return entries
             }
             let installed = origin == .own ? (try? folder.resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate) : nil
-            var entries = files.filter { manifest.remoteSpot != nil || $0.lastPathComponent != Manifest.fileName }.map { Self.entry(of: $0, origin: origin, manifest: manifest, installed: installed) }
+            var entries = files.filter { manifest.remoteSpot != nil || $0.lastPathComponent != Manifest.fileName }.map { Self.entry(of: $0, origin: origin, manifest: manifest, takesIDOfFolder: takesIDsOfFolders, installed: installed) }
             if let failure = manifest.fault, entries.allSatisfy({ $0.spots == nil && $0.refusal == nil }) {
                 entries = [SpotLoad.Entry(id: folder.deletingPathExtension().lastPathComponent, file: folder.appendingPathComponent(Manifest.fileName), origin: origin, spots: nil, refusal: failure, added: nil, installed: nil)]
             }
@@ -71,8 +71,8 @@ public final class KeptScan: Sendable {
         }
     }
 
-    private static func entry(of file: URL, origin: SpotLoad.Origin, manifest: Manifest, installed: Date?) -> SpotLoad.Entry {
-        let id = SpotID(file: file, manifest: manifest).description
+    private static func entry(of file: URL, origin: SpotLoad.Origin, manifest: Manifest, takesIDOfFolder: Bool, installed: Date?) -> SpotLoad.Entry {
+        let id = SpotID(file: file, manifest: manifest, takesIDOfFolder: takesIDOfFolder).description
         let added = origin == .own ? (try? file.resourceValues(forKeys: [.creationDateKey]).creationDate) : nil
         ScanWork.meter?.parse()
         do {

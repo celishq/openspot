@@ -63,22 +63,29 @@ public struct RelayCopy: Sendable {
         try JSONEncoder().encode(next).write(to: recordURL, options: .atomic)
     }
 
+    private func readListings(of record: Record?) -> [SpotListing: StoreListing] {
+        let found = (record?.listings ?? []).compactMap { listing in
+            SpotProof(installedIn: folder.appendingPathComponent(listing.folder, isDirectory: true)).map { (SpotListing($0), listing) }
+        }
+        return Dictionary(found) { first, _ in first }
+    }
+
     private func keep(_ releases: [StoreRelease], from server: BlobServer, over record: Record?) async throws -> [StoreListing] {
         try await KeptFolder(url: folder).replace { kept, _ in
-            var taken = Set<String>()
+            let before = readListings(of: record)
+            let listed = Set(releases.map { SpotListing($0) })
+            var taken = Set(before.filter { listed.contains($0.key) }.values.map { SpotID(path: $0.folder).name })
             var listings: [StoreListing] = []
             for release in releases {
-                if let before = record?.listings.first(where: { $0.event == release.id }), FileManager.default.fileExists(atPath: folder.appendingPathComponent(before.folder).path),
-                   Self.holdsPrograms(of: release, in: folder.appendingPathComponent(before.folder)),
-                   taken.insert(SpotID(path: before.folder).name).inserted {
-                    try FileManager.default.copyItem(at: folder.appendingPathComponent(before.folder), to: kept.appendingPathComponent(before.folder))
-                    listings.append(before)
+                let own = before[SpotListing(release)]
+                if let own, own.event == release.id, Self.holdsPrograms(of: release, in: folder.appendingPathComponent(own.folder)) {
+                    try FileManager.default.copyItem(at: folder.appendingPathComponent(own.folder), to: kept.appendingPathComponent(own.folder))
+                    listings.append(own)
                     continue
                 }
                 let stem = SpotID(release.last.spot).name
-                let free = taken.contains(stem) ? SpotID.free(after: stem, isTaken: taken.contains) : stem
-                taken.insert(free)
-                let name = SpotID(free).folderName
+                let name = own?.folder ?? SpotID(taken.contains(stem) ? SpotID.free(after: stem, isTaken: taken.contains) : stem).folderName
+                taken.insert(SpotID(path: name).name)
                 try await Self.writeCard(of: release, to: kept.appendingPathComponent(name, isDirectory: true), from: server)
                 listings.append(StoreListing(folder: name, event: release.id))
             }

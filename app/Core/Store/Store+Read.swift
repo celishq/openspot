@@ -92,7 +92,7 @@ extension Store {
     }
 
     nonisolated static func card(id: String, spot: Spot, copy: SpotCopy, proof: SpotProof?, updated: String?, published: Date? = nil, drawsViews: Bool = true, in places: AppPlaces) -> StoreCard {
-        StoreCard(id: id, spot: spot, copy: copy, author: proof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, version: proof?.version, updated: updated, published: published, drawsViews: drawsViews)
+        StoreCard(id: id, spot: spot, copy: copy, author: proof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, version: proof?.version, updated: updated, published: published, listing: proof.map { SpotListing($0) }, drawsViews: drawsViews)
     }
 
     nonisolated static func ordered(_ cards: [StoreCard], kept: [String]?) -> [StoreCard] {

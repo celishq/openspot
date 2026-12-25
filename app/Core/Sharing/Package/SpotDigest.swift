@@ -40,6 +40,13 @@ public struct SpotDigest: Hashable, Sendable {
         SpotDigest(Array(files).filter { !Self.isBuilt($0.path) })
     }
 
+    func naming(id: String, in spot: URL) throws -> SpotDigest {
+        guard let old = Manifest(folder: spot).id, old != id, let file = files.first(where: { $0.path == Manifest.fileName }) else { return self }
+        let text = try String(contentsOf: spot.appendingPathComponent(Manifest.fileName), encoding: .utf8)
+        let named = Release.File(path: file.path, contents: Data(Manifest.text(text, naming: id).utf8), isExecutable: file.isExecutable)
+        return SpotDigest(Array(files.subtracting([file])) + [named])
+    }
+
     func isCopy(of release: Set<Release.File>) -> Bool {
         let named = Set(release.map(\.path))
         let found = files.filter { named.contains($0.path) || !Self.isBuilt($0.path) }

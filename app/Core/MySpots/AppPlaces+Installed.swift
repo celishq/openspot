@@ -3,9 +3,11 @@ import Foundation
 extension AppPlaces {
     func readCopy(of spot: Spot, in source: StoreSource, as own: SpotCatalog.Item?) -> SpotCopy {
         guard let own else { return .missing }
-        if own.copy == .core || (own.copy == .update && source.relay != nil) { return own.copy }
+        let offered = SpotProof(installedIn: spot.folder)
+        if own.copy == .core { return own.copy }
+        if own.copy == .update, source.relay != nil, let offered, SpotProof(installedIn: own.spot.folder).map({ SpotListing($0) == SpotListing(offered) }) ?? true { return own.copy }
         guard let yours = SpotPackage.written(at: own.spot.folder) else { return .missing }
-        return (SpotProof(installedIn: spot.folder)?.signs(yours) ?? (SpotPackage.written(at: spot.folder) == yours)) ? .same : .missing
+        return (offered?.signs(yours) ?? (SpotPackage.written(at: spot.folder) == yours)) ? .same : .missing
     }
 
     func readsSameSigner(_ own: Spot, as proof: SpotProof?) -> Bool {

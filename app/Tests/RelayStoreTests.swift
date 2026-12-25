@@ -388,9 +388,10 @@ final class RelayStoreTests: XCTestCase {
         await store.read()
         XCTAssertEqual(store.offered.map(\.id), ["cups"])
         let author = Account(store: places("author").account, allows: { _ in true })
+        let listing = try XCTUnwrap(store.offered.first?.listing)
 
-        async let first: Void = store.remove("cups", reason: "", by: author)
-        async let second: Void = store.remove("cups", reason: "", by: author)
+        async let first: Void = store.remove("cups", listed: listing, reason: "", by: author)
+        async let second: Void = store.remove("cups", listed: listing, reason: "", by: author)
         _ = await (first, second)
 
         XCTAssertEqual(store.offered.map(\.id), [])
@@ -405,7 +406,8 @@ final class RelayStoreTests: XCTestCase {
         let store = Store(places: places("admin"), toast: { said.append($0.words) })
         await store.read()
 
-        await store.remove("cups", reason: " ", by: Account(store: places("admin").account, allows: { _ in true }))
+        let listing = try XCTUnwrap(store.offered.first?.listing)
+        await store.remove("cups", listed: listing, reason: " ", by: Account(store: places("admin").account, allows: { _ in true }))
 
         XCTAssertEqual(store.offered.map(\.id), ["cups"])
         XCTAssertEqual(said.count, 1)
@@ -1159,6 +1161,78 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(restored.output, "")
         XCTAssertEqual(restored.errors, "cups: The Store lists no release of it, so Openspot added nothing.\n")
         XCTAssertEqual(try source(of: "cups"), before)
+    }
+
+    private func publishOneIDTwice() async throws -> (alice: StoreRelease, carol: StoreRelease) {
+        try places("carol").account.keep(AccountRecord(key: DemoAccount.carol.key(), isBackedUp: true, handle: "carol"))
+        try change("cups", to: "Carol", on: "carol")
+        return try await (approve(publish()), approve(publish(on: "carol")))
+    }
+
+    private func words(of id: String) throws -> String {
+        try String(contentsOf: spots(of: "reader").appendingPathComponent("\(id).spot/cups.sh"), encoding: .utf8)
+    }
+
+    func testTwoAccountsWithOneSpotIDBothShowAndEachCopyTakesTheUpdateOfItsOwn() async throws {
+        let releases = try await publishOneIDTwice()
+
+        let shown = try await listed(on: "reader").sorted()
+        XCTAssertEqual(shown, ["cups", "cups-2"])
+        for id in shown {
+            let got = try await call(["store", "get", id, "--yes"], on: "reader")
+            XCTAssertEqual(got.code, 0, got.errors)
+        }
+        let carol = try XCTUnwrap(shown.first { try self.words(of: $0).contains("Carol") })
+        let alice = try XCTUnwrap(shown.first { $0 != carol })
+        XCTAssertTrue(try words(of: alice).contains("Cups"))
+        XCTAssertEqual(try source(of: carol), "store:wss://relay.openspot.sh#\(releases.carol.id)")
+        let list = try await call(["store", "list"], on: "reader")
+        XCTAssertFalse(list.output.contains("copy="), list.output)
+
+        try change("cups", to: "Carol 2", on: "carol")
+        _ = try await approve(publish(on: "carol"))
+        let again = try await listed(on: "reader").sorted()
+        let updated = try await call(["store", "update"], on: "reader")
+
+        XCTAssertEqual(again, shown)
+        XCTAssertEqual(updated.code, 0, updated.errors)
+        XCTAssertTrue(try words(of: carol).contains("Carol 2"))
+        XCTAssertTrue(try words(of: alice).contains("Cups"))
+        XCTAssertEqual(try places("reader").spots.scan().files.map(\.id).sorted(), shown)
+    }
+
+    func testAnAdminRemovesTheReleaseOfThePageAndNotTheOtherOfItsID() async throws {
+        let releases = try await publishOneIDTwice()
+        let shown = try await listed(on: "admin")
+        var said: [String] = []
+        let store = Store(places: places("admin"), toast: { said.append($0.words) })
+        await store.read()
+        let card = try XCTUnwrap(store.offered.first { $0.author?.hasPrefix("@carol") == true })
+        let listing = try XCTUnwrap(card.listing)
+
+        await store.remove(card.id, listed: listing, reason: "A copy.", by: Account(store: places("admin").account, allows: { _ in true }))
+
+        XCTAssertEqual(listing.account, releases.carol.proof.owner.id)
+        XCTAssertEqual(said, ["Removed Cups from relay.openspot.sh."])
+        XCTAssertEqual(store.offered.map(\.id), shown.filter { $0 != card.id })
+        XCTAssertTrue(store.offered.first?.author?.hasPrefix("@alice") == true)
+    }
+
+    func testACopyKeptBesideYoursIsNotEditedAndItsUpdateKeepsItsID() async throws {
+        _ = try await approve(publish())
+        try "#!/bin/sh\necho mine\n".writeScript(to: spots(of: "reader").appendingPathComponent("cups.spot/cups.sh"), toml: "title = 'Mine'")
+        let got = try await call(["store", "get", "cups", "--yes", "--keep-both"], on: "reader")
+        XCTAssertEqual(got.output, "Installed Cups as cups-2.\n", got.errors)
+        let list = try await call(["store", "list"], on: "reader")
+        XCTAssertFalse(list.output.contains("copy=edited"), list.output)
+        try change("cups", to: "Cups 2")
+        _ = try await approve(publish())
+
+        _ = try await call(["store", "update"], on: "reader")
+
+        XCTAssertTrue(try words(of: "cups-2").contains("Cups 2"))
+        XCTAssertEqual(try words(of: "cups"), "#!/bin/sh\necho mine\n")
+        XCTAssertEqual(try places("reader").spots.scan().files.map(\.id).sorted(), ["cups", "cups-2"])
     }
 
     private func shareSetup() async throws -> URL {

@@ -136,6 +136,7 @@ public enum SpotSource: Equatable, Sendable {
         let (commit, staged) = try await stage(in: work, from: folder, at: commit, base: base, relay: relay, network: network, fetch: fetch, account: account, authorize: authorize, naming: landing.folder, replacing: replacing)
         try check(work, staged)
         let paths = try Self.renaming(staged, in: work, as: landing.folder)
+        if case .relay = self, let root = paths.first { try Manifest.name(id: SpotID(path: root).name, in: work.appendingPathComponent(root, isDirectory: true)) }
         try Task.checkCancellation()
         let kept = paths.filter { Self.isSame(work.appendingPathComponent($0), folder.appendingPathComponent($0)) }
         let wholes = replacing.filter { old in !paths.contains { $0.hasPrefix(old + "/") } }

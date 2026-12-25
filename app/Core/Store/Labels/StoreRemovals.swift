@@ -4,10 +4,10 @@ public struct StoreRemovals: Codable, Equatable, Sendable {
         case admin
     }
 
-    var own: Set<String> = []
+    var own: Set<SpotListing> = []
     var isAdmin = false
 
-    func right(toRemove spot: String) -> Right? {
-        own.contains(spot) ? .owner : isAdmin ? .admin : nil
+    func right(toRemove listing: SpotListing) -> Right? {
+        own.contains(listing) ? .owner : isAdmin ? .admin : nil
     }
 }

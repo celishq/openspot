@@ -16,7 +16,7 @@ struct StoreLedger: Sendable {
 
     func removals(by key: String) -> StoreRemovals {
         let own = SpotListing.newest(releases).values.filter { $0.proof.owner.current == key && labels.removal(of: $0) == nil }
-        return StoreRemovals(own: Set(own.map(\.last.spot)), isAdmin: labels.hasVerdict(by: key))
+        return StoreRemovals(own: Set(own.map { SpotListing($0) }), isAdmin: labels.hasVerdict(by: key))
     }
 
     func own(of account: String?, signedBy key: String) -> [OwnRelease] {

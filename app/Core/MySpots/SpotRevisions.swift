@@ -22,7 +22,9 @@ final class SpotRevisions: Sendable {
     func files(of spot: URL) throws -> Files {
         let stamp = try Self.stamp(of: spot)
         if let files = entry(spot, stamp: stamp)?.files { return files }
-        let files = Files(files: try SpotRevision.files(of: spot), proof: SpotProof(installedIn: spot))
+        let proof = SpotProof(installedIn: spot)
+        let own = try SpotRevision.files(of: spot)
+        let files = Files(files: try proof.map { try own.naming(id: $0.last.spot, in: spot) } ?? own, proof: proof)
         keep(spot, stamp: stamp) { $0.files = files }
         return files
     }
