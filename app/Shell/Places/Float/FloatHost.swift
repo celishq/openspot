@@ -4,10 +4,9 @@ import SwiftUI
 struct FloatHost: NodeHost, @MainActor Equatable {
     let model: SpotsModel
     let run: SpotRun
-    let place: SheetPlace
 
     static func == (one: FloatHost, other: FloatHost) -> Bool {
-        one.model === other.model && one.run === other.run && one.place == other.place
+        one.model === other.model && one.run === other.run
     }
 
     func part(of node: ViewNode) -> SpotPart? {
@@ -15,12 +14,11 @@ struct FloatHost: NodeHost, @MainActor Equatable {
     }
 
     func set(_ part: SpotPart, to value: String) {
-        run.set(part, to: value)
+        model.set(part, of: run.spot.id, to: value, in: .float(run.spot.id))
     }
 
     func press(_ part: SpotPart) {
-        run.press(part)
-        if part.after == .close { model.land(run.spot.id) }
+        model.press(part, of: run.spot.id, in: .float(run.spot.id))
     }
 
     func act(of part: SpotPart) -> ScriptCall? {
@@ -29,7 +27,7 @@ struct FloatHost: NodeHost, @MainActor Equatable {
 
     func run(_ item: SpotItem) {
         guard let entry = model.card(id: run.spot.id) else { return }
-        model.pick(item, of: entry, in: place)
+        model.pick(item, of: entry, in: .float)
     }
 
     func dragOut(_ items: [SpotItem]) {
@@ -37,8 +35,8 @@ struct FloatHost: NodeHost, @MainActor Equatable {
     }
 
     var send: ((String, String) -> Void)? {
-        { [run] id, value in
-            if let part = run.panel?.tree.node(id)?.part { run.set(part, to: value) }
+        { id, value in
+            if let part = run.panel?.tree.node(id)?.part { set(part, to: value) }
         }
     }
 

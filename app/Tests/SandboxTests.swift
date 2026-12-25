@@ -324,7 +324,7 @@ final class SandboxTests: SpotRunsCase {
         let outside = try await call(["file", "read", home + "/Pictures/secret"], from: sheet.spot, in: api)
 
         XCTAssertEqual(inside.output, "kept")
-        XCTAssertEqual(outside.code, 1)
+        XCTAssertEqual(outside.code, 6)
         XCTAssertEqual(outside.errors, "Openspot keeps Script from reading \(URL(fileURLWithPath: home + "/Pictures/secret").standardizedFileURL.path). Add its folder to `files` in its spot.toml.\n")
     }
 

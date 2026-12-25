@@ -68,11 +68,11 @@ struct StoreModeration: Sendable {
         return "\(verdict.title) \(release.titleAndVersion) in \(store.name).\n"
     }
 
-    func remove(_ spot: String, reason: String) async throws -> String {
+    func remove(_ spot: String, of owner: String? = nil, reason: String) async throws -> String {
         let signIn = try signIn()
         let relay = network.relay(store.relay)
         let found = try await relay.events(RelayFilter(kinds: [StoreRelease.kind], tags: ["i": [spot]]), signedIn: signIn).compactMap { try? StoreRelease(event: $0) }
-        let listings = SpotListing.newest(found.filter { $0.last.spot == spot })
+        let listings = SpotListing.newest(found.filter { $0.last.spot == spot && (owner == nil || $0.proof.owner.id == owner) })
         let isOwn = { (release: StoreRelease) in release.proof.owner.current == signIn.key.publicKey }
         guard let release = listings.values.first(where: isOwn) ?? (listings.count == 1 ? listings.values.first : nil) else {
             if listings.isEmpty { throw SpotError.failed(1, "\(store.name) shows you no spot `\(spot)`. Run `openspot store releases` to see yours.") }

@@ -3,16 +3,17 @@ import Foundation
 extension HubBook {
     @discardableResult
     func goBack() -> Bool {
-        restore(trail.goBack(leaving: leave))
+        restore(trail.goBack(leaving: leave, where: lists))
     }
 
     @discardableResult
     func goForward() -> Bool {
-        restore(trail.goForward(leaving: leave))
+        restore(trail.goForward(leaving: leave, where: lists))
     }
 
     func forgetTrail() {
         trail.start(at: stop)
+        trail.settle(where: lists)
     }
 
     private var stop: HubStop {
@@ -29,6 +30,7 @@ extension HubBook {
 
     func record(from last: HubStop) {
         trail.record(stop, from: last)
+        trail.settle(where: lists)
     }
 
     private func restore(_ next: HubStop?) -> Bool {
@@ -37,6 +39,7 @@ extension HubBook {
         if next.listOffset != nil { listOffset = next.listOffset }
         open(next.page)
         trail.land(at: next)
+        trail.settle(where: lists)
         return true
     }
 }

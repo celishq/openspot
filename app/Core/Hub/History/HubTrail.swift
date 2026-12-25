@@ -24,21 +24,36 @@ public final class HubTrail {
         land(at: next)
     }
 
-    func goBack(leaving last: () -> HubStop) -> HubStop? {
-        guard let next = back.popLast() else { return nil }
+    func goBack(leaving last: () -> HubStop, where isListed: (HubStop) -> Bool) -> HubStop? {
+        guard let next = pop(&back, where: isListed) else { return nil }
         forward.append(last())
         return next
     }
 
-    func goForward(leaving last: () -> HubStop) -> HubStop? {
-        guard let next = forward.popLast() else { return nil }
+    func goForward(leaving last: () -> HubStop, where isListed: (HubStop) -> Bool) -> HubStop? {
+        guard let next = pop(&forward, where: isListed) else { return nil }
         back.append(last())
         return next
     }
 
     func land(at stop: HubStop) {
         here = stop
-        if canGoBack == back.isEmpty { canGoBack = !back.isEmpty }
-        if canGoForward == forward.isEmpty { canGoForward = !forward.isEmpty }
+    }
+
+    func settle(where isListed: (HubStop) -> Bool) {
+        let goesBack = back.contains { isListed($0) && isElsewhere($0) }
+        let goesForward = forward.contains { isListed($0) && isElsewhere($0) }
+        if canGoBack != goesBack { canGoBack = goesBack }
+        if canGoForward != goesForward { canGoForward = goesForward }
+    }
+
+    private func pop(_ stops: inout [HubStop], where isListed: (HubStop) -> Bool) -> HubStop? {
+        guard let place = stops.lastIndex(where: { isListed($0) && isElsewhere($0) }) else { return nil }
+        defer { stops.removeSubrange(place...) }
+        return stops[place]
+    }
+
+    private func isElsewhere(_ stop: HubStop) -> Bool {
+        here?.isSame(as: stop) != true
     }
 }

@@ -34,9 +34,10 @@ extension SpotsModel {
                 own.picture = settingsBook.pictures[id]
                 own.version = mine[id]?.version
                 own.isEdited = mine[id]?.copy == .edited
+                own.listing = mine[id]?.listing
                 if mine[id]?.ownership == .yours {
-                    own.inStore = storeWatch?.releases[id].map { .released($0.version, $0.status) } ?? .notPublished
-                    own.removalRight = removals.own.contains(id) ? .owner : nil
+                    own.inStore = own.listing.flatMap { storeWatch?.releases[$0] }.map { .released($0.version, $0.status) } ?? .notPublished
+                    own.removalRight = own.listing.map(removals.own.contains) == true ? .owner : nil
                 }
                 return HubListItem(id: id, kind: .spot(own), title: entry.spot.name, line: entry.spot.subtitle ?? entry.state.subtitle ?? "", act: storeAct(on: id), search: Self.foundItem(entry).searchText)
             }
@@ -66,7 +67,8 @@ extension SpotsModel {
             if offered.isInstalled, let standing = had[card.id]?.standing { offered.standing = standing }
             offered.level = SpotReach(spot: card.spot).level
             offered.published = card.published
-            offered.removalRight = listedAtHome.contains(card.id) ? removals.right(toRemove: card.id) : nil
+            offered.listing = card.listing
+            offered.removalRight = listedAtHome.contains(card.id) ? card.listing.flatMap(removals.right) : nil
             return HubListItem(id: card.id, kind: .store(offered), title: card.spot.name, line: card.spot.subtitle ?? "", act: storeAct(on: card.id))
         }
     }

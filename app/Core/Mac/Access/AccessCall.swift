@@ -25,6 +25,14 @@ enum AccessCall: NounCall {
         }
     ])
 
+    var reached: ReachedSpots {
+        switch self {
+        case .grant(let id?, _): .one(id)
+        case .grant(nil, end: false): .every
+        case .grant(nil, end: true), .next, .list, .ask: .none
+        }
+    }
+
     func work(in context: CallContext) -> CommandAPI.Work? {
         let config = context.places.config
         return switch self {

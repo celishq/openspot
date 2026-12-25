@@ -48,6 +48,15 @@ extension Manifest {
             return writes && context.spot != nil ? "Only you choose the folders that \(spot) writes to. Open the Settings of \(spot), and add a folder under its row." : nil
         }
 
+        func fault(settingTo value: String) -> String? {
+            guard !value.isEmpty, parameter.type != ValueType.items else { return nil }
+            return parameter.fault(in: values(of: value).map { writes ? NSString(string: $0).expandingTildeInPath : $0 })
+        }
+
+        func values(of value: String) -> [String] {
+            parameter.type.isList ? value.split(separator: "\n").map(String.init) : [value]
+        }
+
         static func secretRefusal(_ id: String, of spot: String) -> String {
             "Openspot keeps `\(id)` of \(spot) as a secret, so only its own form changes it. Open the Settings of \(spot), and press Return on its row."
         }

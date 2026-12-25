@@ -406,8 +406,7 @@ final class ScriptProcessTests: XCTestCase {
         let gate = "while [ ! -f '\(release)' ]; do sleep 0.02; done"
         let spot = try writeSpot("slow.sh", "#!/bin/sh\nprintf 'a=1\\n---\\n'\n\(gate)\nprintf 'b=1\\n---\\n'\nexec sleep 30\n")
         let clock = FakeClock()
-        let process = ScriptProcess(url: spot.url, limit: 1, stopPause: Self.stopPause, clock: clock.value)
-        process.limitsSilence = true
+        let process = ScriptProcess(url: spot.url, limit: 1, until: .silence, stopPause: Self.stopPause, clock: clock.value)
         var frames = process.start().makeAsyncIterator()
         _ = try await frames.next()
 

@@ -129,13 +129,17 @@ final class StayMode: ScriptMode {
             act.showsAfter = false
             act.generation = nil
             call.request.purpose = .act(act)
-            if post(call, limit: runs.runLimit) { run?.track(call.made) }
+            if post(call, limit: limit(of: call)) { run?.track(call.made) }
         case .form:
-            guard !records.values.contains(where: \.isForm), post(call, limit: call.request.chain.isEmpty ? runs.showLimit : nil) else { return false }
+            guard !records.values.contains(where: \.isForm), post(call, limit: limit(of: call)) else { return false }
             run?.track(call.made)
         }
         settle()
         return script != nil
+    }
+
+    private func limit(of call: OpenCall) -> TimeInterval? {
+        run.map { runs.limit(of: call.request.handler, in: $0.spot).seconds }
     }
 
     func stop(_ call: ScriptCall) {
@@ -366,7 +370,7 @@ final class StayMode: ScriptMode {
             runs.add(text, to: &record.call.frames)
         }
         if let start { printing = start }
-        if let start, let record = records[start], record.isAct, record.call.request.isByPerson { record.waitOnPerson() }
+        if let start, let record = records[start], record.isAct, record.call.request.isByPerson, !run.spot.waits(on: record.call.request.handler) { record.waitOnPerson() }
         defer { if let printing, ends.contains(printing) { self.printing = nil } }
         if let (id, form) = records.first(where: \.value.isForm), !lines.fields.isEmpty || ends.contains(id) {
             let others = Set(ends).subtracting([id]).filter { records[$0]?.ask == nil }.sorted()

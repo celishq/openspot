@@ -149,7 +149,7 @@ final class AttachmentSourceTests: AttachmentCase {
         await openPanel()
         model.query = "tab"
 
-        XCTAssertFalse(model.cards.filter(\.isOnPanel).contains { $0.id == "tab" })
+        XCTAssertFalse(model.cards.filter(\.wantsPanel).contains { $0.id == "tab" })
         XCTAssertFalse(model.visible.contains { $0.spot.id == "tab" })
     }
 

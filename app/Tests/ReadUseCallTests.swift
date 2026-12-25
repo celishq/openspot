@@ -326,13 +326,21 @@ final class ReadUseCallTests: XCTestCase {
     }
 
     func testOpenOpensAPageInTheBrowserGivenOrInTheDefaultOne() async throws {
+        reads.set(installed: ["com.google.Chrome"], access: ["com.google.Chrome": .unknown])
+
         let named = try await call(["browser", "open", "https://a.com/", "--app", "com.google.Chrome"], from: spot(uses: [.open]))
         let plain = try await call(["browser", "open", "https://b.com/"], from: spot(uses: [.open]))
 
         XCTAssertEqual([named.code, plain.code], [0, 0], named.errors + plain.errors)
-        XCTAssertTrue(reads.scripts[0].contains(#"tell application id "com.google.Chrome""#) && reads.scripts[0].contains(#"open location "https://a.com/""#), reads.scripts[0])
-        XCTAssertEqual(reads.scripts.count, 1)
-        XCTAssertEqual(reads.opened, ["https://b.com/"])
+        XCTAssertEqual(reads.scripts, [])
+        XCTAssertEqual(reads.opened, ["https://a.com/ in com.google.Chrome", "https://b.com/"])
+    }
+
+    func testOpenInABrowserThatCannotOpenSaysWhy() async throws {
+        let refused = try await call(["browser", "open", "https://a.com/", "--app", "com.google.Chrome"], from: spot(uses: [.open]))
+
+        XCTAssertEqual(refused.code, 1)
+        XCTAssertEqual(refused.errors.trimmingCharacters(in: .newlines), "Openspot cannot open https://a.com/ in Google Chrome. It is not on this Mac.")
     }
 
     func testOpenOfALinkThatNoAppTakesFailsAndNamesIt() async throws {

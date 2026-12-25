@@ -191,6 +191,11 @@ public struct Spot: Equatable, Sendable {
         self.actions.first { $0.id == handler }?.timeout
     }
 
+    func limit(of handler: String, show: TimeInterval = SpotRuns.showLimit, run: TimeInterval = SpotRuns.runLimit) -> RunLimit.Rule {
+        if handler == ScriptEntry.show.name { return RunLimit.Rule(seconds: show, span: .firstFrame) }
+        return timeout(of: handler).map { RunLimit.Rule(seconds: $0, span: .wholeRun) } ?? RunLimit.Rule(seconds: run, span: .silence)
+    }
+
     func waits(on handler: String) -> Bool {
         timeout(of: handler) != nil
     }

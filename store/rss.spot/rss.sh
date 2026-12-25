@@ -3,9 +3,11 @@
 here=$(dirname "$0")
 read="$OPENSPOT_DATA/read"
 found="$OPENSPOT_DATA/found"
+bad="This link is not an RSS or Atom feed."
 
+# Prints the link of each feed, one a line, since a link may hold a comma.
 feeds() {
-  { if [ -n "${chosen-}" ]; then echo "$chosen"; else value setting.feeds; echo; fi; } | tr ' ,' '\n\n' | sed '/^$/d'
+  { if [ -n "${chosen-}" ]; then echo "$chosen"; else value setting.feeds; echo; fi; } | sed '/^$/d'
 }
 
 epoch() {
@@ -16,12 +18,25 @@ epoch() {
     echo 0
 }
 
-# Reads each feed into the cache, newest first. Posts with no date come last, in the order of their feed.
+# Reads each feed into the cache, newest first. Posts with no date come last, in the order of their feed. It keeps why
+# each feed that failed did, as its link and the reason, and writes that only when it changed, since a write asks for the
+# list again.
 gather() {
   gathered=$(mktemp)
+  page=$(mktemp)
+  said=$(mktemp)
+  faults=$(mktemp)
   feeds | while read -r url; do
-    curl -fsSL -m 15 -A 'Mozilla/5.0 (Macintosh) Openspot' "$url" 2>/dev/null |
-      xsltproc "$here/items.xsl" - 2>/dev/null |
+    if ! curl -fsSL -m 15 -A 'Mozilla/5.0 (Macintosh) Openspot' "$url" > "$page" 2> "$said"; then
+      fault=$(sed -n '1{s/^curl: ([0-9]*) //;p;}' "$said" | tr '\t' ' ')
+      printf '%s\t%s\n' "$url" "${fault:-The site gave no answer.}" >> "$faults"
+      continue
+    fi
+    if ! xsltproc "$here/items.xsl" "$page" > "$said" 2>/dev/null; then
+      printf '%s\t%s\n' "$url" "$bad" >> "$faults"
+      continue
+    fi
+    cat "$said" |
       sed -e 's/<[^>]*>/ /g' -e 's/  */ /g' -e 's/&nbsp;/ /g' -e 's/&amp;/\&/g' -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&quot;/"/g' -e "s/&#39;/'/g" |
       awk -F '\t' -v OFS='\t' '{ for (i = 1; i <= 5; i++) { gsub(/^ +| +$/, "", $i); if ($i == "") $i = "-" }; print }' |
       while IFS="$(printf '\t')" read -r feed title link date summary; do
@@ -34,7 +49,8 @@ gather() {
   if [ -s "$gathered" ] || [ -z "$(feeds)" ]; then
     openspot cache set items < "$gathered"
   fi
-  rm -f "$gathered"
+  [ "$(openspot cache get faults)" = "$(cat "$faults")" ] || openspot cache set faults < "$faults"
+  rm -f "$gathered" "$page" "$said" "$faults"
 }
 
 # Prints the first 100 posts of stdin, with the link of the feed replaced by when a post with no date was found. The posts
@@ -97,7 +113,7 @@ items() {
     list
     return
   fi
-  openspot cache get items | LIST=$(list) awk -F '\t' -v now="$(date +%s)" -v zone="$(date +%z)" '
+  openspot cache get items | LIST=$(list) FAULTS=$(openspot cache get faults) awk -F '\t' -v now="$(date +%s)" -v zone="$(date +%z)" '
     BEGIN {
       split("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", months, " ")
       offset = (substr(zone, 2, 2) * 3600 + substr(zone, 4, 2) * 60) * (zone ~ /^-/ ? -1 : 1)
@@ -128,8 +144,9 @@ items() {
     !posts { read[$0] = 1; next }
     $4 != "" { row[++n] = $0; if (!($4 in read)) unread++ }
     END {
-      printf "detail=%s\n%s\n", (n == 0) ? "Gathering feeds" : unread ? unread " unread" : "All read", ENVIRON["LIST"]
-      if (n == 0) printf "\nitem=wait\nparent=list\ntitle=Gathering feeds\ndetail=The posts show once they come\nicon=arrow.clockwise\nclose=false\n"
+      failed = split(ENVIRON["FAULTS"], faults, "\n")
+      printf "detail=%s\n%s\n", (n == 0) ? (failed ? "No posts" : "Gathering feeds") : unread ? unread " unread" : "All read", ENVIRON["LIST"]
+      if (n == 0 && !failed) printf "\nitem=wait\nparent=list\ntitle=Gathering feeds\ndetail=The posts show once they come\nicon=arrow.clockwise\nclose=false\n"
       for (i = 1; i <= n; i++) {
         split(row[i], post, FS)
         date = when(post[1], post[6])
@@ -141,6 +158,13 @@ items() {
         printf "\ntext=i%d-head\nparent=i%d-peek\nclass=font-title\nvalue=%s\n", i, i, esc(post[3])
         printf "\ntext=i%d-head-meta\nparent=i%d-peek\nclass=font-detail text-secondary\nvalue=%s\n", i, i, line
         if (post[5] != "") printf "\ntext=i%d-body\nparent=i%d-peek\nclass=line-clamp-12\nvalue=%s\n", i, i, esc(post[5])
+      }
+      for (i = 1; i <= failed; i++) {
+        split(faults[i], fault, FS)
+        host = fault[1]
+        sub(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, "", host)
+        sub(/[\/?#].*/, "", host)
+        printf "\nitem=fault%d\nparent=list\ntitle=Can’t read %s\ndetail=%s\nicon=exclamationmark.triangle\nclose=false\n", i, esc(host), esc(fault[2])
       }
       if (unread) printf "\nbox=foot\nclass=card:hidden gap-inner pt-4\n\nbutton=read-all\nparent=foot\ntitle=Mark %s as read\nshortcut=cmd+return\nconfirm=Marking all as read.\nclose=false\n", (unread == 1) ? "1" : "all " unread
     }' "$read" posts=1 -
@@ -167,7 +191,6 @@ keep_feed() {
   gather
 }
 
-bad="This link is not an RSS or Atom feed."
 route=$(value openspot.route)
 
 case "$1" in

@@ -38,7 +38,8 @@ final class WishesSpotTests: XCTestCase {
           file: {
             read: async (path) => {
               calls.push("file read " + path)
-              if (!(path in files)) throw new Error("missing")
+              if (path.startsWith("/shut/")) throw Object.assign(new Error("Openspot cannot read " + path + "."), { cause: 6 })
+              if (!(path in files)) throw Object.assign(new Error("missing"), { cause: 1 })
               return files[path].replace(/\\n$/, "")
             },
             write: async (path, { stdin }) => {
@@ -334,6 +335,38 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertTrue(value(moved, "calls.join('|')").contains("file remove Wishes.md|"))
         XCTAssertTrue(value(moved, "calls.join('|')").contains("setting set folder /Vault"))
         XCTAssertTrue(value(gone, "calls.join('|')").contains("notify Wishes can't write Wishes.md in /gone."))
+    }
+
+    private func failure(_ context: JSContext, _ handler: String, _ input: [String: String] = [:]) throws -> String {
+        let json = try XCTUnwrap(String(data: JSONSerialization.data(withJSONObject: input), encoding: .utf8))
+        context.evaluateScript("result = undefined; Promise.resolve(handlers['\(handler)'](\(json), env)).then(() => { result = 'done' }, (e) => { result = e.message })")
+        return try XCTUnwrap(context.evaluateScript("result")?.toString())
+    }
+
+    func testAListThatCannotBeReadSaysSoAndIsNeverWrittenOver() throws {
+        let context = try context(settings: "{ folder: '/shut' }")
+
+        for (handler, input) in [("show", [:]), ("save", ["name": "Mug", "type": hex("Other")]), ("remove", ["openspot.item": "w1"])] {
+            XCTAssertEqual(try failure(context, handler, input), "Openspot cannot read /shut/Wishes.md.", handler)
+        }
+        XCTAssertFalse(value(context, "calls.join()").contains("file write"))
+    }
+
+    func testAPickedFolderWhoseListCannotBeReadIsNotWrittenOver() throws {
+        let context = try context(files: ["Wishes.md": book], picked: "/shut")
+
+        try call(context, "folder")
+
+        XCTAssertEqual(value(context, "calls.filter((one) => !one.startsWith('file read')).join()"), "notify Wishes can't read Wishes.md in /shut.")
+    }
+
+    func testTwoSavesAtOnceBothLand() throws {
+        let context = try context()
+
+        context.evaluateScript("Promise.all(['Mug', 'Pen'].map((name) => handlers.save({ name, type: '\(hex("Other"))' }, env))).then(() => { result = 'done' })")
+
+        XCTAssertEqual(value(context, "result"), "done")
+        XCTAssertEqual(value(context, "parse(files['Wishes.md']).wishes.map((one) => one.title).join()"), "Mug,Pen")
     }
 
     func testATitleWithBracketsComesBackFromWishesMdAsItWasSaved() throws {

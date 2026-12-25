@@ -45,10 +45,10 @@ final class FreeUseTests: XCTestCase {
 
     func testTheTimelineOfAnotherSpotNeedsTimelineBesideSpots() throws {
         let words = ["timeline", "list", "--spot", "clipboard"]
-        let needed = try XCTUnwrap(SpotUseCall(arguments: words, of: "probe"))
+        let call = try XCTUnwrap(CommandLineCall(arguments: words, spot: "probe"))
 
-        XCTAssertEqual(CommandAPI.unlisted(needed, arguments: words, by: try spot("uses = { spots = '' }")), "Probe reads the timeline of another spot, which needs `timeline` beside `spots` in the `uses` of its spot.toml.")
-        XCTAssertNil(CommandAPI.unlisted(needed, arguments: words, by: try spot("uses = { spots = '', timeline = '' }")))
+        XCTAssertEqual(CommandAPI.unlisted(call, arguments: words, by: try spot("uses = { spots = '' }")), "Probe reads the timeline of another spot, which needs `timeline` beside `spots` in the `uses` of its spot.toml.")
+        XCTAssertNil(CommandAPI.unlisted(call, arguments: words, by: try spot("uses = { spots = '', timeline = '' }")))
     }
 
     func testTheReviewListsNoHarmlessUse() throws {

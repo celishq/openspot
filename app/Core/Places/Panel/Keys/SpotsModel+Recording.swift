@@ -51,12 +51,11 @@ extension SpotsModel {
     private func readTakenKeys() {
         let systemKeys = files.systemKeys
         let config = files.config
-        let spots = entries.compactMap(\.spot.rows)
+        let scan = settingsBasis.scan
         let item = recordedSetting
         Task.detached { [weak self] in
-            let kept = config.read()
-            let rows = SettingCalls.appRows(kept, flags: [:]) + spots.flatMap { $0.rows(in: kept, secrets: [:]) }
-            await self?.keys.take(TakenKeys(rows, system: systemKeys.read()), recording: item)
+            let taken = TakenKeys(in: scan, by: config.read(), system: systemKeys.read())
+            await self?.keys.take(taken, recording: item)
         }
     }
 

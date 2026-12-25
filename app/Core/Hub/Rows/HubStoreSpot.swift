@@ -6,6 +6,7 @@ public struct HubStoreSpot: Equatable, Sendable {
     public var isInstalled = false
     public var level: SpotLevel?
     public var published: Date?
+    var listing: SpotListing?
     public var removalRight: StoreRemovals.Right?
     public var proposal: Proposal?
 

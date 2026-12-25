@@ -64,7 +64,7 @@ final class GuideTests: XCTestCase {
         XCTAssertEqual(clipboard.output, """
             Usage: openspot clipboard <verb>
 
-              copy   Copies a file, words or stdin.
+              copy   Copies files, words or stdin.
               paste  Pastes into the front app.
               read   Prints the text on the clipboard.
 
@@ -83,7 +83,7 @@ final class GuideTests: XCTestCase {
         let notify = try await answer(["help", "notify"])
         let run = try await answer(["help", "run"])
 
-        XCTAssertTrue(copy.output.hasPrefix("## clipboard copy\n\n`openspot clipboard copy [file] [--text <words>] [--secret]`\n\nNeeds no use. Fails in a read. Any spot can run it.\n\nCopies a file, words or stdin.\n\nIt copies the file as Finder does"), copy.output)
+        XCTAssertTrue(copy.output.hasPrefix("## clipboard copy\n\n`openspot clipboard copy [file]... [--text <words>] [--secret]`\n\nNeeds no use. Fails in a read. Any spot can run it.\n\nCopies files, words or stdin.\n\nIt copies each file as Finder does"), copy.output)
         XCTAssertFalse(copy.output.contains("clipboard paste"), copy.output)
         XCTAssertEqual(flag.output, copy.output)
         XCTAssertTrue(run.output.hasPrefix("### run\n\n`openspot run "), run.output)
@@ -102,9 +102,9 @@ final class GuideTests: XCTestCase {
         let entries = try JSONSerialization.jsonObject(with: Data(answer.output.utf8)) as? [[String: Any]] ?? []
         let copy = entries.first { $0["command"] as? String == "openspot clipboard copy" }
 
-        XCTAssertEqual(copy?["about"] as? String, "Copies a file, words or stdin.")
+        XCTAssertEqual(copy?["about"] as? String, "Copies files, words or stdin.")
         XCTAssertEqual(copy?["group"] as? String, "What people work on")
-        XCTAssertEqual(copy?["form"] as? String, "[file] [--text <words>] [--secret]")
+        XCTAssertEqual(copy?["form"] as? String, "[file]... [--text <words>] [--secret]")
     }
 
     func testTheGuidePrintsAFoldAsItsTextWithNoTagAndNoSummary() {

@@ -40,11 +40,18 @@ head_of_list() {
   printf 'button=edit\ntitle=Open in Shortcuts\nshortcut=cmd+e\n\n'
 }
 
-# Runs a shortcut with each file as its input, copies its result, and says what happened.
+# Makes the folder of what a run takes and gives, which goes when the run ends.
+work_folder() {
+  work=$(mktemp -d) || exit 1
+  trap 'rm -rf "$work"' EXIT
+}
+
+# Runs a shortcut with each file as its input, copies its result, and says what happened. A result that is no text stays
+# on disk, since the clipboard holds only its place.
 run() {
   name=$1
   shift
-  out="$(mktemp -d)/result"
+  out="$work/result"
   for path; do
     set -- "$@" -i "$path"
     shift
@@ -64,7 +71,7 @@ run() {
       ;;
     *)
       kind=$(file -b --extension "$out")
-      file="$(dirname "$out")/$(printf '%s' "$name" | tr / -)"
+      file="$(mktemp -d)/$(printf '%s' "$name" | tr / -)"
       [ "$kind" = '???' ] || file="$file.${kind%%/*}"
       mv "$out" "$file"
       openspot clipboard copy "$file" || exit 1
@@ -92,16 +99,18 @@ case "$1" in
     ;;
   press)
     name=$(value openspot.item)
+    work_folder
     set --
     if [ -s "$input" ]; then
-      taken=$(mktemp)
+      taken="$work/taken"
       mv "$input" "$taken"
       while IFS= read -r path; do set -- "$@" "$path"; done <"$taken"
     fi
     run "$name" "$@"
     ;;
   clipboard)
-    text="$(mktemp -d)/clipboard.txt"
+    work_folder
+    text="$work/clipboard.txt"
     openspot clipboard read >"$text"
     run "$(value openspot.item)" "$text"
     ;;

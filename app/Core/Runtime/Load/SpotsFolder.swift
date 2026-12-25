@@ -8,11 +8,13 @@ public struct SpotsFolder: Sendable {
     public let url: URL
     public let core: URL?
     public let wrapsLooseFiles: Bool
+    let takesIDsOfFolders: Bool
 
-    public init(url: URL, core: URL? = nil, wrapsLooseFiles: Bool = false) {
+    public init(url: URL, core: URL? = nil, wrapsLooseFiles: Bool = false, takesIDsOfFolders: Bool = false) {
         self.url = url
         self.core = core
         self.wrapsLooseFiles = wrapsLooseFiles
+        self.takesIDsOfFolders = takesIDsOfFolders
     }
 
     public static func standard(

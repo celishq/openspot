@@ -1,8 +1,9 @@
+import OpenspotCore
 import SwiftUI
 
 struct SpotFill<S: Shape>: ViewModifier {
     let isSolid: Bool
-    let strength: Double
+    let strength: Theme.Strength
     let shape: S
     @Environment(\.spotIsOnSolid) private var isOnSolid
 
@@ -25,7 +26,7 @@ struct SpotFill<S: Shape>: ViewModifier {
 }
 
 extension View {
-    func spotFill(isSolid: Bool, strength: Double = 0, in shape: some Shape) -> some View {
+    func spotFill(isSolid: Bool, strength: Theme.Strength = 0, in shape: some Shape) -> some View {
         modifier(SpotFill(isSolid: isSolid, strength: strength, shape: shape))
     }
 }

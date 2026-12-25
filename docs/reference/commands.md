@@ -39,6 +39,7 @@ Openspot, moves the flow of sheets, or opens a window or the panel.
 | `3`       | No answer came: the app is closed, the timeline is locked, or the action that `run` ran stopped or left out its outputs.                                                 |
 | `4`       | People closed what it showed, such as the form of an action that `run` runs. It's not a failure.                                                                         |
 | `5`       | Its time ran out, such as an alert that no one answered, or an action that `openspot spot run` stopped at its `timeout`. With `openspot run`, that action ends with `1`. |
+| `6`       | [`file read`](commands-keep.md#file-read) can't read what is there.                                                                                                      |
 | `130`     | You pressed Ctrl-C. The stopped work changes nothing.                                                                                                                    |
 
 A spot's action ends with its own code: a script with its exit code, and JavaScript with the `code` of the error it

@@ -130,10 +130,7 @@ extension SpotsModel {
             case .publish:
                 guard let store = hubStore, item.act == nil else { return }
                 let account = account
-                Task {
-                    await store.publish(item.id, by: account)
-                    self.storeWatch?.wake()
-                }
+                Task { await store.publish(item.id, by: account) }
             case .openInSpots: openPage(ofSpot: item.id)
             case .judged, nil: break
             }
@@ -326,9 +323,7 @@ extension SpotsModel {
         HubMeter.meter?.pageLoads += 1
         guard isHubOpen else { return }
         guard let item = hub.pageItem else { return }
-        let card = placement(of: item.id)
-        let next = card.map { PanelSelection.card($0.index) } ?? (item.place == .offPanel ? .nothing : selection)
-        if next != selection { selection = next }
+        if placement(of: item.id) != nil { select(item.id) } else if item.place == .offPanel { cardPick = .nothing }
         switch item.kind {
         case .page, .setting: break
         case .spot:

@@ -105,7 +105,7 @@ public enum StoreSource: Hashable, Sendable {
     }
 
     public func spots() -> [SpotFile] {
-        guard case .folder = self else { return (try? SpotsFolder(url: folder).scan())?.files ?? [] }
+        guard case .folder = self else { return (try? SpotsFolder(url: folder, takesIDsOfFolders: relay != nil).scan())?.files ?? [] }
         let root = folder.resolvingSymlinksInPath().path
         var parents: [URL] = []
         for spot in GitHubImport.spotFolders(in: folder) {

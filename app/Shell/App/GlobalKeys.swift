@@ -6,7 +6,7 @@ final class GlobalKeys {
     private let model: SpotsModel
     private let toggle: @MainActor () -> Void
     private let fault: @MainActor (String) -> Void
-    private let fix: @MainActor (String, URL) -> Void
+    private let fix: @MainActor (String, MacAccess) -> Void
     private var entry: HotKey.Registration?
     private var wanted: [GlobalKey] = []
     private var held: [GlobalKey: HotKey.Registration] = [:]
@@ -16,7 +16,7 @@ final class GlobalKeys {
     private var tapWatch: SpotTapWatch?
     private let floatKeyWatch = FloatKeyWatch()
 
-    init(model: SpotsModel, toggle: @escaping @MainActor () -> Void, fault: @escaping @MainActor (String) -> Void, fix: @escaping @MainActor (String, URL) -> Void) {
+    init(model: SpotsModel, toggle: @escaping @MainActor () -> Void, fault: @escaping @MainActor (String) -> Void, fix: @escaping @MainActor (String, MacAccess) -> Void) {
         self.model = model
         self.toggle = toggle
         self.fault = fault
@@ -108,7 +108,7 @@ final class GlobalKeys {
         if isWanted, tapWatch == nil {
             tapWatch = SpotTapWatch { [weak self] modifier in self?.takeTap(modifier) }
             if !AXIsProcessTrusted() {
-                fix("Openspot cannot hear a tap of one key. Allow Openspot in Accessibility.", URL(string: SpotClipboard.accessibility)!)
+                fix("Openspot cannot hear a tap of one key. Allow Openspot in Accessibility.", .accessibility)
             }
         } else if !isWanted {
             tapWatch?.stop()

@@ -109,13 +109,28 @@ final class SiteProxy: Sendable {
         if isTunnel {
             Self.write(client, Data("HTTP/1.1 200 Connection established\r\n\r\n".utf8))
         } else {
-            let url = URL(string: parts[1])
-            let path = (url?.path.isEmpty == false ? url?.path ?? "/" : "/") + (url?.query.map { "?" + $0 } ?? "")
-            let kept = lines.dropFirst().filter { !$0.lowercased().hasPrefix("proxy-") }
-            Self.write(server, Data(([parts[0] + " " + path + " " + parts[2]] + kept).joined(separator: "\r\n").utf8 + Array("\r\n\r\n".utf8)))
+            let head = [parts[0] + " " + Self.target(of: parts[1]) + " " + parts[2]] + Self.forwarded(lines.dropFirst()) + ["Connection: close"]
+            Self.write(server, Data((head.joined(separator: "\r\n") + "\r\n\r\n").utf8))
         }
-        if !rest.isEmpty { Self.write(isTunnel ? server : server, Data(rest)) }
+        if !rest.isEmpty { Self.write(server, Data(rest)) }
         Self.pump(client, server)
+    }
+
+    private static func target(of address: String) -> String {
+        guard let scheme = address.range(of: "://") else { return address }
+        let target = address[scheme.upperBound...].drop { !"/?#".contains($0) }.prefix { $0 != "#" }
+        return target.hasPrefix("/") ? String(target) : "/" + target
+    }
+
+    private static func forwarded(_ headers: ArraySlice<String>) -> [String] {
+        let named = headers.map { line in
+            (name: line.prefix { $0 != ":" }.trimmingCharacters(in: .whitespaces).lowercased(), line: line)
+        }
+        let listed = named.filter { $0.name == "connection" }.flatMap { header in
+            header.line.drop { $0 != ":" }.dropFirst().split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+        }
+        let own = Set(listed).union(["connection", "keep-alive", "upgrade"])
+        return named.filter { !own.contains($0.name) && !$0.name.hasPrefix("proxy-") }.map(\.line)
     }
 
     private static func token(in lines: [String]) -> String? {

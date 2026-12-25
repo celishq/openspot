@@ -82,7 +82,7 @@ final class SpotMotionProbe: NSObject {
             model.openHub()
             return DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.pullTile() }
         }
-        let target = model.entries.first { spot == nil ? $0.isOnPanel && $0.spot.opensOnReturn : $0.id == spot }
+        let target = model.entries.first { spot == nil ? $0.wantsPanel && $0.spot.opensOnReturn : $0.id == spot }
         guard let target, let view = panel.contentView else { return finish(with: "no spot to open\n") }
         let link = view.displayLink(target: self, selector: #selector(tick))
         link.add(to: .main, forMode: .common)
@@ -382,7 +382,7 @@ final class SpotMotionProbe: NSObject {
     }
 
     private func pullTile() {
-        let cards = model.visible.indices.filter { model.visible[$0].isOnPanel && model.sizes(of: model.visible[$0]).count > 1 }
+        let cards = model.visible.indices.filter { model.visible[$0].wantsPanel && model.sizes(of: model.visible[$0]).count > 1 }
         let card = cards.min { model.visible[$0].size.columns * model.visible[$0].size.rows < model.visible[$1].size.columns * model.visible[$1].size.rows }
         guard let window = panel as? SpotsPanel, let view = panel.contentView, let card else {
             return finish(with: "no card to resize\n")
@@ -587,7 +587,7 @@ final class SpotMotionProbe: NSObject {
 
     private func beginDrag() {
         model.openHub()
-        guard let id = spot ?? model.visible.last(where: \.isOnPanel)?.id, let index = model.visible.firstIndex(where: { $0.id == id }),
+        guard let id = spot ?? model.visible.last(where: \.wantsPanel)?.id, let index = model.visible.firstIndex(where: { $0.id == id }),
               let view = panel.contentView else { return finish(with: "no card to drag\n") }
         let rect = model.placements[index].rect
         let stops = [
@@ -668,7 +668,7 @@ final class SpotMotionProbe: NSObject {
                 (1...20).forEach { tick in DispatchQueue.main.asyncAfter(deadline: .now() + Double(tick) * 0.01, execute: note) }
                 return DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                     let entry = self.model.visible.first { $0.id == id }
-                    self.finish(with: "lifted \(lifted)\nresizing \(resizing)\nmost scroll \(maxScroll)\nbefore \(before)\nafter \(self.model.visible.map(\.id))\nsize \(sizeBefore) to \(size())\non panel \(entry?.isOnPanel ?? false)\n" + log.joined(separator: "\n") + "\n")
+                    self.finish(with: "lifted \(lifted)\nresizing \(resizing)\nmost scroll \(maxScroll)\nbefore \(before)\nafter \(self.model.visible.map(\.id))\nsize \(sizeBefore) to \(size())\non panel \(entry?.wantsPanel ?? false)\n" + log.joined(separator: "\n") + "\n")
                 }
             }
             next()

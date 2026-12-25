@@ -16,9 +16,7 @@ extension ClipboardCall {
             guard let runs = context.runs else { return CommandAnswer.notRunning("clipboard copy --secret") }
             return CommandAnswer.work { [folder = context.folder, stdin = context.stdin] in
                 guard case .text(let text) = await Self.value(of: given, in: folder, stdin: stdin), !text.isEmpty else { return "" }
-                let board = try Mac.part(mac, "clipboard")
-                let seen = await runs.clipboardLoans.begin()
-                await runs.clipboardLoans.keep(secret: try Clipboard(board: board).lend(secret: text), seen: seen, on: board)
+                try await Clipboard(board: try Mac.part(mac, "clipboard")).lend(secret: text, loans: runs.clipboardLoans)
                 return ""
             }
         case .copy(.input, false):
@@ -28,11 +26,7 @@ extension ClipboardCall {
             }
         case .copy(let given, false):
             return CommandAnswer.work { [folder = context.folder, stdin = context.stdin] in
-                let clipboard = try Mac.part(mac, "clipboard")
-                switch await Self.value(of: given, in: folder, stdin: stdin) {
-                case .file(let url): try clipboard.copy(file: url)
-                case .text(let text): try clipboard.copy(text: text)
-                }
+                try Mac.part(mac, "clipboard").copy(await Self.value(of: given, in: folder, stdin: stdin))
                 return ""
             }
         case .paste(nil):
@@ -71,7 +65,7 @@ extension ClipboardCall {
         switch given {
         case .input: .text(await stdin.text())
         case .text(let text): .text(text)
-        case .file(let path): .file(URL(fileURLWithPath: path, relativeTo: folder).standardizedFileURL)
+        case .files(let paths): .files(paths.map { URL(fileURLWithPath: $0, relativeTo: folder).standardizedFileURL })
         }
     }
 

@@ -25,6 +25,13 @@ public struct DesktopChoice: Equatable, Sendable {
         }
     }
 
+    static func split(_ value: ConfigDocument.Value) -> (read: DesktopChoice, rest: ConfigDocument.Value?) {
+        guard case .table(let table) = value else { return (DesktopChoice(), value) }
+        let read = table.filter { DesktopChoice(.table([$0.key: $0.value])) != nil }
+        let rest = table.filter { read[$0.key] == nil }
+        return (DesktopChoice(.table(read)) ?? DesktopChoice(), rest.isEmpty ? nil : .table(rest))
+    }
+
     var value: ConfigDocument.Value? {
         var table: [String: ConfigDocument.Value] = [:]
         table["on"] = isOn.map { .boolean($0) }

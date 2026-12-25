@@ -305,10 +305,8 @@ public struct Config: Equatable, Sendable {
     private mutating func store(of table: ConfigDocument.Table) -> StoreAddress? {
         if case .string(let relay)? = table["relay"], case .string(let blossom)? = table["blossom"], let store = StoreAddress(text: "\(relay) \(blossom)") {
             return store
-        } else {
-            faults.append("config.toml: a store needs a relay, such as \"wss://relay.example.com\", and a blossom, such as \"https://blossom.example.com\".")
         }
-        return nil
+        return unread(table, "config.toml: a store needs a relay, such as \"wss://relay.example.com\", and a blossom, such as \"https://blossom.example.com\".")
     }
 
     private mutating func fault(_ setting: AppSetting, _ rule: String) {
@@ -343,53 +341,62 @@ public struct Config: Equatable, Sendable {
             return unread(table, "config.toml: a spot needs an id.")
         }
         var choice = SpotChoices.Choice(id: id)
-        if case .string(let name)? = table["size"] {
-            choice.size = SpotSize(name: name)
-            if choice.size == nil { faults.append("config.toml: \(id) cannot use the size \(name).") }
+        func keep(_ value: ConfigDocument.Value, as key: String, _ fault: String) {
+            choice.unread[key] = value
+            faults.append("config.toml: \(fault)")
+        }
+        if let value = table["size"] {
+            if case .string(let name) = value, let size = SpotSize(name: name) { choice.size = size } else {
+                keep(value, as: "size", "\(id) cannot use the size \(value.word).")
+            }
         }
         if case .boolean(let isOn)? = table[Self.oldMenuBar] { choice.isInMenuBar = isOn }
         for (key, field) in SpotChoices.switches {
-            if case .boolean(let isOn)? = table[key] { choice[keyPath: field] = isOn }
+            guard let value = table[key] else { continue }
+            if case .boolean(let isOn) = value { choice[keyPath: field] = isOn } else {
+                keep(value, as: key, "\(id) \(key) takes true or false.")
+            }
         }
         if let value = table["desktop"] {
-            if let desktop = DesktopChoice(value) { choice.desktop = desktop } else {
-                faults.append("config.toml: \(id) desktop takes on, size, front and place, such as desktop = { on = true, size = \"wide\" }.")
+            let (read, rest) = DesktopChoice.split(value)
+            choice.desktop = read
+            if let rest { keep(rest, as: "desktop", "\(id) desktop takes on, size, front and place, such as desktop = { on = true, size = \"wide\" }.") }
+        }
+        if let value = table["key"] {
+            if case .string(let text) = value, let key = ActionKey(text: text) { choice.key = key } else {
+                keep(value, as: "key", "\(id) cannot use the key \(value.word).")
             }
         }
-        if case .string(let text)? = table["key"] {
-            choice.key = ActionKey(text: text)
-            if choice.key == nil { faults.append("config.toml: \(id) cannot use the key \(text).") }
-        }
-        switch table["places"] {
-        case .table(let pairs)?:
-            var cells: [Int: PanelCell] = [:]
-            for (name, value) in pairs {
-                guard let columns = Int(name), case .string(let text) = value, let cell = PanelCell(text: text) else {
-                    faults.append("config.toml: \(id) places takes a row and a column for each width, such as places = { 4 = \"0 2\" }.")
-                    continue
+        if let value = table["places"] {
+            var rest: ConfigDocument.Value? = value
+            if case .table(var pairs) = value {
+                var cells: [Int: PanelCell] = [:]
+                for (name, value) in pairs {
+                    guard let columns = Int(name), case .string(let text) = value, let cell = PanelCell(text: text) else { continue }
+                    cells[columns] = cell
+                    pairs[name] = nil
                 }
-                cells[columns] = cell
+                choice.cells = cells
+                rest = pairs.isEmpty ? nil : .table(pairs)
             }
-            choice.cells = cells
-        case nil: break
-        default: faults.append("config.toml: \(id) places takes a row and a column for each width, such as places = { 4 = \"0 2\" }.")
+            if let rest { keep(rest, as: "places", "\(id) places takes a row and a column for each width, such as places = { 4 = \"0 2\" }.") }
         }
-        switch table["commands"] {
-        case .table(let pairs)?:
-            var words: [String: String] = [:]
-            for (name, value) in pairs {
-                guard case .string(let word) = value else {
-                    faults.append("config.toml: \(id) commands takes a word for each command, such as commands = { snooze = \"sz\" }, or \"\" to remove it.")
-                    continue
+        if let value = table["commands"] {
+            var rest: ConfigDocument.Value? = value
+            if case .table(var pairs) = value {
+                var words: [String: String] = [:]
+                for (name, value) in pairs {
+                    guard case .string(let word) = value else { continue }
+                    words[name] = word
+                    pairs[name] = nil
                 }
-                words[name] = word
+                choice.commands = words
+                rest = pairs.isEmpty ? nil : .table(pairs)
             }
-            choice.commands = words
-        case nil: break
-        default: faults.append("config.toml: \(id) commands takes a word for each command, such as commands = { snooze = \"sz\" }, or \"\" to remove it.")
+            if let rest { keep(rest, as: "commands", "\(id) commands takes a word for each command, such as commands = { snooze = \"sz\" }, or \"\" to remove it.") }
         }
         for key in table.keys.sorted() where !ReservedSetting.choiceKeys.union(["id", "size", Self.oldMenuBar, "window", "letter", "key", "side", "places", "commands", "desktop"]).contains(key) {
-            faults.append("config.toml: \(key) is not a setting of a spot.")
+            if let value = table[key] { keep(value, as: key, "\(key) is not a setting of a spot.") }
         }
         return choice
     }

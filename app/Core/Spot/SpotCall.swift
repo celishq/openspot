@@ -95,6 +95,15 @@ public enum SpotCall: NounCall {
         CommandVerb("review", "<id>", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { $0.one.map(Self.review) }
     ])
 
+    var reached: ReachedSpots {
+        switch self {
+        case .run(let id, _, _), .log(let id), .build(let id), .test(let id), .show(let id), .remove(let id), .allow(let id, _), .open(let id, _), .push(let id, _, _, _), .pop(let id, _),
+             .choose(let id), .act(_, let id), .review(let id), .publish(let id, _), .actions(let id?), .stats(_, let id?, _, _), .new(let id, _): .one(id)
+        case .add, .actions(nil), .stats(_, nil, _, _), .list: .every
+        case .browse, .verify: .none
+        }
+    }
+
     private static func act(_ act: CardAct, rule: CallRule) -> CommandVerb {
         CommandVerb(act.rawValue, "<id>", rule: rule) { words in words.one.map { Self.act(act, $0) } }
     }

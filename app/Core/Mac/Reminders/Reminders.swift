@@ -1,7 +1,6 @@
 import Foundation
 
 public struct Reminders {
-    private static let pane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders")!
     private static let refusal = "Openspot has no permission to use your reminders. Allow Openspot in Privacy & Security › Reminders, then try again."
 
     private let store: any ReminderStore
@@ -111,7 +110,7 @@ public struct Reminders {
     }
 
     private func isAllowed() async throws -> Bool {
-        try await store.isAllowed(isInShow: isInShow, refusal: Self.refusal, pane: Self.pane)
+        try await store.isAllowed(isInShow: isInShow, refusal: Self.refusal, pane: MacAccess.reminders.pane)
     }
 
     private static func text(_ rows: [TextBlock]) -> String {

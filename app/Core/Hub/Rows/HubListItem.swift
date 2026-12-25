@@ -62,6 +62,10 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         own?.removalRight ?? offered?.removalRight
     }
 
+    var listing: SpotListing? {
+        own?.listing ?? offered?.listing
+    }
+
     public var offer: HubOffer? {
         own?.offer ?? offered?.offer
     }

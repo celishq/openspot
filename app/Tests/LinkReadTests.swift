@@ -6,12 +6,14 @@ final class LinkReadTests: XCTestCase {
         private let lock = NSLock()
         private var kept: [String] = []
         var failure: Error?
+        var failing: Set<String> = []
 
         var asked: [String] { lock.withLock { kept } }
 
         func read(_ url: URL, wait: TimeInterval, icon: Bool) async throws -> LinkPage {
             lock.withLock { kept.append("\(url.absoluteString) \(Int(wait))\(icon ? " icon" : "")") }
             if let failure { throw failure }
+            if failing.contains(url.absoluteString) { throw SpotError.fault("Openspot cannot read \(url.host() ?? ""): It asks for a password.") }
             return LinkPage(title: "Every way to cook", icon: Data("icon of \(url.host() ?? "")".utf8))
         }
     }
@@ -88,7 +90,19 @@ final class LinkReadTests: XCTestCase {
         XCTAssertEqual(failed.code, 1)
         XCTAssertTrue(failed.errors.contains("example.com did not answer in 10 seconds."), failed.errors)
         XCTAssertEqual(next.block?.value("title"), "Every way to cook")
-        XCTAssertEqual(links.asked.count, 2)
+        XCTAssertEqual(links.asked, ["https://example.com/a 10 icon", "https://example.com/ 10 icon", "https://example.com/a 10 icon"])
+    }
+
+    func testAPageThatCannotBeReadStillGetsTheIconOfItsSite() throws {
+        links.failing = ["https://www.cooks.test/private"]
+        let failed = try read(["https://www.cooks.test/private"])
+        let cached = try read(["--cached", "https://www.cooks.test/private"])
+
+        XCTAssertEqual(failed.code, 1)
+        XCTAssertEqual(failed.errors, "Openspot cannot read www.cooks.test: It asks for a password.\n")
+        XCTAssertNil(failed.block?.value("title"))
+        XCTAssertEqual(try bytes(at: failed.block?.value("icon")), "icon of www.cooks.test")
+        XCTAssertEqual(cached.block?.value("icon"), failed.block?.value("icon"))
     }
 
     func testReadPrintsABlockForEachLinkInTheOrderGiven() throws {

@@ -11,7 +11,7 @@ final class PagePartsTests: XCTestCase {
         SettingRows([
             row("display", .toggle), row("open", .key, title: "Open"), row("command.toggle", .key, title: "Toggle"),
             row(SpotPlace.menuBar.key, .toggle), row(SpotPlace.float.key, .key),
-        ])
+        ], taken: TakenKeys())
     }
 
     func testOpenItListsThePanelWithTheOpenKeyThenEachPlaceAndNoCommand() {

@@ -28,10 +28,11 @@ extension SpotRun {
         act(message, key: Self.cardKey, as: Act(undo: before))
     }
 
-    public func pressCardPart(_ id: String) {
+    func cardPress(of id: String) -> @MainActor (Press) -> Void {
         let node = state.face.node(id)
-        if let act = node?.part?.act, case .commands = act { return perform(act) }
-        act(Message(node?.part?.act?.word ?? id, inputs: stackPageInputs + (node?.block.carried ?? [])), key: Self.key(part: id))
+        if let act = node?.part?.act, case .commands = act { return { [weak self] _ in self?.perform(act) } }
+        let message = Message(node?.part?.act?.word ?? id, inputs: stackPageInputs + (node?.block.carried ?? []))
+        return { [weak self] press in self?.act(message, key: Self.key(part: id), as: Act(press: press)) }
     }
 
     func pick(_ item: SpotItem, as press: Press = .stays) {

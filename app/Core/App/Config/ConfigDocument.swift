@@ -20,6 +20,15 @@ public struct ConfigDocument: Equatable, Sendable {
             }
         }
 
+        var word: String {
+            if case .string(let word) = self { word } else { text }
+        }
+
+        func joined(with unread: Value) -> Value {
+            guard case .table(let own) = self, case .table(let rest) = unread else { return self }
+            return .table(own.merging(rest) { own, _ in own })
+        }
+
         private static func quoted(_ text: String) -> String {
             let escapes: [Unicode.Scalar: String] = ["\\": "\\\\", "\"": "\\\"", "\n": "\\n", "\t": "\\t"]
             return "\"\(text.unicodeScalars.map { escapes[$0] ?? String($0) }.joined())\""

@@ -62,7 +62,7 @@ struct SpotCardView: View, @MainActor Equatable {
     @ViewBuilder
     private var content: some View {
         if let face = entry.face(on: size) {
-            CardTreeView(face: face, size: size, isPressed: showsPress, model: model, index: index, spot: entry.id)
+            CardTreeView(face: face, size: size, isPressed: showsPress, model: model, index: index, spot: entry.id, place: place)
         } else {
             words.padding(SpotTokens.padding)
         }

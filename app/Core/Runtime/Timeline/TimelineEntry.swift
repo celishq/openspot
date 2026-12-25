@@ -39,6 +39,13 @@ struct TimelineEntry: Codable, Equatable, Sendable {
         (tags ?? []) + (session == nil ? [] : [Timeline.sessionTag])
     }
 
+    func read() -> Pasted {
+        switch kind {
+        case .file: .files(files.map { URL(fileURLWithPath: $0.path) })
+        case .text, .url: .text(textFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? value)
+        }
+    }
+
     var block: String {
         var fields = [TextBlock.Field(key: "item", value: id), .init(key: "title", value: title), .init(key: "spot", value: spot), .init(key: "at", value: Self.format(at)), .init(key: "kind", value: kind.rawValue), .init(key: "type", value: type.rawValue)]
         fields += kind.fields(kind == .file ? files.map(\.path) : [isSecret == true ? SecretShape.mask(value) : value])

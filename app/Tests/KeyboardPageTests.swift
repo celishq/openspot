@@ -7,7 +7,7 @@ final class KeyboardPageTests: XCTestCase {
     }
 
     private func page(target: String? = nil) -> KeyboardPage {
-        let rows = SettingRows([
+        let all = [
             key(ReservedSetting.appSpot, "panel-key", "option+space", in: .keyboard),
             key("openspot/quit", "open", "option+q"),
             key("openspot/updates", "key.update"),
@@ -15,7 +15,8 @@ final class KeyboardPageTests: XCTestCase {
             key("cups", "open", "option+c"),
             key("cups", "key.fill"),
             key("cups", ReservedSetting.panelShortcut, "cmd+1"),
-        ], spots: ["cups", "mugs"])
+        ]
+        let rows = SettingRows(all, taken: TakenKeys(all), spots: ["cups", "mugs"])
         let standings = SpotStandings(loaded: ["mugs", "cups"].map { SpotStanding(Spot(id: $0, name: $0, url: URL(fileURLWithPath: "/tmp/\($0).js")), statuses: [:], last: [:], refused: [:]) })
         return KeyboardPage(rows: rows, spots: standings, target: target, isSet: { $0.value != nil })
     }

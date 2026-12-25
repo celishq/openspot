@@ -136,7 +136,7 @@ final class MacCallsTests: XCTestCase {
         XCTAssertEqual(words, "hello")
         XCTAssertEqual(text.code, 0, text.output)
         XCTAssertEqual(given, "rgb(255 0 0)")
-        XCTAssertEqual(board.text(), URL(fileURLWithPath: "\(place.path)/list.txt").absoluteString)
+        XCTAssertEqual(board.files(), [URL(fileURLWithPath: "\(place.path)/list.txt")])
         XCTAssertEqual(board.pasteCount, 1)
     }
 

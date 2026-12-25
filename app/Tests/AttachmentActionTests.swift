@@ -69,7 +69,7 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertFalse(menu.isEmpty)
         XCTAssertFalse(menu.contains("Save page"))
         XCTAssertFalse(shown.contains("Save page"))
-        XCTAssertTrue(pages.isOnPanel)
+        XCTAssertTrue(pages.wantsPanel)
         XCTAssertEqual(pages.spot.mainAct, .sheet)
     }
 

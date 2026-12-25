@@ -86,7 +86,7 @@ extension SpotsModel {
             gesture = nil
             carry = nil
             pointerMove = nil
-            selection = .card(0)
+            cardPick = .first
             forgetArrangements()
             updateVisible()
         }
@@ -99,7 +99,7 @@ extension SpotsModel {
     }
 
     public func moveSpot(_ id: String, to cell: PanelCell) {
-        let spots = cards.filter(\.isOnPanel)
+        let spots = cards.filter(\.wantsPanel)
         let own = cardPlaces(of: spots).own
         guard let here = own.first(where: { spots[$0.index].id == id }),
               let layout = panel.moved(here.index, to: cell, size: here.size, in: own),
@@ -108,7 +108,7 @@ extension SpotsModel {
     }
 
     public func prefer(_ size: SpotSize, for id: String) {
-        let spots = cards.filter(\.isOnPanel)
+        let spots = cards.filter(\.wantsPanel)
         let own = cardPlaces(of: spots).own
         guard let here = own.first(where: { spots[$0.index].id == id }),
               let layout = panel.moved(here.index, to: here.cell, size: size, in: own) else { return }
@@ -126,7 +126,7 @@ extension SpotsModel {
                 return toast(.failure("Openspot could not save the columns. \(Self.reason(error))"))
             }
             panel = next
-            if selectedEntry == nil { selection = .card(0) }
+            if selectedEntry == nil { cardPick = .first }
             keepUndo(of: before, as: .columns)
         }
     }
@@ -162,7 +162,7 @@ extension SpotsModel {
         change(.move, {
             ending()
             rebuildEntries()
-            if let place = visible.firstIndex(where: { $0.id == id }) { selection = .card(place) }
+            select(id)
             carryHome()
         }, completion: landed)
     }

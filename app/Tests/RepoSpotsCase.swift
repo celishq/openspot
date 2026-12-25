@@ -137,6 +137,22 @@ class RepoSpotsCase: XCTestCase {
         """
     }
 
+    static func slowChanges(in folder: URL) throws {
+        try """
+        #!/bin/sh
+        case "$*" in
+          *'. + '*|*'map('*)
+            /usr/bin/jq "$@" || exit
+            touch '\(folder.path)/changing.'$$
+            n=0
+            while [ "$(ls '\(folder.path)' | grep -c '^changing\\.')" -lt 2 ] && [ $n -lt 50 ]; do sleep 0.02; n=$((n + 1)); done
+            ;;
+          *) exec /usr/bin/jq "$@" ;;
+        esac
+
+        """.writeScript(to: folder.appendingPathComponent("tools/jq"))
+    }
+
     static func fakeGh(answer: String) -> String {
         """
         [ -f '\(answer)' ] && { cat '\(answer)'; exit 0; }

@@ -6,7 +6,6 @@ import ServiceManagement
 struct SpotPower: MacPower {
     private typealias Send<Answer: Sendable> = @Sendable (PowerService, @escaping @Sendable (Result<Answer, Error>) -> Void) -> Void
 
-    private static let loginItems = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!
     private static let stopped = "The power helper of Openspot stopped, so the Mac can sleep with its lid closed again. Start the hold again."
     private static let noAnswer = "The power helper of Openspot did not answer. Run the call again, or restart the Mac if it keeps failing."
 
@@ -97,7 +96,7 @@ struct SpotPower: MacPower {
             return
         case .requiresApproval:
             SMAppService.openSystemSettingsLoginItems()
-            throw SpotError.failed(1, "Openspot needs your approval for its power helper. Turn on Openspot in Login Items & Extensions, then try again.", fix: loginItems)
+            throw SpotError.failed(1, "Openspot needs your approval for its power helper. Turn on Openspot in Login Items & Extensions, then try again.", fix: MacAccess.helper.pane)
         default:
             throw SpotError.fault(noAnswer)
         }

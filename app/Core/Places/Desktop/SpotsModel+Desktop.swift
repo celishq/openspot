@@ -53,7 +53,7 @@ extension SpotsModel {
         asOnePress {
             guard let entry = card(id: id), !openWaiting(entry) else { return }
             if entry.spot.mainAct == .sheet { return float(id) }
-            run(entry)
+            run(entry, in: .float)
         }
     }
 }

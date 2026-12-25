@@ -90,22 +90,13 @@ extension SpotsModel {
     }
 
     public func setPart(_ part: SpotPart, to value: String) {
-        openSheet?.set(part, to: value)
-        if part.closesOnSet { hidePanel() }
+        if let id = openSheetID { set(part, of: id, to: value, in: .sheet(id)) }
     }
 
     public func pressPart(_ part: SpotPart) {
-        if !part.isPressable, let item = openSheet?.panel?.picks[part.id], let entry = openEntry { return pick(item, of: entry) }
-        if part.isPressable, let sheet = openSheet, let words = sheet.panel?.tree.confirm(of: part.id) {
-            return wait(words, of: sheet.spot.id) { [weak self, weak sheet] in if let sheet { self?.press(part, of: sheet) } }
+        asOnePress {
+            if let id = openSheetID { press(part, of: id, in: .sheet(id)) }
         }
-        press(part, of: openSheet)
-    }
-
-    private func press(_ part: SpotPart, of run: SpotRun?) {
-        guard run == nil || run?.panel != nil else { return }
-        let press = Press(part)
-        close(on: press) { run?.press(part, as: press) }
     }
 
     @discardableResult
@@ -118,8 +109,8 @@ extension SpotsModel {
         return true
     }
 
-    public func run(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {
-        afterUndo(of: action, on: target) { [weak self] in self?.start(action, on: target, in: place) }
+    public func run(_ action: CommandAction, on target: Target) {
+        afterUndo(of: action, on: target) { [weak self] in self?.start(action, on: target) }
     }
 
     func afterUndo(of action: CommandAction, on target: Target, _ start: @escaping @MainActor () -> Void) {
@@ -134,7 +125,7 @@ extension SpotsModel {
         }
     }
 
-    func start(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {
+    func start(_ action: CommandAction, on target: Target) {
         use(target.entry.spot.id)
         noteRun()
         if action.kind == .fix {
@@ -169,7 +160,7 @@ extension SpotsModel {
             }
         } else if action.kind == .playback {
             peekPane.isPaused.toggle()
-        } else if place == .float {
+        } else if target.home == .float {
             if target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] {
                 Task { [weak self] in
                     guard case .form(let form) = await run.answer(to: action, item: target.item), let self else { return }
@@ -243,7 +234,7 @@ extension SpotsModel {
             closeMenu()
             let opensSheet = openSheetID != id
             if opensSheet { pushFirst(id, moving: isShown, source: selectedEntry.flatMap { $0.spot.id == id ? $0.id : nil }) }
-            self.form = FormSession(draft: FormDraft(form: form, prefill: prefill), entry: target.entry, action: action, item: target.item, openedSheet: opensSheet)
+            self.form = FormSession(draft: FormDraft(form: form, prefill: prefill), entry: target.entry, action: action, item: target.item, openedSheet: opensSheet, page: FlowSheet(spot: id, route: opensSheet ? nil : runsByID[id]?.route))
         case .shown where target.entry.spot.kind.opensSheet:
             if openSheetID != id { pushFirst(id, moving: isShown) }
         case .shown, .done:
@@ -263,7 +254,7 @@ extension SpotsModel {
             pushFirst(id, moving: true)
             let form = ItemForm(title: field.title, fields: [ItemForm.Field(name: key, label: field.title, type: .secret)])
             let action = CommandAction.secret(key, title: field.title)
-            self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, openedSheet: true)
+            self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, openedSheet: true, page: FlowSheet(spot: id))
             return true
         }
         if let field = entry.spot.settings.first(where: { $0.id == key && !$0.options.isEmpty }) {
@@ -271,7 +262,7 @@ extension SpotsModel {
             let options = field.options.map { SpotPart.Option(id: $0, title: $0) }
             let form = ItemForm(title: field.title, fields: [ItemForm.Field(name: key, label: field.title, type: .choice, value: runs.settings[id]?[key], options: options)])
             let action = CommandAction.option(key, title: field.title)
-            self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, openedSheet: true)
+            self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, openedSheet: true, page: FlowSheet(spot: id))
             return true
         }
         let action = CommandAction(id: key, title: "Change \(key)", scope: .spot, after: .stay)
@@ -312,7 +303,7 @@ extension SpotsModel {
         let route = runsByID[id]?.route
         guard openSheetID == id || flow.current?.spot == id, let entry = entry(id), self.form == nil || self.form?.route != route else { return }
         let press = CommandAction(id: ScriptEntry.press.name, title: form.title)
-        self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: press, item: nil, openedSheet: route == nil, route: route)
+        self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: press, item: nil, openedSheet: route == nil, page: FlowSheet(spot: id, route: route), isPage: true)
     }
 
     public func submitForm() {

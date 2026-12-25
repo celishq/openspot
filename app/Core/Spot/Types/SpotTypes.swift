@@ -89,7 +89,7 @@ struct SpotTypes: Sendable {
             isOptional = isOptional || !slot.isRequired
             let type = switch slot.kind {
             case .pairs: "Record<string, Value>"
-            case .words: "(string | number)[]"
+            case .words: "string | number | (string | number)[]"
             default: "string | number"
             }
             parameters.append("\(key(slot.key))\(isOptional ? "?" : ""): \(type)")

@@ -57,15 +57,6 @@ struct Browser: Equatable, Sendable {
         return (head + check + ["    close front_tab", "    return {\"true\"}", "end tell"]).joined(separator: "\n")
     }
 
-    static func opening(_ url: String, in app: String) -> String {
-        """
-        tell application id "\(app)"
-            activate
-            open location \(quoted(url))
-        end tell
-        """
-    }
-
     private static func quoted(_ text: String) -> String {
         "\"" + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
     }

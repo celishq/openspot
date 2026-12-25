@@ -259,7 +259,9 @@ public final class SpotRun {
     @ObservationIgnored public internal(set) var calls: [ScriptCall] = []
     @ObservationIgnored public internal(set) var partsAnswers = 0
     @ObservationIgnored var actCalls: [ScriptCall] = []
-    @ObservationIgnored var held: (route: String?, asking: String)?
+    var held: PushedRuns.Entry? {
+        runs.pushed[spot.id]
+    }
     @ObservationIgnored var subject: [TextBlock.Field]?
     @ObservationIgnored var subjectPipe: (action: String, pipe: CallPipe)?
     var answerHeader: SpotState.Header?

@@ -22,6 +22,7 @@ public struct Setup: Equatable, Sendable {
         var sent = Setup()
         sent.arrangement = arrangement
         sent.arrangement.forgetDesktopPlaces()
+        sent.arrangement.forgetUnread()
         sent.keys = keys
         sent.settings = settings.filter { $0.key == ReservedSetting.enabled }
         sent.theme = theme

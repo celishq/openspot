@@ -19,7 +19,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     public let section: SettingsPage.Section?
     public let icon: String
     public let detail: String?
-    public let options: String?
+    public let options: [String]?
     public let `default`: String?
     public let changeable: Bool?
     public let turns: Bool?
@@ -38,6 +38,10 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         key == ReservedSetting.panelShortcut
     }
 
+    var showsItsDefault: Bool {
+        isPanelShortcut || key == ReservedSetting.enabled || SpotPlace(key: key)?.isToggle == true
+    }
+
     init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil, isChangeable: Bool = false, takesTurns: Bool = false, takes: [String] = [], pictures: String? = nil) {
         item = Self.item(key, of: spot)
         self.spot = spot
@@ -49,7 +53,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         self.section = section
         self.icon = icon
         self.detail = detail
-        self.options = options.isEmpty ? nil : options.joined(separator: ",")
+        self.options = options.isEmpty ? nil : options
         self.default = `default`
         changeable = isChangeable ? true : nil
         turns = takesTurns ? true : nil
@@ -86,7 +90,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     }
 
     public var choices: [String] {
-        options?.split(separator: ",").map(String.init) ?? []
+        options ?? []
     }
 
     public var isSegmented: Bool {
@@ -98,6 +102,6 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     }
 
     var blocks: [[(String, String?)]] {
-        [[("item", item), ("spot", spot), ("name", name), ("key", key), ("title", title), ("value", value), ("kind", kind.rawValue), ("section", section?.rawValue ?? "spot"), ("icon", icon), ("detail", detail), ("options", options), ("default", `default`), ("changeable", changeable.map(String.init)), ("turns", turns.map(String.init)), ("takes", takes?.joined(separator: ",")), ("pictures", pictures)]]
+        [[("item", item), ("spot", spot), ("name", name), ("key", key), ("title", title), ("value", value), ("kind", kind.rawValue), ("section", section?.rawValue ?? "spot"), ("icon", icon), ("detail", detail), ("options", options?.joined(separator: ",")), ("default", `default`), ("changeable", changeable.map(String.init)), ("turns", turns.map(String.init)), ("takes", takes?.joined(separator: ",")), ("pictures", pictures)]]
     }
 }

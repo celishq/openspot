@@ -64,7 +64,7 @@ private struct PanelGlassShapes: View {
     let size: CGSize
 
     var body: some View {
-        let origin = model.panelOrigin()
+        let origin = model.panelOrigin(scrollOffset: model.panelScroll)
         let shapes = [(model.fieldRect, SurfaceEdge(card: .strip).radius)] + model.placements.map {
             ($0.rect.offsetBy(dx: origin.x, dy: origin.y), SurfaceEdge(card: $0.size).radius)
         }

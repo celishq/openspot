@@ -146,12 +146,12 @@ final class IncomingSetupTests: PanelCase {
         storeNetwork = .test()
         try sent.write(to: storeCopy)
         try FileManager.default.createDirectory(at: storeCopy.appendingPathComponent("agenda.spot/.openspot/blobs"), withIntermediateDirectories: true)
-        let record = RelayCopy.Record(blossom: "http://localhost", listings: [StoreListing(folder: "agenda.spot", event: String(repeating: "a", count: 64))], checked: Date())
+        let record = RelayCopy.Record(relay: places().defaultStore(in: Config()).relay.absoluteString, blossom: "http://localhost", listings: [StoreListing(folder: "agenda.spot", event: String(repeating: "a", count: 64))], checked: Date())
         try JSONEncoder().encode(record).write(to: storeCopy.deletingLastPathComponent().appendingPathComponent(".\(storeCopy.lastPathComponent).json"))
         relaunch()
 
         let setup = try await IncomingSetup.read(file, in: model.files, themes: ThemeFolder(config: model.files.config, builtIn: Repo.theme))
-        XCTAssertEqual(setup.spots.map { $0.new?.source }, [.store])
+        XCTAssertEqual(setup.spots.map { $0.new?.isFromStore }, [true])
         _ = try await setup.add(nil)
 
         XCTAssertEqual(try model.files.lock.entries().map { $0.source.hasPrefix("store:") }, [true])

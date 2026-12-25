@@ -1,7 +1,6 @@
 import Foundation
 
 public struct Events {
-    private static let pane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!
     private static let refusal = "Openspot has no permission to use your calendars. Allow Openspot in Privacy & Security › Calendars, then try again."
 
     private let store: any EventStore
@@ -60,7 +59,7 @@ public struct Events {
     }
 
     private func isAllowed() async throws -> Bool {
-        try await store.isAllowed(isInShow: isInShow, refusal: Self.refusal, pane: Self.pane)
+        try await store.isAllowed(isInShow: isInShow, refusal: Self.refusal, pane: MacAccess.calendars.pane)
     }
 
     private static func text(_ rows: [TextBlock]) -> String {

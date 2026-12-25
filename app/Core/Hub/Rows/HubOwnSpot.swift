@@ -11,6 +11,7 @@ public struct HubOwnSpot: Equatable, Sendable {
     public var needsPermission = false
     public var version: Int?
     public var inStore: PublishState?
+    var listing: SpotListing?
     public var removalRight: StoreRemovals.Right?
     public var picture: URL?
 

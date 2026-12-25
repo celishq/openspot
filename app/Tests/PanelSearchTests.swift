@@ -86,7 +86,7 @@ final class PanelSearchTests: PanelCase {
         try script("panes", toml: "title = 'System Settings'\nplaces = ['search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=sound\\ntitle=Sound Settings\\n'")
         await openPanel()
 
-        XCTAssertEqual(model.entries.first { $0.id == "panes" }?.isOnPanel, false)
+        XCTAssertEqual(model.entries.first { $0.id == "panes" }?.wantsPanel, false)
         XCTAssertFalse(model.panelSpots().contains { $0.id == "panes" })
         model.query = "settings"
 
@@ -627,5 +627,38 @@ final class PanelSearchTests: PanelCase {
 
     private func items(_ titles: [String]) -> [SpotItem] {
         titles.map { SpotItem(title: $0, run: $0) }
+    }
+
+    private func openLateAnswers() async throws -> URL {
+        let gate = folder.appendingPathComponent("gate")
+        try script("late", toml: "title = 'Late'\n[on]\nsearch = true", "while [ ! -e '\(gate.path)' ]; do sleep 0.02; done; printf 'item=top\\ntitle=Top\\n'")
+        try script("alpha", toml: "title = 'Alpha'", "true")
+        try script("alpine", toml: "title = 'Alpine'", "true")
+        await openPanel()
+        model.query = "al"
+        try await wait("the names") { Set(self.shown) == ["alpha", "alpine"] }
+        return gate
+    }
+
+    func testARowThePersonMovedToStaysSelectedWhenAnAnswerLandsAboveIt() async throws {
+        let gate = try await openLateAnswers()
+        model.moveSelection(dx: 0, dy: 1)
+        let chosen = try XCTUnwrap(model.selectedEntry?.id)
+        XCTAssertEqual(model.selection.card, 1)
+
+        FileManager.default.createFile(atPath: gate.path, contents: nil)
+        try await wait("the answer") { self.shown.first == "late\ntop" }
+
+        XCTAssertEqual(model.selectedEntry?.id, chosen)
+    }
+
+    func testASearchThePersonHasNotMovedInSelectsItsTopHitAsAnswersLand() async throws {
+        let gate = try await openLateAnswers()
+        XCTAssertEqual(model.selectedEntry?.id, shown.first)
+
+        FileManager.default.createFile(atPath: gate.path, contents: nil)
+        try await wait("the answer") { self.shown.first == "late\ntop" }
+
+        XCTAssertEqual(model.selectedEntry?.id, "late\ntop")
     }
 }

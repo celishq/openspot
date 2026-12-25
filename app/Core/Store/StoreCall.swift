@@ -51,4 +51,12 @@ enum StoreCall: NounCall {
             return Self.remove(words.rest[0], reason: words.rest.count == 2 ? words.rest[1] : "")
         },
     ])
+
+    var reached: ReachedSpots {
+        switch self {
+        case .get(let id, _, _), .update(let id?, _), .revert(let id, _), .open(let id?, _, _), .remove(let id, _): .one(id)
+        case .update(nil, _), .approve, .reject: .every
+        case .list, .add, .open(nil, _, _), .proposed, .releases: .none
+        }
+    }
 }

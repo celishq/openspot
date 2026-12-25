@@ -4,26 +4,10 @@ import SwiftUI
 
 enum SpotTheme {
     @MainActor static func palette(for appearance: NSAppearance) -> Theme.Appearance {
-        isDark(appearance) ? loaded.dark : loaded.light
-    }
-
-    private static let darkNames: Set<NSAppearance.Name> = [.darkAqua, .vibrantDark, .accessibilityHighContrastDarkAqua, .accessibilityHighContrastVibrantDark]
-
-    static func isDark(_ appearance: NSAppearance) -> Bool {
-        darkNames.contains(appearance.name)
+        appearance.isDark ? loaded.dark : loaded.light
     }
 
     @MainActor static var loaded: SpotPalette { SpotLoadedTheme.shared.palette }
-
-    @MainActor private static var current: Theme.Appearance {
-        let appearance = NSApp?.effectiveAppearance ?? NSAppearance.currentDrawing()
-        if let chosen, chosen.appearance === appearance { return chosen.isDark ? loaded.dark : loaded.light }
-        let isDark = isDark(appearance)
-        chosen = (appearance, isDark)
-        return isDark ? loaded.dark : loaded.light
-    }
-
-    @MainActor private static var chosen: (appearance: NSAppearance, isDark: Bool)?
 
     static let pictureRim = ThemeColor(text: "#FFFFFF40")!.color
 
@@ -45,12 +29,12 @@ enum SpotTheme {
     @MainActor static var good: SpotColor { loaded.good }
     @MainActor static var warn: SpotColor { loaded.warn }
     @MainActor static var bad: SpotColor { loaded.bad }
-    @MainActor static var secondary: Double { current.secondary }
+    @MainActor static var secondary: Theme.Strength { loaded.secondary }
     static let glassFadeReach = 3.0
     static let dragFill = 0.4
     static let stackDotDim = 0.4
     static let hover = 0.08
-    @MainActor static var menuDim: Double { current.menuDim }
+    @MainActor static var menuDim: Theme.Strength { loaded.menuDim }
     static let shineDim = 0.45
     static let hideDropDim = 0.5
     static let maskInk = Color.black
@@ -67,13 +51,13 @@ enum SpotTheme {
     @MainActor static var badgeFace: SpotColor { loaded.badgeFace }
     static let attachmentNearShadow = color(dark: .black.withAlphaComponent(0.35), light: .black.withAlphaComponent(0.10))
     static let attachmentFarShadow = color(dark: .black.withAlphaComponent(0.35), light: .black.withAlphaComponent(0.10))
-    @MainActor static var fill: Double { current.fill }
+    @MainActor static var fill: Theme.Strength { loaded.fill }
     static let edgeStrengths = [1, 0.7, 0.45]
-    @MainActor static var disc: Double { current.disc }
-    @MainActor static var chip: Double { current.chip }
-    @MainActor static var selectedFill: Double { current.selected }
-    @MainActor static var track: Double { current.track }
-    @MainActor static var control: Double { current.control }
+    @MainActor static var disc: Theme.Strength { loaded.disc }
+    @MainActor static var chip: Theme.Strength { loaded.chip }
+    @MainActor static var selectedFill: Theme.Strength { loaded.selected }
+    @MainActor static var track: Theme.Strength { loaded.track }
+    @MainActor static var control: Theme.Strength { loaded.control }
 
     @MainActor static var ink: SpotColor { loaded.ink }
     @MainActor static func ink(onSolid: Bool) -> SpotColor { loaded.ink(onSolid: onSolid) }

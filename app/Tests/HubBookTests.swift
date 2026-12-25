@@ -289,6 +289,6 @@ final class HubBookTests: PanelCase {
         XCTAssertEqual(model.selectedEntry?.id, "alpha")
         model.pick("beta")
         model.moveSelection(dx: 1, dy: 0)
-        XCTAssertEqual(model.selection, model.firstCard)
+        XCTAssertEqual(model.selection.card, model.panel.first(in: model.placements))
     }
 }

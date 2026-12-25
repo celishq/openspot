@@ -22,7 +22,8 @@ extension SpotsModel {
     }
 
     var panelSnapshot: PanelSnapshot {
-        PanelSnapshot(arrangement: arrangement, columns: panel.columns)
+        let ids = Set(arrangement.choices.map(\.id)).union(entries.map(\.id))
+        return PanelSnapshot(cards: Dictionary(uniqueKeysWithValues: ids.map { ($0, arrangement.card(of: $0)) }), columns: panel.columns)
     }
 
     func keepUndo(of before: PanelSnapshot, as change: PanelChange) {
@@ -43,9 +44,9 @@ extension SpotsModel {
         asOnePress {
             let next: KeptConfig
             do {
-                next = try files.config.change(from: kept) {
-                    $0.arrangement = snapshot.arrangement
-                    $0.set(columns: snapshot.columns)
+                next = try files.config.change(from: kept) { config in
+                    for (id, card) in snapshot.cards where config.arrangement.names(id) || entry(id) != nil { config.arrangement.take(card, of: id) }
+                    config.set(columns: snapshot.columns)
                 }
             } catch {
                 return toast(.failure("Openspot could not undo. \(Self.reason(error))"))
@@ -54,7 +55,7 @@ extension SpotsModel {
                 reload(patching: nil, to: next)
                 let layout = PanelLayout(columns: snapshot.columns)
                 if layout != panel { panel = layout }
-                if selectedEntry == nil { selection = .card(0) }
+                if selectedEntry == nil { cardPick = .first }
             }
         }
     }

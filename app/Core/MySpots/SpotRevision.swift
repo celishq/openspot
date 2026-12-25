@@ -20,19 +20,24 @@ public struct SpotRevision: Comparable, Hashable, Sendable {
     }
 
     public init(of spot: URL) throws {
-        let parent = spot.deletingLastPathComponent()
-        let files = try Self.shared(in: spot)
-        let digest = try SpotDigest(walking: files, in: parent)
+        let files = try Self.files(of: spot).written
         let proof = SpotProof(installedIn: spot)
         let release = proof.flatMap { proof in (try? SpotPackage(contentsOf: spot)).flatMap { (try? proof.check($0.releaseFiles)) == nil ? nil : proof.last } }
-        let date = try release.map { Date(timeIntervalSince1970: TimeInterval($0.event.createdAt)) } ?? files.map { path in
-            try FileManager.default.attributesOfItem(atPath: parent.appendingPathComponent(path).path)[.modificationDate] as? Date ?? .distantPast
+        let date = try release.map { Date(timeIntervalSince1970: TimeInterval($0.event.createdAt)) } ?? files.files.map { file in
+            try FileManager.default.attributesOfItem(atPath: spot.appendingPathComponent(file.path).path)[.modificationDate] as? Date ?? .distantPast
         }.max() ?? .distantPast
-        self.init(date: date, hash: Self.hash(of: digest))
+        self.init(date: date, hash: Self.hash(of: files))
     }
 
-    public static func hash(of spot: URL) throws -> String {
-        hash(of: try SpotDigest(walking: shared(in: spot), in: spot.deletingLastPathComponent()))
+    static func files(of spot: URL) throws -> SpotDigest {
+        let walked = try SpotDigest(walking: [spot.lastPathComponent], in: spot.deletingLastPathComponent())
+        return SpotDigest(walked.files.map { file in
+            Release.File(path: String(file.path.dropFirst(spot.lastPathComponent.count + 1)), hash: file.hash, size: file.size, isExecutable: file.isExecutable)
+        })
+    }
+
+    static func hash(of files: SpotDigest) -> String {
+        String(files.written.hash.prefix(hashLength))
     }
 
     public var text: String {
@@ -51,26 +56,8 @@ public struct SpotRevision: Comparable, Hashable, Sendable {
         one.text < other.text
     }
 
-    private static func shared(in spot: URL) throws -> [String] {
-        let root = spot.lastPathComponent
-        let inner = FileManager.default.enumerator(atPath: spot.path).map { $0.compactMap { $0 as? String } } ?? []
-        return inner.filter { path in
-            let parts = path.split(separator: "/")
-            var isFolder: ObjCBool = false
-            return !parts.contains { $0.hasPrefix(".") } && !SpotDigest.isBuilt(path)
-                && FileManager.default.fileExists(atPath: spot.appendingPathComponent(path).path, isDirectory: &isFolder) && !isFolder.boolValue
-        }.map { "\(root)/\($0)" }
-    }
-
     init(of release: Release) {
-        self.init(date: Date(timeIntervalSince1970: TimeInterval(release.event.createdAt)), hash: String(SpotDigest(Array(release.files)).written.hash.prefix(Self.hashLength)))
-    }
-
-    private static func hash(of digest: SpotDigest) -> String {
-        let files = digest.files.map { file in
-            Release.File(path: file.path.split(separator: "/").dropFirst().joined(separator: "/"), hash: file.hash, size: file.size, isExecutable: file.isExecutable)
-        }
-        return String(SpotDigest(files).hash.prefix(hashLength))
+        self.init(date: Date(timeIntervalSince1970: TimeInterval(release.event.createdAt)), hash: Self.hash(of: SpotDigest(Array(release.files))))
     }
 
     private static func formatter() -> DateFormatter {

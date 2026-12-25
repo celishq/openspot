@@ -58,7 +58,11 @@ public struct CallRule: Equatable, Sendable {
         act.words.map { "`openspot \(name)` \($0), so it cannot run in a show. Run it from a pick or an action." }
     }
 
+    var waitsOnPerson: Bool {
+        inShow == .waits || inShow == .captures
+    }
+
     var isBatched: Bool {
-        flags.isDisjoint(with: [.startsScripts, .readsInput, .ownProcess]) && inShow != .waits && inShow != .captures
+        flags.isDisjoint(with: [.startsScripts, .readsInput, .ownProcess]) && !waitsOnPerson
     }
 }

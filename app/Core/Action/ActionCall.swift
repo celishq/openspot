@@ -32,6 +32,10 @@ enum ActionCall: NounCall {
         }
     }
 
+    var reached: ReachedSpots {
+        .one(spot)
+    }
+
     func rule(_ rule: CallRule, spot caller: String?) -> CallRule {
         guard caller.map({ SpotID(spot).isSameFolder(as: SpotID($0)) }) != true else { return rule }
         if case .list = self { return CallRule(use: .spots, used: "read the actions of another spot") }

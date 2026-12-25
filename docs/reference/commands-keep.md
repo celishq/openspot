@@ -97,8 +97,8 @@ With no value, it removes the setting. Openspot keeps these keys of each spot fo
 | Key                                                       | Takes                                                          |
 | --------------------------------------------------------- | -------------------------------------------------------------- |
 | `menubar`, `search`, `search-items`, `attachment`, `menu` | `true` or `false`. `setting get` prints which, set or not.     |
-| `open`, `float`, `key.<command>`                          | A key, such as `ctrl+option+k`, `shake`, or `none` for no key. |
-| `panel-shortcut`                                          | A key that works while the panel shows, such as `cmd+1`.       |
+| `open`, `float`, `key.<command>`                          | A key, such as `ctrl+option+k`, or `shake`. No value takes the key away. |
+| `panel-shortcut`                                          | `cmd` with a letter or a digit, such as `cmd+1`, that has no [use in the panel](../use/keys.md) yet. |
 | `alias`                                                   | A word that finds the spot.                                    |
 
 The spot `openspot` keeps these:
@@ -117,6 +117,7 @@ The spot `openspot` keeps these:
 - Each key in these tables fails in a read, and needs `app` when a spot sets it. `attachment` and `menu` do neither, and
   `restore-within` and `undo-within` need no use.
 - `--spot` names another spot, and then it needs `spots`.
+- A value that the [type](spot-toml.md#settings) of the setting doesn't take fails, and the old value stays.
 - A spot can't set [`files`](spot-toml.md#files). Only you change it, in the spot's Settings or in Terminal.
 
 </details>
@@ -133,7 +134,7 @@ It prints the rows of the app and of each spot, or of one spot, `openspot` for t
 
 - Each record has `item=`, `spot=`, `name=` (the spot's name), `key=` (what `setting set` takes), `title=`, `value=`
   (`set` for a secret), `kind=`, `section=`, `icon=` and `detail=`.
-- A choice also has `options=` and `default=`, and a file `takes=`, the kinds it takes.
+- A choice also has `options=` and `default=`, and a file `takes=`, the kinds it takes. With `--json`, both are lists.
 - An action's key has `changeable=true` when people can change the action, and `turns=true` when it can share its key
   with other actions, which then run in turn.
 
@@ -163,6 +164,8 @@ It runs in the panel, and can ask with a form.
 ## setting remove
 
 `openspot setting remove [--spot <id>] <key>`
+
+For a place of a spot, such as `menubar`, it takes away your choice, so the spot shows there or not by its own default.
 
 </details>
 
@@ -250,7 +253,11 @@ It's deprecated, and a later version removes it. Use [`open`](#open).
 
 `openspot file read <path>`
 
-[Paths](#paths) says what a path names.
+[Paths](#paths) says what a path names. Its exit code says whether the file is there:
+
+- `1` means that the file is missing.
+- `6` means that Openspot can't read it, such as a folder, or a file that your spot or Openspot may not read. Treat only
+  `1` as an empty file, so that you never write over one that is there.
 
 </details>
 

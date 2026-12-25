@@ -79,10 +79,11 @@ final class SettingsShownSecretTests: PanelCase {
         XCTAssertEqual(book.shown, [:])
     }
 
-    func testAShownSecretCopiesAsAConcealedLineThatLeavesAfterAMinute() throws {
+    func testAShownSecretCopiesAsAConcealedLineThatLeavesAfterAMinute() async throws {
         board.copy("an earlier copy")
 
         book.copy(secret: "tok-123456", of: try token())
+        try await wait("the toast") { !self.model.toasts.queue.isEmpty }
 
         XCTAssertEqual(board.text(), "tok-123456")
         XCTAssertTrue(board.staysHere)

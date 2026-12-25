@@ -39,7 +39,7 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
     private var endedValue = false
     private var callValue: OpenCall?
     private var requestValue: Request?
-    private weak var processValue: ScriptProcess?
+    private weak var limitValue: RunLimit?
 
     init(spot: Spot, reason: String? = nil, keepsFix: Bool = false) {
         self.spot = spot
@@ -99,17 +99,9 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
         set { lock.withLock { groupValue = newValue } }
     }
 
-    var process: ScriptProcess? {
-        get { lock.withLock { processValue } }
-        set { lock.withLock { processValue = newValue } }
-    }
-
-    func holdLimit() {
-        process?.holdLimit()
-    }
-
-    func releaseLimit() {
-        process?.releaseLimit()
+    var limit: RunLimit? {
+        get { lock.withLock { limitValue } }
+        set { lock.withLock { limitValue = newValue } }
     }
 
     var hasEnded: Bool {

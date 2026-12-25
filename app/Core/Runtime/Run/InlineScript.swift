@@ -92,6 +92,7 @@ final class InlineScript: @unchecked Sendable {
     func send(_ call: InlineCall) {
         condition.withLock {
             guard !isEnded else { return call.finish(.dropped) }
+            call.begin()
             calls.append(call)
             if !hasThread {
                 hasThread = true
@@ -118,7 +119,7 @@ final class InlineScript: @unchecked Sendable {
             var idleEnd = Date().addingTimeInterval(idle)
             while calls.isEmpty, settles.isEmpty, !isEnded {
                 if condition.wait(until: idleEnd) { continue }
-                for (token, held) in waiting where held.call.isStopped || held.call.isDone || held.asks == 0 && !held.waits {
+                for (token, held) in waiting where held.call.isDone || held.asks == 0 && !held.waits {
                     waiting[token] = nil
                     if let caller = held.caller { callers?.release(caller) }
                     held.call.finish(.failed(SpotError.failed(1, "\(held.call.arguments.first ?? "A handler") of \(spot.name) waits for a promise that nothing settles, so Openspot ended it.")))
@@ -147,10 +148,7 @@ final class InlineScript: @unchecked Sendable {
             }
             let call = calls.removeFirst()
             condition.unlock()
-            guard !call.isStopped else {
-                call.finish(.dropped)
-                continue
-            }
+            guard !call.isDone else { continue }
             let start = Self.threadTime()
             autoreleasepool {
                 do {
@@ -241,6 +239,7 @@ final class InlineScript: @unchecked Sendable {
         nextToken += 1
         let caller = callers?.issue(for: spot, reason: call.reason)
         caller?.attach(call.opened, as: call.request)
+        if name != ScriptEntry.show.name { caller?.limit = call.limit }
         waiting[token] = Waiting(call: call, caller: caller, waits: spot.waits(on: name))
         let done: @convention(block) (JSValue, JSValue, JSValue) -> Void = { [weak self] isDone, text, code in
             let text = text.toString() ?? ""
@@ -313,10 +312,8 @@ final class InlineScript: @unchecked Sendable {
             do throws(SpotCache.Failure) {
                 try env.keep(value.toString() ?? "", as: name.toString() ?? "")
                 return nil
-            } catch .badName(let name) {
-                return "A cache name takes letters, digits, -, _ and ., such as rates: \(name)."
             } catch {
-                return "\(spot.name) keeps 16 MB at most in its cache. Keep less, or set a smaller value."
+                return error.words(for: spot.name)
             }
         }
         let blocks: @convention(block) (JSValue) -> [[String: Any]] = { text in
@@ -363,38 +360,44 @@ final class InlineScript: @unchecked Sendable {
 
     private func fetch(token: Int, url: String, method: String, headers: [String: String], body: String?, authorize: Bool) -> JSValue? {
         guard let context = JSContext.current() else { return nil }
-        guard waiting[token] != nil else { return JSValue(newPromiseRejectedWithReason: "The call of \(spot.name) has ended.", in: context) }
+        guard let held = waiting[token], !held.call.isDone else { return JSValue(newPromiseRejectedWithReason: "The call of \(spot.name) has ended.", in: context) }
         var resolve: JSValue?
         let promise = JSValue(newPromiseIn: context) { found, _ in resolve = found }
         let settled = Held(resolve)
         waiting[token]?.asks += 1
-        Task.detached(priority: .userInitiated) { [weak self, env] in
+        let id = UUID()
+        let task = Task.detached(priority: .userInitiated) { [weak self, env, call = held.call] in
             let answer = await env.fetch(url, method: method, headers: headers, body: body, authorize: authorize)
             self?.settle(token) { [weak self] in
+                call.release(id)
                 self?.waiting[token]?.asks -= 1
                 settled.value?.call(withArguments: [answer.script])
             }
         }
+        held.call.hold(task, as: id)
         return promise
     }
 
     private func asked(_ arguments: [String], input: Data?, token: Int, output: CommandOutput?) -> JSValue? {
         guard let context = JSContext.current() else { return nil }
-        guard let held = waiting[token] else { return JSValue(newPromiseRejectedWithReason: "The call of \(spot.name) has ended.", in: context) }
+        guard let held = waiting[token], !held.call.isDone else { return JSValue(newPromiseRejectedWithReason: "The call of \(spot.name) has ended.", in: context) }
         waiting[token]?.asks += 1
         let work = work(arguments, input: input, of: held, output: output)
         var resolve: JSValue?
         let promise = JSValue(newPromiseIn: context) { found, _ in resolve = found }
         let settled = Held(resolve)
-        Task.detached(priority: .userInitiated) { [weak self] in
+        let id = UUID()
+        let task = Task.detached(priority: .userInitiated) { [weak self, call = held.call] in
             let answer = await work()
             self?.settle(token) { [weak self] in
+                call.release(id)
                 guard let self else { return }
                 waiting[token]?.asks -= 1
                 guard let resolve = settled.value, let context = resolve.context else { return }
                 resolve.call(withArguments: [answered(arguments, answer, output: output, in: context) as Any])
             }
         }
+        held.call.hold(task, as: id)
         return promise
     }
 
@@ -431,6 +434,7 @@ final class InlineScript: @unchecked Sendable {
         var frames: [String] = []
         do {
             for try await frame in child.start() { frames.append(frame) }
+            guard !Task.isCancelled else { return CommandAnswer(code: 130) }
             return CommandAnswer(output: frames.joined(separator: SheetFrames.mark + "\n"), code: 0)
         } catch SpotError.failed(let code, _, _) {
             return CommandAnswer(output: (frames + (child.failedFrame.map { [$0] } ?? [])).joined(separator: SheetFrames.mark + "\n"), errors: child.errors, code: code)

@@ -386,6 +386,38 @@ final class SpotAddTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("tools.spot/notes.sh").path))
     }
 
+    func testRemoveOfASpotFileTakesItsWholeFolder() async throws {
+        let file = root.appendingPathComponent("Foo.spot")
+        try SpotPackage(naming: [
+            .init(path: "foo.spot/a.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
+            .init(path: "foo.spot/parts/b.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))
+        ]).proven().zip(to: file)
+        _ = try await lock.add(.file(file), to: spots, isConfirmed: true)
+        var discarded: [String] = []
+
+        _ = try lock.remove("foo", from: spots) { url in
+            discarded.append(url.lastPathComponent)
+            try FileManager.default.removeItem(at: url)
+        }
+
+        XCTAssertEqual(discarded, ["foo.spot"])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: spots.path), [])
+        XCTAssertEqual(try lock.entries(), [])
+    }
+
+    func testRemoveLeavesTheFilesOfAnotherEntryInTheSameFolder() throws {
+        try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("tools.spot/one.sh"))
+        try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("tools.spot/two.sh"))
+        try JSONEncoder().encode([
+            SpotLock.Entry(source: "/a.spot", commit: nil, paths: ["tools.spot/one.sh"], hash: nil, uses: []),
+            SpotLock.Entry(source: "/b.spot", commit: nil, paths: ["tools.spot/two.sh"], hash: nil, uses: [])
+        ]).write(to: lock.url)
+
+        _ = try lock.remove("tools", from: spots) { try FileManager.default.removeItem(at: $0) }
+
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: spots.appendingPathComponent("tools.spot").path), ["two.sh"])
+    }
+
     private func signed(_ script: String, by words: String, over base: SpotProof? = nil) throws -> (SpotPackage, SpotProof) {
         let package = try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data(script.utf8))])
         let list = words.split(separator: " ").map(String.init)

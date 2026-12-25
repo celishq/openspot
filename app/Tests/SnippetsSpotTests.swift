@@ -21,6 +21,67 @@ final class SnippetsSpotTests: RepoSpotsCase {
         }
     }
 
+    private static func add(_ title: String, _ content: String, to snippets: Spot) async throws {
+        try await snippets.perform("new", input: "input.title=\(title)\ninput.content=\(content)\n", timeout: 60)
+    }
+
+    private func titles(of snippets: Spot) async throws -> [String] {
+        try await snippets.items(timeout: 60).items.map(\.title)
+    }
+
+    func testAChangeThatFailsLeavesTheListAsItWas() async throws {
+        let snippets = try shipped("Snippets")
+        try await withPrivateHome { folder in
+            try await Self.add("A", "one", to: snippets)
+            try "#!/bin/sh\ncase \"$*\" in *'. + '*|*'map('*) echo 'jq: broken' >&2; exit 5 ;; esac\nexec /usr/bin/jq \"$@\"\n".writeScript(to: folder.appendingPathComponent("tools/jq"))
+            let run = try self.read("selected", in: folder).trimmingCharacters(in: .newlines)
+
+            for (word, input) in [("new", "input.title=B\ninput.content=two\n"), ("save", "input.text=two\n"), ("edit", "input.openspot.item=\(run)\ninput.title=B\ninput.content=two\n"), ("delete", "input.openspot.item=\(run)\n")] {
+                do {
+                    try await snippets.perform(word, input: input, timeout: 60)
+                    XCTFail("\(word) did not fail")
+                } catch let error as SpotError {
+                    XCTAssertEqual(error.reason, "Openspot couldn't change your snippets, so the list is as it was.", word)
+                }
+            }
+
+            let left = try await self.titles(of: snippets)
+            XCTAssertEqual(left, ["A"])
+        }
+    }
+
+    func testATextLongerThanAnArgumentIsKeptWhole() async throws {
+        let snippets = try shipped("Snippets")
+        try await withPrivateHome { folder in
+            try await Self.add("A", "one", to: snippets)
+            let long = String(repeating: "0123456789abcde ", count: 80_000)
+
+            try await Self.add("Long", long, to: snippets)
+            let run = try XCTUnwrap(try self.read("selected", in: folder).split(separator: "\n").last.map(String.init))
+            try await snippets.perform("press", input: "input.openspot.item=\(run)\n", timeout: 60)
+            let kept = try await self.titles(of: snippets)
+
+            XCTAssertEqual(kept, ["A", "Long"])
+            XCTAssertEqual(try self.read("clipboard", in: folder).count, long.count)
+        }
+    }
+
+    func testTwoChangesAtOnceBothLand() async throws {
+        let snippets = try shipped("Snippets")
+        try await withPrivateHome { folder in
+            try await Self.add("A", "one", to: snippets)
+            try Self.slowChanges(in: folder)
+
+            async let first: Void = Self.add("B", "two", to: snippets)
+            async let second: Void = Self.add("C", "three", to: snippets)
+            _ = try await (first, second)
+
+            let kept = try await self.titles(of: snippets)
+            XCTAssertEqual(Set(kept), ["A", "B", "C"])
+            XCTAssertEqual(kept.count, 3)
+        }
+    }
+
     func testEachOfTheFirstNineSnippetsTakesItsNumberKey() async throws {
         let snippets = try shipped("Snippets")
         try await withPrivateHome { folder in

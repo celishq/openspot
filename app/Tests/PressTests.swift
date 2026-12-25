@@ -94,7 +94,7 @@ final class PressTests: PanelCase {
         }
         XCTAssertEqual(host.landings, ["notes"])
         XCTAssertEqual(model.panel, PanelLayout(columns: 6))
-        XCTAssertFalse(model.visible.contains { $0.id == "notes" && $0.isOnPanel })
+        XCTAssertFalse(model.visible.contains { $0.id == "notes" && $0.wantsPanel })
     }
 
     func testADragOutWorksAStaleHintOutOnceByTheEndOfThePress() async throws {

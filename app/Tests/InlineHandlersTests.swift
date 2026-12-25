@@ -350,10 +350,10 @@ final class InlineHandlersTests: SpotRunsCase {
         try inline("waiter", toml: "[actions.hang]", "export default {\n  async hang() { await new Promise(() => {}) },\n}")
         let script = runs.script(of: try spot("waiter"))
         defer { script.end() }
-        let call = InlineCall(arguments: ["hang"])
+        let call = InlineCall(arguments: ["hang"], limit: 10)
 
         script.send(call)
-        let outcome = await call.outcome(limit: 10)
+        let outcome = await call.outcome()
 
         guard case .failed(let error) = outcome else { return XCTFail("the call did not end") }
         XCTAssertEqual(SpotsModel.reason(error), "hang of Waiter waits for a promise that nothing settles, so Openspot ended it.")

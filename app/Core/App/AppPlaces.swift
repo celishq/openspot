@@ -20,6 +20,7 @@ public struct AppPlaces: Sendable {
     public let servers: OpenspotServers
     let relayCopies = RelayCopies()
     let knownReleases = KnownReleases()
+    let published = Pulse()
     let configFolder: URL
 
     public init(
@@ -86,6 +87,13 @@ public struct AppPlaces: Sendable {
         return Config(text: text)
     }
 
+    func readTakenKeys(in scan: ScanResult) -> TakenKeys {
+        let kept = config.read()
+        var scan = scan
+        scan.addSettings(in: config, read: kept, defaults: readDefaultConfig().arrangement)
+        return TakenKeys(in: scan, by: kept, system: systemKeys.read())
+    }
+
     public var log: CallLog {
         CallLog(folder: configFolder.appendingPathComponent("logs", isDirectory: true))
     }
@@ -105,6 +113,10 @@ public struct AppPlaces: Sendable {
 
     func readProof(of spot: Spot) -> SpotProof? {
         SpotLineage(of: spot.folder, in: proofs).readSigned()
+    }
+
+    func readListing(of spot: Spot, by account: String, signed: SpotProof?) -> SpotListing {
+        SpotLineage(of: spot.folder, in: proofs).readListing(of: account, named: spot.id, signed: signed)
     }
 
     public func readAuthor(account: String, handle: String?) -> Author {

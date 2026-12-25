@@ -55,6 +55,7 @@ final class StoreWatchTests: XCTestCase {
 
     func testAVerdictAfterTheFirstReadRaisesItsEventOnce() async throws {
         let release = try await publish()
+        let cups = SpotListing(release)
         let watch = watch(on: "author")
         let first = await watch.check()
         XCTAssertEqual(raised, [])
@@ -64,7 +65,7 @@ final class StoreWatchTests: XCTestCase {
         _ = try await call(["store", "approve", release.id], on: "admin")
         let next = await watch.check()
         XCTAssertEqual(raised, ["openspot.store.verdict cups"])
-        XCTAssertEqual(watch.releases["cups"]?.status, .approved)
+        XCTAssertEqual(watch.releases[cups]?.status, .approved)
         XCTAssertEqual(next, clock.time.addingTimeInterval(StoreWatch.storeEvery))
 
         _ = await self.watch(on: "author").check()
@@ -107,31 +108,33 @@ final class StoreWatchTests: XCTestCase {
     }
 
     func testTheOwnerMayRemoveTheirSpotUntilItIsRemovedAndAnotherAccountMayNot() async throws {
-        _ = try await approve(publish())
+        let cups = SpotListing(try await approve(publish()))
         try places("reader").account.keep(AccountRecord(key: DemoAccount.carol.key(), isBackedUp: true, handle: "carol"))
         let author = watch(on: "author")
         let reader = watch(on: "reader")
         _ = await author.check()
         _ = await reader.check()
-        XCTAssertEqual(author.removals.right(toRemove: "cups"), .owner)
-        XCTAssertNil(reader.removals.right(toRemove: "cups"))
+        XCTAssertEqual(author.removals.right(toRemove: cups), .owner)
+        XCTAssertNil(reader.removals.right(toRemove: cups))
+        XCTAssertNil(author.removals.right(toRemove: SpotListing(spot: "cups", account: "another")))
 
         _ = try await call(["store", "remove", "cups"], on: "author")
         _ = await author.check()
 
-        XCTAssertNil(author.removals.right(toRemove: "cups"))
+        XCTAssertNil(author.removals.right(toRemove: cups))
     }
 
     func testAnAccountThatJudgedAReleaseMayRemoveEachSpot() async throws {
         let release = try await publish()
+        let cups = SpotListing(release)
         let admin = watch(on: "admin")
         _ = await admin.check()
-        XCTAssertNil(admin.removals.right(toRemove: "cups"))
+        XCTAssertNil(admin.removals.right(toRemove: cups))
 
         _ = try await approve(release)
         _ = await admin.check()
 
-        XCTAssertEqual(admin.removals.right(toRemove: "cups"), .admin)
+        XCTAssertEqual(admin.removals.right(toRemove: cups), .admin)
         XCTAssertEqual(raised, [])
     }
 

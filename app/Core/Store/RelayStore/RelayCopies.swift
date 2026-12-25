@@ -4,7 +4,7 @@ import Synchronization
 final class RelayCopies: Sendable {
     private let running = Mutex<[URL: Task<Void, Error>]>([:])
     private let failures = Mutex<[URL: ServerFault]>([:])
-    private let listeners = Mutex<[UUID: AsyncStream<Void>.Continuation]>([:])
+    let ended = Pulse()
 
     func isRunning(_ copy: RelayCopy) -> Bool {
         running.withLock { $0[copy.folder] != nil }
@@ -35,16 +35,8 @@ final class RelayCopies: Sendable {
         try await task.value
     }
 
-    func ends() -> AsyncStream<Void> {
-        let (stream, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
-        let id = UUID()
-        listeners.withLock { $0[id] = continuation }
-        continuation.onTermination = { [weak self] _ in self?.listeners.withLock { _ = $0.removeValue(forKey: id) } }
-        return stream
-    }
-
     private func end(_ copy: RelayCopy) {
         running.withLock { _ = $0.removeValue(forKey: copy.folder) }
-        for listener in listeners.withLock({ Array($0.values) }) { listener.yield() }
+        ended.beat()
     }
 }
