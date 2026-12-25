@@ -26,6 +26,8 @@ LIST
 keep_days=$(value setting.keep_days | tr -cd '0-9')
 keep_days=${keep_days:-7}
 now=$(date +%s)
+# A scan and a removal hold this lock, which macOS lets go when their run ends, however it ends.
+lock="$OPENSPOT_DATA/work.lock"
 
 # Prints each folder of the list that exists, as id, title, icon and path, named as its tool calls it when Junk knows it.
 targets() {
@@ -69,12 +71,20 @@ progress() {
   printf '%s\n' "$1" | openspot cache set state
 }
 
+# Prints the progress of the scan or the removal that runs, or nothing when none does, as after one that was stopped.
+running() {
+  r_state=$(openspot cache get state)
+  [ -z "$r_state" ] || lockf -ks -t 0 "$lock" true || printf '%s' "$r_state"
+}
+
+# Measures the places, unless a scan or a removal runs. The second it waits is for a read that looks at the lock.
+scan() (
+  lockf -s -t 1 9 || exit 0
+  measure_places
+) 9> "$lock"
+
 # Measures each place, Xcode builds one project at a time, and keeps the rows found so far so the sheet fills as it goes.
-scan() {
-  lock="$OPENSPOT_DATA/scan.lock"
-  find "$lock" -maxdepth 0 -mmin +60 -exec rmdir {} \; 2>/dev/null
-  mkdir "$lock" 2>/dev/null || return 0
-  trap 'rmdir "$lock" 2>/dev/null' EXIT
+measure_places() {
   s_old=$(openspot cache get scan)
   s_list=$(targets)
   s_count=$(printf '%s\n' "$s_list" | grep -c .)
@@ -268,6 +278,15 @@ card_clean() {
   words "All clean" "Measured $(ago $((now - at)))"
 }
 
+# Removes each ticked cache, once the scan or the removal before it ends.
+remove_ticked() (
+  lockf 9
+  a_before=$(measured_kb)
+  a_ids=$(openspot cache get scan | awk -F '\t' -v least="$(least)" '$1 == "row" && $3 >= least { print $2 }')
+  for a_id in $a_ids; do spared "$a_id" || empty "$a_id"; done
+  finish $((a_before - $(measured_kb)))
+) 9> "$lock"
+
 finish() {
   trashes && f_verb="Moved to the Trash:" || f_verb=Freed
   openspot notify --icon trash "$f_verb $(openspot_size "$1")." </dev/null
@@ -276,7 +295,7 @@ finish() {
 case "$1" in
   show)
     kept=$(openspot cache get scan)
-    state=$(openspot cache get state)
+    state=$(running)
     kind=$(printf '%s' "$state" | cut -f1)
     fraction=$(printf '%s' "$state" | cut -f2)
     at=$(printf '%s\n' "$kept" | awk -F '\t' '$1 == "at" { print $2 }')
@@ -364,10 +383,7 @@ EOF
     openspot_toggle "$OPENSPOT_DATA/spared" "$p_id"
     ;;
   remove)
-    a_before=$(measured_kb)
-    a_ids=$(openspot cache get scan | awk -F '\t' -v least="$(least)" '$1 == "row" && $3 >= least { print $2 }')
-    for a_id in $a_ids; do spared "$a_id" || empty "$a_id"; done
-    finish $((a_before - $(measured_kb)))
+    remove_ticked
     ;;
   keep)
     openspot route close </dev/null
