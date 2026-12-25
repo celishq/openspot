@@ -39,13 +39,13 @@ final class ItemListTests: XCTestCase {
         let step = SpotTokens.listRow + SpotTokens.listRowGap
         let title = SpotTokens.listSection + SpotTokens.listRowGap
 
-        XCTAssertNil(list.lineItem(at: title / 2, in: nil))
-        XCTAssertEqual(list.lineItem(at: title + 1, in: nil)?.run, "1")
-        XCTAssertEqual(list.lineItem(at: title + step + 1, in: nil)?.run, "2")
-        XCTAssertNil(list.lineItem(at: title + 2 * step + 1, in: nil))
-        XCTAssertEqual(list.lineItem(at: 2 * title + 2 * step + 1, in: nil)?.run, "3")
-        XCTAssertNil(list.lineItem(at: title + step - SpotTokens.listRowGap / 2, in: nil))
-        XCTAssertNil(list.lineItem(at: 9 * step, in: nil))
+        XCTAssertNil(list.scrollingRows.item(at: title / 2))
+        XCTAssertEqual(list.scrollingRows.item(at: title + 1)?.run, "1")
+        XCTAssertEqual(list.scrollingRows.item(at: title + step + 1)?.run, "2")
+        XCTAssertNil(list.scrollingRows.item(at: title + 2 * step + 1))
+        XCTAssertEqual(list.scrollingRows.item(at: 2 * title + 2 * step + 1)?.run, "3")
+        XCTAssertNil(list.scrollingRows.item(at: title + step - SpotTokens.listRowGap / 2))
+        XCTAssertNil(list.scrollingRows.item(at: 9 * step))
     }
 
     func testAListWhoseSearchTurnsOffHoldsNoTextAndFindsNothing() {
@@ -550,12 +550,20 @@ final class ItemListTests: XCTestCase {
         ])
         let step = SpotTokens.listRow + SpotTokens.listRowGap
 
-        XCTAssertEqual(list.lineItem(at: 1, in: .top)?.run, "key")
-        XCTAssertNil(list.lineItem(at: step + 1, in: .top))
-        XCTAssertEqual(list.lineItem(at: 1, in: .bottom)?.run, "types")
-        XCTAssertNil(list.lineItem(at: step - SpotTokens.listRowGap / 2, in: .bottom))
-        XCTAssertEqual(list.lineItem(at: step + 1, in: .bottom)?.run, "share")
-        XCTAssertNil(list.lineItem(at: 1, in: nil))
+        XCTAssertEqual(list.topRows.item(at: 1)?.run, "key")
+        XCTAssertNil(list.topRows.item(at: step + 1))
+        XCTAssertEqual(list.bottomRows.item(at: 1)?.run, "types")
+        XCTAssertNil(list.bottomRows.item(at: step - SpotTokens.listRowGap / 2))
+        XCTAssertEqual(list.bottomRows.item(at: step + 1)?.run, "share")
+        XCTAssertNil(list.scrollingRows.item(at: 1))
+    }
+
+    func testTheSectionOfAPinnedRowTakesNoRoom() {
+        let row = SpotItem(title: "Apple", run: "apple")
+        let plain = ItemList(items: [row, SpotItem(title: "Share", run: "share", pin: .bottom)])
+        let sectioned = ItemList(items: [row, SpotItem(title: "Share", run: "share", pin: .bottom, section: "More")])
+
+        XCTAssertEqual(sectioned.lines, plain.lines)
     }
 
     func testASearchKeepsThePinnedRowsAroundTheRowsThatScroll() {
@@ -566,9 +574,9 @@ final class ItemListTests: XCTestCase {
 
         list.search("be")
 
-        XCTAssertEqual(list.pinnedTop.map(\.run), ["key"])
-        XCTAssertEqual(list.scrolling.map(\.run), ["bell"])
-        XCTAssertEqual(list.pinnedBottom.map(\.run), ["quit"])
+        XCTAssertEqual(list.topRows.items.map(\.run), ["key"])
+        XCTAssertEqual(list.scrollingRows.items.map(\.run), ["bell"])
+        XCTAssertEqual(list.bottomRows.items.map(\.run), ["quit"])
         XCTAssertFalse(list.hasFiles)
         XCTAssertTrue(list.setsApart)
         list.search("ap")
@@ -619,7 +627,7 @@ final class ItemListTests: XCTestCase {
         opens.search("https://shop.example/x")
 
         XCTAssertEqual(makes.shown.map(\.run), [])
-        XCTAssertTrue(makes.pinnedBottom.isEmpty)
+        XCTAssertTrue(makes.bottomRows.isEmpty)
         XCTAssertEqual(opens.shown.map(\.run), ["share"])
         makes.search("share")
         XCTAssertEqual(makes.shown.map(\.run), ["share"])

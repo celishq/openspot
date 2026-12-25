@@ -144,12 +144,12 @@ final class SheetTreeInputsTests: PanelCase {
         let banana = try XCTUnwrap(model.openItems?.shown.last)
 
         model.focusPart(try part("name"))
-        model.point(at: .item(banana))
+        model.point(at: .item(banana, of: "tree", moved: true))
         XCTAssertEqual(model.openParts?.selectedPart?.id, "name")
         XCTAssertEqual(model.openItems?.selectedItem?.run, "a")
 
         model.focusPart(try part("add"))
-        model.point(at: .item(banana))
+        model.point(at: .item(banana, of: "tree", moved: true))
         XCTAssertNil(model.openParts?.selectedPart)
         XCTAssertEqual(model.openItems?.selectedItem?.run, "b")
     }
@@ -159,7 +159,7 @@ final class SheetTreeInputsTests: PanelCase {
         try await wait("the items") { self.titles == ["Apple", "Banana"] }
         let banana = try XCTUnwrap(model.openItems?.shown.last)
 
-        model.hoverItem(banana)
+        model.point(at: .item(banana, of: "tree", moved: false))
         model.openMenu(at: .zero)
 
         XCTAssertEqual(model.menuTarget?.item?.run, "b")
@@ -169,12 +169,12 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertEqual(model.openSheet?.calls.allSatisfy { $0.handler == ScriptEntry.show.name }, true)
 
         XCTAssertTrue(model.handleKey(escape))
-        model.hoverItem(nil)
+        model.point(at: .item(nil, of: "tree", moved: false))
         model.openMenu(at: .zero)
 
         XCTAssertNil(model.menu)
 
-        model.hoverItem(banana)
+        model.point(at: .item(banana, of: "tree", moved: false))
         XCTAssertTrue(model.handleKey(toPanel))
         try await wait("the panel") { self.model.openSheetID == nil }
         model.pushFirst("tree", moving: true)
@@ -193,7 +193,7 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertEqual(model.menuTarget?.item?.run, "a")
 
         XCTAssertTrue(model.handleKey(escape))
-        model.hoverItem(model.openItems?.shown.first)
+        model.point(at: .item(model.openItems?.shown.first, of: "tree", moved: false))
         model.openMenu(at: .zero)
         XCTAssertEqual(model.menuTarget?.item?.run, "a")
     }

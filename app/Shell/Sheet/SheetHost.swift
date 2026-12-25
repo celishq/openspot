@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct SheetHost: NodeHost, @MainActor Equatable {
+struct SheetHost: NodeHost, ItemsHost, @MainActor Equatable {
     let model: SpotsModel
     let id: String
     let content: SheetContent
@@ -57,14 +57,9 @@ struct SheetHost: NodeHost, @MainActor Equatable {
         model.runItem(item)
     }
 
-    func point(at item: SpotItem) {
+    func point(at item: SpotItem?, moved: Bool) {
         guard !isHeld else { return }
-        model.point(at: .item(item))
-    }
-
-    func hover(_ item: SpotItem?) {
-        guard !isHeld else { return }
-        model.hoverItem(item)
+        model.point(at: .item(item, of: id, moved: moved))
     }
 
     func dragOut(_ items: [SpotItem]) {
@@ -97,12 +92,29 @@ struct SheetHost: NodeHost, @MainActor Equatable {
         content.menuOpening()
     }
 
-    var list: ItemList? {
+    var list: ItemList {
         isHeld ? content.list : model.runsByID[id]?.list ?? ItemList()
     }
 
-    var selection: (() -> Int)? {
-        content.selection
+    var recordingRow: RowRecording? {
+        guard !isHeld, let run = model.recording else { return nil }
+        return RowRecording(run: run, words: model.recordingWords, keys: model.keys)
+    }
+
+    var tips: SpotsModel? {
+        model
+    }
+
+    func selectedRow() -> Int {
+        content.selection()
+    }
+
+    func failure(of run: String) -> String? {
+        model.failure(of: run, in: id)
+    }
+
+    func refusals(of run: String) -> Int {
+        model.refusals(of: run, in: id)
     }
 
     var rows: [[String]] {

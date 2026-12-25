@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct FloatHost: NodeHost, @MainActor Equatable {
+struct FloatHost: NodeHost, ItemsHost, @MainActor Equatable {
     let model: SpotsModel
     let run: SpotRun
 
@@ -30,8 +30,16 @@ struct FloatHost: NodeHost, @MainActor Equatable {
         model.pick(item, of: entry, in: .float)
     }
 
-    func point(at item: SpotItem) {
-        model.point(at: .floatItem(run.spot.id, item))
+    func point(at item: SpotItem?, moved: Bool) {
+        model.point(at: .item(item, of: run.spot.id, moved: moved))
+    }
+
+    func nearsEnd() {
+        model.moreRows(in: run.spot.id)
+    }
+
+    func scrolled(toTop: Bool, toEnd: Bool) {
+        model.scrolledRows(in: run.spot.id, toTop: toTop, toEnd: toEnd)
     }
 
     func dragOut(_ items: [SpotItem]) {
@@ -52,12 +60,28 @@ struct FloatHost: NodeHost, @MainActor Equatable {
         run.nudge
     }
 
-    var list: ItemList? {
+    var list: ItemList {
         run.list
     }
 
-    var selection: (() -> Int)? {
-        { [run] in run.selection }
+    var recordingRow: RowRecording? {
+        nil
+    }
+
+    var tips: SpotsModel? {
+        nil
+    }
+
+    func selectedRow() -> Int {
+        run.selection
+    }
+
+    func failure(of run: String) -> String? {
+        model.failure(of: run, in: self.run.spot.id)
+    }
+
+    func refusals(of run: String) -> Int {
+        model.refusals(of: run, in: self.run.spot.id)
     }
 
     var rows: [[String]] {

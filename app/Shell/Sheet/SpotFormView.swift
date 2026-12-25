@@ -5,9 +5,8 @@ struct SpotFormView: View {
     @Environment(\.spotSurfaceEdge) private var surface
     @Environment(\.spotIsShown) private var isShown
     let draft: FormDraft
+    let options: any ItemsHost
     let onValue: (String, String) -> Void
-    var onChoose: (SpotItem) -> Void = { _ in }
-    var selection: (() -> Int)?
     var focused: FormStop?
     var onFocus: (String?) -> Void = { _ in }
     var onSave: () -> Void = {}
@@ -19,8 +18,8 @@ struct SpotFormView: View {
     }
 
     var body: some View {
-        if let choices = draft.choices {
-            SpotItemsView(list: choices, onRun: onChoose, onPoint: { _ in }, onHover: { _ in }, selection: selection)
+        if draft.choices != nil {
+            SpotItemsView(host: options)
         } else {
             fields
         }

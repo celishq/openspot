@@ -3,8 +3,8 @@ import Foundation
 public enum PointerTarget: Sendable {
     case panel(CGPoint?)
     case field
-    case item(SpotItem)
-    case floatItem(String, SpotItem)
+    case item(SpotItem?, of: String, moved: Bool)
+    case option(SpotItem)
     case menuRow(Int)
 }
 
@@ -26,18 +26,18 @@ extension SpotsModel {
                 selection = .card(index)
             case .field:
                 arrangeByKey()
-            case .item(let item):
-                guard !menuOwnsPointer else { return }
-                openSheet?.point(at: item)
-            case .floatItem(let id, let item):
-                guard runs.floating.contains(id) else { return }
+            case .item(let item, let id, let moved):
+                let isSheet = openSheetID == id
+                guard isSheet || runs.floating.contains(id) else { return }
+                if isSheet { hoveredItem = item?.run }
+                guard moved, let item, !isSheet || !menuOwnsPointer else { return }
                 runsByID[id]?.point(at: item)
+            case .option(let item):
+                guard !menuOwnsPointer, var draft = form?.draft, draft.choices != nil else { return }
+                draft.choose(item.run)
+                if draft != form?.draft { form?.draft = draft }
             }
         }
-    }
-
-    public func hoverItem(_ item: SpotItem?) {
-        hoveredItem = item?.run
     }
 
     var menuOwnsPointer: Bool {

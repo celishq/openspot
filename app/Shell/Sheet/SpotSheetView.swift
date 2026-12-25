@@ -52,10 +52,6 @@ private struct SheetContentView: View {
         content.state
     }
 
-    private var selection: () -> Int {
-        content.selection
-    }
-
     private var form: FormDraft? {
         content.form
     }
@@ -73,9 +69,8 @@ private struct SheetContentView: View {
                     if form.choices != nil { Color.clear.frame(height: SpotTokens.listRow) }
                     SpotFormView(
                         draft: form,
+                        options: FormHost(model: model, draft: form),
                         onValue: { model.setFormValue($0, for: $1) },
-                        onChoose: { model.chooseFormOption($0) },
-                        selection: { [model] in model.form?.draft.choices?.selected ?? 0 },
                         focused: form.focus.at,
                         onFocus: { model.focusFormField($0) },
                         onSave: { model.submitForm() },
@@ -89,22 +84,7 @@ private struct SheetContentView: View {
                         }
                         .buttonStyle(.plain)
                     } else {
-                        SpotSheetBody(
-                            panel: content.panel,
-                            list: list,
-                            host: SheetHost(model: model, id: entry.id, content: content, isHeld: isHeld),
-                            recording: content.recording,
-                            recordingWords: model.recordingWords,
-                            keys: content.keys,
-                            onPick: { model.runItem($0) },
-                            onPoint: { model.point(at: .item($0)) },
-                            onDragOut: { model.dragOut($0, of: entry.id) },
-                            selection: selection,
-                            failure: { [model, id = entry.id] in model.failure(of: $0, in: id) },
-                            tips: model,
-                            shakes: { [model, id = entry.id] in model.refusals(of: $0, in: id) },
-                            room: top.listRoom
-                        )
+                        SpotSheetBody(panel: content.panel, host: SheetHost(model: model, id: entry.id, content: content, isHeld: isHeld), room: top.listRoom)
                     }
                 }
             }

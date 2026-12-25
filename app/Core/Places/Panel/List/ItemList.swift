@@ -372,47 +372,20 @@ public struct ItemList: Equatable, Sendable {
         perLine == 1 && bottomCount > 0 && shown.count > topCount + bottomCount
     }
 
-    public var pinnedTop: ArraySlice<SpotItem> {
-        shown[..<topCount]
+    public var topRows: RowGroup {
+        RowGroup(.top, items: shown[..<topCount])
     }
 
-    public var pinnedBottom: ArraySlice<SpotItem> {
-        shown[(shown.count - bottomCount)...]
+    public var bottomRows: RowGroup {
+        RowGroup(.bottom, items: shown[(shown.count - bottomCount)...])
     }
 
-    public var scrolling: ArraySlice<SpotItem> {
+    public var scrollingRows: RowGroup {
+        RowGroup(.scrolling, items: scrolling, sections: sectionStarts)
+    }
+
+    private var scrolling: ArraySlice<SpotItem> {
         shown[topCount..<(shown.count - bottomCount)]
-    }
-
-    public func rows(in pin: SpotItem.Pin?) -> ArraySlice<SpotItem> {
-        switch pin {
-        case .top: pinnedTop
-        case .bottom: pinnedBottom
-        case nil: scrolling
-        }
-    }
-
-    public func section(startingAt item: SpotItem, in pin: SpotItem.Pin?) -> String? {
-        pin == nil ? sectionStarts[item.run] : nil
-    }
-
-    public func lineItem(at y: CGFloat, in pin: SpotItem.Pin?) -> SpotItem? {
-        let step = SpotTokens.listRow + SpotTokens.listRowGap
-        guard y >= 0 else { return nil }
-        let rows = rows(in: pin)
-        if pin != nil || sectionStarts.isEmpty {
-            let line = Int(y / step)
-            let item = y.truncatingRemainder(dividingBy: step) < SpotTokens.listRow && line < rows.count ? rows[rows.startIndex + line] : nil
-            return item?.isSelectable == true ? item : nil
-        }
-        var top: CGFloat = 0
-        for item in rows {
-            if sectionStarts[item.run] != nil { top += SpotTokens.listSection + SpotTokens.listRowGap }
-            if y < top { return nil }
-            if y < top + SpotTokens.listRow { return item.isSelectable ? item : nil }
-            top += step
-        }
-        return nil
     }
 
     public mutating func move(by step: Int, toEdge: Bool = false) {
@@ -584,7 +557,7 @@ public struct ItemList: Equatable, Sendable {
         return Shown(items: rows, hasFiles: holdsFiles && rows.contains { $0.file != nil })
     }
 
-    private static func sectionStarts(of items: [SpotItem]) -> [String: String] {
+    private static func sectionStarts(of items: ArraySlice<SpotItem>) -> [String: String] {
         var starts: [String: String] = [:]
         var last: String?
         for item in items where item.section != last {
@@ -602,9 +575,9 @@ public struct ItemList: Equatable, Sendable {
         shown = rows.items
         if let newRow, query.isEmpty { shown.insert(newRow, at: min(pinnedAbove.count, shown.count)) }
         number(rows.items)
-        sectionStarts = query.isEmpty ? Self.sectionStarts(of: rows.items) : [:]
         topCount = rows.items.isEmpty ? 0 : pinnedAbove.count
         bottomCount = rows.items.isEmpty ? 0 : pinnedBelow.count
+        sectionStarts = query.isEmpty ? Self.sectionStarts(of: scrolling) : [:]
         hasFiles = rows.hasFiles
     }
 }
