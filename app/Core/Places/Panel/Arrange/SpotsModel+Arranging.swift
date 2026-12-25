@@ -162,7 +162,7 @@ extension SpotsModel {
         change(.move, {
             ending()
             rebuildEntries()
-            if let place = visible.firstIndex(where: { $0.id == id }) { selection = .card(place) }
+            select(id)
             carryHome()
         }, completion: landed)
     }

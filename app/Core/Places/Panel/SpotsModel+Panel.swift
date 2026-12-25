@@ -61,7 +61,7 @@ extension SpotsModel {
 
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
         if dy == 0, !toEdge, turnPage(by: dx) { return }
-        guard let selected = selection.card, placements.contains(where: { $0.index == selected }) else { return selection = firstCard }
+        guard let selected = selection.card, placements.contains(where: { $0.index == selected }) else { return cardPick = .first }
         var target = selected
         while let next = panel.neighbour(of: target, in: placements, dx: dx, dy: dy) {
             target = next
@@ -69,10 +69,6 @@ extension SpotsModel {
         }
         if !toEdge, target == selected, let far = panel.wrapped(of: target, in: placements, dx: dx, dy: dy) { target = far }
         if target != selected { selection = .card(target) }
-    }
-
-    var firstCard: PanelSelection {
-        .card(panel.first(in: placements) ?? 0)
     }
 
     public var selectedIsSlider: Bool {
@@ -238,14 +234,13 @@ extension SpotsModel {
 
     public func openRunning() -> Bool {
         guard let id = runs.runningSpot else { return false }
-        let spot = { self.visible.firstIndex { $0.id == id } }
-        if isShown, openSheetID == nil, let running = spot(), running == selection.card {
+        if isShown, openSheetID == nil, selectedEntry?.id == id {
             host.dismiss()
             return true
         }
         closeSheet(moving: isShown)
         showWindow()
-        if let spot = spot() { selection = .card(spot) }
+        select(id)
         return true
     }
 

@@ -134,7 +134,7 @@ extension SpotsModel {
             gesture = nil
             startLanding(of: drag.id)
             updateVisible()
-            if !drag.isGuest { selection = .card(drag.index) }
+            if !drag.isGuest { select(drag.id) }
             if var held = carry, drag.origin != .panel, !onPanel {
                 held.goHome(to: held.source.flatMap { place(of: $0, id: drag.id) })
                 lift.origin = held.home

@@ -60,9 +60,9 @@ public final class SpotsModel {
             guard query != oldValue else { return }
             noteQuery()
             if trimmedQuery.isEmpty { noteMiss() }
+            cardPick = .first
             askAnswers()
             showVisible()
-            selection = firstCard
         }
     }
     public internal(set) var visible: [Entry] = []
@@ -120,6 +120,7 @@ public final class SpotsModel {
     }
 
     func takePlacements() {
+        takeSelection()
         let own = ownPlacements ?? placements
         let open = drag?.openRows.around(own) ?? OpenRows(in: panel, under: own)
         if open != openRows { openRows = open }
@@ -136,11 +137,36 @@ public final class SpotsModel {
         return content.isFixed ? .panel(roomBelow: roomBelow) : .search(roomBelow: roomBelow)
     }
 
-    public var selection = PanelSelection.card(0) {
-        didSet {
-            takeShade()
+    @ObservationIgnored var cardPick = CardPick.first {
+        didSet { takeSelection() }
+    }
+    private var selectedIndex: Int? = 0 {
+        didSet { takeShade() }
+    }
+    public var selection: PanelSelection {
+        get { selectedIndex.map(PanelSelection.card) ?? .nothing }
+        set {
+            cardPick = switch newValue {
+            case .card(let index): visible.indices.contains(index) ? .entry(visible[index].id) : .first
+            case .nothing: .nothing
+            }
         }
     }
+
+    private func takeSelection() {
+        let first = panel.first(in: placements) ?? 0
+        let next: Int? = switch cardPick {
+        case .first: first
+        case .entry(let id): visible.firstIndex { $0.id == id } ?? selectedIndex.flatMap { visible.indices.contains($0) ? $0 : nil } ?? first
+        case .nothing: nil
+        }
+        if next != selectedIndex { selectedIndex = next }
+    }
+
+    func select(_ id: String) {
+        if visible.contains(where: { $0.id == id }) { cardPick = .entry(id) }
+    }
+
     @ObservationIgnored var trashing: Set<URL> = []
     public private(set) var openSheetID: String? {
         didSet {
@@ -531,9 +557,7 @@ public final class SpotsModel {
             let (next, load, allowed) = await Self.read(config, folder, secrets, lock)
             self.load = load
             self.allowed = allowed
-            let id = selectedEntry?.id
             reload(patching: nil, to: kept == start ? next : kept)
-            if let position = visible.firstIndex(where: { $0.id == id }) { selection = .card(position) }
         }
         loading = task
         await task.value
@@ -607,7 +631,8 @@ public final class SpotsModel {
         if openSheetID != nil { closeSheet(moving: false) }
         showWindow()
         takeQuery(visible.contains { $0.id == id } ? "" : entry.state.title)
-        selection = .card(visible.firstIndex { $0.id == id } ?? 0)
+        cardPick = .first
+        select(id)
         return true
     }
 
@@ -615,9 +640,7 @@ public final class SpotsModel {
         let next = files.config.readKept(unlessCurrent: sent)
         if next.config.stores != config.stores, let store = hubStore { Task { await store.read() } }
         if case .spots(let ids) = change {
-            let id = selectedEntry?.id
             reload(patching: Set(ids), to: next)
-            if let position = visible.firstIndex(where: { $0.id == id }) { selection = .card(position) }
             return
         }
         if take(next, changing: change.sections) {
@@ -698,7 +721,7 @@ public final class SpotsModel {
             readHubAhead()
             finishPick()
             resumePark()
-            selection = firstCard
+            cardPick = .first
             openAttachment()
             askAnswers()
             host.nextFrame { [weak self] in
