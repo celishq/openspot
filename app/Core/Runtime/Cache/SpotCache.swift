@@ -12,7 +12,20 @@ public final class SpotCache: Sendable {
 
     public enum Failure: Error, Equatable {
         case badName(String)
-        case full(spot: String)
+        case full
+        case unwritten(String, reason: String)
+
+        func words(for spot: String) -> String {
+            switch self {
+            case .badName(let name): "A cache name takes letters, digits, -, _ and ., such as rates: \(name)."
+            case .full: "\(spot) keeps \(SpotCache.byteLimit >> 20) MB at most in its cache. Keep less, or set a smaller value."
+            case .unwritten(let name, let reason): "Openspot can't keep `\(name)` for \(spot): \(reason)"
+            }
+        }
+
+        var code: Int32 {
+            if case .unwritten = self { 1 } else { 2 }
+        }
     }
 
     private let folder: URL
@@ -58,13 +71,13 @@ public final class SpotCache: Sendable {
         let file = place(name, of: spot)
         let data = Data(value.utf8)
         let others = bytes(of: spot) - ((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
-        guard others + data.count <= Self.byteLimit else { throw .full(spot: spot) }
+        guard others + data.count <= Self.byteLimit else { throw .full }
         do {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: file, options: .atomic)
             try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
         } catch {
-            throw .full(spot: spot)
+            throw .unwritten(name, reason: error.localizedDescription)
         }
         remember(Entry(value: value, saved: date), as: Self.key(name, of: spot))
         return isChanged

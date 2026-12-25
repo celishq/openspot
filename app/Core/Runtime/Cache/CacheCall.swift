@@ -24,25 +24,29 @@ enum CacheCall: NounCall {
         let env = SpotEnv(spot: spot, cache: runs.cache, runs: runs, clock: runs.clock)
         switch self {
         case .get(let name):
-            guard SpotCache.isName(name) else { return Self.badName(name) }
+            guard SpotCache.isName(name) else { return Self.fault(.badName(name), of: spot) }
             return { CommandAnswer(output: env.read(name)?.value ?? "") }
         case .age(let name):
-            guard SpotCache.isName(name) else { return Self.badName(name) }
+            guard SpotCache.isName(name) else { return Self.fault(.badName(name), of: spot) }
             return { CommandAnswer(output: env.read(name).map { "\($0.age)\n" } ?? "") }
         case .set(let name):
-            guard SpotCache.isName(name) else { return Self.badName(name) }
             return {
-                do {
-                    try env.keep(await context.stdin.text(), as: name)
+                let value = await context.stdin.text()
+                do throws(SpotCache.Failure) {
+                    try env.keep(value, as: name)
                 } catch {
-                    return CommandAnswer(errors: "\(spot.name) keeps 16 MB at most in its cache. Keep less, or set a smaller value.\n", code: 2)
+                    return Self.answer(error, of: spot)
                 }
                 return CommandAnswer()
             }
         }
     }
 
-    private static func badName(_ name: String) -> CommandAPI.Work {
-        { CommandAnswer(errors: "A cache name takes letters, digits, -, _ and ., such as rates: \(name).\n", code: 2) }
+    private static func fault(_ failure: SpotCache.Failure, of spot: Spot) -> CommandAPI.Work {
+        { answer(failure, of: spot) }
+    }
+
+    private static func answer(_ failure: SpotCache.Failure, of spot: Spot) -> CommandAnswer {
+        CommandAnswer(errors: failure.words(for: spot.name) + "\n", code: failure.code)
     }
 }

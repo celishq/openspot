@@ -209,4 +209,30 @@ final class SpotCacheTests: SpotRunsCase {
         XCTAssertThrowsError(try manifest("\"openspot.cache.rates\" = 'soon'\n"))
         XCTAssertThrowsError(try manifest("\"openspot.cache.rates\" = true\n"))
     }
+
+    func testAWriteThatFailsSaysWhyAndNotThatTheCacheIsFull() async throws {
+        try Data().write(to: folder.appendingPathComponent("file"))
+        runs.quit()
+        runs = SpotRuns(environment: environment, clock: clock.value, stopPause: 0.2, cache: SpotCache(folder: folder.appendingPathComponent("file")))
+        listen(CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path]), runs: runs))
+        _ = try inline(toml: "", """
+        export default {
+          async save(input, env) {
+            try { await env.cache.set("rates", "1") } catch (error) { return `text=said\\nvalue=${error.message}\\n` }
+            return "text=said\\nvalue=kept\\n"
+          },
+        }
+        """)
+        let spot = try XCTUnwrap(try scanned().scripts.first)
+
+        let said = TextBlock.blocks(in: try await runs.answer(of: spot, "save", limit: 60)).first?.value("value") ?? ""
+        let request = CommandRequest(arguments: ["cache", "set", "rates"], folder: folder.path, caller: runs.callers.issue(for: spot))
+        let answer = await (try XCTUnwrap(runs.api?.work(for: request, stdin: DataStream(Data("1".utf8)))))()
+
+        for line in [said + "\n", answer.errors] {
+            XCTAssertTrue(line.hasPrefix("Openspot can't keep `rates` for Script: "), line)
+            XCTAssertFalse(line.contains("16 MB"), line)
+        }
+        XCTAssertEqual(answer.code, 1)
+    }
 }

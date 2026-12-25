@@ -312,10 +312,8 @@ final class InlineScript: @unchecked Sendable {
             do throws(SpotCache.Failure) {
                 try env.keep(value.toString() ?? "", as: name.toString() ?? "")
                 return nil
-            } catch .badName(let name) {
-                return "A cache name takes letters, digits, -, _ and ., such as rates: \(name)."
             } catch {
-                return "\(spot.name) keeps 16 MB at most in its cache. Keep less, or set a smaller value."
+                return error.words(for: spot.name)
             }
         }
         let blocks: @convention(block) (JSValue) -> [[String: Any]] = { text in
