@@ -71,13 +71,13 @@ extension SettingsBook {
 
     private func lend(_ secret: String, saying words: String) {
         guard let model, let board = model.runs.api?.mac.clipboard else { return }
-        do {
-            let loans = model.runs.clipboardLoans
-            let seen = loans.begin()
-            loans.keep(secret: try Clipboard(board: board).lend(secret: secret), seen: seen, on: board)
-            say(words)
-        } catch {
-            model.toast(.failure(Self.reason(error)))
+        Task {
+            do {
+                try await Clipboard(board: board).lend(secret: secret, loans: model.runs.clipboardLoans)
+                say(words)
+            } catch {
+                model.toast(.failure(Self.reason(error)))
+            }
         }
     }
 

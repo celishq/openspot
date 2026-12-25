@@ -16,9 +16,7 @@ extension ClipboardCall {
             guard let runs = context.runs else { return CommandAnswer.notRunning("clipboard copy --secret") }
             return CommandAnswer.work { [folder = context.folder, stdin = context.stdin] in
                 guard case .text(let text) = await Self.value(of: given, in: folder, stdin: stdin), !text.isEmpty else { return "" }
-                let board = try Mac.part(mac, "clipboard")
-                let seen = await runs.clipboardLoans.begin()
-                await runs.clipboardLoans.keep(secret: try Clipboard(board: board).lend(secret: text), seen: seen, on: board)
+                try await Clipboard(board: try Mac.part(mac, "clipboard")).lend(secret: text, loans: runs.clipboardLoans)
                 return ""
             }
         case .copy(.input, false):

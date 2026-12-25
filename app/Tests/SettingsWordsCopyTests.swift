@@ -24,8 +24,13 @@ final class SettingsWordsCopyTests: PanelCase {
         takeCalls(mac: Mac(clipboard: board))
     }
 
-    func testTheWordsCopyAsOneConcealedLineThatStaysOnThisMac() {
+    private func copyWords() async throws {
         book.copy(words: words)
+        try await wait("the toast") { !self.model.toasts.queue.isEmpty }
+    }
+
+    func testTheWordsCopyAsOneConcealedLineThatStaysOnThisMac() async throws {
+        try await copyWords()
 
         XCTAssertEqual(board.text(), line)
         XCTAssertTrue(board.staysHere)
@@ -33,8 +38,8 @@ final class SettingsWordsCopyTests: PanelCase {
         XCTAssertEqual(model.toasts.queue.map(\.note.words), ["Copied your words. Openspot clears them from the clipboard in 1 minute."])
     }
 
-    func testTheClipboardForgetsTheWordsAfterAMinute() {
-        book.copy(words: words)
+    func testTheClipboardForgetsTheWordsAfterAMinute() async throws {
+        try await copyWords()
 
         clock.advance(by: Clipboard.secretHold - 1)
         XCTAssertEqual(board.text(), line)
@@ -43,17 +48,17 @@ final class SettingsWordsCopyTests: PanelCase {
         XCTAssertEqual(board.text(), "")
     }
 
-    func testTheEarlierCopyComesBackAfterAMinute() {
+    func testTheEarlierCopyComesBackAfterAMinute() async throws {
         board.copy("an earlier copy")
-        book.copy(words: words)
+        try await copyWords()
 
         clock.advance(by: Clipboard.secretHold)
 
         XCTAssertEqual(board.text(), "an earlier copy")
     }
 
-    func testACopyMadeAfterTheWordsStaysOnTheClipboard() {
-        book.copy(words: words)
+    func testACopyMadeAfterTheWordsStaysOnTheClipboard() async throws {
+        try await copyWords()
         board.copy("a link")
 
         clock.advance(by: Clipboard.secretHold)
@@ -62,8 +67,8 @@ final class SettingsWordsCopyTests: PanelCase {
         XCTAssertEqual(board.text(), "a link")
     }
 
-    func testQuitForgetsTheWordsAtOnce() {
-        book.copy(words: words)
+    func testQuitForgetsTheWordsAtOnce() async throws {
+        try await copyWords()
 
         model.quit()
 
