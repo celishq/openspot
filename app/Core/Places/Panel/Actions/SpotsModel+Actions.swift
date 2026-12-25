@@ -118,8 +118,8 @@ extension SpotsModel {
         return true
     }
 
-    public func run(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {
-        afterUndo(of: action, on: target) { [weak self] in self?.start(action, on: target, in: place) }
+    public func run(_ action: CommandAction, on target: Target) {
+        afterUndo(of: action, on: target) { [weak self] in self?.start(action, on: target) }
     }
 
     func afterUndo(of action: CommandAction, on target: Target, _ start: @escaping @MainActor () -> Void) {
@@ -134,7 +134,7 @@ extension SpotsModel {
         }
     }
 
-    func start(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {
+    func start(_ action: CommandAction, on target: Target) {
         use(target.entry.spot.id)
         noteRun()
         if action.kind == .fix {
@@ -169,7 +169,7 @@ extension SpotsModel {
             }
         } else if action.kind == .playback {
             peekPane.isPaused.toggle()
-        } else if place == .float {
+        } else if target.home == .float {
             if target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] {
                 Task { [weak self] in
                     guard case .form(let form) = await run.answer(to: action, item: target.item), let self else { return }

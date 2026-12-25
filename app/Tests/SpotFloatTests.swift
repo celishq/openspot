@@ -221,7 +221,7 @@ final class SpotFloatTests: PanelCase {
         let rename = try XCTUnwrap(model.runsByID["list"]?.spot.frameActions.first { $0.id == "rename" })
         let entry = try XCTUnwrap(model.cards.first { $0.id == "list" })
 
-        model.run(rename, on: SpotsModel.Target(entry: entry, item: model.runsByID["list"]?.list.selectedItem), in: .float)
+        model.run(rename, on: SpotsModel.Target(entry: entry, item: model.runsByID["list"]?.list.selectedItem, in: .float))
 
         try await wait("the form in the panel") { model.openSheetID == "list" && model.form?.action.id == "rename" }
         XCTAssertEqual(host.shows, 1)

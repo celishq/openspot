@@ -144,7 +144,7 @@ extension SpotsModel {
             }
             return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id) + (hasSettings(target.entry) ? [.settings] : []), head: ThingHead(value))
         }
-        let isOpenList = openSheetID == target.entry.id
+        let isOpenList = openSheetID(over: target) == target.entry.id
         return ActionMenu(
             spot: target.entry.spot,
             item: target.item,
@@ -156,20 +156,24 @@ extension SpotsModel {
         )
     }
 
+    private func openSheetID(over target: Target) -> String? {
+        target.home == .panel ? openSheetID : nil
+    }
+
     private func hubActions(on target: Target) -> [CommandAction] {
-        guard isHubOpen, hub.session.menuRow != nil, openSheetID == nil, target.item == nil, hub.installed.contains(where: { $0.id == target.entry.id }) else { return [] }
+        guard isHubOpen, hub.session.menuRow != nil, openSheetID(over: target) == nil, target.item == nil, hub.installed.contains(where: { $0.id == target.entry.id }) else { return [] }
         return [.showInStore, .reset]
     }
 
     func extras(on target: Target) -> [CommandAction] {
         let aliases: [CommandAction] = runs.sheet(for: .alias) == nil || aliasRow(of: target) == nil ? [] : [.alias]
-        if openSheetID != nil, let item = target.item {
+        if openSheetID(over: target) != nil, let item = target.item {
             let settings: [CommandAction] = hasSettings(target.entry) ? [.settings] : []
             let playback: [CommandAction] = if peekPane.isPeeking, case .video = peekPane.peek?.look { [.playback(isPlaying: !peekPane.isPaused)] } else { [] }
             return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek) + takes(of: item, from: target.entry.spot.id) + settings + aliases
         }
-        let hides: [CommandAction] = searchRow(of: selectedEntry) == nil ? [] : [.hide]
-        guard openSheetID == nil, target.item == nil else { return aliases + hides + (target.item.map { takes(of: $0, from: target.entry.spot.id) } ?? []) }
+        let hides: [CommandAction] = target.home != .panel || searchRow(of: selectedEntry) == nil ? [] : [.hide]
+        guard openSheetID(over: target) == nil, target.item == nil else { return aliases + hides + (target.item.map { takes(of: $0, from: target.entry.spot.id) } ?? []) }
         let spot = target.entry.spot
         let opens: [CommandAction] = spot.keepsHistory ? [.open] : []
         let bound = boundHistory(of: spot).flatMap { entry($0) }
@@ -203,7 +207,7 @@ extension SpotsModel {
     }
 
     func offered(on target: Target, answers: inout HookAnswers, asks: Bool) -> [OfferedAction] {
-        guard openSheetID == nil, target.item == nil, let origin = origin(of: target.entry.spot) else { return [] }
+        guard openSheetID(over: target) == nil, target.item == nil, let origin = origin(of: target.entry.spot) else { return [] }
         let word = OfferedAction.originWords.first { $0.value == origin }?.key ?? ""
         var shown: [OfferedAction] = []
         let deadline = DispatchTime.now() + runs.frameWait

@@ -293,4 +293,37 @@ final class DesktopCardsTests: PanelCase {
         XCTAssertNil(DesktopChoice(.boolean(true)))
         XCTAssertEqual(DesktopChoice(.table(["on": .boolean(true), "size": .string("wide")]))?.size, .wide)
     }
+
+    func testTheMenuOfADesktopCardIsTheSameUnderAParkedSheet() async throws {
+        try script("fruit", toml: "title = 'Fruit'", "printf 'item=a\\ntitle=Apple\\n'")
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/place.sh"), toml: "title = 'Place'\n\n[actions.take]\ntitle = 'Remove from Desktop'\noffers = ['actions on-desktop']")
+        try await put("fruit")
+        let titles = { self.model.desktopMenu(of: "fruit").flatMap { $0 }.map(\.title) }
+        let resting = titles()
+        XCTAssertTrue(resting.contains("Remove from Desktop"))
+        showPanel()
+        model.press("fruit")
+        try await wait("the open sheet") { self.model.transition.phase == .open }
+
+        model.panelWillHide()
+        model.panelDidHide()
+
+        XCTAssertEqual(model.openSheetID, "fruit")
+        XCTAssertEqual(titles(), resting)
+    }
+
+    func testAPressOfADesktopCardRunsItsCommandUnderItsParkedSheet() async throws {
+        try script("note", toml: "title = 'Note'\n\(TestSpot.sheet)\n[actions.add]\ntitle = 'Add'", "case \"$1\" in show) printf 'item=one\\ntitle=One\\n' ;; add) echo add >> '\(folder.appendingPathComponent("note").path)' ;; esac")
+        try await put("note")
+        showPanel()
+        model.run(.open, on: SpotsModel.Target(entry: try XCTUnwrap(model.entry("note")), item: nil))
+        try await wait("the open sheet") { self.model.transition.phase == .open }
+        model.panelWillHide()
+        model.panelDidHide()
+        XCTAssertEqual(model.openSheetID, "note")
+
+        model.pressDesktopCard("note")
+
+        try await wait("the command") { self.log("note") == ["add"] }
+    }
 }

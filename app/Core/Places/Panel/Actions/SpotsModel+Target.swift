@@ -11,19 +11,23 @@ extension SpotsModel {
 
         public let entry: Entry
         public let place: Place
+        public let home: SheetPlace
 
-        public init(entry: Entry, item: SpotItem?) {
+        public init(entry: Entry, item: SpotItem?, in home: SheetPlace = .panel) {
             self.entry = entry
+            self.home = home
             place = item.map(Place.row) ?? .card
         }
 
         public init(entry: Entry, chip: AttachmentChip) {
             self.entry = entry
+            home = .panel
             place = .chip(chip)
         }
 
         init(entry: Entry, files: Thing) {
             self.entry = entry
+            home = .panel
             place = .files(files)
         }
 

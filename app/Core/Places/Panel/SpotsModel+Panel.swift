@@ -173,7 +173,7 @@ extension SpotsModel {
     }
 
 
-    public func run(_ entry: Entry) {
+    public func run(_ entry: Entry, in place: SheetPlace = .panel) {
         use(entry.spot.id)
         missedSearch.drop()
         if entry.spot.id == SettingsBook.searchSpot.id, let item = entry.item {
@@ -188,13 +188,14 @@ extension SpotsModel {
             return
         }
         if let run = runsByID[entry.id], run.awaitsAnswer {
-            run.afterAnswer { [weak self] in self?.run(entry) }
+            run.afterAnswer { [weak self] in self?.run(entry, in: place) }
             return
         }
+        let isOpen = isShown && place == .panel && openSheetID == entry.id
         switch entry.spot.mainAct {
         case .toggle:
             runsByID[entry.id]?.pressCard()
-        case .command where openSheetID == entry.id, .sheet where openSheetID == entry.id:
+        case .command where isOpen, .sheet where isOpen:
             closeSheet(moving: true)
         case .command(let command):
             runMain(command, of: entry)

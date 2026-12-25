@@ -56,7 +56,7 @@ extension SpotsModel {
             },
             .any { [self] key in
                 guard let entry, let action = spotRun.spot.frameActions(for: item).first(where: { $0.key == key }) else { return nil }
-                run(action, on: Target(entry: entry, item: item), in: .float)
+                run(action, on: Target(entry: entry, item: item, in: .float))
                 return true
             },
             KeyRow("escape", does: { [self] _ in land(id) }),
