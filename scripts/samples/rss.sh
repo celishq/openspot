@@ -8,7 +8,7 @@ mkdir -p "$work/bin" "$work/data" "$out"
 cat > "$work/bin/openspot" <<TOOL
 #!/bin/sh
 case "\$1 \$2" in
-  "cache get") cat "$work/items" 2>/dev/null ;;
+  "cache get") [ "\$3" != items ] || cat "$work/items" 2>/dev/null ;;
 esac
 TOOL
 chmod +x "$work/bin/openspot"
