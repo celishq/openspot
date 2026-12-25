@@ -2,17 +2,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class FileCallTests: XCTestCase {
-    private final class Acts: @unchecked Sendable {
-        private let lock = NSLock()
-        private var kept: [String] = []
-
-        var all: [String] { lock.withLock { kept } }
-
-        func keep(_ act: String) {
-            lock.withLock { kept.append(act) }
-        }
-    }
-
     private func answer(_ arguments: [String], in folder: URL, acts: Acts) async throws -> CommandAnswer {
         let mac = Mac(
             openFiles: { files in acts.keep("open " + files.map { $0.isFileURL ? $0.lastPathComponent : $0.absoluteString }.joined(separator: " ")) },

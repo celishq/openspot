@@ -11,7 +11,7 @@ final class OptimizeAttachmentTests: AttachmentCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        listen(CommandAPI(mac: Mac(clipboard: board), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        takeCalls(mac: Mac(clipboard: board))
         _ = try await OptimizeSpot.build(into: spots)
     }
 
@@ -23,7 +23,7 @@ final class OptimizeAttachmentTests: AttachmentCase {
           show) \(cli) attachment add clipboard ;;
         esac
         """)
-        await open()
+        await openPanel()
         try await wait("the copied picture") { self.chips.first?.value != nil }
         let copies = board.count()
 

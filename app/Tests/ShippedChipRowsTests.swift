@@ -12,7 +12,7 @@ final class ShippedChipRowsTests: AttachmentCase {
             }
         }
         try source(adds: words)
-        await open()
+        await openPanel()
         try await wait("the value of the chip") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
         return actions

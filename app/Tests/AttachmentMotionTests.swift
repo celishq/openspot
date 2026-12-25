@@ -16,7 +16,7 @@ final class AttachmentMotionTests: AttachmentCase {
         try taker("reader", takes: "'text'")
         try source(adds: "url=https://example.com/a title=A")
         try source("selection", adds: "text=hola app=com.apple.Safari")
-        await open()
+        await openPanel()
         try await wait("two values") { self.chips.count == 2 && self.chips.allSatisfy { $0.value != nil } }
         try await wait("the stack at rest") {
             guard let end = self.model.attachments.motion.end else { return true }

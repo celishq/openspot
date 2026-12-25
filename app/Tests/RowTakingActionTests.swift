@@ -7,7 +7,7 @@ final class RowTakingActionTests: AttachmentCase {
 
     private func openHistory(_ rows: String) async throws {
         try script("history", toml: "title = 'History'\n\n\(TestSpot.sheet)", "printf '\(rows)'")
-        await open()
+        await openPanel()
         model.press("history")
         try await wait("the open list") { self.model.transition.phase == .open && !self.titles.isEmpty }
     }
@@ -118,7 +118,7 @@ final class RowTakingActionTests: AttachmentCase {
         esac
         """)
         try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=/x/Zed.app\\ntitle=Zed\\nfile=/x/Zed.app\\n'")
-        await open()
+        await openPanel()
         model.query = "zed"
         try await wait("the row") { self.model.visible.contains { $0.id == "apps\n/x/Zed.app" } }
         XCTAssertFalse(model.visible.contains { $0.spot.id == "gone" })
@@ -179,7 +179,7 @@ final class RowTakingActionTests: AttachmentCase {
     private func searchLinks() async throws {
         try taker(takes: "'url'")
         try script("links", toml: "title = 'Links'\nplaces = ['search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=a\\ntitle=Apple page\\nurl=https://apple.com\\n'")
-        await open()
+        await openPanel()
         model.query = "apple"
         try await wait("the row") { self.model.visible.contains { $0.id == "links\na" } }
         model.selection = .card(model.visible.firstIndex { $0.id == "links\na" } ?? 0)

@@ -5,23 +5,12 @@ import XCTest
 final class OpenCallTests: XCTestCase {
     private var folder: URL!
     private var runs: SpotRuns!
-    private var opened: Kept!
-
-    private final class Kept: @unchecked Sendable {
-        private let lock = NSLock()
-        private var kept: [String] = []
-
-        var all: [String] { lock.withLock { kept } }
-
-        func keep(_ word: String) {
-            lock.withLock { kept.append(word) }
-        }
-    }
+    private var opened: Acts!
 
     override func setUp() async throws {
         folder = try temporaryFolder()
         runs = SpotRuns()
-        opened = Kept()
+        opened = Acts()
     }
 
     private func spot(_ toml: String) throws -> Spot {

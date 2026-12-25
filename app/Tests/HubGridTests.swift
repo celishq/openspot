@@ -3,10 +3,6 @@ import XCTest
 
 @MainActor
 final class HubGridTests: PanelCase {
-    private var hub: HubBook {
-        model.hub
-    }
-
     override func setUpFolder() throws {
         try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
         try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'")

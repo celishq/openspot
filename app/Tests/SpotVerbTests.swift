@@ -595,8 +595,7 @@ final class SpotVerbTests: PanelCase {
     func testTheFormOfASecretKeepsItInTheStoreNotTheConfigAndRefusesAShortOne() async throws {
         try script("weather", toml: "title = 'Weather'\n\n[settings]\ntoken = { type = 'secret' }")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
 
         XCTAssertTrue(model.changeSetting("token", of: "weather"))
         let field = model.form?.draft.form.fields.first
@@ -860,14 +859,6 @@ final class SpotVerbTests: PanelCase {
         try await wait("the Trash") { FileManager.default.fileExists(atPath: self.trashFolder.appendingPathComponent("broken.spot").path) }
     }
 
-    private func call(_ arguments: [String]) async throws -> CommandAnswer {
-        let api = try XCTUnwrap(model.runs.api)
-        let request = CommandRequest(arguments: arguments, folder: folder.path)
-        let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)
-        let work = try XCTUnwrap(api.work(for: parsed, request: request))
-        return await work()
-    }
-
     private func friends(_ toml: String = "title = 'Clock'") throws {
         try "#!/bin/sh\n".writeScript(to: storeCopy.appendingPathComponent("clock.spot/clock.sh"), toml: toml)
         try keepStore()
@@ -892,7 +883,7 @@ final class SpotVerbTests: PanelCase {
         try "#!/bin/sh\nexec sleep 30\n".writeScript(to: spots.spotFile("slow"), toml: "title = 'Slow'")
         relaunch()
         takeCalls()
-        let run = Task { try await call(["spot", "run", "slow"]) }
+        let run = Task { try await callApp(["spot", "run", "slow"]) }
         try await wait("the limit of the run") { clock.hasTimer(dueIn: 10) }
 
         clock.advance(by: 10)
@@ -909,9 +900,9 @@ final class SpotVerbTests: PanelCase {
         try keepStore()
         relaunch()
         takeCalls()
-        let installed = try await call(["store", "get", "clock"])
+        let installed = try await callApp(["store", "get", "clock"])
         XCTAssertEqual(installed.code, 0, installed.errors)
-        let first = try await call(["spot", "run", "clock"])
+        let first = try await callApp(["spot", "run", "clock"])
         XCTAssertEqual(first.code, 0, first.errors)
         XCTAssertTrue(first.output.contains("title=new"), first.output)
         try await model.reloadOnPanel()
@@ -922,9 +913,9 @@ final class SpotVerbTests: PanelCase {
         try await wait("the end of the removal") { model.trashing.isEmpty }
         XCTAssertTrue(FileManager.default.fileExists(atPath: trashFolder.appendingPathComponent("clock.spot/clock.sh").path))
         XCTAssertEqual(try model.files.lock.entries().map(\.paths), [])
-        let again = try await call(["store", "get", "clock"])
+        let again = try await callApp(["store", "get", "clock"])
         XCTAssertEqual(again.code, 0, again.errors)
-        let second = try await call(["spot", "run", "clock"])
+        let second = try await callApp(["spot", "run", "clock"])
         XCTAssertEqual(second.code, 0, second.errors)
         XCTAssertTrue(second.output.contains("title=kept"), second.output)
     }
@@ -932,7 +923,7 @@ final class SpotVerbTests: PanelCase {
     func testASpotThatACallWritesIsOnThePanelWhenTheCallAnswers() async throws {
         try await model.reloadOnPanel()
 
-        let answer = try await call(["spot", "new", "coffee"])
+        let answer = try await callApp(["spot", "new", "coffee"])
 
         XCTAssertEqual(answer.code, 0)
         XCTAssertTrue(model.entries.contains { $0.id == "coffee" })
@@ -942,7 +933,7 @@ final class SpotVerbTests: PanelCase {
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
         try "#!/bin/sh\necho brewed\n".writeScript(to: spots.appendingPathComponent("coffee.sh"), toml: "title = 'Coffee'")
 
-        let answer = try await call(["spot", "run", "coffee"])
+        let answer = try await callApp(["spot", "run", "coffee"])
 
         XCTAssertEqual(answer.code, 0, answer.errors)
         XCTAssertTrue(FileManager.default.fileExists(atPath: spots.spotFile("coffee").path))

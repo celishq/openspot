@@ -17,9 +17,7 @@ final class SheetHeldAnswerTests: PanelCase {
 
     private func openOnce() async throws -> SpotRun {
         try gated()
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("list")
         try await wait("the open list") { self.model.transition.phase == .open && self.titles == ["A1"] }
         return try XCTUnwrap(model.runsByID["list"])

@@ -10,7 +10,7 @@ final class AttachmentStateTests: AttachmentCase {
         for name in takers { try taker(name, takes: "'url'") }
         try taker("reader", takes: "'text'")
         try source(adds: "url=https://example.com/a title=A")
-        await open()
+        await openPanel()
         try await wait("the value of the tab") { self.model.attachments.chips.first?.value != nil }
     }
 
@@ -42,7 +42,7 @@ final class AttachmentStateTests: AttachmentCase {
         model.panelDidHide()
 
         try config.change { $0.arrangement.set(.menu, isOn: true, of: "save") }
-        await open()
+        await openPanel()
         try await wait("the value of the tab") { self.model.attachments.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))
 
@@ -86,7 +86,7 @@ final class AttachmentStateTests: AttachmentCase {
         model.panelDidHide()
         let writes = host.hiddenWrites.count
 
-        await open()
+        await openPanel()
         XCTAssertTrue(model.isAttachmentHidden)
         try await wait("the value of the tab again") { self.model.attachments.chips.first?.value != nil }
 
@@ -163,7 +163,7 @@ final class AttachmentStateTests: AttachmentCase {
         try taker("reader", takes: "'text', 'url'")
         try source(adds: "url=https://example.com/a")
         try source("selection", adds: "text=hola app=com.apple.Safari")
-        await open()
+        await openPanel()
         try await wait("two values") { self.model.attachments.chips.allSatisfy { $0.value != nil } && self.model.attachments.chips.count == 2 }
         let order = model.attachments.layout.places.map(\.chip.source)
 
@@ -223,7 +223,7 @@ final class AttachmentStateTests: AttachmentCase {
 
     func testTabWithNoChipLeavesTheKeyAlone() async throws {
         try taker(takes: "'url'")
-        await open()
+        await openPanel()
 
         XCTAssertFalse(model.handleKey(tab))
         XCTAssertFalse(model.attachments.isOn)
@@ -306,7 +306,7 @@ final class AttachmentStateTests: AttachmentCase {
         try source(adds: "url=https://example.com/a title=A")
         try source("copy", waits: true, adds: "text=hola")
         try taker("reader", takes: "'text'")
-        await open()
+        await openPanel()
         try await wait("the tab") { self.model.attachments.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertTrue(model.handleKey(ActionKey(name: "down")))

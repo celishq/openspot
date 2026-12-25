@@ -701,8 +701,7 @@ final class TimelineTests: PanelCase {
     func testAnAddOrAForgetRunsTheShowOfAnOpenSheetThatReadsTheTimeline() async throws {
         let id = try await add(["text=gone"])
         _ = try await listed(["--all"], of: "reader")
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("reader")
         try await wait("the open sheet") { self.model.transition.phase == .open && self.shows >= 1 }
         try await wait("the end of each call") { self.model.runsByID["reader"]?.calls.isEmpty == true }

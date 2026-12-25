@@ -10,7 +10,7 @@ final class AttachmentSpreadTests: AttachmentCase {
         try taker("reader", takes: "'text'")
         try source(adds: "url=https://example.com/a title=A")
         try source("selection", adds: "text=hola app=com.apple.Safari")
-        await open()
+        await openPanel()
         try await wait("two values") { self.model.attachments.chips.count == 2 && self.model.attachments.chips.allSatisfy { $0.value != nil } }
     }
 
@@ -39,7 +39,7 @@ final class AttachmentSpreadTests: AttachmentCase {
             try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: day * 86_400)], ofItemAtPath: spots.spotFile(name).path)
         }
         try model.files.config.change { $0.arrangement.arrange(["old", "mid", "new"]) }
-        await open()
+        await openPanel()
         try await wait("three values") { self.chips.count == 3 && self.chips.allSatisfy { $0.value != nil } }
 
         XCTAssertEqual(model.entries.map(\.id).filter { ["old", "mid", "new"].contains($0) }, ["old", "mid", "new"])
@@ -95,7 +95,7 @@ final class AttachmentSpreadTests: AttachmentCase {
         try source(adds: "url=https://example.com/a app=com.apple.Safari")
         try source("selection", adds: "text=hola app=com.apple.Safari")
         try source("finder", adds: "text=notes app=com.apple.finder")
-        await open()
+        await openPanel()
         try await wait("three values") { self.model.attachments.chips.count == 3 && self.model.attachments.chips.allSatisfy { $0.value != nil } }
 
         let kinds = Dictionary(uniqueKeysWithValues: spread.places.map { ($0.chip.spot, $0.chip.showsKind) })
@@ -123,7 +123,7 @@ final class AttachmentSpreadTests: AttachmentCase {
         let count = SpotTokens.attachmentFit + 1
         try taker("keep", takes: "'url'")
         for index in 0..<count { try source("link\(index)", adds: "url=https://example.com/\(index) title=Page") }
-        await open()
+        await openPanel()
         try await wait("every value") { self.model.attachments.chips.filter { $0.value != nil }.count == count }
         let changes = host.motions.count
 
@@ -194,7 +194,7 @@ final class AttachmentSpreadTests: AttachmentCase {
         for name in ["a", "b", "c", "d", "e", "f"] {
             try source(name, adds: "text=\(name) app=com.apple.Safari")
         }
-        await open()
+        await openPanel()
         try await wait("six values") { self.chips.count == 6 && self.chips.allSatisfy { $0.value != nil } }
         XCTAssertFalse(model.isFieldCovered)
 

@@ -26,7 +26,7 @@ final class AttachmentActionTests: AttachmentCase {
 
     private func openPull() async throws {
         try source(adds: "url=\(pull) title=Fix")
-        await open()
+        await openPanel()
         try await wait("the value of the tab") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))
     }
@@ -43,7 +43,7 @@ final class AttachmentActionTests: AttachmentCase {
         FileManager.default.createFile(atPath: movie, contents: Data())
         try source("finder", adds: "file='\(movie)'")
         host.frontApp = MacApp(id: "com.apple.finder", pid: 1)
-        await open()
+        await openPanel()
         try await wait("the value of the file") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))
     }
@@ -257,7 +257,7 @@ final class AttachmentActionTests: AttachmentCase {
             model.panelWillHide()
             model.panelDidHide()
             model.isShown = false
-            await open()
+            await openPanel()
             try await wait("the chip of \(url)") { self.chips.first?.value?.texts == [url] }
             XCTAssertTrue(model.handleKey(tab))
             try pressAction("Keep…")
@@ -308,7 +308,7 @@ final class AttachmentActionTests: AttachmentCase {
     func testARightClickOnTheChipsOpensTheMenuOfTheFrontChip() async throws {
         try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url())])
         try source(adds: "url=\(pull) title=Fix")
-        await open()
+        await openPanel()
         try await wait("the value of the tab") { self.chips.first?.value != nil }
         let chips = AttachmentLayout.area
 

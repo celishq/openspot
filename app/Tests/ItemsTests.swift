@@ -14,9 +14,7 @@ final class ItemsTests: PanelCase {
     private func open(_ frame: String, toml: String = "") async throws {
         let body = "#!/bin/sh\ncase \"$1\" in\nshow) cat <<'EOF'\n\(frame)\nEOF\n;;\n*) v=$(sed -n -e 's/^input\\.openspot\\.item=//p' -e 's/^input\\.openspot\\.value=//p' | head -n 1); echo \"$1${v:+ $v}\" >> '\(log.path)' ;;\nesac\n"
         try body.writeScript(to: spots.spotFile("items"), toml: toml)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("items")
         try await wait("the items") { self.model.openSheetID == "items" && self.model.openItems?.shown.isEmpty == false }
     }
@@ -227,9 +225,7 @@ final class ItemsTests: PanelCase {
           press) touch '\(started)'; n=0; while [ ! -f '\(gate)' ] && [ $n -lt 1500 ]; do sleep 0.02; n=$((n + 1)); done ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("slow")
         try await wait("the row") { self.model.openItems?.shown.map(\.run) == ["milk"] }
 

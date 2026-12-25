@@ -5,6 +5,8 @@ final class FakeMac: MacEvents, @unchecked Sendable {
     var heard: (@MainActor (AppSignal) -> Void)?
     var count = 0
     var idleSeconds: TimeInterval = 0
+    var lit: [MacDisplay] = []
+    private(set) var allowed = 0
     private(set) var looks = 0
     private(set) var watches: [MacWatch] = []
 
@@ -14,6 +16,14 @@ final class FakeMac: MacEvents, @unchecked Sendable {
 
     func watch(_ watch: MacWatch) {
         watches.append(watch)
+    }
+
+    func readDisplays() -> [MacDisplay] {
+        lit
+    }
+
+    func allowSleep() {
+        allowed += 1
     }
 
     var clipboardCount: Int {

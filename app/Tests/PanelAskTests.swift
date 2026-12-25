@@ -35,9 +35,7 @@ final class PanelAskTests: PanelCase {
     }
 
     func testThePanelHoldsItsFocusWhileAPickerAsksAndTakesItBackAfter() async throws {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let takes = host.focusTakes
 
         let held = await model.holdingFocus { self.model.holdsFocus }
@@ -87,9 +85,7 @@ final class PanelAskTests: PanelCase {
 
     func testASettingThatItsSpotChangesLeavesThePanelOpen() async throws {
         try script("editor", toml: "title = 'Editor'\n[settings]\neditor = { type = 'text' }", "touch '\(called.path)'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
 
         XCTAssertTrue(model.changeSetting("editor", of: "editor"))
 
@@ -100,9 +96,7 @@ final class PanelAskTests: PanelCase {
 
     func testASettingWithOptionsIsAChoiceThatOpenspotKeepsWithNoCall() async throws {
         try script("snooze", toml: "title = 'Snooze'\n[settings]\nmorning = { type = 'choice', options = ['7:00', '8:00', '9:00'] }", "[ \"$1\" = show ] || touch '\(called.path)'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         try? FileManager.default.removeItem(at: called)
 
         XCTAssertTrue(model.changeSetting("morning", of: "snooze"))
@@ -123,9 +117,7 @@ final class PanelAskTests: PanelCase {
         echo 'No notes folder' >&2
         exit 3
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let entry = try XCTUnwrap(model.entry("notes"))
 
         model.ask(CommandAction(id: "add", title: "Add", scope: .spot), on: SpotsModel.Target(entry: entry, item: nil)) { [runsByID = model.runsByID] in

@@ -23,9 +23,7 @@ final class StayingPickTests: PanelCase {
           esac
         done
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.pushFirst("holds", moving: true)
         try await wait("the open holds") { self.model.openSheetID == "holds" && self.model.transition.phase == .open && self.titles == ["Hold", "Back"] }
     }
@@ -42,9 +40,7 @@ final class StayingPickTests: PanelCase {
           *) printf 'item=hold\\ntitle=Hold\\n' ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.pushFirst("once", moving: true)
         try await wait("the open sheet") { self.model.openSheetID == "once" && self.model.transition.phase == .open && self.titles == ["Hold"] }
         let entry = try XCTUnwrap(model.openEntry)

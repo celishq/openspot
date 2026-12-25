@@ -9,10 +9,6 @@ final class HubSearchFollowTests: PanelCase {
         clock.value
     }
 
-    private var hub: HubBook {
-        model.hub
-    }
-
     private func openHub() async throws {
         for name in ["alpha", "alps", "alto", "beta"] {
             try script(name, toml: "title = '\(name.capitalized)'", "")

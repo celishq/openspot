@@ -14,18 +14,12 @@ final class CommandWordsTests: PanelCase {
         """)
     }
 
-    private func open() async {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
-    }
-
     private func type(_ query: String) {
         model.query = query
     }
 
     func testTheCommandWordsOfTheSpotAreItsDefaults() async throws {
-        await open()
+        await openPanel()
 
         type("/")
 
@@ -35,7 +29,7 @@ final class CommandWordsTests: PanelCase {
     func testTheConfigRenamesOrRemovesEachWordAndTheSpotStillGetsItsOwnName() async throws {
         try FileManager.default.createDirectory(at: model.files.config.url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "[[spots]]\nid = \"snooze\"\ncommands = { snooze = \"sz\", later = \"\" }\n".write(to: model.files.config.url, atomically: true, encoding: .utf8)
-        await open()
+        await openPanel()
 
         type("/")
         XCTAssertEqual(model.visible.map(\.state.title), ["sz"])

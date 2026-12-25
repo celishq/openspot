@@ -28,9 +28,7 @@ final class EditSheetTests: PanelCase {
 
     func testAPressClosesThePanelBeforeItsCallEnds() async throws {
         try script("weather", toml: "title = 'Weather'", "printf 'item=a\\ntitle=A\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let weather = try XCTUnwrap(model.cards.first { $0.id == "weather" })
         XCTAssertTrue(model.openEdit(of: weather))
         let id = OwnedSheet.edit.id(of: "weather")
@@ -47,9 +45,7 @@ final class EditSheetTests: PanelCase {
 
     func testAnOpenEditSheetAndNewSpotHearTheEventThatTheEditSheetEmitsAndAClosedOneDoesNot() async throws {
         for name in ["weather", "cups"] { try script(name, toml: "title = '\(name)'", "printf 'item=a\ntitle=A\n'") }
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let closed = try XCTUnwrap(model.runs.editSheet(of: try XCTUnwrap(model.cards.first { $0.id == "cups" }).spot, isOwn: true))
         XCTAssertTrue(model.openEdit(of: try XCTUnwrap(model.cards.first { $0.id == "weather" })))
         let run = try XCTUnwrap(model.runsByID[OwnedSheet.edit.id(of: "weather")])

@@ -13,7 +13,7 @@ final class PanelKeysTests: PanelCase {
     private let left = ActionKey(name: "left")
     private let right = ActionKey(name: "right")
 
-    private func showPanel() async throws {
+    private func showCards() async throws {
         try script("alpha", toml: "title = 'Alpha'", "true")
         try script("beta", toml: "title = 'Beta'", "true")
         try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n\(TestSpot.sheet)", ":")
@@ -21,9 +21,7 @@ final class PanelKeysTests: PanelCase {
             $0.arrangement.arrange(["alpha", "beta", "weather"])
             $0.arrangement.set(isOnPanel: true, of: "weather")
         }
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
     }
 
     private func select(_ id: String) throws {
@@ -35,15 +33,13 @@ final class PanelKeysTests: PanelCase {
         page=$(\(TestSpot.input("route")))
         if [ -n "$page" ]; then printf 'frame=\\nclass=gap-inner\\n\\ntext=detail\\nvalue=Detail\\n'; else printf 'frame=\\nclass=gap-inner\\n\\ntext=first\\nvalue=First\\n'; fi
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("info")
         try await wait("the first sheet") { self.model.openParts?.parts.first?.title == "First" }
     }
 
     func testTheModeFollowsWhatTakesTheKeys() async throws {
-        try await showPanel()
+        try await showCards()
         XCTAssertEqual(model.mode, .panel)
         try select("weather")
 
@@ -67,7 +63,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testTheCardsPlayOnlyWhileThePanelShowsInFront() async throws {
-        try await showPanel()
+        try await showCards()
         XCTAssertTrue(model.cardsPlay)
         try select("weather")
 
@@ -101,7 +97,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testAKeyAddedInOneRowShowsInTheHint() async throws {
-        try await showPanel()
+        try await showCards()
         model.hold([.command])
         model.point(at: .panel(CGPoint(x: model.placements[0].rect.midX, y: model.placements[0].rect.midY)))
         XCTAssertTrue(model.isQuickArranging)
@@ -113,7 +109,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testOnThePanelEscClearsTheSearchThenHidesAndTabGoesToTheText() async throws {
-        try await showPanel()
+        try await showCards()
         model.query = "al"
 
         XCTAssertTrue(model.handleKey(escape))
@@ -131,7 +127,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testOnThePanelTheArrowsMoveBetweenCardsAndReturnOpensTheSelectedOne() async throws {
-        try await showPanel()
+        try await showCards()
         XCTAssertEqual(model.selection.card, 0)
 
         XCTAssertTrue(model.handleSearchKey(right))
@@ -152,9 +148,7 @@ final class PanelKeysTests: PanelCase {
             config.arrangement.arrange(names)
             for name in names { config.arrangement.set(size: .small, of: name) }
         }
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         XCTAssertGreaterThan(Set(model.placements.map(\.row)).count, 2)
         XCTAssertGreaterThan(Set(model.placements.map(\.column)).count, 2)
     }
@@ -219,9 +213,7 @@ final class PanelKeysTests: PanelCase {
             $0.arrangement.set(cell: PanelCell(row: 0, column: 0), of: "alpha", columns: model.panel.columns)
             $0.arrangement.set(cell: PanelCell(row: 0, column: 1), of: "beta", columns: model.panel.columns)
         }
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let alpha = try XCTUnwrap(model.visible.firstIndex { $0.id == "alpha" })
         XCTAssertNotEqual(alpha, 0)
         XCTAssertEqual(model.selection.card, alpha)
@@ -232,7 +224,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testReturnAndTheArrowsStayWithAFieldThatIsNotTheSearchField() async throws {
-        try await showPanel()
+        try await showCards()
 
         XCTAssertFalse(model.handleKey(enter))
         XCTAssertFalse(model.handleKey(right))
@@ -243,7 +235,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testWhileASearchIsTypedOnThePanelTheSideArrowsStayInTheText() async throws {
-        try await showPanel()
+        try await showCards()
         model.query = "a"
 
         XCTAssertFalse(model.handleSearchKey(left))
@@ -253,9 +245,7 @@ final class PanelKeysTests: PanelCase {
 
     func testInASheetOfRowsTheArrowsMoveByLinesAndReturnPicksTheRow() async throws {
         try script("fruit", toml: "", "printf 'item=a\\ntitle=Apple\\n\\nitem=b\\ntitle=Banana\\n\\nitem=c\\ntitle=Cherry\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("fruit")
         try await wait("the rows") { self.model.openItems?.shown.count == 3 }
 
@@ -314,7 +304,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testTheMenuTakesEachKeyUntilItCloses() async throws {
-        try await showPanel()
+        try await showCards()
         try select("weather")
         let chosen = model.selection.card
         XCTAssertTrue(model.handleKey(actions))
@@ -339,7 +329,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testCommandAndAnArrowInTheMenuJumpToItsFirstOrLastRow() async throws {
-        try await showPanel()
+        try await showCards()
         try select("weather")
         XCTAssertTrue(model.handleKey(actions))
         let last = try XCTUnwrap(model.menu?.shown.count) - 1
@@ -351,7 +341,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testArrangeOpensNoMenuNorSheetAndEscKeepsItOpen() async throws {
-        try await showPanel()
+        try await showCards()
         model.openHub()
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
@@ -368,9 +358,7 @@ final class PanelKeysTests: PanelCase {
 
     func testEscWhileAKeyIsRecordedStopsTheRecordingAndKeepsTheSheet() async throws {
         try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=shortcut\\nselectable=true\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("draw")
         let sheet = "draw"
         try await wait("its rows") { self.model.openItems?.shown.map(\.run) == ["float"] }
@@ -441,9 +429,7 @@ final class PanelKeysTests: PanelCase {
             printf '\\nbutton=use\\ntitle=Use\\nshortcut=return\\nclose=false\\n\\nbutton=record\\ntitle=Record\\nshortcut=escape\\nclose=false\\n' ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("choice")
         try await wait("the key field") { self.keyField?.control == .shortcut("ctrl+space") }
         await nextTurn()
@@ -525,9 +511,7 @@ final class PanelKeysTests: PanelCase {
 
     private func openPick(key: String? = nil) async throws {
         try writePick(key: key)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("pick")
         try await wait("the key field") { self.keyField != nil }
     }
@@ -577,9 +561,7 @@ final class PanelKeysTests: PanelCase {
 
     func testAPressWithNoKeyFieldIsLeftToThePanel() async throws {
         try writePick()
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         await nextTurn()
 
         XCTAssertNil(model.openSheetID)
@@ -637,9 +619,7 @@ final class PanelKeysTests: PanelCase {
 
     func testAFieldThatAsksToRecordRecordsWhenItsPartsComeAfterItsSheet() async throws {
         try writePick()
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
 
         model.pushFirst("pick", moving: false)
         XCTAssertEqual(model.openSheetID, "pick")
@@ -650,9 +630,7 @@ final class PanelKeysTests: PanelCase {
 
     func testAFieldThatAsksToRecordDoesNotRecordWhileThePanelHides() async throws {
         try writePick()
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         await nextTurn()
         model.pushFirst("pick", moving: false)
 
@@ -798,9 +776,7 @@ final class PanelKeysTests: PanelCase {
 
     private func openKeyRow() async throws {
         try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=shortcut\\nselectable=true\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("draw")
         try await wait("its rows") { self.model.openItems?.shown.map(\.run) == ["float"] }
     }
@@ -879,9 +855,7 @@ final class PanelKeysTests: PanelCase {
 
     func testOpenInTheMenuShowsTheSheetOfASpotWhoseReturnRunsItsCommandAndCommandYNeedsTheTimeline() async throws {
         try script("dictate", toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n\(TestSpot.sheet)", "printf 'item=a\\ntitle=Said\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.query = "dictate"
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "dictate" }))
 

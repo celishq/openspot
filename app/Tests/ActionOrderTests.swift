@@ -19,7 +19,7 @@ final class ActionOrderTests: AttachmentCase {
         FileManager.default.createFile(atPath: movie, contents: Data())
         try source("finder", adds: "file='\(movie)'")
         host.frontApp = MacApp(id: "com.apple.finder", pid: 1)
-        await open()
+        await openPanel()
         try await wait("the value of the file") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
     }
@@ -58,7 +58,7 @@ final class ActionOrderTests: AttachmentCase {
     private func openLink() async throws {
         for name in ["keep", "save"] { try taker(name, takes: "'url'") }
         try source(adds: "url=https://example.com/a title=A")
-        await open()
+        await openPanel()
         try await wait("the value of the tab") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
     }
@@ -84,7 +84,7 @@ final class ActionOrderTests: AttachmentCase {
         model.panelWillHide()
         model.panelDidHide()
         model.isShown = false
-        await open()
+        await openPanel()
         try await wait("the value of the tab again") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
         XCTAssertEqual(shown, ["save", "keep"])
@@ -106,7 +106,7 @@ final class ActionOrderTests: AttachmentCase {
     func testTheContextMenuPageHasATabForEachTypeThatAnActionNamesAndOneForAnOwnOrder() async throws {
         try clips()
         try taker("keep", takes: "'url'")
-        await open()
+        await openPanel()
 
         XCTAssertEqual(model.contextMenuTypes(), [.link, .file])
         XCTAssertEqual(model.contextMenuActions(of: .file).map(\.title), ["Cut", "Trim", "Play"])
@@ -131,7 +131,7 @@ final class ActionOrderTests: AttachmentCase {
 
     func testTheMenuOfAnOrderShowsItsActionsAsThePanelDoesWithReturnOnTheFirstAndEveryRowMoving() async throws {
         try clips()
-        await open()
+        await openPanel()
         let order = try XCTUnwrap(model.contextMenuOrders.first { $0.type == .file })
 
         let menu = ActionMenu.preview(of: order)
@@ -144,7 +144,7 @@ final class ActionOrderTests: AttachmentCase {
 
     func testAnOrderMovedPutsTheActionInTheSlotItWasDroppedOn() async throws {
         try clips()
-        await open()
+        await openPanel()
         let order = try XCTUnwrap(model.contextMenuOrders.first { $0.type == .file })
 
         XCTAssertEqual(order.moved(from: 2, to: 0), ["clips.play", "clips.cut", "clips.trim", "*"])

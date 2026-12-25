@@ -18,23 +18,6 @@ final class LiveMediaTests: XCTestCase {
         }
     }
 
-    private actor Input: ByteStream {
-        private var chunks: AsyncStream<Data>.Iterator
-        private(set) var taken = 0
-
-        init(_ stream: AsyncStream<Data>) {
-            chunks = stream.makeAsyncIterator()
-        }
-
-        func next() async -> Data? {
-            var reader = chunks
-            let chunk = await reader.next(isolation: self)
-            chunks = reader
-            if chunk != nil { taken += 1 }
-            return chunk
-        }
-    }
-
     private let runs = SpotRuns()
     private let spot = Spot(id: "cam", name: "Cam", url: URL(fileURLWithPath: "/spots/cam.spot/cam.sh"), views: ["feed": "/spots/cam.spot/feed.swift"])
     private let key = LiveMediaShelf.Key(spot: "cam", name: "live")
@@ -51,7 +34,7 @@ final class LiveMediaTests: XCTestCase {
         return data as Data
     }
 
-    private func live(_ arguments: [String] = ["live"], input: Input) throws -> Task<CommandAnswer, Never> {
+    private func live(_ arguments: [String] = ["live"], input: PipedBytes) throws -> Task<CommandAnswer, Never> {
         let api = CommandAPI(mac: Mac(), places: .test([:]), runs: runs)
         let request = CommandRequest(arguments: ["media", "play"] + arguments, folder: "/", caller: runs.callers.issue(for: spot))
         let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)
@@ -65,7 +48,7 @@ final class LiveMediaTests: XCTestCase {
         let seen = Seen()
         _ = runs.media.watch(LiveMediaShelf.Key(spot: "cam", name: "camera")) { seen.keep($0) }
 
-        let call = try live(["camera"], input: Input(stream))
+        let call = try live(["camera"], input: PipedBytes(stream))
         feed.yield(first.prefix(10))
         feed.yield(first.dropFirst(10) + (try picture(width: 2, as: .jpeg)))
         feed.yield(try picture(width: 3))
@@ -94,7 +77,7 @@ final class LiveMediaTests: XCTestCase {
 
     func testAStreamPastItsByteLimitIsCut() async throws {
         let (stream, feed) = AsyncStream.makeStream(of: Data.self)
-        let input = Input(stream)
+        let input = PipedBytes(stream)
         let seen = Seen()
         _ = runs.media.watch(key) { seen.keep($0) }
         let call = try live(input: input)
@@ -116,7 +99,7 @@ final class LiveMediaTests: XCTestCase {
     func testBytesThatAreNoPictureEndTheStream() async throws {
         let (stream, feed) = AsyncStream.makeStream(of: Data.self)
         _ = runs.media.watch(key) { _ in }
-        let call = try live(input: Input(stream))
+        let call = try live(input: PipedBytes(stream))
 
         feed.yield(Data("hello".utf8))
         let answer = await call.value
@@ -130,7 +113,7 @@ final class LiveMediaTests: XCTestCase {
         let (stream, feed) = AsyncStream.makeStream(of: Data.self)
         let seen = Seen()
         _ = runs.media.watch(key) { seen.keep($0) }
-        let call = try live(input: Input(stream))
+        let call = try live(input: PipedBytes(stream))
         feed.yield(try picture(width: 1))
         try await wait("the first picture") { seen.widths == [1] }
 
@@ -145,7 +128,7 @@ final class LiveMediaTests: XCTestCase {
 
     func testAViewThatIsNotShownDoesNotAdvance() async throws {
         let (stream, feed) = AsyncStream.makeStream(of: Data.self)
-        let input = Input(stream)
+        let input = PipedBytes(stream)
         let shown = Seen()
         let watch = runs.media.watch(key) { shown.keep($0) }
         let call = try live(input: input)

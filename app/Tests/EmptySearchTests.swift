@@ -7,19 +7,13 @@ final class EmptySearchTests: PanelCase {
         model.runs.usage.days(1, at: Date()).first?.searches ?? [:]
     }
 
-    private func open() async {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
-    }
-
     private func search(_ text: String) {
         model.query = text
     }
 
     func testASearchThatFoundNothingCountsByItsFoldedTextWhenItIsClearedOrThePanelHides() async throws {
         try script("coffee", toml: "title = 'Coffee'", "true")
-        await open()
+        await openPanel()
 
         search("Tímezone")
         search("")
@@ -33,8 +27,7 @@ final class EmptySearchTests: PanelCase {
         try script("make", toml: "title = 'Make'\n[on]\nsearch = true", #"text=$(\#(TestSpot.input("query"))); printf 'item=%s\ntitle=Make\n' "$text""#)
         await model.reload()
         model.changeSearch(.order(["*", "make"]))
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
 
         search("timezon")
         try await wait("the last answer") { model.visible.map(\.id) == ["make\ntimezon"] }
@@ -46,7 +39,7 @@ final class EmptySearchTests: PanelCase {
 
     func testASearchThatFoundASpotOrIsShortCountsNothing() async throws {
         try script("coffee", toml: "title = 'Coffee'", "true")
-        await open()
+        await openPanel()
 
         search("coffee")
         search("")
@@ -58,7 +51,7 @@ final class EmptySearchTests: PanelCase {
     }
 
     func testTheSameSearchHiddenThenClearedCountsOnce() async throws {
-        await open()
+        await openPanel()
 
         search("timezone")
         model.panelDidHide()
@@ -68,7 +61,7 @@ final class EmptySearchTests: PanelCase {
     }
 
     func testASearchClearedOneLetterAtATimeCountsItsLongestText() async throws {
-        await open()
+        await openPanel()
 
         for end in (1..."timezone".count).reversed() { search(String("timezone".prefix(end))) }
         search("")
@@ -77,7 +70,7 @@ final class EmptySearchTests: PanelCase {
     }
 
     func testEnteringEditSpotsCountsNoSearch() async throws {
-        await open()
+        await openPanel()
 
         search("timezone")
         model.openHub()

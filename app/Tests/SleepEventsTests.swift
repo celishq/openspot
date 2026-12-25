@@ -3,38 +3,6 @@ import XCTest
 
 @MainActor
 final class SleepEventsTests: SpotRunsCase {
-    private final class FakeMac: MacEvents, @unchecked Sendable {
-        var heard: (@MainActor (AppSignal) -> Void)?
-        var idleSeconds: TimeInterval = 0
-        var lit: [MacDisplay] = []
-        private(set) var allowed = 0
-        private(set) var watches: [MacWatch] = []
-
-        func listen(_ heard: @escaping @MainActor (AppSignal) -> Void) {
-            self.heard = heard
-        }
-
-        func watch(_ watch: MacWatch) {
-            watches.append(watch)
-        }
-
-        func readDisplays() -> [MacDisplay] {
-            lit
-        }
-
-        func allowSleep() {
-            allowed += 1
-        }
-
-        var clipboardCount: Int {
-            0
-        }
-
-        func measureLoad() -> LoadSample {
-            LoadSample(busy: 0, total: 0, memory: 0)
-        }
-    }
-
     private let mac = FakeMac()
     private let studio = MacDisplay(id: 3, name: "Studio Display")
     private let builtIn = MacDisplay(id: 1, name: "Built-in Retina Display")

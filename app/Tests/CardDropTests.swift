@@ -6,9 +6,7 @@ final class CardDropTests: PanelCase {
         try script("shelf", toml: "[actions.drop]\ntakes = ['*']\ninputs.file = { type = '[file]', required = true }", "case \"$1\" in show) printf 'item=a\\ntitle=A\\n' ;; esac")
         try script("plain", toml: "[actions.go]\ntitle = 'Go'\n[actions.drop]\ntakes = ['*']\ninputs.file = { type = '[file]', required = true }", "true")
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "plain") }
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let file = folder.appendingPathComponent("a.txt")
         try Data().write(to: file)
 
@@ -31,9 +29,7 @@ final class CardDropTests: PanelCase {
     func testADropThatSeveralActionsTakeOpensTheMenuWithOnlyThoseActionsAndTheFilesAsItsHead() async throws {
         let log = folder.appendingPathComponent("log").path
         try script("photos", toml: "[actions.go]\ntitle = 'Go'\n[actions.keep]\ntitle = 'Keep'\ninputs.files = { type = '[file]', required = true }\n[actions.shrink]\ntakes = ['png']\ninputs.files = { type = '[file]', required = true }\n[actions.print]\ntakes = ['pdf']\ninputs.files = { type = '[file]', required = true }", "echo \"$1 $(sed -n 's/^input\\.files=//p')\" >> '\(log)'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let file = folder.appendingPathComponent("a.png")
         try Data().write(to: file)
 

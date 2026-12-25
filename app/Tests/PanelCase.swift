@@ -96,12 +96,26 @@ class PanelCase: XCTestCase, FolderCase {
         defaults.removePersistentDomain(forName: suite)
     }
 
+    func openPanel() async {
+        await model.reload()
+        showPanel()
+    }
+
+    func showPanel() {
+        model.isShown = true
+        model.panelWillShow()
+    }
+
     func log(_ name: String) -> [String] {
         lines(of: name, keepsBlank: false)
     }
 
     func takeCalls(mac: Mac = Mac()) {
         listen(CommandAPI(mac: mac, places: model.files, app: ModelApp(model: model), runs: model.runs))
+    }
+
+    func callApp(_ arguments: [String]) async throws -> CommandAnswer {
+        try await XCTUnwrap(model.runs.api).answer(to: CommandRequest(arguments: arguments, folder: folder.path))
     }
 
     func listen(_ api: CommandAPI) {
@@ -136,6 +150,10 @@ class PanelCase: XCTestCase, FolderCase {
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: name) }
     }
 
+    var hub: HubBook {
+        model.hub
+    }
+
     var titles: [String] {
         model.openItems?.shown.map(\.title) ?? []
     }
@@ -146,9 +164,7 @@ class PanelCase: XCTestCase, FolderCase {
         if [ -n "$page" ]; then printf 'item=x\\ntitle=Detail %s\\n' "$page"; else printf 'item=a\\ntitle=A\\naction=route push a\\n'; fi
         """)
         try script("other", toml: "", "printf 'item=o\\ntitle=Other\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("list")
         try await wait("the open list") { self.model.transition.phase == .open && self.titles == ["A"] }
     }

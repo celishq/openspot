@@ -234,7 +234,7 @@ final class ArrangeTests: PanelCase {
 
     func testTheSettingsFactsAreReadAheadSoNoneReachTheHubAfterThePress() async throws {
         try await spots(["a"])
-        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        takeCalls()
         model.panelWillShow()
         let book = model.settingsBook
         try await wait("the book reads its facts ahead", until: { book.spots.standing("a") != nil && !book.isReading })

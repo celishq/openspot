@@ -3,10 +3,6 @@ import XCTest
 
 @MainActor
 final class HubBookTests: PanelCase {
-    private var hub: HubBook {
-        model.hub
-    }
-
     private func openHub() async throws {
         try script("alpha", toml: "title = 'Alpha'", "")
         try script("beta", toml: "title = 'Beta'", "")
@@ -229,9 +225,7 @@ final class HubBookTests: PanelCase {
     func testCommandCommaOnACardOpensManageAtItsRowAtSettings() async throws {
         try script("alpha", toml: "title = 'Alpha'", "printf 'item=a\\ntitle=A\\n'")
         try script("beta", toml: "title = 'Beta'", "printf 'item=b\\ntitle=B\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "beta" }))
 
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))

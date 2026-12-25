@@ -14,18 +14,14 @@ final class PressTests: PanelCase {
         return [atEnd, model.hintTakes - start]
     }
 
-    private func showPanel(_ names: String...) async throws {
+    private func showCards(_ names: String...) async throws {
         for name in names { try script(name, toml: "title = '\(name)'", ":") }
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
     }
 
     private func openChoice() async throws {
         try script("snooze", toml: "title = 'Snooze'\n[settings]\nmorning = { type = 'choice', options = ['7:00', '8:00', '9:00'] }", ":")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         XCTAssertTrue(model.changeSetting("morning", of: "snooze"))
         XCTAssertNotNil(model.form)
     }
@@ -82,7 +78,7 @@ final class PressTests: PanelCase {
     }
 
     func testEachPressOfThePanelWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
-        try await showPanel("notes", "mail")
+        try await showCards("notes", "mail")
         let presses: [(name: String, inArrange: Bool, press: () -> Void)] = [
             ("a press of a floating card", false, { self.model.pressFloatCard("notes") }),
             ("a landing", false, { self.model.land("notes") }),
@@ -166,9 +162,7 @@ final class PressTests: PanelCase {
 
     func testAnOpenOfASheetTellsNoReaderOfTheClosingSheet() async throws {
         try script("list", toml: "title = 'List'", "printf 'item=a\\ntitle=A\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         nonisolated(unsafe) var told = false
         withObservationTracking { _ = model.closingSheet } onChange: { told = true }
 

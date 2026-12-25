@@ -3,12 +3,9 @@ import XCTest
 
 @MainActor
 final class BoundViewTests: PanelCase {
-    private var client: URL!
-
     override func setUp() async throws {
         try await super.setUp()
-        client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try BuiltClient.copy(to: client)
+        try copyClient()
         takeCalls()
         try script("picker", toml: "title = 'Picker'\nplaces = ['card']\n[actions.pick]\noutputs.until = 'text'", """
         case "$1" in
@@ -72,8 +69,7 @@ final class BoundViewTests: PanelCase {
     }
 
     func testARunFromAnOpenSheetIsAStepOfItsFlowAndBackEndsItWithExit4() async throws {
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("asker")
         try await wait("the asker") { self.model.transition.phase == .open && self.model.openSheetID == "asker" }
 

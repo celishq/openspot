@@ -40,16 +40,14 @@ final class TimerPanelTests: PanelCase {
     }
 
     private func command(_ line: String) async throws {
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.query = line
         model.selection = .card(0)
         model.runSelected()
     }
 
     private func openSheet() async throws {
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("timer")
         try await wait("the sheet of Timer") { self.model.openSheetID == "timer" && self.model.runsByID["timer"]?.state.face.node("sheet-preset-0") != nil }
     }
@@ -183,9 +181,7 @@ final class TimerPanelTests: PanelCase {
             $0.arrangement.set(isOnPanel: true, of: "timer")
             $0.arrangement.set(size: .large, of: "timer")
         }
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         try await wait("the presets on the card") { self.words("card-preset-0-count") == "5" }
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "timer" }))
 

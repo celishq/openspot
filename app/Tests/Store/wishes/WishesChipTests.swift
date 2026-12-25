@@ -10,7 +10,7 @@ final class WishesChipTests: AttachmentCase {
         model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30)
         try FileManager.default.copyItem(at: Repo.spot("wishes"), to: spots.appendingPathComponent("wishes.spot"))
         try source(adds: "url=\(link) title=Lamp app=com.apple.Safari")
-        await open()
+        await openPanel()
         try await wait("the chip") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
 
@@ -30,7 +30,7 @@ final class WishesChipTests: AttachmentCase {
         FakeWeb.answers.withLock { $0[link] = FakeWeb.Answer(status: 200, body: Data("<title>Desk lamp</title>".utf8), headers: ["Content-Type": "text/html"]) }
         model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30)
         try FileManager.default.copyItem(at: Repo.spot("wishes"), to: spots.appendingPathComponent("wishes.spot"))
-        await open()
+        await openPanel()
         model.press("wishes")
         try await wait("the list") { self.model.openSheetID == "wishes" && self.model.openItems?.shown.contains { $0.title == "Share list" } == true }
 
@@ -56,7 +56,7 @@ final class WishesChipTests: AttachmentCase {
         try FileManager.default.createDirectory(at: book.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "# Wishes\n\n## Home\n\n- [Desk lamp](https://shop.example/lamp?id=4)\n- [Rug](https://shop.example/rug)\n".write(to: book, atomically: true, encoding: .utf8)
         try FileManager.default.copyItem(at: Repo.spot("wishes"), to: spots.appendingPathComponent("wishes.spot"))
-        await open()
+        await openPanel()
         model.press("wishes")
         try await wait("the wishes") { self.shownWishes == ["Desk lamp", "Rug"] }
 
@@ -73,7 +73,7 @@ final class WishesChipTests: AttachmentCase {
         try FileManager.default.createDirectory(at: book.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "# Wishes\n\n## Home\n\n- [Desk lamp](https://shop.example/lamp)\n- [Rug](https://shop.example/rug)\n".write(to: book, atomically: true, encoding: .utf8)
         try FileManager.default.copyItem(at: Repo.spot("wishes"), to: spots.appendingPathComponent("wishes.spot"))
-        await open()
+        await openPanel()
         model.press("wishes")
         try await wait("the wishes") { self.model.openItems?.shown.contains { $0.title == "Desk lamp" } == true }
         XCTAssertTrue(["Desk lamp", "Rug"].contains(model.openItems?.selectedItem?.title), "the list opens on a wish")
@@ -106,7 +106,7 @@ final class WishesChipTests: AttachmentCase {
           *) printf 'frame=\\n\\nbox=jars\\nrole=list\\n\\nitem=plum\\nparent=jars\\ntitle=Plum\\n\\nitem=fig\\nparent=jars\\ntitle=Fig\\n\\nbutton=remove\\nparent=jars\\ntitle=Remove\\nshortcut=cmd+backspace\\nconfirm=Removing the jar.\\nclose=false\\n' ;;
         esac
         """)
-        await open()
+        await openPanel()
         model.press("jars")
         try await wait("the jars") { self.model.openItems?.shown.map(\.title) == ["Plum", "Fig"] }
 

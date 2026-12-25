@@ -50,9 +50,7 @@ final class ProcessesPanelTests: PanelCase {
     private func open() async throws {
         try FileManager.default.copyItem(at: Repo.spot("processes"), to: spots.appendingPathComponent("processes.spot"))
         takeCalls()
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("processes")
         try await wait("the apps") { !self.titles.isEmpty && self.model.runsByID["processes"]?.calls.isEmpty == true && !self.model.runs.isShowing }
     }

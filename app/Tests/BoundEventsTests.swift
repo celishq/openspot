@@ -3,12 +3,9 @@ import XCTest
 
 @MainActor
 final class BoundEventsTests: SpotRunsCase {
-    private var client: URL!
-
     override func setUp() async throws {
         try await super.setUp()
-        client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try BuiltClient.copy(to: client)
+        try copyClient()
         takeCalls()
     }
 

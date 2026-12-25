@@ -16,15 +16,13 @@ final class FailureFixTests: SpotRunsCase {
     }
 
     private var config: URL!
-    private var client: URL!
     private var socket: CommandSocket?
     private var told: [(text: String, fix: URL?)] = []
 
     override func setUp() async throws {
         try await super.setUp()
         config = try temporaryFolder(named: "of-\(UUID().uuidString.prefix(8))")
-        client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try BuiltClient.copy(to: client)
+        try copyClient()
         let api = CommandAPI(mac: Mac(windows: Refusing()), places: .test(["OPENSPOT_CONFIG": config.path]), app: FakeRunningApp(), runs: runs)
         runs.api = api
         socket = try XCTUnwrap(CommandSocket(folder: config, api: api))

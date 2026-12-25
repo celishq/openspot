@@ -3,13 +3,9 @@ import XCTest
 
 @MainActor
 class AttachmentCase: PanelCase {
-    var client: URL {
-        folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-    }
-
     override func setUp() async throws {
         try await super.setUp()
-        try BuiltClient.copy(to: client)
+        try copyClient()
         takeCalls()
         host.frontApp = MacApp(id: "com.apple.Safari", pid: 1)
     }
@@ -70,12 +66,6 @@ class AttachmentCase: PanelCase {
 
     func pressAction(_ title: String) throws {
         model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == title }, "no action \(title)"))
-    }
-
-    func open() async {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
     }
 
     var chips: [AttachmentChip] {

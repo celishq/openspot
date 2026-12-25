@@ -30,7 +30,7 @@ final class RemindersPanelTests: AttachmentCase {
 
     private func use(_ store: FakeReminderStore, clipboard: FakeClipboard? = nil) {
         self.store = store
-        listen(CommandAPI(mac: Mac(reminders: FakeReminders(opened: { [links] in links.add($0) }, kept: store), clipboard: clipboard, apps: reads, reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        takeCalls(mac: Mac(reminders: FakeReminders(opened: { [links] in links.add($0) }, kept: store), clipboard: clipboard, apps: reads, reads: reads))
     }
 
     private func answer(_ words: [String]) async throws -> String {
@@ -82,7 +82,7 @@ final class RemindersPanelTests: AttachmentCase {
 
     private func chip(_ words: String) async throws -> [String] {
         try source(adds: words)
-        await open()
+        await openPanel()
         try await wait("the value of the chip") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))
         return model.menu?.shown.map(\.title) ?? []
@@ -93,9 +93,7 @@ final class RemindersPanelTests: AttachmentCase {
     }
 
     private func openReminders(until fact: @escaping () -> Bool) async throws {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("reminders")
         try await wait("the sheet of Reminders") { self.model.openSheetID == "reminders" && fact() }
     }
@@ -160,7 +158,7 @@ final class RemindersPanelTests: AttachmentCase {
           show) \(cli) attachment add clipboard; echo $? >> '\(path("done"))' ;;
         esac
         """)
-        await open()
+        await openPanel()
         try await wait("the value of the copy") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))
 

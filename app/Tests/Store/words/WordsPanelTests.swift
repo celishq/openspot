@@ -34,19 +34,13 @@ final class WordsPanelTests: PanelCase {
         return node?.value ?? node?.title
     }
 
-    private func open() async throws {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
-    }
-
     private func key(_ name: String, isCommand: Bool = false) -> Bool {
         model.handlePanelKey(ActionKey(name: name, isCommand: isCommand))
     }
 
     func testTheKeysOfTheCardShowTheAnswerAndTakeItUntilTheCardLeaves() async throws {
         try keep("sol", "mar")
-        try await open()
+        await openPanel()
         try await wait("both words on the card") { self.node("sol.front.word") == "sol" && self.node("mar.front.word") == "mar" }
         XCTAssertNil(node("sol.front.answer"))
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "words" }))
@@ -69,7 +63,7 @@ final class WordsPanelTests: PanelCase {
     }
 
     func testTheFirstWordComesFromTheFormOfTheGuideAndThenTheListShowsIt() async throws {
-        try await open()
+        await openPanel()
         model.press("words")
         try await wait("the guide") { self.model.openSheetID == "words" && self.model.runsByID["words"]?.state.face.node("guide") != nil }
 
@@ -86,7 +80,7 @@ final class WordsPanelTests: PanelCase {
 
     func testReturnOnAWordOpensItsFormAndASaveChangesTheWord() async throws {
         try keep("sol", "mar")
-        try await open()
+        await openPanel()
         model.press("words")
         try await wait("the list") { self.model.openSheetID == "words" && self.titles.contains("sol") }
 

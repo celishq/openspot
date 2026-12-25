@@ -43,20 +43,17 @@ final class ReviewQueueSpotTests: PanelCase {
         return try StoreRelease(event: XCTUnwrap(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).last { (try? StoreRelease(event: $0))?.last.spot == id }))
     }
 
-    private func openPanel() async throws {
+    private func openQueue() async throws {
         takeCalls()
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "review-queue") }
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
     }
 
     private func reopenPanel() async throws {
         model.isShown = false
         model.panelDidHide()
         clock.advance(by: 60)
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
     }
 
     private var asks: [String] {
@@ -95,7 +92,7 @@ final class ReviewQueueSpotTests: PanelCase {
         let cups = try await publish("cups")
         let mugs = try await publish("mugs")
 
-        try await openPanel()
+        try await openQueue()
         try await wait("an ask for each release") { Set(self.asks) == [self.ask(of: cups), self.ask(of: mugs)] }
         try await reopenPanel()
         try await wait("the end of the reads") { self.model.runsByID["review-queue"]?.calls.isEmpty == true }
@@ -108,7 +105,7 @@ final class ReviewQueueSpotTests: PanelCase {
 
     func testOpenShowsTheReleaseInTheStoreAndItAsksAgainAtTheNextOpenWhileItWaits() async throws {
         let cups = try await publish("cups")
-        try await openPanel()
+        try await openQueue()
 
         try await press("approve", of: cups)
 
@@ -123,7 +120,7 @@ final class ReviewQueueSpotTests: PanelCase {
     func testOpenShowsTheNameOfTheReleaseBeforeItsFilesLand() async throws {
         let cups = try await publish("cups")
         let mugs = try await publish("mugs")
-        try await openPanel()
+        try await openQueue()
         let files = server.holdBlobs()
 
         try await press("approve", of: mugs)
@@ -138,7 +135,7 @@ final class ReviewQueueSpotTests: PanelCase {
 
     func testAReleaseWhoseFilesDoNotLandSaysWhyInItsWindow() async throws {
         let cups = try await publish("cups")
-        try await openPanel()
+        try await openQueue()
         let files = server.holdBlobs()
         try await press("approve", of: cups)
         try await wait("the window") { self.model.hub.opening != nil }
@@ -152,7 +149,7 @@ final class ReviewQueueSpotTests: PanelCase {
 
     func testAPickWhileAReleaseOpensKeepsWhatThePersonPicked() async throws {
         let cups = try await publish("cups")
-        try await openPanel()
+        try await openQueue()
         let files = server.holdBlobs()
         try await press("approve", of: cups)
         try await wait("the window") { self.model.hub.opening != nil }
@@ -167,7 +164,7 @@ final class ReviewQueueSpotTests: PanelCase {
     }
 
     private func openPage(of release: StoreRelease) async throws {
-        try await openPanel()
+        try await openQueue()
         try await press("approve", of: release)
         try await wait("the page of the release") { self.model.hub.pickedItem?.proposal?.state == .waiting }
     }
@@ -215,7 +212,7 @@ final class ReviewQueueSpotTests: PanelCase {
     func testLaterKeepsAReleaseFromAskingUntilOpenspotStartsAgain() async throws {
         let cups = try await publish("cups")
         let mugs = try await publish("mugs")
-        try await openPanel()
+        try await openQueue()
         try await press("reject", of: cups)
         try await wait("the other ask") { self.asks == [self.ask(of: mugs)] }
         try await wait("the end of the answer") { self.model.runsByID["review-queue"]?.calls.isEmpty == true }
@@ -233,12 +230,12 @@ final class ReviewQueueSpotTests: PanelCase {
         model.runs.launched()
         try await wait("the end of the launch") { self.model.runsByID["review-queue"]?.calls.isEmpty == true }
         clock.advance(by: 60)
-        try await openPanel()
+        try await openQueue()
         try await wait("both asks") { Set(self.asks) == [self.ask(of: cups), self.ask(of: mugs)] }
     }
 
     func testAReleaseProposedLaterAsksWhenTheStoreSaysSo() async throws {
-        try await openPanel()
+        try await openQueue()
         try await wait("the empty queue") { self.count() == "0" }
         let cups = try await publish("cups")
 
@@ -250,7 +247,7 @@ final class ReviewQueueSpotTests: PanelCase {
 
     func testAReleaseJudgedElsewhereTakesItsAskAwayAtTheNextOpen() async throws {
         let cups = try await publish("cups")
-        try await openPanel()
+        try await openQueue()
         try await wait("the ask") { self.asks == [self.ask(of: cups)] }
         let api = CommandAPI(mac: Mac(), places: model.files, app: FakeRunningApp())
         let approved = await (try XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "approve", cups.id], folder: folder.path))))()
@@ -263,7 +260,7 @@ final class ReviewQueueSpotTests: PanelCase {
 
     func testAnAskSurvivesTheUnloadOfItsSender() async throws {
         let cups = try await publish("cups")
-        try await openPanel()
+        try await openQueue()
         try await wait("the ask") { self.asks == [self.ask(of: cups)] }
 
         model.runs.dropScript(of: "review-queue")
@@ -276,7 +273,7 @@ final class ReviewQueueSpotTests: PanelCase {
     func testTheSheetListsTheNewestReleaseFirstAndMarksOneItApprovedUntilTheNextOpen() async throws {
         let cups = try await publish("cups")
         let mugs = try await publish("mugs")
-        try await openPanel()
+        try await openQueue()
         try await wait("the count") { self.count() == "2" }
 
         try await queue("approve", ["openspot.item": cups.id])
@@ -295,7 +292,7 @@ final class ReviewQueueSpotTests: PanelCase {
 
     func testAVerdictSaysWhatItDoesKeepsThePanelOpenAndAnswersWithItsMark() async throws {
         let cups = try await publish("cups")
-        try await openPanel()
+        try await openQueue()
 
         let buttons = try await rows().filter { ["approve", "reject", "remove"].contains($0.value("button")) }
         let form = try await queue("reject", ["openspot.item": cups.id]).flatMap(ItemForm.init(output:))
@@ -309,7 +306,7 @@ final class ReviewQueueSpotTests: PanelCase {
 
     func testAnApprovalReadsTheRelayOnceForItsLabelsAndNeverTheWholeQueue() async throws {
         let cups = try await publish("cups")
-        try await openPanel()
+        try await openQueue()
         try await wait("the count") { self.count() == "1" }
         try await wait("the end of the reads") { self.model.runsByID["review-queue"]?.calls.isEmpty == true }
         let asks = relay.asks
@@ -324,7 +321,7 @@ final class ReviewQueueSpotTests: PanelCase {
 
     func testANewProposalKeepsTheMarkOfAJudgedRelease() async throws {
         let cups = try await publish("cups")
-        try await openPanel()
+        try await openQueue()
         try await wait("the count") { self.count() == "1" }
         try await queue("approve", ["openspot.item": cups.id])
         let mugs = try await publish("mugs")
@@ -339,7 +336,7 @@ final class ReviewQueueSpotTests: PanelCase {
     func testTheSheetListsEachSpotOfTheStoreUnderTheReleases() async throws {
         let cups = try await publish("cups")
         let mugs = try await publish("mugs")
-        try await openPanel()
+        try await openQueue()
         try await wait("the count") { self.count() == "2" }
         try await queue("approve", ["openspot.item": cups.id])
         let places = try places()
@@ -354,7 +351,7 @@ final class ReviewQueueSpotTests: PanelCase {
 
     func testRejectAndRemoveWithNoReasonAskForItAndSendNothing() async throws {
         let cups = try await publish("cups")
-        try await openPanel()
+        try await openQueue()
 
         let reject = try await queue("reject", ["openspot.item": cups.id]).flatMap(ItemForm.init(output:))
         let remove = try await queue("remove", ["openspot.item": "cups"]).flatMap(ItemForm.init(output:))

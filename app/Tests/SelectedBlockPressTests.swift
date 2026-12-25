@@ -13,9 +13,7 @@ final class SelectedBlockPressTests: PanelCase {
           *) printf '\(frame)' ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("blocks")
         try await wait("the open sheet") { self.model.openSheet?.panel != nil || self.model.openItems?.shown.isEmpty == false }
     }

@@ -6,7 +6,7 @@ final class CardStackTests: PanelCase {
     private let disk = "box=disk\\nparent=pages\\n\\ntext=disk-title\\nparent=disk\\nvalue=Disk full\\n\\nbutton=clean\\nparent=disk\\ntitle=Clean\\nshortcut=cmd+return\\n\\n"
     private let empty = "box=empty\\nparent=pages\\n\\ntext=empty-title\\nparent=empty\\nvalue=Nothing\\n"
 
-    private func openPanel(pages: String? = nil) async throws {
+    private func openStack(pages: String? = nil) async throws {
         let frame = "frame=\\nclass=gap-inner\\n\\nbox=pages\\nrole=stack\\nclass=card:flex\\n\\n" + (pages ?? deploy + disk + empty)
         try script("one", toml: "title = 'One'", "true")
         try script("alerts", toml: "title = 'Alerts'\n[on]\n\"openspot.panel.open\" = true", """
@@ -16,9 +16,7 @@ final class CardStackTests: PanelCase {
         esac
         """)
         try script("two", toml: "title = 'Two'", "true")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         try await wait("the stack") { self.run?.state.face.stack != nil }
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "alerts" }))
     }
@@ -41,7 +39,7 @@ final class CardStackTests: PanelCase {
     }
 
     func testACardDrawsItsOwnFaceOnlyOnTheSizesThatItsFrameHas() async throws {
-        try await openPanel()
+        try await openStack()
         let entry = try XCTUnwrap(model.visible.first { $0.id == "alerts" })
         let plain = try XCTUnwrap(model.visible.first { $0.id == "one" })
         let row = SpotsModel.Entry(spot: entry.spot, item: SpotItem(title: "Row", run: "row"))
@@ -52,7 +50,7 @@ final class CardStackTests: PanelCase {
     }
 
     func testCommandAndADigitPressTheButtonsOfTheSelectedCard() async throws {
-        try await openPanel(pages: "box=tea\\nparent=pages\\n\\nbutton=pause\\nparent=tea\\nclass=grow\\ntitle=Pause\\nshortcut=cmd+1\\n\\nbutton=stop\\nparent=tea\\nclass=grow bg-bad\\ntitle=Stop\\nshortcut=cmd+2\\n\\n")
+        try await openStack(pages: "box=tea\\nparent=pages\\n\\nbutton=pause\\nparent=tea\\nclass=grow\\ntitle=Pause\\nshortcut=cmd+1\\n\\nbutton=stop\\nparent=tea\\nclass=grow bg-bad\\ntitle=Stop\\nshortcut=cmd+2\\n\\n")
 
         XCTAssertTrue(key("2", isCommand: true))
 
@@ -70,7 +68,7 @@ final class CardStackTests: PanelCase {
     }
 
     func testTheArrowsStepThePagesAndLeaveTheStackAtItsEnds() async throws {
-        try await openPanel()
+        try await openStack()
         let card = model.selection
 
         XCTAssertTrue(key("right"))
@@ -91,7 +89,7 @@ final class CardStackTests: PanelCase {
     }
 
     func testADotShowsItsPageAndAPageKeepsItsPlaceWhenTheFrameChanges() async throws {
-        try await openPanel()
+        try await openStack()
 
         model.turnPage(to: 1, of: "alerts")
         XCTAssertEqual(run?.stackPage, 1)
@@ -101,7 +99,7 @@ final class CardStackTests: PanelCase {
     }
 
     func testCommandReturnAndBackspacePressTheButtonsOfTheShownPageWithThePage() async throws {
-        try await openPanel()
+        try await openStack()
 
         XCTAssertTrue(key("return", isCommand: true))
         try await wait("the press") { self.log("log").contains("approve") }
@@ -116,7 +114,7 @@ final class CardStackTests: PanelCase {
     }
 
     func testAButtonOfAPageRunsItsActionWithThePage() async throws {
-        try await openPanel(pages: "box=deploy\\nparent=pages\\n\\nbutton=deploy-go\\nparent=deploy\\ntitle=Promote\\naction=approve\\nshortcut=cmd+return\\n\\n")
+        try await openStack(pages: "box=deploy\\nparent=pages\\n\\nbutton=deploy-go\\nparent=deploy\\ntitle=Promote\\naction=approve\\nshortcut=cmd+return\\n\\n")
 
         XCTAssertTrue(key("return", isCommand: true))
 
@@ -125,7 +123,7 @@ final class CardStackTests: PanelCase {
     }
 
     func testReturnOpensTheSheetOfACardWhoseButtonTakesCommandReturn() async throws {
-        try await openPanel()
+        try await openStack()
 
         XCTAssertTrue(key("return"))
 
@@ -134,7 +132,7 @@ final class CardStackTests: PanelCase {
     }
 
     func testReturnOpensTheRouteOfTheShownPageOverTheFirstSheet() async throws {
-        try await openPanel(pages: deploy + disk.replacingOccurrences(of: "parent=pages", with: "parent=pages\\naction=route push disk"))
+        try await openStack(pages: deploy + disk.replacingOccurrences(of: "parent=pages", with: "parent=pages\\naction=route push disk"))
         XCTAssertTrue(key("right"))
 
         XCTAssertTrue(key("return"))
@@ -147,7 +145,7 @@ final class CardStackTests: PanelCase {
 
     func testAButtonThatPushesARouteFromTheCardPutsTheFirstSheetBehindIt() async throws {
         takeCalls()
-        try await openPanel(pages: deploy + disk.replacingOccurrences(of: "title=Clean", with: "title=Clean\\naction=route push disk\\nclose=false"))
+        try await openStack(pages: deploy + disk.replacingOccurrences(of: "title=Clean", with: "title=Clean\\naction=route push disk\\nclose=false"))
         XCTAssertTrue(key("right"))
 
         XCTAssertTrue(key("return", isCommand: true))
@@ -159,7 +157,7 @@ final class CardStackTests: PanelCase {
     }
 
     func testTheRouteOfAnOnlyPageOpensWithNoSheetBehindIt() async throws {
-        try await openPanel(pages: disk.replacingOccurrences(of: "parent=pages", with: "parent=pages\\naction=route push disk"))
+        try await openStack(pages: disk.replacingOccurrences(of: "parent=pages", with: "parent=pages\\naction=route push disk"))
 
         XCTAssertTrue(key("return"))
 
@@ -168,7 +166,7 @@ final class CardStackTests: PanelCase {
     }
 
     func testAHeldKeyPressesNothing() async throws {
-        try await openPanel()
+        try await openStack()
 
         XCTAssertTrue(key("return", isCommand: true, isRepeat: true))
         XCTAssertTrue(key("backspace"))
@@ -177,7 +175,7 @@ final class CardStackTests: PanelCase {
     }
 
     func testTheHintNamesTheKeysAndTheWordsOfTheShownPage() async throws {
-        try await openPanel()
+        try await openStack()
 
         XCTAssertEqual(model.hintLead, ["9m left"])
         XCTAssertTrue(model.hint.text.hasPrefix("⌘⏎ Promote   ⌫ Cancel"), model.hint.text)
@@ -194,7 +192,7 @@ final class CardStackTests: PanelCase {
 
     func testTheHintLeavesOutTheKeysThatAFilledButtonShowsItself() async throws {
         let filled = "box=ship\\nparent=pages\\n\\nbutton=reject\\nparent=ship\\nclass=grow\\ntitle=Cancel\\nshortcut=backspace\\n\\nbutton=approve\\nparent=ship\\nclass=bg-accent\\ntitle=Ship\\nshortcut=cmd+return\\n\\n"
-        try await openPanel(pages: filled + disk)
+        try await openStack(pages: filled + disk)
 
         XCTAssertFalse(model.hint.text.contains("⌘⏎"), model.hint.text)
         XCTAssertFalse(model.hint.text.contains("⌫"), model.hint.text)
@@ -206,7 +204,7 @@ final class CardStackTests: PanelCase {
     }
 
     func testAButtonThatShowsOnlyInTheHintTakesItsKey() async throws {
-        try await openPanel(pages: "box=note\\nparent=pages\\n\\ntext=words\\nparent=note\\nvalue=Done\\n\\nbutton=dismiss\\nparent=note\\nclass=hidden hint:flex\\ntitle=Dismiss\\nshortcut=backspace\\n\\n")
+        try await openStack(pages: "box=note\\nparent=pages\\n\\ntext=words\\nparent=note\\nvalue=Done\\n\\nbutton=dismiss\\nparent=note\\nclass=hidden hint:flex\\ntitle=Dismiss\\nshortcut=backspace\\n\\n")
 
         XCTAssertEqual(run?.state.face.shown(in: Style.Variant.card(.strip), page: 0).contains("dismiss"), false)
         XCTAssertTrue(model.hint.text.hasPrefix("⌫ Dismiss"), model.hint.text)
