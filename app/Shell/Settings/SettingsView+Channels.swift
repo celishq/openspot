@@ -39,7 +39,6 @@ extension SettingsView {
         }
         if let channel = shownChannel {
             group(channel.name) { channelLines(channel) }
-                .task(id: channel.server) { await book.readMailDoor(of: channel) }
         }
     }
 
@@ -51,11 +50,6 @@ extension SettingsView {
     private func channelLines(_ channel: Channel) -> some View {
         setting("Send to it", book.isConnected(channel) ? channel.command : "Your Mac isn't connected to this channel now.") {
             Button("Copy Command") { act { await $0.copy(channel.command) } }
-        }
-        if let address = book.mailAddress(of: channel) {
-            setting("Email to it", "\(address)\n\(Channel.mailLog)") {
-                Button("Copy Address") { act { await $0.copy(address) } }
-            }
         }
         setting("Keep messages", "How long a message waits when your Mac is off.") {
             Picker("", selection: Binding(get: { channel.keep }, set: { keep in act { await $0.change(channel, keep: keep) } })) {

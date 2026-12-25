@@ -35,6 +35,9 @@ To try it, open the Settings of Builds, click Add a Channel, and copy its comman
 curl -d 'Build 214 passed' https://api.openspot.sh/channels/<address>
 ```
 
+Your spot can also make its channel from a button of its own, with
+[`channel add`](../reference/commands-keep.md#channel-add).
+
 To take only some messages, give a regular expression in place of `true`, such as `"^Build "`.
 [Events](../reference/protocol.md#events) lists what comes with a message, and says when one waits or comes twice.
 

@@ -85,6 +85,10 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
         return request.isByPerson || request.install == .open
     }
 
+    var isPressed: Bool {
+        request.map { $0.isByPerson && $0.chain.isEmpty } ?? false
+    }
+
     @MainActor
     func markPage() {
         call?.marks.insert(.page)

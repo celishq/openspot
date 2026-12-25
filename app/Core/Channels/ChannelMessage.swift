@@ -34,7 +34,7 @@ public struct ChannelMessage: Equatable, Sendable {
     var message: Message {
         let fields: [(String, String?)] = [
             ("value", isTakenBack ? nil : text), ("message", id), ("version", isTakenBack ? nil : version), ("channel", channelName), ("address", channel), ("sent", sent.formatted(.iso8601)),
-            ("wait", waitsUntil?.formatted(.iso8601)), ("from", value(of: "from")), ("subject", value(of: "subject"))
+            ("wait", waitsUntil?.formatted(.iso8601))
         ]
         return Message(eventName, inputs: fields.compactMap { name, value in value.map { TextBlock.Field(key: "openspot.\(name)", value: $0) } })
     }
