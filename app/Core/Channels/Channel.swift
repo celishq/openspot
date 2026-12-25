@@ -4,7 +4,6 @@ public struct Channel: Equatable, Identifiable, Sendable {
     public static let shortestKeep = 60
     public static let longestKeep = 604_800
     public static let usualKeep = 86_400
-    public static let mailLog = "Cloudflare, which delivers it, logs its sender, its address and its subject for about 30 days."
     private static let cardKind = 30078
     private static let cardName = "openspot.channel"
     private static let vanishKind = 62
@@ -28,10 +27,6 @@ public struct Channel: Equatable, Identifiable, Sendable {
 
     public var webAddress: String {
         "\(server)/channels/\(id)"
-    }
-
-    public func mailAddress(at door: String) -> String {
-        door.replacing("@", with: "+\(id)@", maxReplacements: 1)
     }
 
     static func isAddress(_ text: String) -> Bool {

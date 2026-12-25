@@ -11,7 +11,7 @@ final class SpotEventTests: XCTestCase {
     }
 
     private func sent(_ event: SpotEvent) -> Set<String> {
-        let tags = [["wait", "1"], ["from", "a"], ["subject", "a"]]
+        let tags = [["wait", "1"]]
         let kinds = [EventName.channelMessage: 1, EventName.channelRemove: GiftMessage.removalKind]
         if let kind = kinds[event.name] {
             let gift = GiftMessage(id: "1", kind: kind, sender: "a", createdAt: 1, tags: tags, content: "a")
