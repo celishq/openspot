@@ -210,6 +210,7 @@ private struct Keycap: View {
 
     @State private var isIn = false
     @Environment(\.spotIsHeld) private var isHeld
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let face = KeyFace(size: size, radius: Self.corner)
@@ -221,7 +222,7 @@ private struct Keycap: View {
                 legend(face).modifier(SpotSecondaryText())
             }
             .spotShown(!cap.isSlot)
-            face.strokeBorder(.secondary.opacity(SpotTheme.track), style: StrokeStyle(lineWidth: Self.dashLine, dash: Self.dash))
+            face.strokeBorder(.secondary.opacity(SpotTheme.track.amount(isDark: scheme == .dark)), style: StrokeStyle(lineWidth: Self.dashLine, dash: Self.dash))
                 .spotShown(cap.isSlot)
             ZStack {
                 face.inset(by: -Self.glow).strokeBorder(SpotTheme.accent.opacity(SpotTheme.capGlow), lineWidth: Self.glow)

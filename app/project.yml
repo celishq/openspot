@@ -383,6 +383,10 @@ targets:
       - path: Shell/Surface/SpotSpring.swift
       - path: Shell/Surface/SpotMotion.swift
       - path: Shell/Theme/SpotTextWidth.swift
+      - path: Shell/Theme/SpotColor.swift
+      - path: Shell/Theme/SpotPalette.swift
+      - path: Shell/Theme/NSAppearance+Look.swift
+      - path: Shell/Theme/ThemeColor+AppKit.swift
       - path: Shell/Field/SpotFieldLines.swift
       - path: Shell/Field/SpotFieldArea.swift
       - path: Shell/Kinds/Parts/KeyedTitleLayout.swift

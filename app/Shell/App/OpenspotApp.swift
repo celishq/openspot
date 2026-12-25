@@ -72,7 +72,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         model.take(theme)
         appearanceWatch = NSApp.observe(\.effectiveAppearance, options: [.initial, .new]) { [weak self] app, _ in
             MainActor.assumeIsolated {
-                let appearance: Style.Variant = SpotTheme.isDark(app.effectiveAppearance) ? .dark : .light
+                let appearance: Style.Variant = app.effectiveAppearance.isDark ? .dark : .light
                 self?.model.runs.take(appearance: appearance)
             }
         }
