@@ -4,7 +4,7 @@ const file = "words.json"
 /** The days until a word comes back from each box, when Review After names none. */
 const usualCadence = [1, 2, 4, 8, 16]
 
-/** The box of the word at which its reverse starts. */
+/** The box of a front at which its back starts. */
 const reverseBox = 3
 
 /** The most pages of a card. */
@@ -49,7 +49,7 @@ function laterEnd(choice, now) {
   return now.getTime() + (parseInt(choice) || 1) * 3600000
 }
 
-// Cascade
+// Settings
 
 /** The days of each box, from words such as `1, 2, 4`. */
 function cadence(text) {
@@ -62,66 +62,216 @@ function whole(value, usual, least, most) {
   return Number.isFinite(value) ? Math.min(Math.max(Math.floor(value), least), most) : usual
 }
 
-/** The word after an answer to one of its sides. Knew It moves the side up a box, and out of the last one it is learned.
- * Forgot moves it to the first. */
-function answered(word, side, knew, now, steps) {
-  const old = word.cards[side] ?? { box: 1, answers: [] }
-  const box = Math.min(old.box, steps.length)
-  const answers = [...old.answers, { at: now.toISOString(), knew }]
-  const isLearned = knew && box === steps.length
-  const next = knew ? Math.min(box + 1, steps.length) : 1
-  const card = isLearned ? { box, isLearned, answers } : { box: next, due: dayOf(now, steps[next - 1]), answers }
-  const cards = { ...word.cards, [side]: card }
-  const { back } = cards
-  if (side === "front" && !back?.due && !back?.isLearned && (isLearned || next >= reverseBox)) cards.back = { box: 1, due: dayOf(now, 1), answers: back?.answers ?? [] }
-  return { ...word, cards }
+// Texts
+
+/** Text on one line, with no space at its ends. */
+function clean(text) {
+  return String(text ?? "").replace(/\s+/g, " ").trim()
 }
 
-/** The word back in the first box today, with its answers kept. Its reverse waits to start again. */
-function restarted(word, now) {
-  const { front, back } = word.cards
-  const cards = { front: { box: 1, due: dayOf(now), answers: front?.answers ?? [] } }
-  if (back) cards.back = { box: 1, answers: back.answers }
-  return { ...word, cards }
+/** Whether two texts are the same, in any case. */
+function isSame(one, other) {
+  return clean(one).toLowerCase() === clean(other).toLowerCase()
 }
 
-/** Whether a word is `new`, `learning` or `learned`. */
-function stateOf(word) {
-  const { front, back } = word.cards
-  if (!front) return "new"
-  return front.isLearned && back?.isLearned ? "learned" : "learning"
-}
-
-/** The id of a card: its word and the side it shows first. */
-function keyOf({ word, side }) {
-  return `${word.id}.${side}`
-}
-
-/** The cards of the words that wait for their day, the one that waits longest first. */
-function waiting(words) {
-  return words.flatMap((word) => ["front", "back"].map((side) => ({ word, side, due: word.cards[side]?.due }))).filter(({ due }) => due)
-    .sort((one, other) => (one.due < other.due ? -1 : one.due > other.due ? 1 : 0))
-}
-
-/** The cards to review now, one for each word: those whose day has come, then as many new words as the day has left. */
-function dueCards(words, now, settings) {
-  const today = dayOf(now)
-  const old = waiting(words).filter(({ due }) => due <= today)
-  const started = words.filter(({ cards }) => cards.front?.answers.length && dayOf(new Date(cards.front.answers[0].at)) === today).length
-  const left = Math.max(0, whole(settings.fresh, 10, 0, 1000) - started)
-  const fresh = words.filter((word) => stateOf(word) === "new").slice(0, left).map((word) => ({ word, side: "front" }))
-  return [...old, ...fresh].filter((card, index, all) => all.findIndex(({ word }) => word === card.word) === index)
+/** The words that the lines of a text name, each as `front | back | example`. */
+function entries(text) {
+  return text.split("\n").map((line, index) => ({ parts: line.split("|").map(clean), number: index + 1 })).filter(({ parts }) => parts.some(Boolean)).map(({ parts, number }) => {
+    const [front, back, ...example] = parts
+    if (!front || !back) throw new Error(`Line ${number} needs a word and its translation, such as la cuchara | the spoon.`)
+    return { front, back, example: example.join(" | ") }
+  })
 }
 
 // Words
 
-/** The kept words. Only a missing file holds none, so a fault never leads to a write over them. */
-async function read(env) {
-  const text = await env.file.read(file).catch((error) => {
-    if (error.cause === 1) return ""
-    throw error
-  })
-  return text ? JSON.parse(text).words : []
+/** One direction of a word, `front` or `back` by the text that it asks, with its box, the day it comes back and its answers. */
+class Side {
+  constructor(word, name, { box = 1, due, isLearned = false, answers = [] } = {}) {
+    Object.assign(this, { word, name, box, due, isLearned, answers })
+  }
+
+  /** The id of the side, such as `w1.front`. */
+  get key() {
+    return `${this.word.id}.${this.name}`
+  }
+
+  /** The text that the side asks. */
+  get question() {
+    return this.word[this.name]
+  }
+
+  /** The text that answers it. */
+  get answer() {
+    return this.word[this.name === "front" ? "back" : "front"]
+  }
+
+  /** Whether the side was ever asked, or waits for its day. */
+  get isStarted() {
+    return Boolean(this.due) || this.isLearned
+  }
+
+  /** Whether the side is to review. The front of a new word always is. */
+  isDue(now) {
+    return this.due ? this.due <= dayOf(now) : this.name === "front" && !this.isStarted
+  }
+
+  /** Puts the side in the first box, to come back on a day, or to wait for its start with none. Its answers stay. */
+  startOver(due) {
+    Object.assign(this, { box: 1, due, isLearned: false })
+  }
+
+  /** Takes an answer. Knew It moves the side up a box, and out of the last one it is learned. Forgot moves it to the first. */
+  take(knew, now, steps) {
+    const box = Math.min(this.box, steps.length)
+    this.answers.push({ at: now.toISOString(), knew })
+    this.isLearned = knew && box === steps.length
+    this.box = knew ? Math.min(box + 1, steps.length) : 1
+    this.due = this.isLearned ? undefined : dayOf(now, steps[this.box - 1])
+  }
+
+  toJSON() {
+    const { box, due, isLearned, answers } = this
+    return { box, due, isLearned, answers }
+  }
+}
+
+/** A word of a deck with its translation, and a side for each direction. */
+class Word {
+  constructor({ id, deck, front, back, example = "", sides = {} }) {
+    Object.assign(this, { id, deck, front, back, example })
+    this.sides = { front: new Side(this, "front", sides.front), back: new Side(this, "back", sides.back) }
+  }
+
+  /** Whether the word is `new`, `learning` or `learned`. */
+  get state() {
+    const { front, back } = this.sides
+    if (!front.isStarted) return "new"
+    return front.isLearned && back.isLearned ? "learned" : "learning"
+  }
+
+  /** The first day that a side comes back, if one waits. */
+  get due() {
+    return Object.values(this.sides).map(({ due }) => due).filter(Boolean).sort()[0]
+  }
+
+  /** Takes an answer to a side. The back starts the day after the front reaches its box, or is learned. */
+  take(side, knew, now, steps) {
+    const { front, back } = this.sides
+    side.take(knew, now, steps)
+    if (side === front && !back.isStarted && (front.isLearned || front.box >= reverseBox)) back.startOver(dayOf(now, 1))
+  }
+
+  /** Starts the word over today, with its answers kept. */
+  startOver(now) {
+    this.sides.front.startOver(dayOf(now))
+    this.sides.back.startOver()
+  }
+}
+
+/** Every word of the person, in the order they were added. */
+class Book {
+  constructor(words) {
+    this.words = words.map((word) => new Word(word))
+  }
+
+  /** The kept book. Only a missing file holds no words, so a fault never leads to a write over them. */
+  static async read(env) {
+    const text = await env.file.read(file).catch((error) => {
+      if (error.cause === 1) return ""
+      throw error
+    })
+    return new Book(text ? JSON.parse(text).words : [])
+  }
+
+  /** Keeps the book as `act` leaves it, and gives back what `act` gave. */
+  static change(env, act) {
+    return inTurn(async () => {
+      const book = await Book.read(env)
+      const result = act(book)
+      await book.keep(env)
+      return result
+    })
+  }
+
+  async keep(env) {
+    await env.file.write(file, { stdin: JSON.stringify({ words: this.words }, null, 1) })
+  }
+
+  /** The decks by name, each once in any case, the oldest first. */
+  get decks() {
+    return this.words.map(({ deck }) => deck).filter((deck, index, all) => all.findIndex((one) => isSame(one, deck)) === index)
+  }
+
+  /** The deck that a word goes to when it names none: that of the newest word. */
+  get usualDeck() {
+    return this.words.at(-1)?.deck
+  }
+
+  /** The name of a deck as the book spells it, or as given when it is new. */
+  spelled(deck) {
+    return this.decks.find((one) => isSame(one, deck)) ?? clean(deck)
+  }
+
+  /** The words of a deck, or every word with none. */
+  wordsOf(deck) {
+    return deck ? this.words.filter((word) => isSame(word.deck, deck)) : this.words
+  }
+
+  /** The word with the id. */
+  word(id) {
+    const word = this.words.find((one) => one.id === id)
+    if (!word) throw new Error(id ? `No word has the id ${id}.` : "Give the id of the word, which list gives.")
+    return word
+  }
+
+  /** The side with the key, if its word is still here. */
+  side(key) {
+    const at = key.lastIndexOf(".")
+    return this.words.find(({ id }) => id === key.slice(0, at))?.sides[key.slice(at + 1)]
+  }
+
+  /** Adds each entry that the deck does not have, and gives how many it added and skipped. */
+  add(some, deck) {
+    const home = this.spelled(clean(deck) || this.usualDeck || firstDeck)
+    const count = this.words.length
+    for (const { front, back, example } of some) {
+      if (this.wordsOf(home).some((word) => isSame(word.front, front))) continue
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+      this.words.push(new Word({ id, deck: home, front: clean(front), back: clean(back), example: clean(example) }))
+    }
+    const added = this.words.length - count
+    return { added, skipped: some.length - added }
+  }
+
+  /** Changes the texts of a word that are given, and keeps its progress. */
+  change(id, { front, back, example, deck }) {
+    const word = this.word(id)
+    const others = new Book(this.words.filter((one) => one !== word))
+    const next = { front: clean(front) || word.front, back: clean(back) || word.back, example: example === undefined ? word.example : clean(example), deck: others.spelled(clean(deck) || word.deck) }
+    if (others.wordsOf(next.deck).some((one) => isSame(one.front, next.front))) throw new Error(`${next.deck} already has ${next.front}.`)
+    Object.assign(word, next)
+  }
+
+  /** Removes a word and its progress. */
+  remove(id) {
+    this.words.splice(this.words.indexOf(this.word(id)), 1)
+  }
+
+  /** The sides to review now, one for each word: those whose day has come, the longest wait first, then as many new words as
+   * the day has left. */
+  due(now, settings) {
+    const old = this.words.flatMap(({ sides }) => [sides.front, sides.back]).filter((side) => side.due && side.isDue(now)).sort(byDue)
+    const started = this.words.filter(({ sides }) => sides.front.answers.length && dayOf(new Date(sides.front.answers[0].at)) === dayOf(now)).length
+    const left = Math.max(0, whole(settings.fresh, 10, 0, 1000) - started)
+    const fresh = this.words.filter(({ state }) => state === "new").slice(0, left).map(({ sides }) => sides.front)
+    return [...old, ...fresh].filter((side, index, all) => all.findIndex(({ word }) => word === side.word) === index)
+  }
+}
+
+/** The order of two words or sides by the day they come back. */
+function byDue(one, other) {
+  return one.due < other.due ? -1 : one.due > other.due ? 1 : 0
 }
 
 /** The change that runs now. The next one waits for it, so that none is lost. */
@@ -134,153 +284,77 @@ function inTurn(act) {
   return next
 }
 
-/** Keeps the words. */
-async function keep(words, env) {
-  await env.file.write(file, { stdin: JSON.stringify({ words }, null, 1) })
-}
-
-/** Text on one line, with no space at its ends. */
-function clean(text) {
-  return String(text ?? "").replace(/\s+/g, " ").trim()
-}
-
-/** Whether two texts are the same word, in any case. */
-function isSame(one, other) {
-  return clean(one).toLowerCase() === clean(other).toLowerCase()
-}
-
-/** The word of a deck with this front, if there is one. */
-function found(words, deck, front) {
-  return words.find((word) => isSame(word.deck, deck) && isSame(word.front, front))
-}
-
-/** The words that the lines of a text name, each as `front | back | example`. */
-function entries(text) {
-  return text.split("\n").map((line, index) => ({ parts: line.split("|").map(clean), number: index + 1 })).filter(({ parts }) => parts.some(Boolean)).map(({ parts, number }) => {
-    const [front, back, ...example] = parts
-    if (!front || !back) throw new Error(`Line ${number} needs a word and its translation, such as la cuchara | the spoon.`)
-    return { front, back, example: example.join(" | ") }
-  })
-}
-
-/** The deck that a word goes to when it names none: that of the newest word. */
-function usualDeck(words) {
-  return words.at(-1)?.deck ?? ""
-}
-
-/** The decks by name, each once in any case, the oldest first. */
-function deckNames(words) {
-  return words.map(({ deck }) => deck).filter((deck, index, all) => all.findIndex((one) => isSame(one, deck)) === index)
-}
-
-/** The name of a deck as its words spell it, or as given when it is new. */
-function spelled(words, deck) {
-  return deckNames(words).find((one) => isSame(one, deck)) ?? clean(deck)
-}
-
-/** Adds each entry that its deck does not have, and gives how many it added and skipped. */
-function addAll(some, deck, env) {
-  return inTurn(async () => {
-    const words = await read(env)
-    const count = words.length
-    const home = spelled(words, clean(deck) || usualDeck(words) || firstDeck)
-    for (const { front, back, example } of some) {
-      if (found(words, home, front)) continue
-      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
-      words.push({ id, deck: home, front: clean(front), back: clean(back), example: clean(example), cards: {} })
-    }
-    const added = words.length - count
-    if (added) await keep(words, env)
-    return { added, skipped: some.length - added }
-  })
-}
-
-/** Changes the words so that the one with the id becomes what `act` gives, or leaves with nothing. */
-function changeWord(id, env, act) {
-  return inTurn(async () => {
-    const words = await read(env)
-    const index = words.findIndex((word) => word.id === id)
-    if (index < 0) throw new Error(`No word has the id ${id}.`)
-    const next = act(words[index], words)
-    words.splice(index, 1, ...(next ? [next] : []))
-    await keep(words, env)
-  })
-}
-
-/** Changes the texts of a word that the input gives, and keeps its progress. */
-function rewrite(id, input, env) {
-  return changeWord(id, env, (word, words) => {
-    const next = { ...word }
-    for (const key of ["front", "back", "example", "deck"]) if (input[key] !== undefined && (key === "example" || clean(input[key]))) next[key] = clean(input[key])
-    const others = words.filter((one) => one !== word)
-    next.deck = spelled(others, next.deck)
-    const twin = found(others, next.deck, next.front)
-    if (twin) throw new Error(`${twin.deck} already has ${next.front}.`)
-    return next
-  })
-}
-
 // Review
 
-/** The cards that this open of the panel shows, by their ids, and those of them that show their answer. */
-async function session(env) {
-  const kept = await env.cache.get("session")
-  return kept ? JSON.parse(kept.value) : { cards: [], shown: [] }
+/** What this open of the panel asks: the key of each side, and whether it shows its answer. */
+class Session {
+  constructor(asks = []) {
+    this.asks = asks
+  }
+
+  static async read(env) {
+    return new Session(JSON.parse((await env.cache.get("session"))?.value || "[]"))
+  }
+
+  /** Keeps the session as `act` leaves it. */
+  static change(env, act) {
+    return inTurn(async () => {
+      const session = await Session.read(env)
+      await act(session)
+      await session.keep(env)
+    })
+  }
+
+  /** The session of an open, with nothing to ask while you put it off. */
+  static async start(book, now, env) {
+    const later = Number((await env.cache.get("later"))?.value ?? 0)
+    const due = later > now.getTime() ? [] : book.due(now, env.settings).slice(0, whole(env.settings.batch, 5, 1, mostPages))
+    const session = new Session(due.map(({ key }) => ({ key, isShown: false })))
+    await session.keep(env)
+    return session
+  }
+
+  async keep(env) {
+    await env.cache.set("session", JSON.stringify(this.asks))
+  }
+
+  /** The ask of a side, if the session still has it. */
+  ask(key) {
+    return this.asks.find((ask) => ask.key === key)
+  }
+
+  /** The sides that are still to review, each with whether it shows its answer. */
+  pages(book, now) {
+    return this.asks.map(({ key, isShown }) => ({ side: book.side(key), isShown })).filter(({ side }) => side?.isDue(now))
+  }
 }
 
-/** Keeps the session. */
-async function keepSession(next, env) {
-  await env.cache.set("session", JSON.stringify(next))
-}
-
-/** Starts the session of an open, with no card while you put them off. */
-async function startSession(words, now, env) {
-  const later = Number((await env.cache.get("later"))?.value ?? 0)
-  const due = later > now.getTime() ? [] : dueCards(words, now, env.settings).slice(0, whole(env.settings.batch, 5, 1, mostPages))
-  const next = { cards: due.map(keyOf), shown: [] }
-  await keepSession(next, env)
-  return next
-}
-
-/** The card with the id, when its word is new or its day has come. */
-function cardOf(key, words, now) {
-  const at = key.lastIndexOf(".")
-  const [id, side] = [key.slice(0, at), key.slice(at + 1)]
-  const word = words.find((one) => one.id === id)
-  if (!word) return null
-  const isDue = word.cards[side] ? word.cards[side].due <= dayOf(now) : side === "front"
-  return isDue ? { word, side } : null
-}
-
-/** Takes the answer to the card that a press is on, once it shows its answer. */
+/** Takes the answer to the side that a press is on, once it shows its answer. */
 function answer(input, knew, env) {
-  const key = input["openspot.item.data.card"]
-  return inTurn(async () => {
-    const { cards, shown } = await session(env)
-    if (!cards.includes(key) || !shown.includes(key)) return
-    const [words, now] = [await read(env), new Date()]
-    const card = cardOf(key, words, now)
-    if (card) {
-      words[words.indexOf(card.word)] = answered(card.word, card.side, knew, now, cadence(env.settings.cadence))
-      await keep(words, env)
+  const key = input["openspot.item.data.side"]
+  return Session.change(env, async (session) => {
+    if (!session.ask(key)?.isShown) return
+    const [book, now] = [await Book.read(env), new Date()]
+    const side = book.side(key)
+    if (side?.isDue(now)) {
+      side.word.take(side, knew, now, cadence(env.settings.cadence))
+      await book.keep(env)
     }
-    await keepSession({ cards: cards.filter((one) => one !== key), shown: shown.filter((one) => one !== key) }, env)
+    session.asks = session.asks.filter((ask) => ask.key !== key)
   })
 }
 
 // Card
 
-/** The page of a card: its word, then its translation and its example once they show, over its two buttons. */
-function face(card, isShown, namesDeck) {
-  const { word, side } = card
-  const key = keyOf(card)
-  const other = side === "front" ? "back" : "front"
-  const button = (action, title, shortcut) => ({ button: `${key}.${action}`, title, class: "grow", action, shortcut, close: "false", "data.card": key })
+/** The page of a side: its question, then its answer and an example once they show, over its two buttons. */
+function sidePage({ side, isShown }, namesDeck) {
+  const { key, word } = side
+  const button = (action, title, shortcut) => ({ button: `${key}.${action}`, title, class: "grow", action, shortcut, close: "false", "data.side": key })
   return { box: key, class: "grow gap-inner", children: [
     { box: `${key}.words`, class: "grow items-center justify-center", children: [
       ...(namesDeck ? [{ text: `${key}.deck`, class: "font-detail text-secondary truncate", value: word.deck }] : []),
-      { text: `${key}.word`, class: `font-heading font-semibold text-center text-fit ${isShown || namesDeck ? "truncate" : "line-clamp-2"}`, value: word[side] },
-      ...(isShown ? [{ text: `${key}.answer`, class: "font-subheading text-center truncate text-fit", value: word[other] }] : []),
+      { text: `${key}.word`, class: `font-heading font-semibold text-center text-fit ${isShown || namesDeck ? "truncate" : "line-clamp-2"}`, value: side.question },
+      ...(isShown ? [{ text: `${key}.answer`, class: "font-subheading text-center truncate text-fit", value: side.answer }] : []),
       ...(isShown && word.example ? [{ text: `${key}.example`, class: "font-detail text-secondary text-center truncate", value: word.example }] : []),
     ] },
     { box: `${key}.buttons`, class: "flex-row gap-inner", children: isShown
@@ -297,36 +371,32 @@ function deckValue(deck) {
 }
 
 /** The decks as the options of a menu. */
-function deckOptions(words) {
-  return deckNames(words).map((deck, index) => ({ option: `deck-${index}`, title: deck, value: deckValue(deck) }))
+function deckOptions(book) {
+  return book.decks.map((deck, index) => ({ option: `deck-${index}`, title: deck, value: deckValue(deck) }))
 }
 
 /** The deck that the menu over the list shows, or nothing for all of them. */
-async function filterDeck(words, env) {
+async function filterDeck(book, env) {
   const value = (await env.cache.get("filter"))?.value
-  const decks = deckNames(words)
-  return decks.length > 1 ? decks.find((deck) => deckValue(deck) === value) : undefined
+  return book.decks.length > 1 ? book.decks.find((deck) => deckValue(deck) === value) : undefined
 }
 
 /** The menu over the list, which shows one deck or all of them. */
-function deckMenu(words, deck) {
+function deckMenu(book, deck) {
   return { field: "filter", type: "choice", class: "card:hidden self-start", value: deck ? deckValue(deck) : "all", children: [
-    { option: "all", title: "All Decks" }, ...deckOptions(words),
+    { option: "all", title: "All Decks" }, ...deckOptions(book),
   ] }
 }
 
 /** The list of the words, in a group for each state, with the day that each one comes back. */
-function wordList(words, now) {
-  const next = new Map(waiting(words).reverse().map(({ word, due }) => [word, due]))
-  const namesDeck = deckNames(words).length > 1
+function wordList(words, namesDeck, now) {
   const parts = groups.map(([state, title]) => {
-    const some = words.filter((word) => stateOf(word) === state)
-    if (state === "learning") some.sort((one, other) => (next.get(one) < next.get(other) ? -1 : next.get(one) > next.get(other) ? 1 : 0))
-    return { state, title, some }
+    const some = words.filter((word) => word.state === state)
+    return { state, title, some: state === "learning" ? some.sort(byDue) : some }
   }).filter(({ some }) => some.length)
   const row = (word) => ({
-    item: word.id, title: word.front, close: "false", hides: stateOf(word) === "new" ? ["restart"] : [],
-    detail: [word.back, namesDeck ? word.deck : "", next.has(word) ? dayWords(next.get(word), now) : ""].filter(Boolean).join(" · "),
+    item: word.id, title: word.front, close: "false", hides: word.state === "new" ? ["restart"] : [],
+    detail: [word.back, namesDeck ? word.deck : "", word.due ? dayWords(word.due, now) : ""].filter(Boolean).join(" · "),
   })
   return { box: "words", role: "list", recents: "false", new: "add", class: "card:hidden", children: [
     ...parts.flatMap(({ state, title, some }) => [
@@ -335,7 +405,7 @@ function wordList(words, now) {
     ]),
     { button: "press", title: "Edit", close: "false" },
     { button: "restart", title: "Start Over", icon: "arrow.counterclockwise", confirm: "Starting the word over.", close: "false" },
-    { button: "discard", title: "Remove", icon: "trash", shortcut: "cmd+backspace", confirm: "Removing the word.", close: "false" },
+    { button: "remove", title: "Remove", icon: "trash", shortcut: "cmd+backspace", confirm: "Removing the word.", close: "false" },
   ] }
 }
 
@@ -350,95 +420,100 @@ function guide() {
   ] }
 }
 
-/** The whole answer, with the list of one deck when it is given: the card with a page for each word to review, which takes no room with none, and the sheet. */
-function frame(words, { cards, shown }, now, deck) {
-  const due = cards.map((key) => cardOf(key, words, now)).filter(Boolean)
-  const namesDeck = deckNames(words).length > 1
+/** The whole answer: the card with a page for each side to review, which takes no room with none, and the sheet with the
+ * list of a deck, or of every word with none. */
+function frame(book, session, now, deck) {
+  const pages = session.pages(book, now)
+  const hasDecks = book.decks.length > 1
   return [
-    { frame: "", class: "gap-inner", ...(due.length ? { rows: "2" } : {}) },
-    ...(due.length ? [{ box: "due", role: "stack", class: "grow sheet:hidden", children: due.map((card) => face(card, shown.includes(keyOf(card)), namesDeck)) }] : []),
-    ...(words.length ? [...(namesDeck ? [deckMenu(words, deck)] : []), wordList(deck ? words.filter((word) => isSame(word.deck, deck)) : words, now), { button: "prompt", class: "card:hidden", title: "Copy Prompt for Your Agent", icon: "doc.on.doc", scope: "spot" }] : [guide()]),
+    { frame: "", class: "gap-inner", ...(pages.length ? { rows: "2" } : {}) },
+    ...(pages.length ? [{ box: "due", role: "stack", class: "grow sheet:hidden", children: pages.map((page) => sidePage(page, hasDecks)) }] : []),
+    ...(hasDecks ? [deckMenu(book, deck)] : []),
+    ...(book.words.length ? [wordList(book.wordsOf(deck), hasDecks && !deck, now), { button: "prompt", class: "card:hidden", title: "Copy Prompt for Your Agent", icon: "doc.on.doc", scope: "spot" }] : [guide()]),
   ]
 }
 
+// Form
+
 /** The form of a word, for a new one and an edit alike. Its deck is a menu once there is one. */
-function wordForm(words, word, action) {
+function wordForm(action, title, book, { front, back, example, deck }) {
   return [
-    { form: action, title: action === "save" ? "Add a Word" : "Edit Word" },
-    { field: "front", title: "Word", placeholder: "la cuchara", value: word.front, required: "true" },
-    { field: "back", title: "Translation", placeholder: "the spoon", value: word.back, required: "true" },
-    { field: "example", title: "Example", placeholder: "Necesito una cuchara.", value: word.example },
-    words.length
-      ? { field: "deck", title: "Deck", type: "choice", value: deckValue(word.deck), children: [...deckOptions(words), { option: "new", title: "New Deck…", icon: "plus" }] }
+    { form: action, title },
+    { field: "front", title: "Word", placeholder: "la cuchara", value: front, required: "true" },
+    { field: "back", title: "Translation", placeholder: "the spoon", value: back, required: "true" },
+    { field: "example", title: "Example", placeholder: "Necesito una cuchara.", value: example },
+    book.words.length
+      ? { field: "into", title: "Deck", type: "choice", value: deckValue(deck), children: [...deckOptions(book), { option: "new", title: "New Deck…", icon: "plus" }] }
       : { field: "named", title: "Deck", placeholder: "Spanish" },
   ]
 }
 
-/** Hands `act` the word of a sent form. When its deck is new, the word waits while a form of one field asks for the name. */
-async function takeForm(action, input, env, act) {
-  const id = input["openspot.item"] ?? ""
-  if (input.deck === "new") {
-    await env.cache.set("draft", JSON.stringify({ id, front: input.front, back: input.back, example: input.example }))
-    return [{ form: action, title: "New Deck" }, { field: "named", title: "Name", placeholder: "Spanish", required: "true" }]
-  }
-  const draft = input.front === undefined ? JSON.parse((await env.cache.get("draft"))?.value || "null") : input
-  if (!draft || (draft !== input && draft.id !== id)) throw new Error("The word is gone. Add it again.")
-  await act({ front: draft.front, back: draft.back, example: draft.example, deck: input.named ?? input.deck?.replace(/^deck:/, "") })
+/** The form that asks for the name of a new deck, while the texts of the word wait. */
+async function deckForm(action, { front, back, example }, env) {
+  await env.cache.set("draft", JSON.stringify({ front, back, example }))
+  return [{ form: action, title: "New Deck" }, { field: "named", title: "Name", placeholder: "Spanish", required: "true" }]
+}
+
+/** The texts and the deck that a sent form or an agent gives. The name of a new deck comes alone, after the texts. */
+async function given(input, env) {
+  const { front, back, example } = input.named && input.front === undefined ? JSON.parse((await env.cache.get("draft"))?.value || "{}") : input
+  return { front, back, example, deck: input.named ?? input.into?.replace(/^deck:/, "") ?? input.deck }
+}
+
+/** The id of the word that an agent names, or that a press is on. */
+function idOf(input) {
+  return input.id ?? input["openspot.item"]
 }
 
 /** Shows the words to review on the card and all of them in the sheet, and lets the person and an agent add, change and
  * remove words. */
 export default {
   async show(input, env) {
-    const [words, now] = [await read(env), new Date()]
+    const [book, now] = [await Book.read(env), new Date()]
     const isOpen = input["openspot.event"] === "openspot.panel.open"
-    return frame(words, isOpen ? await startSession(words, now, env) : await session(env), now, await filterDeck(words, env))
+    return frame(book, isOpen ? await Session.start(book, now, env) : await Session.read(env), now, await filterDeck(book, env))
   },
   async add(input, env) {
-    if (!input.words && !(clean(input.front) && clean(input.back))) {
-      const words = await read(env)
-      return wordForm(words, { front: clean(input.front), deck: (await filterDeck(words, env)) ?? usualDeck(words) }, "save")
+    const [front, isWhole] = [clean(input.front), clean(input.front) && clean(input.back)]
+    if (!input.words && !isWhole) {
+      const book = await Book.read(env)
+      return wordForm("save", "Add a Word", book, { front, deck: (await filterDeck(book, env)) ?? book.usualDeck })
     }
-    return addAll([...(clean(input.front) && clean(input.back) ? [input] : []), ...entries(input.words ?? "")], input.deck, env)
+    const some = [...(isWhole ? [input] : []), ...entries(input.words ?? "")]
+    return Book.change(env, (book) => book.add(some, input.deck))
   },
   async save(input, env) {
-    return takeForm("save", input, env, async (word) => {
-      const { added } = await addAll([word], word.deck, env)
-      if (!added) throw new Error(`You already have ${clean(word.front)}.`)
-    })
+    if (input.into === "new") return deckForm("save", input, env)
+    const word = await given(input, env)
+    const { added } = await Book.change(env, (book) => book.add([word], word.deck))
+    if (!added) throw new Error(`You already have ${clean(word.front)}.`)
   },
   async press(input, env) {
-    const words = await read(env)
-    const word = words.find(({ id }) => id === input["openspot.item"])
-    if (word) return wordForm(words, word, "update")
+    const book = await Book.read(env)
+    return wordForm("change", "Edit Word", book, book.word(idOf(input)))
   },
-  async update(input, env) {
-    return takeForm("update", input, env, (word) => rewrite(input["openspot.item"], word, env))
+  async change(input, env) {
+    if (input.into === "new") return deckForm("change", input, env)
+    const texts = await given(input, env)
+    await Book.change(env, (book) => book.change(idOf(input), texts))
   },
   async restart(input, env) {
-    await changeWord(input["openspot.item"], env, (word) => restarted(word, new Date()))
+    await Book.change(env, (book) => book.word(idOf(input)).startOver(new Date()))
   },
-  async discard(input, env) {
-    await changeWord(input["openspot.item"], env, () => null)
+  async remove(input, env) {
+    await Book.change(env, (book) => book.remove(idOf(input)))
+  },
+  async list({ deck }, env) {
+    const words = (await Book.read(env)).wordsOf(clean(deck))
+    return { words: words.map((word) => [word.id, word.deck, word.front, word.back, word.state].join(" | ")) }
   },
   async filter(input, env) {
     await env.cache.set("filter", input["openspot.value"])
   },
-  async list({ deck }, env) {
-    const words = (await read(env)).filter((word) => !clean(deck) || isSame(word.deck, deck))
-    return { words: words.map((word) => [word.id, word.deck, word.front, word.back, stateOf(word)].join(" | ")) }
-  },
-  async change(input, env) {
-    await rewrite(input.id, input, env)
-  },
-  async remove({ id }, env) {
-    await changeWord(id, env, () => null)
-  },
   async reveal(input, env) {
-    const key = input["openspot.item.data.card"]
-    await inTurn(async () => {
-      const { cards, shown } = await session(env)
-      if (cards.includes(key) && !shown.includes(key)) await keepSession({ cards, shown: [...shown, key] }, env)
+    await Session.change(env, (session) => {
+      const ask = session.ask(input["openspot.item.data.side"])
+      if (ask) ask.isShown = true
     })
   },
   async knew(input, env) {
@@ -448,9 +523,9 @@ export default {
     await answer(input, false, env)
   },
   async later(_, env) {
-    await inTurn(async () => {
+    await Session.change(env, async (session) => {
       await env.cache.set("later", laterEnd(env.settings.later, new Date()))
-      await keepSession({ cards: [], shown: [] }, env)
+      session.asks = []
     })
   },
   async prompt(_, env) {

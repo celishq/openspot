@@ -40,7 +40,7 @@ class=grow
 action=forgot
 shortcut=backspace
 close=false
-data.card=w1.front
+data.side=w1.front
 
 button=w1.front.knew
 parent=w1.front.buttons
@@ -49,7 +49,7 @@ class=grow
 action=knew
 shortcut=cmd+return
 close=false
-data.card=w1.front
+data.side=w1.front
 
 box=w2.front
 parent=due
@@ -75,7 +75,7 @@ class=grow
 action=later
 shortcut=backspace
 close=false
-data.card=w2.front
+data.side=w2.front
 
 button=w2.front.reveal
 parent=w2.front.buttons
@@ -84,7 +84,7 @@ class=grow
 action=reveal
 shortcut=cmd+return
 close=false
-data.card=w2.front
+data.side=w2.front
 
 box=w3.front
 parent=due
@@ -110,7 +110,7 @@ class=grow
 action=later
 shortcut=backspace
 close=false
-data.card=w3.front
+data.side=w3.front
 
 button=w3.front.reveal
 parent=w3.front.buttons
@@ -119,7 +119,7 @@ class=grow
 action=reveal
 shortcut=cmd+return
 close=false
-data.card=w3.front
+data.side=w3.front
 
 box=w6.front
 parent=due
@@ -145,7 +145,7 @@ class=grow
 action=later
 shortcut=backspace
 close=false
-data.card=w6.front
+data.side=w6.front
 
 button=w6.front.reveal
 parent=w6.front.buttons
@@ -154,7 +154,7 @@ class=grow
 action=reveal
 shortcut=cmd+return
 close=false
-data.card=w6.front
+data.side=w6.front
 
 box=w7.front
 parent=due
@@ -180,7 +180,7 @@ class=grow
 action=later
 shortcut=backspace
 close=false
-data.card=w7.front
+data.side=w7.front
 
 button=w7.front.reveal
 parent=w7.front.buttons
@@ -189,7 +189,7 @@ class=grow
 action=reveal
 shortcut=cmd+return
 close=false
-data.card=w7.front
+data.side=w7.front
 
 box=words
 role=list
@@ -277,7 +277,7 @@ icon=arrow.counterclockwise
 confirm=Starting the word over.
 close=false
 
-button=discard
+button=remove
 parent=words
 title=Remove
 icon=trash

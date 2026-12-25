@@ -20,7 +20,7 @@ final class WordsPanelTests: PanelCase {
     }
 
     private func keep(_ fronts: String...) throws {
-        let words = fronts.map { #"{"id":"\#($0)","deck":"Spanish","front":"\#($0)","back":"\#($0)-back","example":"","cards":{}}"# }
+        let words = fronts.map { #"{"id":"\#($0)","deck":"Spanish","front":"\#($0)","back":"\#($0)-back","example":""}"# }
         try FileManager.default.createDirectory(at: book().deletingLastPathComponent(), withIntermediateDirectories: true)
         try #"{"words":[\#(words.joined(separator: ","))]}"#.write(to: book(), atomically: true, encoding: .utf8)
     }
@@ -93,7 +93,7 @@ final class WordsPanelTests: PanelCase {
         XCTAssertTrue(key("down"))
         XCTAssertTrue(key("return"))
         try await wait("the form of the word") { self.model.form?.draft.values["front"] == "sol" }
-        XCTAssertEqual(model.form?.draft.values["deck"], "deck:Spanish")
+        XCTAssertEqual(model.form?.draft.values["into"], "deck:Spanish")
         model.setFormValue("the sun", for: "back")
         model.submitForm()
 

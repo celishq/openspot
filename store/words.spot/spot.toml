@@ -31,7 +31,8 @@ outputs.words = "[text]"
 
 [actions.change]
 detail = "Changes a word and keeps its progress."
-inputs.id = { type = "text", required = true, description = "The id that list gives" }
+close = false
+inputs.id = { type = "text", description = "The id that list gives" }
 inputs.front = "text"
 inputs.back = "text"
 inputs.example = "text"
@@ -39,18 +40,13 @@ inputs.deck = "text"
 
 [actions.remove]
 detail = "Removes a word and its progress."
-inputs.id = { type = "text", required = true, description = "The id that list gives" }
+close = false
+inputs.id = { type = "text", description = "The id that list gives" }
 
 [actions.save]
 close = false
 
-[actions.update]
-close = false
-
 [actions.restart]
-close = false
-
-[actions.discard]
 close = false
 
 [actions.filter]
