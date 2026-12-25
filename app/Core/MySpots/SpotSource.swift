@@ -79,6 +79,8 @@ public enum SpotSource: Equatable, Sendable {
         return recorded == text
     }
 
+    static let unlisted = SpotError.fault("The Store lists no release of it, so Openspot added nothing.")
+
     static func folderName(recorded text: String) -> String {
         text.hasPrefix(githubPrefix) ? String(text[text.index(after: text.lastIndex(of: "#") ?? text.startIndex)...]) : URL(fileURLWithPath: text).lastPathComponent
     }
@@ -188,7 +190,8 @@ public enum SpotSource: Equatable, Sendable {
                 throw SpotError.fault("Openspot cannot add \(text). \(error.reason)")
             }
         case .folder, .github, .relay:
-            if case .relay(let event, _) = self, let relay, let listing = relay.copy.listing(event: event) {
+            if case .relay(let event, _) = self {
+                guard let relay, let listing = relay.copy.listing(event: event) else { throw Self.unlisted }
                 guard let network else { throw ServerFault.noNetwork }
                 try await relay.copy.get(listing.folder, network: network)
             }

@@ -1128,6 +1128,39 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual([fresh, built, changed], [nil, nil, "copy=edited"])
     }
 
+    func testASpotMissingFromYourSpotsComesBackAtItsNewestRelease() async throws {
+        _ = try await approve(publish())
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        try FileManager.default.removeItem(at: spots(of: "reader").appendingPathComponent("cups.spot"))
+        try change("cups", to: "Cups 2")
+        let newer = try await approve(publish())
+        _ = try await listed(on: "reader")
+
+        let restored = try await call(["spot", "add"], on: "reader")
+
+        XCTAssertEqual(restored.output, "Added cups.\n", restored.errors)
+        XCTAssertEqual(try String(contentsOf: spots(of: "reader").appendingPathComponent("cups.spot/cups.sh"), encoding: .utf8), "#!/bin/sh\necho 'title=Cups 2'\n")
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(newer.id)")
+        let copy = try await call(["store", "update", "cups"], on: "reader")
+        XCTAssertEqual(copy.output, "Cups is up to date.\n", copy.errors)
+    }
+
+    func testAMissingSpotThatTheStoreNoLongerListsIsAFault() async throws {
+        _ = try await approve(publish())
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        let before = try source(of: "cups")
+        try FileManager.default.removeItem(at: spots(of: "reader").appendingPathComponent("cups.spot"))
+        _ = try await call(["store", "remove", "cups"], on: "author")
+        _ = try await listed(on: "reader")
+
+        let restored = try await call(["spot", "add"], on: "reader")
+
+        XCTAssertEqual(restored.code, 1)
+        XCTAssertEqual(restored.output, "")
+        XCTAssertEqual(restored.errors, "cups: The Store lists no release of it, so Openspot added nothing.\n")
+        XCTAssertEqual(try source(of: "cups"), before)
+    }
+
     private func shareSetup() async throws -> URL {
         _ = try await approve(publish())
         let file = root.appendingPathComponent("Work.setup")

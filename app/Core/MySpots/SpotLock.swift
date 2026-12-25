@@ -223,7 +223,9 @@ public struct SpotLock: Equatable, Sendable {
         var changed: [String: Entry] = [:]
         for (index, entry) in entries.enumerated() where !FileManager.default.fileExists(atPath: folder.appendingPathComponent(entry.paths.first ?? "").path) {
             do {
-                let origin = origin(of: entry)
+                let found = relaySpot(of: entry)
+                guard found != nil || !entry.source.hasPrefix(Self.formerStore) else { throw SpotSource.unlisted }
+                let origin = found?.source ?? origin(of: entry)
                 var facts: Facts?
                 _ = try await origin.add(to: folder, at: entry.commit, base: environment, relay: relayStore(for: origin), network: network, fetch: fetch, account: account, authorize: nil, landing: .add(entry.paths.first), check: { work, paths in
                     let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
@@ -233,9 +235,9 @@ public struct SpotLock: Equatable, Sendable {
                     facts = new
                 })
                 entries[index] = Entry(
-                    source: entry.source, commit: entry.commit, paths: entry.paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [],
+                    source: found?.source.text ?? entry.source, commit: entry.commit, paths: entry.paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [],
                     spot: facts?.proof?.last.spot, account: facts?.proof?.owner.id, release: facts?.proof?.last.id,
-                    revision: entry.revision == nil ? nil : try origin.revision(in: relayStore(for: origin))?.text
+                    revision: try origin.revision(in: relayStore(for: origin))?.text
                 )
                 changed[entry.paths.first ?? entry.source] = entries[index]
                 keepChops(of: facts)
