@@ -128,7 +128,7 @@ public final class SpotsModel {
         let cards = content.isFixed && isArranging ? max(open.height, shown) : shown
         let height = PanelHeight(cards: cards, fieldRoom: roomAboveCards, in: heightPlace)
         if height != panelHeight { panelHeight = height }
-        if isHubOpen, gesture == nil { hub.take(panel: CGSize(width: panel.width, height: height.window - 2 * SpotTokens.halo)) }
+        if isHubOpen, gesture == nil { hub.pane.take(panel: CGSize(width: panel.width, height: height.window - 2 * SpotTokens.halo)) }
         takeShade()
     }
 

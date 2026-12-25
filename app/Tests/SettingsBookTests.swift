@@ -97,7 +97,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     private func shownPicture(of spot: String) -> String? {
-        guard case .picture(let url)? = model.hub.groups.flatMap(\.items).first(where: { $0.id == spot })?.stage(isPaneShown: true) else { return nil }
+        guard case .picture(let url)? = model.hub.groups.flatMap(\.items).first(where: { $0.id == spot })?.own?.stage(isPaneShown: true) else { return nil }
         return url.lastPathComponent
     }
 
@@ -250,7 +250,7 @@ final class SettingsBookTests: PanelCase {
 
         model.choose(["openspot/updates/key.update"])
 
-        XCTAssertEqual(model.hub.picked, "openspot/updates/key.update")
+        XCTAssertEqual(model.hub.selection.picked, "openspot/updates/key.update")
         XCTAssertEqual(model.openPage, .top(.keyboard))
         XCTAssertEqual(book.target, "openspot/updates/key.update")
         XCTAssertTrue(book.keyboardPage.app.contains { $0.item == "openspot/updates/key.update" })
@@ -284,8 +284,8 @@ final class SettingsBookTests: PanelCase {
 
         let own = model.hub.items.filter { $0.id.hasPrefix("openspot/") }
         XCTAssertEqual(own.map(\.title), ["Rooms"])
-        XCTAssertEqual(own.first?.location, .openspot)
-        XCTAssertEqual(own.first?.canRemove, false)
+        XCTAssertEqual(own.first?.own?.location, .openspot)
+        XCTAssertEqual(own.first?.own?.canRemove, false)
     }
 
     func testTheSettingsOfASpotOfTheAppOpenAtItsPageAmongTheSpots() async throws {
@@ -348,7 +348,7 @@ final class SettingsBookTests: PanelCase {
         try land("account")
         XCTAssertEqual(model.openPage, .account)
         try land("search/screen")
-        XCTAssertEqual(model.hub.query, "screen")
+        XCTAssertEqual(model.hub.search.query, "screen")
     }
 
     func testTheKeysOfOpenspotAreOnTheKeyboardPageAndItsDeveloperRowsOnTheirOwnPage() async throws {

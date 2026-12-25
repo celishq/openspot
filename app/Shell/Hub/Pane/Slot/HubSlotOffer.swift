@@ -1,0 +1,57 @@
+import OpenspotCore
+import SwiftUI
+
+struct HubSlotOffer: View {
+    let model: SpotsModel
+    @FocusState private var isSearching: Bool
+
+    var body: some View {
+        let offer = model.hub.session.slotOffer
+        VStack(alignment: .leading, spacing: SpotTokens.hubRowGap) {
+            if let note = offer?.note {
+                Text(note)
+                    .font(SpotType.pageLead)
+                Button("Open the Store") { model.showStoreFromSlot() }
+                    .buttonStyle(.link)
+            } else {
+                TextField("Search", text: Binding(get: { offer?.query ?? "" }, set: { model.searchSlot($0) }))
+                    .textFieldStyle(.roundedBorder)
+                    .focused($isSearching)
+                    .defaultFocus($isSearching, true)
+                    .onSubmit { model.pickSlot() }
+                    .onKeyPress(.downArrow) { model.stepSlot(by: 1); return .handled }
+                    .onKeyPress(.upArrow) { model.stepSlot(by: -1); return .handled }
+                    .onKeyPress(.escape) { model.closeSlot(); return .handled }
+                    .onAppear { isSearching = true }
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: SpotTokens.hubRowGap) {
+                            ForEach(offer?.choices ?? []) { item in
+                                Button { model.pickSlot(item.id) } label: {
+                                    Label {
+                                        Text(item.title)
+                                            .lineLimit(1)
+                                    } icon: {
+                                        HubItemIcon(model: model, icon: item.icon, side: SpotTokens.hubListIcon)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(SpotTokens.hubRowGap)
+                                    .background(SpotTheme.ink.opacity(item.id == offer?.highlighted ? SpotTheme.selectedFill : 0), in: SpotRoundShape(radius: SpotTokens.hubRowRadius))
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .id(item.id)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: SpotTokens.hubSlotOfferHeight)
+                    .onChange(of: offer?.highlighted) { _, id in
+                        if let id { proxy.scrollTo(id) }
+                    }
+                }
+            }
+        }
+        .padding(SpotTokens.hubRowPadding)
+        .frame(width: SpotTokens.hubSlotOfferWidth, alignment: .leading)
+    }
+}

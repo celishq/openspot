@@ -8,8 +8,8 @@ struct HubView: View {
 
     var body: some View {
         let hub = model.hub
-        let split = hub.split
-        NavigationSplitView(columnVisibility: Binding(get: { hub.isListShown ? .all : .detailOnly }, set: { [model] in model.showList($0 != .detailOnly) })) {
+        let split = hub.pane.split
+        NavigationSplitView(columnVisibility: Binding(get: { hub.pane.isListShown ? .all : .detailOnly }, set: { [model] in model.showList($0 != .detailOnly) })) {
             HubListColumn(model: model)
                 .toolbar { HubListToolbar(model: model) }
                 .toolbar(removing: .sidebarToggle)
@@ -22,7 +22,7 @@ struct HubView: View {
                 .toolbar { HubDetailsToolbar(model: model) }
                 .environment(\.spotMaterial, material)
         }
-        .inspector(isPresented: Binding(get: { hub.isPaneShown }, set: { [model] in model.showPane($0) })) {
+        .inspector(isPresented: Binding(get: { hub.pane.isShown }, set: { [model] in model.showPane($0) })) {
             VStack(spacing: 0) {
                 HubCanvasView(model: model)
                 HubPaneBar(model: model)
@@ -33,7 +33,7 @@ struct HubView: View {
                 .inspectorColumnWidth(min: HubColumns.paneWidths.lowerBound, ideal: split.pane, max: HubColumns.paneWidths.upperBound)
         }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in
-            model.hub.keep(bounds: rect)
+            model.hub.pane.keep(bounds: rect)
         }
         .background {
             Button("Find") { model.findInHub() }

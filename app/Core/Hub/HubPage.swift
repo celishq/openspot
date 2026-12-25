@@ -8,7 +8,7 @@ public enum HubPage: Hashable, Sendable {
     init(of item: HubListItem) {
         self = switch item.kind {
         case .page(let section): .settings(.top(section))
-        case .spot: .settings(.spotOf(item.id))
+        case .own: .settings(.spotOf(item.id))
         case .store: .store(item.id)
         case .setting(let found): .settings(found.page, mark: found.row.item)
         }

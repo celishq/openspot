@@ -8,7 +8,7 @@ struct HubSideToggle: View {
     var body: some View {
         let hub = model.hub
         let isList = edge == .leading
-        let isShown = isList ? hub.isListShown : hub.isPaneShown
+        let isShown = isList ? hub.pane.isListShown : hub.pane.isShown
         let words = "\(isShown ? "Hide" : "Show") \(isList ? "Sidebar" : "Panel")"
         Button {
             if isList { model.showList(!isShown) } else { model.togglePane() }

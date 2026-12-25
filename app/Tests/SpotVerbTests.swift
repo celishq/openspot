@@ -476,7 +476,7 @@ final class SpotVerbTests: PanelCase {
         try script("weather", toml: "title = 'Weather'")
         _ = try await select("weather")
         model.openHub()
-        model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
+        model.hub.pane.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
         model.pick("weather")
         model.showPageMenu(at: CGPoint(x: 40, y: 20))
         let menu = try XCTUnwrap(model.menu)
@@ -507,7 +507,7 @@ final class SpotVerbTests: PanelCase {
         try script("weather", toml: "title = 'Weather'")
         _ = try await select("weather")
         model.openHub()
-        model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
+        model.hub.pane.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
         model.pick("weather")
         model.showPageMenu(at: CGPoint(x: 40, y: 20))
         host.heldEnds = []

@@ -98,8 +98,8 @@ final class CardShapeTests: PanelCase {
         XCTAssertEqual(placement(of: "extra")?.row, 7)
         XCTAssertEqual((["alerts"] + others).map { placement(of: $0)?.row }, Array(0..<7))
         XCTAssertEqual(model.openRows.freeCells.map(\.row), [8, 8, 8, 8])
-        XCTAssertEqual(model.hub.canvas.panel, CGSize(width: model.panel.width, height: PanelHeight.whole(cards: SpotTokens.height(rows: 9)) - 2 * SpotTokens.halo))
-        XCTAssertEqual(model.panelHeight.window, model.hub.canvas.panel.height + 2 * SpotTokens.halo)
+        XCTAssertEqual(model.hub.pane.canvas.panel, CGSize(width: model.panel.width, height: PanelHeight.whole(cards: SpotTokens.height(rows: 9)) - 2 * SpotTokens.halo))
+        XCTAssertEqual(model.panelHeight.window, model.hub.pane.canvas.panel.height + 2 * SpotTokens.halo)
         XCTAssertFalse(model.panelHeight.scrolls)
 
         model.top("extra")

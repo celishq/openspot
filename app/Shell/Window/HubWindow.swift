@@ -89,7 +89,7 @@ final class HubWindow: AppWindow {
         case .leftMouseDown:
             heldKey = nil
         case .rightMouseDown:
-            model.openRowMenu(at: panelPoint(of: event, origin: model.hub.panelOrigin))
+            model.openRowMenu(at: panelPoint(of: event, origin: model.hub.pane.panelOrigin))
             return model.menu != nil
         default:
             break

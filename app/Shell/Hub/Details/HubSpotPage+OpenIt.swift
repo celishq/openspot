@@ -4,7 +4,7 @@ import SwiftUI
 extension HubSpotPage {
     @ViewBuilder
     var openIt: some View {
-        let rows = book.rows.openRows(of: standing.id, hasPanel: item.panelAct != nil)
+        let rows = book.rows.openRows(of: standing.id, hasPanel: item.place?.hasPanelSwitch == true)
         let alias = book.rows.aliasRow(of: standing.id)
         if !rows.isEmpty || alias != nil {
             group("Open It") {
@@ -63,7 +63,7 @@ extension HubSpotPage {
     private func openControl(_ row: SpotOpenRow) -> some View {
         switch row {
         case .panel:
-            switchToggle(SpotPlace.panel.name, isOn: Binding(get: { item.panel == .on }, set: { [model] in model.setOnPanel($0, of: [item.id]) }))
+            switchToggle(SpotPlace.panel.name, isOn: Binding(get: { item.place == .onPanel }, set: { [model] in model.setOnPanel($0, of: [item.id]) }))
         case .place(_, let toggle):
             switchToggle(toggle.title, isOn: Binding(get: { book.value(of: toggle).isOn }, set: { on in act { await $0.set(toggle, on: on) } }))
         case .float(let key):

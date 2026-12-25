@@ -123,15 +123,15 @@ final class PlacePreviewTests: PanelCase {
         model.togglePane()
 
         model.previewPlace(.menuBar)
-        XCTAssertFalse(model.hub.isPaneShown)
+        XCTAssertFalse(model.hub.pane.isShown)
         model.previewPlace(.search)
-        XCTAssertTrue(model.hub.isPaneShown)
+        XCTAssertTrue(model.hub.pane.isShown)
         model.togglePane()
         model.previewPlace(nil)
         model.pick("beta")
-        XCTAssertFalse(model.hub.isPaneShown)
+        XCTAssertFalse(model.hub.pane.isShown)
         model.pick("sum")
-        XCTAssertTrue(model.hub.isPaneShown)
+        XCTAssertTrue(model.hub.pane.isShown)
     }
 
     func testTheContextMenuGrowsTheMenuOfAThingTheSpotTakesWithItsAction() async throws {

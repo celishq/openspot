@@ -40,8 +40,8 @@ final class HubReleaseTests: PanelCase {
         model.watchStore()
         model.openHub()
 
-        try await wait("the state of the copy") { self.model.hub.items.first { $0.id == "cups-2" }?.inStore == .released(1, .approved) }
-        XCTAssertEqual(model.hub.items.first { $0.id == "cups" && $0.isYours }?.inStore, .released(1, .approved))
+        try await wait("the state of the copy") { self.model.hub.items.first { $0.id == "cups-2" }?.own?.inStore == .released(1, .approved) }
+        XCTAssertEqual(model.hub.items.first { $0.id == "cups" && $0.own?.location == .yours }?.own?.inStore, .released(1, .approved))
         XCTAssertEqual(model.hub.items.first { $0.id == "cups-2" }?.removalRight, .owner)
     }
 

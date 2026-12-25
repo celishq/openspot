@@ -15,7 +15,7 @@ final class HubActsTests: PanelCase {
     }
 
     private var offPanel: [String] {
-        hub.installed.filter { $0.panel == .off }.map(\.id)
+        hub.own.filter { $0.place == .offPanel }.map(\.id)
     }
 
     private func keep(row id: String, at rect: CGRect) {
@@ -38,8 +38,11 @@ final class HubActsTests: PanelCase {
         try script("quiet", toml: "title = 'Quiet'\nenabled = false", "")
         try await arrange()
 
-        let off = try XCTUnwrap(hub.installed.first { $0.id == "quiet" })
+        let off = try XCTUnwrap(hub.own.first { $0.id == "quiet" })
         XCTAssertEqual(off.mark, .off)
+        XCTAssertNil(off.place?.note)
+        XCTAssertEqual(hub.groups.map(\.title), ["On the Panel", "Turned Off"])
+        XCTAssertEqual(hub.groups.last?.items.map(\.id), ["quiet"])
         XCTAssertNil(model.runsByID["quiet"])
         takeCalls()
         model.settingsBook.refresh()
@@ -47,7 +50,7 @@ final class HubActsTests: PanelCase {
         let api = try XCTUnwrap(model.runs.api)
         _ = await api.work(for: CommandRequest.test(["setting", "set", "--spot", "quiet", "enabled", "true"], in: model.files.environment))?()
         try await wait("the spot runs") { self.model.runsByID["quiet"] != nil }
-        try await wait("its mark goes") { self.hub.installed.first { $0.id == "quiet" }?.mark != .off }
+        try await wait("its mark goes") { self.hub.own.first { $0.id == "quiet" }?.mark != .off }
     }
 
     func testCommandClickAddsARowShiftClickPicksARangeAndAClickPicksOne() async throws {
@@ -55,18 +58,18 @@ final class HubActsTests: PanelCase {
 
         model.togglePick("gamma")
 
-        XCTAssertEqual(hub.marked, ["alpha", "gamma"])
-        XCTAssertEqual(hub.picked, "gamma")
-        XCTAssertEqual(hub.choice.count, 2)
+        XCTAssertEqual(hub.selection.marked, ["alpha", "gamma"])
+        XCTAssertEqual(hub.selection.picked, "gamma")
+        XCTAssertEqual(hub.selection.choice.count, 2)
         model.extendPick(to: "alpha")
-        XCTAssertEqual(hub.marked, ["alpha", "beta", "gamma"])
-        XCTAssertEqual(hub.picked, "alpha")
+        XCTAssertEqual(hub.selection.marked, ["alpha", "beta", "gamma"])
+        XCTAssertEqual(hub.selection.picked, "alpha")
         model.togglePick("beta")
-        XCTAssertEqual(hub.marked, ["alpha", "gamma"])
+        XCTAssertEqual(hub.selection.marked, ["alpha", "gamma"])
         model.pick("beta")
-        XCTAssertEqual(hub.marked, [])
-        XCTAssertEqual(hub.chosen, ["beta"])
-        XCTAssertEqual(hub.choice.count, 1)
+        XCTAssertEqual(hub.selection.marked, [])
+        XCTAssertEqual(hub.selection.chosen, ["beta"])
+        XCTAssertEqual(hub.selection.choice.count, 1)
     }
 
     func testTheListsSelectionPicksTheRowItAddsAndMarksEachChosenRowInListOrder() async throws {
@@ -74,28 +77,28 @@ final class HubActsTests: PanelCase {
 
         model.choose(["gamma", "alpha"])
 
-        XCTAssertEqual(hub.marked, ["alpha", "gamma"])
-        XCTAssertEqual(hub.picked, "gamma")
-        XCTAssertEqual(hub.chosen, ["alpha", "gamma"])
+        XCTAssertEqual(hub.selection.marked, ["alpha", "gamma"])
+        XCTAssertEqual(hub.selection.picked, "gamma")
+        XCTAssertEqual(hub.selection.chosen, ["alpha", "gamma"])
         model.choose(["beta"])
-        XCTAssertEqual(hub.marked, [])
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.marked, [])
+        XCTAssertEqual(hub.selection.picked, "beta")
         XCTAssertEqual(model.openPage, .spotOf("beta"))
         model.choose([])
-        XCTAssertEqual(hub.chosen, [])
+        XCTAssertEqual(hub.selection.chosen, [])
     }
 
     func testManyPickedSpotsLeaveAndJoinThePanelAtOnce() async throws {
         try await arrange()
         model.togglePick("beta")
 
-        XCTAssertTrue(hub.choice.removes)
-        XCTAssertFalse(hub.choice.adds)
-        XCTAssertTrue(hub.choice.trashes)
+        XCTAssertTrue(hub.selection.choice.removes)
+        XCTAssertFalse(hub.selection.choice.adds)
+        XCTAssertTrue(hub.selection.choice.trashes)
         model.setOnPanel(false)
 
         XCTAssertEqual(offPanel, ["alpha", "beta"])
-        XCTAssertTrue(hub.choice.adds)
+        XCTAssertTrue(hub.selection.choice.adds)
         model.setOnPanel(true)
         XCTAssertEqual(offPanel, [])
     }
@@ -142,14 +145,14 @@ final class HubActsTests: PanelCase {
     func testASpotThatComesWithOpenspotStaysWhenTheChoiceMovesTheRestToTheTrash() async throws {
         try "#!/bin/sh\necho\n".writeScript(to: core.spotFile("cups"), toml: "title = 'Cups'")
         try await arrange()
-        _ = try XCTUnwrap(hub.installed.first { $0.id == "cups" })
+        _ = try XCTUnwrap(hub.own.first { $0.id == "cups" })
 
         model.pick("cups")
-        XCTAssertFalse(hub.choice.trashes)
+        XCTAssertFalse(hub.selection.choice.trashes)
         model.togglePick("alpha")
 
-        XCTAssertEqual(hub.choice.count, 2)
-        XCTAssertTrue(hub.choice.trashes)
+        XCTAssertEqual(hub.selection.choice.count, 2)
+        XCTAssertTrue(hub.selection.choice.trashes)
         model.trashChosen()
         XCTAssertFalse(model.hasSpot("alpha"))
         XCTAssertTrue(model.hasSpot("cups"))
@@ -158,14 +161,14 @@ final class HubActsTests: PanelCase {
     func testEachActionOfManyPickedSpotsAppliesWhenItFitsAtLeastOne() {
         let url = URL(fileURLWithPath: "/tmp")
         func item(_ id: String) -> HubListItem {
-            HubListItem(id: id, kind: .spot(Spot(id: id, name: id, url: url)), title: id, line: "")
+            HubListItem(id: id, kind: .own(HubOwnSpot(Spot(id: id, name: id, url: url))), title: id, line: "")
         }
         var old = item("old")
-        old.standing.hasUpdate = true
-        old.panel = .on
+        old.own?.status.hasUpdate = true
+        old.own?.status.place = .onPanel
         var off = item("off")
-        off.panel = .off
-        off.canRemove = true
+        off.own?.status.place = .offPanel
+        off.own?.canRemove = true
 
         let choice = HubChoice([old, off, item("plain")])
 
@@ -186,7 +189,7 @@ final class HubActsTests: PanelCase {
 
         model.openRowMenu(at: CGPoint(x: row.midX, y: row.midY))
 
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.picked, "beta")
         XCTAssertEqual(model.menuTarget?.entry.id, "beta")
         XCTAssertNil(model.menuTarget?.item)
         XCTAssertEqual(model.menuCard, row)
@@ -194,11 +197,11 @@ final class HubActsTests: PanelCase {
 
     func testARightClickOnACardInThePaneOpensItsMenuUnderTheCardAtEachZoom() async throws {
         try await arrange()
-        hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        hub.pane.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         let placement = try XCTUnwrap(model.placements.first { model.visible[$0.index].id == "beta" })
         let origin = model.panelOrigin(scrollOffset: model.panelScroll)
         let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
-        let shown = CGRect(x: card.minX * hub.scale, y: card.minY * hub.scale, width: card.width * hub.scale, height: card.height * hub.scale)
+        let shown = CGRect(x: card.minX * hub.pane.scale, y: card.minY * hub.pane.scale, width: card.width * hub.pane.scale, height: card.height * hub.pane.scale)
 
         model.openRowMenu(at: CGPoint(x: shown.midX, y: shown.midY))
 
@@ -221,7 +224,7 @@ final class HubActsTests: PanelCase {
         try await arrange()
         let row = CGRect(x: 10, y: 200, width: 260, height: 44)
         keep(row: "beta", at: row)
-        hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        hub.pane.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         let pointer = CGPoint(x: 120, y: row.midY)
 
         model.openRowMenu(at: pointer)
@@ -237,7 +240,7 @@ final class HubActsTests: PanelCase {
         try await arrange()
         let row = CGRect(x: 10, y: 820, width: 260, height: 44)
         keep(row: "beta", at: row)
-        hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        hub.pane.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
 
         model.openRowMenu(at: CGPoint(x: 120, y: row.midY))
 
@@ -250,8 +253,8 @@ final class HubActsTests: PanelCase {
     func testTheActionsButtonOpensTheMenuUnderItsToolbarAtTheClickWithinTheWindow() async throws {
         try await arrange()
         keep(row: "beta", at: CGRect(x: 10, y: 200, width: 260, height: 44))
-        hub.keep(panelCorner: CGPoint(x: 990, y: 130))
-        hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        hub.pane.keep(panelCorner: CGPoint(x: 990, y: 130))
+        hub.pane.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.pick("beta")
         let click = CGPoint(x: 1380 - 900, y: 26 - 40)
 
@@ -261,13 +264,13 @@ final class HubActsTests: PanelCase {
         let frame = model.restingFrame(of: menu, item: try XCTUnwrap(model.menuCard), bounds: .zero)
         XCTAssertEqual(frame.rect.minY, SpotTokens.hubToolbar - 40 + SpotTokens.placeGap)
         XCTAssertEqual(frame.rect.maxX, click.x)
-        XCTAssertTrue(try XCTUnwrap(hub.bounds).contains(frame.rect))
+        XCTAssertTrue(try XCTUnwrap(hub.pane.bounds).contains(frame.rect))
     }
 
     func testTypingInTheHubsMenuOfASpotFindsShowInStoreAndResetToDefaultsWhichTheCardsMenuOnThePanelLacks() async throws {
         try await arrange()
         keep(row: "beta", at: CGRect(x: 10, y: 200, width: 260, height: 44))
-        hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        hub.pane.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.pick("beta")
 
         model.showPageMenu(at: CGPoint(x: 100, y: -10))
@@ -291,7 +294,7 @@ final class HubActsTests: PanelCase {
         try await arrange()
         let row = CGRect(x: 10, y: 200, width: 260, height: 44)
         keep(row: "beta", at: row)
-        hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        hub.pane.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.openRowMenu(at: CGPoint(x: 120, y: row.midY))
         model.closeMenu()
 
@@ -306,7 +309,7 @@ final class HubActsTests: PanelCase {
         try await arrange()
         let row = CGRect(x: 600, y: 200, width: 260, height: 44)
         keep(row: "beta", at: row)
-        hub.keep(panelCorner: CGPoint(x: 990, y: 50))
+        hub.pane.keep(panelCorner: CGPoint(x: 990, y: 50))
 
         model.openRowMenu(at: CGPoint(x: row.midX - 900, y: row.midY + 40))
 
@@ -331,11 +334,11 @@ final class HubActsTests: PanelCase {
         model.pick("alpha")
 
         XCTAssertTrue(model.handleKey(down))
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.picked, "beta")
         model.tap("alpha")
-        XCTAssertEqual(hub.picked, "alpha")
+        XCTAssertEqual(hub.selection.picked, "alpha")
         _ = model.handleKey(down)
-        XCTAssertEqual(hub.picked, "alpha")
+        XCTAssertEqual(hub.selection.picked, "alpha")
     }
 
     func testSpaceTakesThePickedSpotOffThePanelAndPutsItBack() async throws {
@@ -348,21 +351,19 @@ final class HubActsTests: PanelCase {
         XCTAssertEqual(offPanel, [])
     }
 
-    func testThePanelButtonOfThePickedSpotSaysWhatItsClickDoesAndDoesIt() async throws {
+    func testThePickedSpotSaysWhetherItIsOnThePanel() async throws {
         try await arrange()
         model.pick("beta")
 
-        XCTAssertEqual(hub.pickedItem?.panelAct, .remove)
-        XCTAssertEqual(HubPanelAct.remove.title, "Remove from Panel")
+        XCTAssertEqual(hub.pickedItem?.place, .onPanel)
         model.setOnPanel(false, of: ["beta"])
         XCTAssertEqual(offPanel, ["beta"])
-        XCTAssertEqual(hub.pickedItem?.panelAct, .add)
-        XCTAssertEqual(HubPanelAct.add.title, "Add to Panel")
+        XCTAssertEqual(hub.pickedItem?.place, .offPanel)
         model.setOnPanel(true, of: ["beta"])
         XCTAssertEqual(offPanel, [])
         model.show(tab: .settings)
         model.pick(SpotsModel.item(of: .general))
-        XCTAssertNil(hub.pickedItem?.panelAct)
+        XCTAssertNil(hub.pickedItem?.place)
     }
 
     func testPointingAtACardSelectsItAsThePanelDoesAndLeavesThePickAndItsPage() async throws {
@@ -375,7 +376,7 @@ final class HubActsTests: PanelCase {
 
         XCTAssertEqual(model.selection.card, index)
         XCTAssertNil(model.drag)
-        XCTAssertEqual(hub.picked, "alpha")
+        XCTAssertEqual(hub.selection.picked, "alpha")
         XCTAssertEqual(model.openPage, page)
     }
 
@@ -403,16 +404,16 @@ final class HubActsTests: PanelCase {
         model.pick("beta")
         let selected = model.selection.card
         let placements = model.placements
-        let onPanel = hub.installed.map(\.panel)
+        let onPanel = hub.own.map(\.place)
         let keys = [space, ActionKey(name: "backspace", isCommand: true), down, ActionKey(name: "up"), ActionKey(name: "left"), ActionKey(name: "right"), ActionKey(name: "left", isShift: true), ActionKey(name: "down", isShift: true)]
 
         let taken = keys.filter(typeInSearch).map(\.name)
 
         XCTAssertEqual(taken, [])
-        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.selection.picked, "beta")
         XCTAssertEqual(model.selection.card, selected)
         XCTAssertEqual(model.placements, placements)
-        XCTAssertEqual(hub.installed.map(\.panel), onPanel)
+        XCTAssertEqual(hub.own.map(\.place), onPanel)
         XCTAssertNotNil(model.entry("beta"))
     }
 
@@ -426,10 +427,10 @@ final class HubActsTests: PanelCase {
 
     func testFindAsksTheSearchForFocus() async throws {
         try await arrange()
-        let focus = model.hub.searchFocus
+        let focus = model.hub.search.focus
 
         model.findInHub()
 
-        XCTAssertEqual(model.hub.searchFocus, focus + 1)
+        XCTAssertEqual(model.hub.search.focus, focus + 1)
     }
 }

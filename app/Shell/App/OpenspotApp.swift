@@ -296,9 +296,9 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         guard let rows = model.menu?.submenu?.rows.count else { return }
         let window = submenu ?? SpotSubmenuWindow.make(model: model)
         submenu = window
-        if home == .hub, let hub, let bounds = model.hub.bounds {
+        if home == .hub, let hub, let bounds = model.hub.pane.bounds {
             let content = hub.contentRect(forFrameRect: hub.frame)
-            let origin = model.hub.panelOrigin
+            let origin = model.hub.pane.panelOrigin
             window.show(menu.submenuRect(beside: row, rows: rows, in: bounds), from: NSPoint(x: content.minX + origin.x, y: content.maxY - origin.y), over: hub)
         } else if home == .panel, let panel {
             let content = panel.contentFrame

@@ -17,7 +17,7 @@ final class KeptPictures {
     private static let limit = 8 << 20
     private static let space = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
 
-    private var kept = TileCache<Key, CGImage>(limit: limit, bytes: { $0.bytesPerRow * $0.height })
+    private var kept = SizedCache<Key, CGImage>(limit: limit, bytes: { $0.bytesPerRow * $0.height })
 
     func picture(_ key: Key) -> CGImage? {
         kept[key]
@@ -39,7 +39,7 @@ final class KeptPictures {
             image = context.makeImage()
         }
         guard let image, loads.isSettled else { return nil }
-        kept.keep(image, of: key, sparing: [])
+        kept.keep(image, of: key)
         return image
     }
 }

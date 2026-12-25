@@ -5,10 +5,10 @@ public enum PublishState: Equatable, Sendable {
     case changed(since: Int, next: Int)
     case released(Int, ReleaseStatus)
 
-    enum Group: CaseIterable {
+    public enum Group: CaseIterable, Sendable {
         case changed, notPublished, waiting, approved, rejected, removed
 
-        var title: String {
+        public var title: String {
             switch self {
             case .changed: "Changed"
             case .notPublished: "Not Published"

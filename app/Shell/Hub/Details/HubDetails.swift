@@ -19,7 +19,7 @@ struct HubDetails: View {
 
     @ViewBuilder
     private var page: some View {
-        if model.hub.choice.count > 1 {
+        if model.hub.selection.choice.count > 1 {
             HubChoicePage(model: model)
         } else if let item = model.hub.pageItem {
             HubItemPage(model: model, item: item)

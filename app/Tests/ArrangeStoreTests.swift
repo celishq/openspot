@@ -100,7 +100,7 @@ final class ArrangeStoreTests: PanelCase {
         watch("store list") { _ = store.cards; _ = store.offered; _ = store.sources }
         watch("hub") { _ = self.model.hub.items; _ = self.model.hub.store; _ = self.model.hub.pickedItem; _ = self.model.isStoreHeld }
 
-        let picked = try XCTUnwrap(model.hub.picked)
+        let picked = try XCTUnwrap(model.hub.selection.picked)
         XCTAssertTrue(["clock", "paste"].contains(picked))
         XCTAssertEqual(store.page?.id, picked)
         XCTAssertFalse(model.isStoreHeld)
@@ -115,8 +115,8 @@ final class ArrangeStoreTests: PanelCase {
 
         XCTAssertTrue(model.isStoreHeld)
         try await wait("the store shows its first page", until: { !model.isStoreHeld })
-        XCTAssertEqual(model.hubStore?.page?.id, model.hub.picked)
-        XCTAssertTrue(model.hub.store.contains { $0.id == model.hub.picked })
+        XCTAssertEqual(model.hubStore?.page?.id, model.hub.selection.picked)
+        XCTAssertTrue(model.hub.store.contains { $0.id == model.hub.selection.picked })
     }
 
     func testTheStoreTabOfAStoreWithNoSpotsShowsOnceItIsRead() async throws {
@@ -151,7 +151,6 @@ final class ArrangeStoreTests: PanelCase {
 
         XCTAssertNotEqual(store.offered.first { $0.id == "clock" }?.samples, old)
         XCTAssertEqual(tells, 0)
-        try await wait("the tile shows the new sample", until: { model.hub.tiles.flatMap(\.tiles).first { $0.id == "clock" }?.card == store.samples["clock"]?.card })
     }
 
     func testAStorePageSumsUpTheSpotAndNamesItsFacts() async throws {
@@ -200,7 +199,7 @@ final class ArrangeStoreTests: PanelCase {
 
         model.importSpots(from: file)
 
-        try await wait("the page of tide", until: { model.hub.picked == "tide" && model.hubStore?.page?.id == "tide" })
+        try await wait("the page of tide", until: { model.hub.selection.picked == "tide" && model.hubStore?.page?.id == "tide" })
         XCTAssertFalse(model.hasSpot("tide"))
     }
 
@@ -224,7 +223,7 @@ final class ArrangeStoreTests: PanelCase {
 
         model.importSpots(from: given)
 
-        try await wait("the page of tide", until: { model.hub.picked == "tide" && model.hubStore?.page?.id == "tide" })
+        try await wait("the page of tide", until: { model.hub.selection.picked == "tide" && model.hubStore?.page?.id == "tide" })
         XCTAssertFalse(model.hasSpot("tide"))
     }
 
@@ -254,7 +253,7 @@ final class ArrangeStoreTests: PanelCase {
         _ = model.openSettings()
 
         XCTAssertTrue(model.isHubOpen)
-        XCTAssertEqual(model.hub.picked, "openspot:general")
+        XCTAssertEqual(model.hub.selection.picked, "openspot:general")
     }
 
     func testAClickOnACardInArrangeOpensItsRowInManage() async throws {
@@ -263,7 +262,7 @@ final class ArrangeStoreTests: PanelCase {
 
         model.tap("alpha")
 
-        XCTAssertEqual(model.hub.picked, "alpha")
+        XCTAssertEqual(model.hub.selection.picked, "alpha")
         XCTAssertTrue(model.isHubOpen)
     }
 
@@ -280,7 +279,7 @@ final class ArrangeStoreTests: PanelCase {
 
         model.openStorePage("clock")
 
-        XCTAssertEqual(model.hub.picked, "clock")
+        XCTAssertEqual(model.hub.selection.picked, "clock")
         try await wait("the page of clock", until: { model.hubStore?.page?.id == "clock" })
         model.getPage()
         try await wait("clock lands first on the panel", until: {
@@ -298,7 +297,7 @@ final class ArrangeStoreTests: PanelCase {
         model.takeOffer()
 
         XCTAssertEqual(model.hub.pickedItem?.act, .getting)
-        try await wait("clock is on the panel", until: { model.hub.pickedItem?.panelAct == .remove })
+        try await wait("clock is on the panel", until: { model.hub.pickedItem?.place == .onPanel })
         XCTAssertEqual(model.hub.pickedItem?.offer, .openInSpots)
     }
 
@@ -314,8 +313,8 @@ final class ArrangeStoreTests: PanelCase {
         model.takeOffer()
 
         XCTAssertEqual(model.hub.tab, .spots)
-        XCTAssertEqual(model.hub.picked, "clock")
-        XCTAssertEqual(model.hub.pickedItem?.isYours, true)
+        XCTAssertEqual(model.hub.selection.picked, "clock")
+        XCTAssertNotNil(model.hub.pickedItem?.own)
     }
 
     func testARowThatOpensTheStoreLandsOnTheStoreTabAndTheHubStaysOpenWhenItsRunEnds() async throws {
@@ -387,21 +386,13 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(model.hub.listGoes, goes)
     }
 
-    func testShowStoreWithNoIdOrWordsShowsTheStoreAsAGrid() async throws {
-        try await openHub()
-
-        _ = await model.showStore(nil, search: nil)
-
-        XCTAssertEqual(model.hub.shownLayout, .grid)
-    }
-
-    func testShowStoreWithNoIdOrWordsStartsTheGridAtTheTopAndPicksTheFirstSpotYouLack() async throws {
+    func testShowStoreWithNoIdOrWordsStartsTheListAtTheTopAndPicksTheFirstSpotYouLack() async throws {
         try await openHub()
 
         _ = await model.showStore(nil, search: nil)
 
         XCTAssertEqual(model.hub.listStart, .top)
-        XCTAssertEqual(model.hub.picked, model.hub.store.first { !$0.isInstalled }?.id)
+        XCTAssertEqual(model.hub.selection.picked, model.hub.store.first { $0.store?.isInstalled == false }?.id)
     }
 
     func testShowStoreOpensTheSpotInDiscover() async throws {
@@ -410,7 +401,7 @@ final class ArrangeStoreTests: PanelCase {
         let opened = await model.showStore("clock", search: nil)
 
         XCTAssertTrue(opened)
-        XCTAssertEqual(model.hub.picked, "clock")
+        XCTAssertEqual(model.hub.selection.picked, "clock")
     }
 
     func testShowStoreWithWordsPutsThemInTheSearchOfManage() async throws {
@@ -419,7 +410,7 @@ final class ArrangeStoreTests: PanelCase {
         let opened = await model.showStore(nil, search: "clock")
 
         XCTAssertTrue(opened)
-        XCTAssertEqual(model.hub.query, "clock")
+        XCTAssertEqual(model.hub.search.query, "clock")
     }
 
     func testShowInStoreOpensTheAboutOfYourSpotUnderItsSettings() async throws {
@@ -441,6 +432,6 @@ final class ArrangeStoreTests: PanelCase {
 
         XCTAssertEqual(host.dismissals, 0)
         XCTAssertTrue(model.isHubOpen)
-        XCTAssertEqual(model.hub.picked, "alpha")
+        XCTAssertEqual(model.hub.selection.picked, "alpha")
     }
 }

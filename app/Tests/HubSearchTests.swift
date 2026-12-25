@@ -22,23 +22,23 @@ final class HubSearchTests: PanelCase {
 
             model.searchHub("alp")
 
-            let shown = hub.groups.map(\.id).filter { $0 != "Settings" }
+            let shown = hub.groups.map(\.id).filter { $0 != HubGroup.Kind.settings }
             XCTAssertEqual(shown, shape.filter(shown.contains))
-            let spots = try XCTUnwrap(hub.groups.first { $0.id == "" })
+            let spots = try XCTUnwrap(hub.groups.first { $0.kind == .all })
             XCTAssertEqual(spots.items.count, cap)
             XCTAssertEqual(spots.showAll, "Show All 12")
             XCTAssertLessThanOrEqual(meter.rowBuilds - built, cap)
             XCTAssertLessThanOrEqual(hub.items.count, hub.groups.count * cap)
-            model.showAll(in: "")
-            XCTAssertEqual(hub.groups.first { $0.id == "" }?.items.count, 12)
-            XCTAssertNil(hub.groups.first { $0.id == "" }?.showAll)
+            model.showAll(in: .all)
+            XCTAssertEqual(hub.groups.first { $0.kind == .all }?.items.count, 12)
+            XCTAssertNil(hub.groups.first { $0.kind == .all }?.showAll)
             model.searchHub("alpi")
-            XCTAssertEqual(hub.groups.first { $0.id == "" }?.items.count, cap)
+            XCTAssertEqual(hub.groups.first { $0.kind == .all }?.items.count, cap)
             model.show(tab: .settings)
-            let settings = try XCTUnwrap(hub.groups.first { $0.id == "Settings" })
+            let settings = try XCTUnwrap(hub.groups.first { $0.kind == .settings })
             XCTAssertEqual(settings.items.count, cap)
             XCTAssertNotNil(settings.showAll)
-            XCTAssertEqual(hub.groups.last?.id, "Settings")
+            XCTAssertEqual(hub.groups.last?.kind, .settings)
         }
     }
 
@@ -55,11 +55,10 @@ final class HubSearchTests: PanelCase {
             let loads = meter.pageLoads
             nonisolated(unsafe) var told: [String] = []
             withObservationTracking { _ = hub.overview } onChange: { told.append("overview") }
-            withObservationTracking { _ = hub.updateCount } onChange: { told.append("updateCount") }
-            withObservationTracking { _ = hub.picked } onChange: { told.append("picked") }
+            withObservationTracking { _ = hub.selection.picked } onChange: { told.append("picked") }
             withObservationTracking { _ = hub.pickedItem } onChange: { told.append("pickedItem") }
-            withObservationTracking { _ = hub.choice } onChange: { told.append("choice") }
-            withObservationTracking { _ = hub.chosen } onChange: { told.append("chosen") }
+            withObservationTracking { _ = hub.selection.choice } onChange: { told.append("choice") }
+            withObservationTracking { _ = hub.selection.chosen } onChange: { told.append("chosen") }
             withObservationTracking { _ = model.openPage } onChange: { told.append("page") }
 
             for typed in ["a", "al", "alps"] {
@@ -69,7 +68,7 @@ final class HubSearchTests: PanelCase {
             XCTAssertEqual(told, [])
             XCTAssertEqual(meter.shelves, shelves)
             XCTAssertEqual(meter.pageLoads, loads)
-            XCTAssertEqual(hub.items.filter(\.isYours).map(\.id), ["alps"])
+            XCTAssertEqual(hub.items.filter { $0.own != nil }.map(\.id), ["alps"])
         }
     }
 
@@ -78,17 +77,17 @@ final class HubSearchTests: PanelCase {
         await model.reload()
         model.openHub()
         model.searchHub("a")
-        XCTAssertTrue(hub.isSearching)
+        XCTAssertTrue(hub.search.isSearching)
         nonisolated(unsafe) var told: [String] = []
-        withObservationTracking { _ = hub.isSearching } onChange: { told.append("isSearching") }
-        withObservationTracking { _ = hub.shownLayout } onChange: { told.append("shownLayout") }
+        withObservationTracking { _ = hub.search.isSearching } onChange: { told.append("isSearching") }
+        withObservationTracking { _ = hub.offersGrouping } onChange: { told.append("offersGrouping") }
 
         model.searchHub("al")
 
         XCTAssertEqual(told, [])
         model.searchHub("")
-        XCTAssertFalse(hub.isSearching)
-        XCTAssertEqual(told.sorted(), ["isSearching", "shownLayout"])
+        XCTAssertFalse(hub.search.isSearching)
+        XCTAssertEqual(told.sorted(), ["isSearching", "offersGrouping"])
     }
 
     func testThePanelAndTheHubFindTheSameSpotsInTheSameOrder() async throws {
@@ -112,7 +111,7 @@ final class HubSearchTests: PanelCase {
         var listed: [[String]] = []
         for query in queries {
             model.searchHub(query)
-            listed.append(hub.items.filter(\.isYours).map(\.id))
+            listed.append(hub.items.filter { $0.own != nil }.map(\.id))
         }
 
         XCTAssertEqual(panel[0], ["words"])

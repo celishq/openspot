@@ -6,7 +6,7 @@ struct HubChoicePage: PageView {
     @State private var scroll = PageScroll()
 
     var body: some View {
-        let choice = model.hub.choice
+        let choice = model.hub.selection.choice
         PageForm(scroll: scroll, page: "choice", visit: 0, target: nil) {
             bare {
                 Text("\(choice.count) Spots")

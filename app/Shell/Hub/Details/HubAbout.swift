@@ -16,7 +16,7 @@ struct HubAbout: PageView {
             }
             Section {
                 FactStrip(page: page)
-                if item.isEdited, let store {
+                if item.own?.isEdited == true, let store {
                     HStack {
                         Text("Edited by you, so updates wait")
                             .foregroundStyle(.secondary)
@@ -32,6 +32,6 @@ struct HubAbout: PageView {
             }
             canDoGroup(page)
         }
-        HubStoreStanding(model: model, item: item)
+        HubStoreSection(model: model, item: item)
     }
 }
