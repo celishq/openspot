@@ -32,7 +32,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     }
     public var inStore: PublishState?
     public var act: HubAct?
-    public var storeRemoval: StoreRemovals.Reach?
+    public var removalRight: StoreRemovals.Right?
     public var canRemove = false
     public var author: String?
     public var version: Int?

@@ -401,7 +401,7 @@ final class RelayStoreTests: XCTestCase {
 
         XCTAssertEqual(store.offered.map(\.id), [])
         XCTAssertEqual(said, ["Removed Cups from relay.openspot.sh."])
-        XCTAssertNil(store.act(on: "cups"))
+        XCTAssertTrue(store.removing.isEmpty)
     }
 
     func testAnAdminsRemovalWithNoReasonLeavesTheSpotListedAndSaysWhy() async throws {

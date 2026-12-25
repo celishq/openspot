@@ -119,25 +119,25 @@ final class StoreWatchTests: XCTestCase {
         let reader = watch(on: "reader")
         _ = await author.check()
         _ = await reader.check()
-        XCTAssertEqual(author.removals.reach(of: "cups"), .own)
-        XCTAssertNil(reader.removals.reach(of: "cups"))
+        XCTAssertEqual(author.removals.right(toRemove: "cups"), .owner)
+        XCTAssertNil(reader.removals.right(toRemove: "cups"))
 
         _ = try await call(["store", "remove", "cups"], on: "author")
         _ = await author.check()
 
-        XCTAssertNil(author.removals.reach(of: "cups"))
+        XCTAssertNil(author.removals.right(toRemove: "cups"))
     }
 
     func testAnAccountThatJudgedAReleaseMayRemoveEachSpot() async throws {
         let release = try await publish()
         let admin = watch(on: "admin")
         _ = await admin.check()
-        XCTAssertNil(admin.removals.reach(of: "cups"))
+        XCTAssertNil(admin.removals.right(toRemove: "cups"))
 
         _ = try await approve(release)
         _ = await admin.check()
 
-        XCTAssertEqual(admin.removals.reach(of: "cups"), .admin)
+        XCTAssertEqual(admin.removals.right(toRemove: "cups"), .admin)
         XCTAssertEqual(raised, [])
     }
 

@@ -1,10 +1,6 @@
 import Foundation
 
 extension Store {
-    func act(on id: String) -> HubAct? {
-        removing.contains(id) ? .removing : publishing.contains(id) ? .publishing : nil
-    }
-
     func remove(_ id: String, reason: String, by account: Account) async {
         guard removing.insert(id).inserted else { return }
         listed()

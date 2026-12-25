@@ -6,7 +6,7 @@ struct HubStoreStanding: View {
     let item: HubListItem
 
     var body: some View {
-        if item.publishState != nil || item.storeRemoval != nil {
+        if item.publishState != nil || item.removalRight != nil {
             Section {
                 LabeledContent("In the Store") {
                     VStack(alignment: .trailing, spacing: SpotTokens.pageTitleGap) {
@@ -18,8 +18,8 @@ struct HubStoreStanding: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
-                        if let reach = item.storeRemoval {
-                            HubRemoveButton(model: model, item: item, reach: reach)
+                        if let right = item.removalRight {
+                            HubRemoveButton(model: model, item: item, right: right)
                         }
                     }
                 }

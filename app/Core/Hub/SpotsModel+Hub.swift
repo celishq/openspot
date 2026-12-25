@@ -351,8 +351,8 @@ extension SpotsModel {
                 item.isEdited = card?.copy == .edited
                 item.isRunning = entry.isActive
                 if card?.ownership == .yours { item.inStore = storeWatch?.releases[entry.id].map { .released($0.version, $0.status) } ?? .notPublished }
-                item.act = hubStore?.act(on: entry.id)
-                if card?.ownership == .yours, removals.own.contains(entry.id) { item.storeRemoval = .own }
+                item.act = storeAct(on: entry.id)
+                if card?.ownership == .yours, removals.own.contains(entry.id) { item.removalRight = .owner }
                 item.attention = waiting[entry.id] != nil ? .permission : card?.ownership == .yours && storeWatch?.unseen.contains(entry.id) == true ? .newVerdict : nil
                 item.standing = HubStanding(panel: placed.contains(entry.id) ? .on : arranges(entry) ? .off : .none, hasUpdate: updates.contains(entry.id), fix: waiting[entry.id] ?? nil)
                 item.canRemove = canRemove(entry.id)
@@ -378,8 +378,8 @@ extension SpotsModel {
         let offered = (hubStore?.offered ?? []).map { card in
             var item = HubListItem(id: card.id, kind: .store(card.spot), title: card.spot.name, line: card.spot.subtitle ?? "")
             item.location = .store
-            item.act = hubStore?.act(on: card.id)
-            if listedAtHome.contains(card.id) { item.storeRemoval = removals.reach(of: card.id) }
+            item.act = storeAct(on: card.id)
+            if listedAtHome.contains(card.id) { item.removalRight = removals.right(toRemove: card.id) }
             item.size = card.samples.size
             item.isInstalled = card.copy != .missing
             if item.isInstalled, let mine = had[card.id] { item.standing = mine.standing }

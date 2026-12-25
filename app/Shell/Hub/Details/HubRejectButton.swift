@@ -5,7 +5,6 @@ struct HubRejectButton: View {
     let model: SpotsModel
     let item: HubListItem
     @State private var isAsking = false
-    @State private var reason = ""
 
     private var isRunning: Bool {
         item.act == .judging(.rejected)
@@ -13,7 +12,6 @@ struct HubRejectButton: View {
 
     var body: some View {
         Button {
-            reason = ""
             isAsking = true
         } label: {
             HubOfferLabel(title: "Reject…", isRunning: isRunning)
@@ -24,13 +22,9 @@ struct HubRejectButton: View {
         .disabled(item.act != nil)
         .accessibilityLabel(isRunning ? StoreVerdict.rejected.actingTitle : "Reject…")
         .fixedSize()
-        .alert("Reject this release?", isPresented: $isAsking) {
-            TextField("Reason", text: $reason)
-            Button("Reject", role: .destructive) { model.rejectProposal(reason: reason) }
-                .disabled(reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("The Store won't list it, and its author reads your reason.")
-        }
+        .modifier(HubReasonAlert(
+            title: "Reject this release?", message: "The Store won't list it, and its author reads your reason.",
+            act: "Reject", isShown: $isAsking
+        ) { model.rejectProposal(reason: $0) })
     }
 }
