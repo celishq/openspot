@@ -4,6 +4,12 @@ public final class RunLimit: @unchecked Sendable {
     public enum Span: Sendable {
         case firstFrame
         case silence
+        case wholeRun
+    }
+
+    struct Rule: Equatable, Sendable {
+        let seconds: TimeInterval
+        let span: Span
     }
 
     private let seconds: TimeInterval
@@ -31,7 +37,14 @@ public final class RunLimit: @unchecked Sendable {
     }
 
     func heard() {
-        guard span == .silence else { return stop() }
+        switch span {
+        case .firstFrame: stop()
+        case .silence: renew()
+        case .wholeRun: break
+        }
+    }
+
+    private func renew() {
         let isRenewed = lock.withLock {
             guard end != nil, holds == 0 else { return false }
             turn += 1

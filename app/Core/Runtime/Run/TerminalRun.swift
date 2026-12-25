@@ -67,11 +67,12 @@ public struct TerminalRun {
             return End(code: 1, errors: "\(spot.name) reaches your account key, so it runs only in the Openspot panel. Open it there.\n")
         }
         let isInShow = called == ScriptEntry.show.name
-        if spot.mode == .inline { return await inline(isInShow: isInShow, frame: frame) }
-        if let remote = RemoteSpotCall(spot: spot, message: message(isInShow: isInShow), account: account, servers: fetch.choice) { return await self.answer(of: remote, limit: isInShow ? SpotRuns.showLimit : SpotRuns.runLimit, frame: frame) }
+        let limit = spot.limit(of: called)
+        if spot.mode == .inline { return await inline(isInShow: isInShow, limit: limit.seconds, frame: frame) }
+        if let remote = RemoteSpotCall(spot: spot, message: message(isInShow: isInShow), account: account, servers: fetch.choice) { return await self.answer(of: remote, limit: limit.seconds, frame: frame) }
         let caller = callers?.issue(for: spot, reason: reason(isInShow: isInShow))
         let process = ScriptProcess(
-            spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? SpotRuns.showLimit : nil,
+            spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: limit.seconds, until: limit.span,
             settings: chosen, errorLimit: Self.errorLimit, base: environment, folder: folder, clock: clock
         )
         usage?.track(process, of: spot.id)
@@ -96,10 +97,9 @@ public struct TerminalRun {
         }
     }
 
-    private func inline(isolation: isolated (any Actor)? = #isolation, isInShow: Bool, frame: (String) -> Void) async -> End {
+    private func inline(isolation: isolated (any Actor)? = #isolation, isInShow: Bool, limit: TimeInterval, frame: (String) -> Void) async -> End {
         let script = await runs?.script(of: spot) ?? ownScript()
         defer { if runs == nil { script.end() } }
-        let limit = isInShow ? SpotRuns.showLimit : spot.timeout(of: called)
         let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: limit, clock: clock)
         script.send(call)
         let outcome = await withTaskCancellationHandler {

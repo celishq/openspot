@@ -483,6 +483,20 @@ final class SpotRunsInlineTests: SpotRunsCase {
         try await wait("the end of the command") { kill(child, 0) != 0 }
     }
 
+    func testATerminalRunOfAJavaScriptSpotEndsAtItsLimitWithTheCommandItWaitsFor() async throws {
+        try fakeOpenspot("echo $$ > '\(path("child"))'\nexec sleep 600")
+        let spot = try callingSpot()
+        let run = TerminalRun(spot: spot, handler: "save", input: nil, inputs: [], settings: [], chosen: [:], callers: runs.callers, environment: runs.environment, folder: folder, clock: clock.value, runs: runs)
+        let end = Task { await run.start { _ in } }
+        let child = try await pid("child")
+
+        clock.advance(by: SpotRuns.runLimit + 1)
+
+        let code = await end.value.code
+        XCTAssertEqual(code, 5)
+        try await wait("the end of the command") { kill(child, 0) != 0 }
+    }
+
     func testAnEndedCallMakesNoCommandAndTheNextChangeInTurnRuns() async throws {
         try fakeOpenspot("echo \"$*\" >> '\(path("made"))'\n[ -f '\(path("made-once"))' ] && exit 0\ntouch '\(path("made-once"))'\nexec sleep 60", runLimit: 0.5)
         try inline(toml: "", "export default { save: (_, env) => openspot.inTurn(async () => { await env.version(); await env.version(); return 'toast=Saved\\n' }) }")

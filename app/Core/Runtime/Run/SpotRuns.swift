@@ -495,8 +495,8 @@ public final class SpotRuns {
     func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> ScriptMode.Frames {
         let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
         caller.attach(call, as: SpotCaller.Request(call, sending: message))
-        let span: RunLimit.Span = limit == nil && message.handler != ScriptEntry.show.name && !spot.waits(on: message.handler) ? .silence : .firstFrame
-        let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, in: spot, given: limit), until: span, stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
+        let limit = self.limit(of: message.handler, in: spot, given: limit)
+        let process = ScriptProcess(spot: spot, sending: message, limit: limit.seconds, until: limit.span, stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
         track(process, of: spot.id, caller: caller)
         process.fix = { caller.takeFix() }
         let stream = process.start()
@@ -504,8 +504,8 @@ public final class SpotRuns {
         return (stream, { process.stop() }, process)
     }
 
-    func limit(of handler: String, in spot: Spot, given: TimeInterval?) -> TimeInterval {
-        given ?? (handler == ScriptEntry.show.name ? showLimit : spot.timeout(of: handler) ?? runLimit)
+    func limit(of handler: String, in spot: Spot, given: TimeInterval? = nil) -> RunLimit.Rule {
+        given.map { RunLimit.Rule(seconds: $0, span: .firstFrame) } ?? spot.limit(of: handler, show: showLimit, run: runLimit)
     }
 
     func variables(of spot: Spot, given: [String: String]) -> [String: String] {
