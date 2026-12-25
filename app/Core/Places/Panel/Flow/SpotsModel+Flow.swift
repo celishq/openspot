@@ -46,7 +46,7 @@ extension SpotsModel {
         }
         let next = FlowSheet(spot: sheet.spot, route: route, title: sheet.title ?? runsByID[sheet.spot]?.list.all.first { $0.run == route }?.title, query: sheet.query)
         if replace, flow.current != nil { flow.replaceCurrent(with: next.kept) } else { flow.push(next.kept) }
-        show(next, moving: moves)
+        show(next, moving: moves, inPlace: replace)
         return true
     }
 
@@ -145,9 +145,9 @@ extension SpotsModel {
         }
     }
 
-    func show(_ page: FlowSheet, moving: Bool) {
+    func show(_ page: FlowSheet, moving: Bool, inPlace: Bool = false) {
         let leavesForm = form?.page.map { $0 != page } == true
-        let steps = moving && !isStepping && openSheetID == page.spot && runsByID[page.spot].map { $0.route != page.route } == true
+        let steps = moving && !inPlace && !isStepping && openSheetID == page.spot && runsByID[page.spot].map { $0.route != page.route } == true
         if leavesForm, !steps { form = nil }
         guard !(moving && isStepping) else { return }
         guard let run = runsByID[page.spot] else {
@@ -161,8 +161,8 @@ extension SpotsModel {
             return present(page.spot, moving: moving)
         }
         if run.route != page.route { closeMenu() }
-        guard moving, run.route != page.route else {
-            run.show(page)
+        guard moving, !inPlace, run.route != page.route else {
+            run.show(page, inPlace: inPlace)
             return showEdges()
         }
         pushIn {

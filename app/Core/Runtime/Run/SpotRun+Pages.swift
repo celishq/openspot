@@ -8,7 +8,7 @@ extension SpotRun {
     }
 
     @discardableResult
-    public func show(_ next: FlowSheet) -> Bool {
+    public func show(_ next: FlowSheet, inPlace: Bool = false) -> Bool {
         let shown = page
         if next.title != shown.title || next.source != shown.source || next.query != shown.query { page = next }
         guard next.route != shown.route else {
@@ -17,8 +17,10 @@ extension SpotRun {
             return true
         }
         let route = shown.route
-        forget(route: route)
-        pageStates.append((route, PageState(state: state, rows: rows, panel: panel)))
+        if heldPage == nil {
+            forget(route: route)
+            pageStates.append((route, PageState(state: state, rows: rows, panel: panel)))
+        }
         if let show = running(Self.showKey) { stop(show) }
         showsAgain = false
         sheetAgain = false
@@ -26,9 +28,17 @@ extension SpotRun {
         page = next
         let kept = pageStates.first { $0.route == next.route }?.state
         forget(route: next.route)
-        state = kept?.state ?? next.title.map { SpotState(title: $0, isOnPanel: spot.isOnPanel) } ?? spot.headerState
-        list = kept?.rows ?? ItemList(recent: rows.recent, search: rows.search, prompt: rows.prompt)
-        panel = kept?.panel
+        let blank = PageState(
+            state: next.title.map { SpotState(title: $0, isOnPanel: spot.isOnPanel) } ?? spot.headerState,
+            rows: ItemList(recent: rows.recent, search: rows.search, prompt: rows.prompt),
+            panel: nil
+        )
+        if inPlace, kept == nil {
+            heldPage = blank
+        } else {
+            heldPage = nil
+            take(kept ?? blank, focusing: inPlace ? panel?.selected : nil)
+        }
         if let query = next.query { take(query: query) }
         dropAnswer()
         if showsSheet {
@@ -37,6 +47,24 @@ extension SpotRun {
             show(need: .change, event: .panel)
         }
         return kept != nil
+    }
+
+    private func take(_ page: PageState, focusing part: String? = nil) {
+        state = page.state
+        list = page.rows
+        var next = page.panel
+        if let part { next?.focus(part) }
+        panel = next
+    }
+
+    func dropHeldPage() {
+        guard let blank = heldPage else { return }
+        heldPage = nil
+        take(blank)
+    }
+
+    var pageInputs: [TextBlock.Field] {
+        showsSheet && heldPage == nil ? panel?.inputs ?? [] : []
     }
 
     func dropLink() {

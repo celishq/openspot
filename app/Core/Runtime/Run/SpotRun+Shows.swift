@@ -24,7 +24,7 @@ extension SpotRun {
         let query = list.search == .script && !scriptMode.keepsState ? list.query : ""
         let typed = query.isEmpty && event != .sheet ? typed ?? "" : query
         let search = typed.isEmpty ? nil : SearchQuery(text: typed)
-        var message = event.message(after: showsSheet ? panel?.inputs ?? [] : [], search: search)
+        var message = event.message(after: pageInputs, search: search)
         if event == .sheet, message.handler == ScriptEntry.show.name, let opened = page.query, !opened.isEmpty {
             message.inputs.append(.init(key: Self.queryInput, value: opened))
         }
@@ -74,7 +74,7 @@ extension SpotRun {
         moreAgain = false
         let query = list.query
         send(Call(
-            message: ScriptEntry.sheetMore.message([last], query.isEmpty ? [] : [query], after: showsSheet ? panel?.inputs ?? [] : []),
+            message: ScriptEntry.sheetMore.message([last], query.isEmpty ? [] : [query], after: pageInputs),
             key: Self.moreKey,
             limit: runs.showLimit,
             event: .event(EventName.sheetMore, value: nil),
@@ -89,7 +89,7 @@ extension SpotRun {
         pauses[Self.searchKey] = nil
         let event = ShowEvent.typed(query, inSheet: true)
         send(Call(
-            message: event.message(after: showsSheet ? panel?.inputs ?? [] : [], search: SearchQuery(text: query)),
+            message: event.message(after: pageInputs, search: SearchQuery(text: query)),
             key: Self.searchKey,
             limit: runs.showLimit,
             event: event,

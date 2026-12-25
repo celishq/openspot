@@ -406,6 +406,51 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertEqual(said, ["show", "show", "show"])
     }
 
+    func testAPageThatReplacesTheShownOneKeepsItUntilItsAnswerArrivesAndKeepsThePressedPart() async throws {
+        let gate = folder.appendingPathComponent("gate")
+        try script("ranges", toml: "title = 'Ranges'", """
+        page=$(\(TestSpot.input("route")))
+        if [ "$page" = week ]; then while [ ! -e '\(gate.path)' ]; do sleep 0.02; done; fi
+        printf 'frame=\\n\\nbutton=week\\ntitle=Week\\naction=route push week --replace\\nclose=false\\n\\nbox=opens\\nrole=list\\n\\nitem=a\\nparent=opens\\ntitle=Of %s\\n' "${page:-today}"
+        """)
+        await openPanel()
+        model.press("ranges")
+        try await wait("the first page") { self.model.transition.phase == .open && self.titles == ["Of today"] && !self.model.isStepping }
+        let run = try XCTUnwrap(model.runsByID["ranges"])
+        run.focusPart("week")
+        let rect = run.sheetRect
+        let steps = host.edgeChanges.count
+
+        model.push(FlowSheet(spot: "ranges", route: "week"), replace: true)
+
+        XCTAssertEqual(model.flow.pages, [FlowSheet(spot: "ranges", route: "week")])
+        XCTAssertEqual(titles, ["Of today"])
+        XCTAssertEqual(run.panel?.holdsParts, true)
+        XCTAssertEqual(run.sheetRect, rect)
+        try Data().write(to: gate)
+        try await wait("the next page") { self.titles == ["Of week"] }
+        XCTAssertEqual(run.selectedPart?.id, "week")
+        XCTAssertEqual(run.sheetRect, rect)
+        XCTAssertNil(model.flowEdges.from)
+        XCTAssertFalse(host.edgeChanges.dropFirst(steps).contains { $0.edges.isMoving })
+    }
+
+    func testAPageThatReplacesTheShownOneAndFailsLeavesNothingOfIt() async throws {
+        try script("ranges", toml: "title = 'Ranges'", """
+        page=$(\(TestSpot.input("route")))
+        if [ "$page" = week ]; then exit 1; fi
+        printf 'item=a\\ntitle=Today\\n'
+        """)
+        await openPanel()
+        model.press("ranges")
+        try await wait("the first page") { self.model.transition.phase == .open && self.titles == ["Today"] && !self.model.isStepping }
+
+        model.push(FlowSheet(spot: "ranges", route: "week"), replace: true)
+
+        try await wait("the failure") { self.model.runsByID["ranges"]?.list.hasFailed == true }
+        XCTAssertEqual(titles, [])
+    }
+
     func testAnItemWithAQueryPutsItInTheFieldOnTheSamePageAndRunsNoPress() async throws {
         try script("words", toml: "title = 'Words'\n[on]\n\"openspot.sheet.text\" = true", """
         case "$1" in

@@ -41,7 +41,7 @@ openspot notify Saved.
 `openspot route push <route> [--title <words>] [--replace] [--query <text>]`
 
 - `<route>` is any name you choose.
-- `--replace` takes the place of the sheet that shows.
+- `--replace` takes the place of the sheet that shows, with no motion. The sheet keeps what it shows until your spot answers.
 - `--query` types the text in its field.
 
 </details>
