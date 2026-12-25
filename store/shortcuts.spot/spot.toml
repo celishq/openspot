@@ -13,7 +13,6 @@ clipboard = "Copies the output of a shortcut."
 "openspot.sheet.open" = true
 
 [actions.hand]
-title = "Hand to Shortcuts"
 takes = ["*"]
 inputs.files = { type = "[file]", required = true }
 
