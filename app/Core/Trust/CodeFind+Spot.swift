@@ -58,7 +58,7 @@ extension CodeFind {
         if !found(["screencapture"]).isEmpty { lines.append(CodeFind(subject: "screencapture", line: "Take screenshots with `screencapture` in place of `openspot screen`", sentence: "Your screen", symbol: "camera.viewfinder", coveredBy: .screen, row: .reads)) }
         if has(#"\bAV(AudioEngine|AudioRecorder|CaptureDevice|CaptureSession)\b"#) { lines.append(CodeFind(subject: "capture", line: "Record from the microphone or camera", sentence: "The microphone or camera", symbol: "mic", row: .reads)) }
         if has(#"\bProcess\(\)|\bNSTask\b|\bposix_spawn\b"#) { lines.append(CodeFind(subject: "process", line: "Start other programs", sentence: "Starts other programs", symbol: "terminal")) }
-        for arguments in texts.flatMap(WrittenCalls.calls) {
+        for arguments in texts.flatMap(WrittenCalls.calls) where Array(arguments.prefix(3)) != ["spot", "run", id] {
             guard let needed = SpotUseCall(arguments: arguments, of: id), !grants(needed) else { continue }
             let line = "Call `openspot \(arguments.prefix(2).joined(separator: " "))` without `\(needed.use.rawValue)` in the uses of its `spot.toml`"
             if !lines.contains(where: { $0.line == line }) { lines.append(CodeFind(subject: "undeclared.\(needed.use.rawValue)", line: line, sentence: "\(needed.use.deed) without saying so", symbol: "exclamationmark.triangle", isUndeclared: true)) }
