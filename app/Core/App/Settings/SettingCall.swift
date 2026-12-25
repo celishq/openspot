@@ -129,7 +129,7 @@ public enum SettingCall: NounCall {
                 return CallFault.refused("`channels-server` takes an https address, or an http address on localhost, such as `openspot setting set --spot openspot channels-server api.example.com`.")
             }
             return changing(.channelsServer(api), "changes where new channels take messages")
-        case .login, .autoUpdate, .link, .slow, nil: break
+        case .login, .autoUpdate, .link, .agentSkill, .slow, nil: break
         }
         if let toggle = app?.toggle { return on(toggle.act) { .turn(toggle, isOn: $0) } }
         if let place = SpotPlace(key: key), place.isToggle, !place.onlyHides {

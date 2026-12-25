@@ -19,6 +19,14 @@ app, you go on with the agent there.
 If you see no Agent, your Mac has none that Openspot knows. Press Copy prompt, and paste it into the agent you use. To name an
 agent of your own, type its command in Your agent, in the Settings of New spot.
 
+## Ask from your agent
+
+To make and change spots from any session of your agent, turn on Use Openspot from your agents in Settings › General. Then ask for
+what you want, such as "Make a spot that shows my open pull requests", in any folder.
+
+It adds a skill for Claude Code, Codex, opencode, Pi and Gemini CLI. Your agent may ask before it runs `openspot`.
+Codex works in a sandbox, so allow it to run `openspot` outside that.
+
 ## Change a spot
 
 To change a spot of yours, choose Edit in the `⌘K` menu of its card, describe the change, and press Build. If the spot failed,

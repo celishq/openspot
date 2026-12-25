@@ -16,7 +16,7 @@ public struct SystemFacts: Sendable {
     }
 
     func unreadFlags(of api: CommandAPI) -> Set<AppSetting> {
-        let known: [AppSetting: Bool] = [.slow: api.app != nil, .login: api.mac.login() != nil, .link: api.mac.link() != nil, .theme: true]
+        let known: [AppSetting: Bool] = [.slow: api.app != nil, .login: api.mac.login() != nil, .link: api.mac.link() != nil, .agentSkill: api.mac.skill() != nil, .theme: true]
         return Set(known.filter { $0.value && flags[$0.key] == nil }.keys)
     }
 

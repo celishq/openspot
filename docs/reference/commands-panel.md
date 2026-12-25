@@ -419,7 +419,7 @@ It opens as it was: its sheets, the sheet it showed and its text. It asks the sp
 `openspot app status [--json]`
 
 The block has `version`, `macos`, the version of macOS, `model`, the model of the Mac, `panel-key`, `fix-key`, `slow`,
-`login`, `link`, `update`, `calls` and `firstLaunch`.
+`login`, `link`, `agent-skill`, `update`, `calls` and `firstLaunch`.
 
 </details>
 

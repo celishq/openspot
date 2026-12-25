@@ -31,6 +31,7 @@ final class SpotMac: MacEvents {
             accesses: SpotAccesses(),
             login: { AppLogin.item },
             link: { AppCommandLink.item },
+            skill: { Bundle.main.url(forResource: "Skills/openspot", withExtension: nil).map { AgentSkill(target: $0) } },
             pickColor: { await SpotColorPick.pick() },
             pickFolder: { await FileDialog.folder() },
             openText: { await SpotTextEditor.open($0) },

@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppSetting: String, CaseIterable {
-    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", slow, login, autoUpdate = "auto-update", link, theme, registries, stores, channelsServer = "channels-server"
+    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", slow, login, autoUpdate = "auto-update", link, agentSkill = "agent-skill", theme, registries, stores, channelsServer = "channels-server"
 
     static let name = "Openspot"
 
@@ -31,6 +31,7 @@ enum AppSetting: String, CaseIterable {
         case .login: "Open at login"
         case .autoUpdate: "Update automatically"
         case .link: "Use openspot in Terminal"
+        case .agentSkill: "Use Openspot from your agents"
         case .theme: "Theme"
         case .registries: "Handle registries"
         case .stores: "Stores"
@@ -45,6 +46,7 @@ enum AppSetting: String, CaseIterable {
         case .undo: "How long you have to undo a deletion"
         case .autoUpdate: "If this is off, Openspot only tells you about a new version"
         case .link: "The command line tool"
+        case .agentSkill: "A skill that teaches Claude Code, Codex and other agents to make and change spots"
         case .registries: "Domains that confirm a handle, in order, after the default"
         case .stores: "A relay lists the spots of a store, and a Blossom server holds their files. The Store shows each store in its own section"
         case .channelsServer: "Where your new channels take messages"
@@ -62,6 +64,7 @@ enum AppSetting: String, CaseIterable {
         case .login: "power"
         case .autoUpdate: "arrow.triangle.2.circlepath"
         case .link: "terminal"
+        case .agentSkill: "sparkles"
         case .theme: "paintpalette"
         case .registries: "checkmark.seal"
         case .stores: "storefront"
@@ -72,7 +75,7 @@ enum AppSetting: String, CaseIterable {
     var kind: SettingRow.Kind {
         switch self {
         case .panelKey, .fixKey: .key
-        case .slow, .login, .autoUpdate, .link: .toggle
+        case .slow, .login, .autoUpdate, .link, .agentSkill: .toggle
         case .restore, .undo, .theme: .choice
         case .channelsServer: .field
         case .registries, .stores: .list
@@ -83,7 +86,7 @@ enum AppSetting: String, CaseIterable {
         switch self {
         case .panelKey, .fixKey: .keyboard
         case .theme: .look
-        case .restore, .undo, .login, .autoUpdate, .link: .general
+        case .restore, .undo, .login, .autoUpdate, .link, .agentSkill: .general
         case .slow, .registries, .stores, .channelsServer: .developer
         }
     }

@@ -1,12 +1,12 @@
 import Foundation
 
 public enum AppSwitch: String, CaseIterable, Sendable {
-    case slow, login, autoUpdate = "auto-update", link
+    case slow, login, autoUpdate = "auto-update", link, agentSkill = "agent-skill"
 
     var act: String {
         switch self {
         case .slow: "changes how fast the panel moves"
-        case .login, .link: "changes your Mac"
+        case .login, .link, .agentSkill: "changes your Mac"
         case .autoUpdate: "changes how Openspot updates"
         }
     }
@@ -17,6 +17,7 @@ public enum AppSwitch: String, CaseIterable, Sendable {
         case .login: "changed whether Openspot opens at login"
         case .autoUpdate: "changed whether Openspot updates itself"
         case .link: "changed the openspot command in Terminal"
+        case .agentSkill: "changed the Openspot skill of your agents"
         }
     }
 
@@ -30,6 +31,7 @@ public enum AppSwitch: String, CaseIterable, Sendable {
         case .login: mac.login()?.isOn()
         case .autoUpdate: await app?.update?.isAutomatic
         case .link: mac.link()?.isOn
+        case .agentSkill: mac.skill()?.isLinked()
         }
     }
 
@@ -46,6 +48,9 @@ public enum AppSwitch: String, CaseIterable, Sendable {
         case .link:
             guard let link = mac.link() else { throw SpotError.failed(1, "This copy of Openspot cannot put openspot in Terminal.") }
             try link.set(isOn)
+        case .agentSkill:
+            guard let skill = mac.skill() else { throw SpotError.failed(1, "This copy of Openspot has no skill for your agents.") }
+            try skill.set(isOn)
         }
     }
 }

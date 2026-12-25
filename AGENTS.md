@@ -32,6 +32,7 @@
   and each other built-in theme sets only the choices it changes. The build copies them into the app.
   [The keys of a theme](docs/reference/theme-keys.md) lists its keys, and [Change the look of Openspot](docs/use/themes.md) says how a person
   changes it.
+- `app/Skills/` holds the skill that Settings links into the skill folders of the person's agents. The build copies it into the app.
 - `app/Frames/` holds the example frames that the Playground opens, one `<name>.frame` each. The build copies it into the app.
 - `core/` holds the source of the core spots, each a `<name>.spot` folder. The build copies it into the app, and they run
   from there. `core/openspot.spot/` holds the spots of the app itself, such as Settings, which are always on and use only the `openspot`
