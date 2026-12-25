@@ -203,10 +203,10 @@ final class RemoteSpotRunTests: SpotRunsCase {
             let input = vector.body.split(separator: "\n").dropFirst().map { "\($0)\n" }.joined()
             let script = InlineScript(spot: spot, api: nil, base: environment)
             defer { script.end() }
-            let call = InlineCall(arguments: [word], input: input, reason: nil, limit: 60)
+            let call = InlineCall(arguments: [word], input: input, reason: nil, limit: 60, clock: clock.value)
             script.send(call)
 
-            switch await call.outcome(limit: 60, clock: clock.value) {
+            switch await call.outcome() {
             case .frame(let text): XCTAssertEqual(text, vector.frame, vector.body)
             case .failed(let error): XCTAssertEqual("error=\(SpotRuns.reason(error))\n", vector.frame, vector.body)
             case .dropped: XCTFail("\(vector.body) was dropped")

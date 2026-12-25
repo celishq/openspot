@@ -363,14 +363,14 @@ final class SpotRunsInlineTests: SpotRunsCase {
         try await wait("the next answer") { sheet.list.shown.map(\.run) == ["a"] }
     }
 
-    private func fakeOpenspot(_ body: String) throws {
+    private func fakeOpenspot(_ body: String, runLimit: TimeInterval = SpotRuns.runLimit) throws {
         let bin = folder.appendingPathComponent("bin")
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
         try "#!/bin/sh\n\(body)\n".writeScript(to: bin.appendingPathComponent("openspot"))
         var environment = ProcessInfo.processInfo.environment
         environment["PATH"] = "\(bin.path):\(environment["PATH"] ?? "/usr/bin:/bin")"
         runs.quit()
-        runs = SpotRuns(environment: environment, showLimit: 0.5, clock: clock.value, stopPause: 0.2)
+        runs = SpotRuns(environment: environment, showLimit: 0.5, runLimit: runLimit, clock: clock.value, stopPause: 0.2)
     }
 
     private func callingSpot() throws -> Spot {
@@ -457,5 +457,41 @@ final class SpotRunsInlineTests: SpotRunsCase {
         } catch {
             XCTAssertEqual(error as? SpotError, .timedOut)
         }
+    }
+
+    func testAPressEndsAtItsLimitWithTheCommandItWaitsFor() async throws {
+        try fakeOpenspot("echo $$ > '\(path("child"))'\nexec sleep 60", runLimit: 0.5)
+        _ = try callingSpot()
+        let (sheet, told) = try toldSheet()
+
+        sheet.run(CommandAction(id: "save", title: "Save"), item: nil)
+        let child = try await pid("child")
+
+        try await wait("the failure") { told().contains { $0.contains("took too long, so Openspot stopped it.") } }
+        try await wait("the end of the command") { kill(child, 0) != 0 && sheet.calls.isEmpty }
+    }
+
+    func testAStoppedPressEndsTheCommandItWaitsFor() async throws {
+        try fakeOpenspot("echo $$ > '\(path("child"))'\nexec sleep 60")
+        _ = try callingSpot()
+        let sheet = try sheet()
+        sheet.run(CommandAction(id: "save", title: "Save"), item: nil)
+        let child = try await pid("child")
+
+        sheet.stop(try XCTUnwrap(sheet.calls.first))
+
+        try await wait("the end of the command") { kill(child, 0) != 0 }
+    }
+
+    func testAnEndedCallMakesNoCommandAndTheNextChangeInTurnRuns() async throws {
+        try fakeOpenspot("echo \"$*\" >> '\(path("made"))'\n[ -f '\(path("made-once"))' ] && exit 0\ntouch '\(path("made-once"))'\nexec sleep 60", runLimit: 0.5)
+        try inline(toml: "", "export default { save: (_, env) => openspot.inTurn(async () => { await env.version(); await env.version(); return 'toast=Saved\\n' }) }")
+        let (sheet, told) = try toldSheet()
+        sheet.run(CommandAction(id: "save", title: "Save"), item: nil)
+        try await wait("the failure") { told().contains { $0.contains("took too long, so Openspot stopped it.") } }
+
+        sheet.run(CommandAction(id: "save", title: "Save"), item: nil)
+
+        try await wait("the end of the next press") { sheet.calls.isEmpty && self.log("made").count == 3 }
     }
 }

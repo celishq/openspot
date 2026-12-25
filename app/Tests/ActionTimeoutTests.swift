@@ -88,4 +88,17 @@ final class ActionTimeoutTests: PanelCase {
         let answer = try await knock.value
         XCTAssertEqual(answer.code, 5)
     }
+
+    func testAPressOnAJavaScriptSpotWaitsForTheTimeoutOfItsActionAndNoLonger() async throws {
+        await model.reload()
+        let run = try XCTUnwrap(model.runsByID["door"])
+        run.run(CommandAction(id: "knock", title: "Knock"), item: nil)
+        try await wait("the timeout") { self.clock.hasTimer(dueIn: 3600) }
+
+        clock.advance(by: 3000)
+        XCTAssertEqual(run.calls.map(\.handler), ["knock"])
+        clock.advance(by: 601)
+
+        try await wait("the end at the timeout") { run.calls.isEmpty }
+    }
 }

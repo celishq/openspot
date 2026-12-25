@@ -112,7 +112,10 @@ public final class CommandAPI: @unchecked Sendable {
             spot: spot, isInShow: reason != nil, stdin: stdin, output: output, calendar: calendar, reminders: reminders, nouns: nouns
         ))
         guard let work, let spotCaller = request.caller, caller != nil else { return work }
+        let limit = call.rule.waitsOnPerson ? spotCaller.limit : nil
         return {
+            limit?.hold()
+            defer { limit?.release() }
             let answer = await work()
             spotCaller.note(answer.code == 0 ? nil : answer.fix)
             return answer

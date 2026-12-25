@@ -500,6 +500,7 @@
 		2E523DFF243F8D0597A0F032 /* SpotFilePicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 306D2F928D9E9E5073622754 /* SpotFilePicture.swift */; };
 		2E6EBD587CC6C15D04794E12 /* SheetTop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CBBD6C6E56DCD53087EC445 /* SheetTop.swift */; };
 		2EC6D145A974990A98BF307F /* PlacedFolderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63595557A401EDECE77F1E46 /* PlacedFolderTests.swift */; };
+		2ED84CA66E8C3CF833791BA7 /* RunLimit.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEA177EB0963A91ABADEC10E /* RunLimit.swift */; };
 		2EDB80478251E4DA83881D5F /* StoreSource+Import.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5298F927F5C247575AF3EE0 /* StoreSource+Import.swift */; };
 		2EFEB90188B0B51BF0E4AB8F /* WindowSpan.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC77228015B0E5DD1C3334A2 /* WindowSpan.swift */; };
 		2F0516CBEF7C557F6593157D /* Store+Publish.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B8903ED4521C0DB4455D7AA /* Store+Publish.swift */; };
@@ -4680,6 +4681,7 @@
 		BE6C358BC6C91316AACCEEFB /* SpotToneWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotToneWords.swift; sourceTree = "<group>"; };
 		BE8D805C44070E35A75DE866 /* SpotFileFault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotFileFault.swift; sourceTree = "<group>"; };
 		BE93ED9EB815D1D7E3A3F4F2 /* HubSplit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubSplit.swift; sourceTree = "<group>"; };
+		BEA177EB0963A91ABADEC10E /* RunLimit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunLimit.swift; sourceTree = "<group>"; };
 		BEF019E6D5ECA5E54524B7FD /* HubBook+Search.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HubBook+Search.swift"; sourceTree = "<group>"; };
 		BF12CCBB21F92C605B6A6A07 /* GroupLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupLink.swift; sourceTree = "<group>"; };
 		BF388FBEF1DB708E0BD11C83 /* SettingsDeveloperPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsDeveloperPage.swift; sourceTree = "<group>"; };
@@ -9083,6 +9085,7 @@
 				39877BB4F571F180CF52DB0F /* OpenCall.swift */,
 				0533A6ACEF30CE9F469C6301 /* RetryPause.swift */,
 				A93E39B1EE5D9C4AF2923124 /* RunClock.swift */,
+				BEA177EB0963A91ABADEC10E /* RunLimit.swift */,
 				693BA4939C076556FAA565FB /* RunMeter.swift */,
 				014F8899FBD66F53C601B25D /* ScriptCall.swift */,
 				F5EFEEBD77B35937B62DC50E /* ScriptMode.swift */,
@@ -10661,6 +10664,7 @@
 				8485EB0BB08050CCB5713587 /* RunCall.swift in Sources */,
 				86F424B5DC4DB453E5E8C2D6 /* RunClock.swift in Sources */,
 				377E3362E153E3CD68A8455D /* RunEnd.swift in Sources */,
+				2ED84CA66E8C3CF833791BA7 /* RunLimit.swift in Sources */,
 				B7262927169D2549724AD812 /* RunMeter.swift in Sources */,
 				8FC13DAF21465DD5525981D3 /* RunningApp.swift in Sources */,
 				D0B679DD02302C329BBE8AE9 /* RunningRecording.swift in Sources */,

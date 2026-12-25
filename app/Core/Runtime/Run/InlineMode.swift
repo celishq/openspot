@@ -13,10 +13,10 @@ final class InlineMode: ScriptMode {
 
     static func frames(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables: [String: String], call: OpenCall?, in runs: SpotRuns) -> Frames {
         let limit = runs.limit(of: message.handler, in: spot, given: limit)
-        let inline = InlineCall(arguments: [message.handler], variables: runs.variables(of: spot, given: variables), input: message.text, reason: reason, limit: limit)
+        let inline = InlineCall(arguments: [message.handler], variables: runs.variables(of: spot, given: variables), input: message.text, reason: reason, limit: limit, clock: runs.clock)
         runs.script(of: spot).send(inline)
         let (stream, halt) = runs.answered {
-            switch await inline.outcome(limit: limit, clock: runs.clock) {
+            switch await inline.outcome() {
             case .frame(let text): return text
             case .failed(let error): throw error
             case .dropped: return ""
@@ -32,7 +32,7 @@ final class InlineMode: ScriptMode {
         guard let run else { return false }
         let request = call.request
         let message = run.message(of: request, values: run.fieldValues)
-        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: request.event?.name, limit: runs.limit(of: message.handler, in: run.spot, given: request.limit), opened: call, request: SpotCaller.Request(call))
+        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: request.event?.name, limit: runs.limit(of: message.handler, in: run.spot, given: request.limit), opened: call, request: SpotCaller.Request(call), clock: runs.clock)
         call.made.halt = { [weak inline] in inline?.stop() }
         run.track(call.made)
         runs.script(of: run.spot).send(inline)

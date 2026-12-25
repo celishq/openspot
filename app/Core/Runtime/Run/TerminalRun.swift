@@ -100,10 +100,10 @@ public struct TerminalRun {
         let script = await runs?.script(of: spot) ?? ownScript()
         defer { if runs == nil { script.end() } }
         let limit = isInShow ? SpotRuns.showLimit : spot.timeout(of: called)
-        let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: limit)
+        let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: limit, clock: clock)
         script.send(call)
         let outcome = await withTaskCancellationHandler {
-            await call.outcome(limit: limit, clock: clock)
+            await call.outcome()
         } onCancel: {
             call.stop()
         }

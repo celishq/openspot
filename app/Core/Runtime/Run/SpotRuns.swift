@@ -495,8 +495,8 @@ public final class SpotRuns {
     func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> ScriptMode.Frames {
         let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
         caller.attach(call, as: SpotCaller.Request(call, sending: message))
-        let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, in: spot, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
-        process.limitsSilence = limit == nil && message.handler != ScriptEntry.show.name && !spot.waits(on: message.handler)
+        let span: RunLimit.Span = limit == nil && message.handler != ScriptEntry.show.name && !spot.waits(on: message.handler) ? .silence : .firstFrame
+        let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, in: spot, given: limit), until: span, stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
         track(process, of: spot.id, caller: caller)
         process.fix = { caller.takeFix() }
         let stream = process.start()

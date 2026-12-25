@@ -31,11 +31,12 @@ extension SpotRuns {
         if chain.count > Self.chainLimit {
             return .refused("\(run.name) would make the chain \(links) deeper than \(Self.chainLimit) runs, so Openspot did not run it.")
         }
-        caller.holdLimit()
+        let limit = caller.limit
+        limit?.hold()
         runWaits[spot.id, default: 0] += 1
         if runWaits[spot.id] == 1 { byID[spot.id]?.link.holdLimit() }
         defer {
-            caller.releaseLimit()
+            limit?.release()
             let left = (runWaits[spot.id] ?? 1) - 1
             runWaits[spot.id] = left > 0 ? left : nil
             if left <= 0 { byID[spot.id]?.link.releaseLimit() }

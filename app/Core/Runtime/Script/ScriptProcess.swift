@@ -20,7 +20,7 @@ public final class ScriptProcess: @unchecked Sendable {
     private let name: String?
     private let arguments: [String]
     private let mode: Mode
-    private let limit: TimeInterval?
+    let limit: RunLimit?
     private let dataName: String?
     private let sandbox: Sandbox?
     private var sitePass: SiteProxy.Pass?
@@ -29,7 +29,6 @@ public final class ScriptProcess: @unchecked Sendable {
     private let base: [String: String]?
     private let folder: URL?
     private let stopPause: TimeInterval
-    private let clock: RunClock
     private let stopClock: RunClock
     private let input = Pipe()
     private let output = Pipe()
@@ -45,14 +44,9 @@ public final class ScriptProcess: @unchecked Sendable {
     private let exit = DispatchSemaphore(value: 0)
     private let lock = NSLock()
     private var continuation: AsyncThrowingStream<String, Error>.Continuation?
-    private var hasFrame = false
     private var stopped = false
     private var ended = false
     private var lateKill: Int?
-    private var limitEnd: Date?
-    private var limitHolds = 0
-    private var heldSince: Date?
-    private var limitTurn = 0
     private var stops = 0
     private var id: pid_t = 0
     private var waitStatus: Int32?
@@ -71,11 +65,9 @@ public final class ScriptProcess: @unchecked Sendable {
     private var unended: String?
     private var reader = SheetFrames()
     var fix: @Sendable () -> URL? = { nil }
-    var limitsSilence = false
 
-    public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock(), stopClock: RunClock = RunClock()) {
+    public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, until span: RunLimit.Span = .firstFrame, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock(), stopClock: RunClock = RunClock()) {
         self.name = name
-        self.clock = clock
         self.stopClock = stopClock
         self.base = base
         self.folder = folder
@@ -88,7 +80,7 @@ public final class ScriptProcess: @unchecked Sendable {
         self.url = url
         self.arguments = arguments
         self.mode = mode
-        self.limit = limit
+        self.limit = limit.map { RunLimit(seconds: $0, span: span, clock: clock) }
         self.stopPause = stopPause
     }
 
@@ -196,44 +188,11 @@ public final class ScriptProcess: @unchecked Sendable {
             return (stopped, startHandlers)
         }
         starts.forEach { $0(started) }
+        limit?.start { [weak self] in self?.stop(because: SpotError.timedOut) }
         follow()
         watchExit(of: started)
         if wasStopped { stopGroup() }
         if let text { writeAndClose(text) }
-        if let limit {
-            lock.withLock { limitEnd = clock.now().addingTimeInterval(limit) }
-            armLimit()
-        }
-    }
-
-    private func armLimit() {
-        let (turn, end) = lock.withLock { (limitTurn, limitEnd) }
-        guard let end else { return }
-        clock.after(end.timeIntervalSince(clock.now())) { [weak self] in
-            guard let self, lock.withLock({ (limitsSilence || !hasFrame) && limitHolds == 0 && limitTurn == turn }) else { return }
-            stop(because: SpotError.timedOut)
-        }
-    }
-
-    func holdLimit() {
-        lock.withLock {
-            limitHolds += 1
-            guard limitHolds == 1 else { return }
-            heldSince = clock.now()
-            limitTurn += 1
-        }
-    }
-
-    func releaseLimit() {
-        let isFree = lock.withLock {
-            limitHolds = max(0, limitHolds - 1)
-            guard limitHolds == 0, let since = heldSince else { return false }
-            heldSince = nil
-            limitTurn += 1
-            limitEnd = limitEnd?.addingTimeInterval(clock.now().timeIntervalSince(since))
-            return true
-        }
-        if isFree { armLimit() }
     }
 
     public func send(_ message: Message, id: Int) {
@@ -488,24 +447,18 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     private func yield(_ frame: String) {
-        let (continuation, rearms): (AsyncThrowingStream<String, Error>.Continuation?, Bool) = lock.withLock {
-            guard !stopped else { return (nil, false) }
-            hasFrame = true
-            guard limitsSilence, let limit, limitHolds == 0 else { return (self.continuation, false) }
-            limitTurn += 1
-            limitEnd = clock.now().addingTimeInterval(limit)
-            return (self.continuation, true)
-        }
-        if rearms { armLimit() }
-        continuation?.yield(frame)
+        let continuation = lock.withLock { stopped ? nil : self.continuation }
+        guard let continuation else { return }
+        limit?.heard()
+        continuation.yield(frame)
     }
 
     private func finish(throwing error: Error?) {
         let continuation: AsyncThrowingStream<String, Error>.Continuation? = lock.withLock {
             ended = true
-            hasFrame = true
             return self.continuation
         }
+        limit?.stop()
         continuation?.finish(throwing: error)
     }
 
