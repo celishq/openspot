@@ -242,14 +242,45 @@ final class SpotLevelTests: XCTestCase {
         XCTAssertNil(SpotRuns(schedule: file).join(of: reader, and: sender))
     }
 
-    func testAListedTableLimitsTheCallsAndTheSpotsASpotReaches() throws {
-        let caller = try spot("caller", "[uses.app]\n\"theme use\" = \"Switches the theme.\"\n[uses.spots]\n\"clipboard-history\" = \"Opens your history.\"")
-        let app = try XCTUnwrap(SpotUseCall(name: "theme use", rule: CallRule(use: .app, used: "used a theme")))
-        let spots = try XCTUnwrap(SpotUseCall(name: "setting get", rule: CallRule(use: .spots, used: "read a setting")))
+    private func refusal(_ line: String, by caller: Spot) throws -> String? {
+        let words = line.split(separator: " ").map(String.init)
+        let call = try XCTUnwrap(CommandLineCall(arguments: words, spot: caller.id), line)
+        XCTAssertFalse(call.isFault, line)
+        return CommandAPI.unlisted(call, arguments: words, by: caller)
+    }
 
-        XCTAssertNil(CommandAPI.unlisted(app, arguments: ["theme", "use", "dark"], by: caller))
-        XCTAssertEqual(CommandAPI.unlisted(app, arguments: ["panel", "press", "x"], by: caller), "Caller calls `openspot panel press`, which its [uses.app] doesn't list. Add \"panel press\" there.")
-        XCTAssertNil(CommandAPI.unlisted(spots, arguments: ["setting", "get", "--spot", "clipboard-history", "kept"], by: caller))
-        XCTAssertEqual(CommandAPI.unlisted(spots, arguments: ["setting", "get", "--spot", "wallet", "seed"], by: caller), "Caller reaches the spot wallet, which its [uses.spots] doesn't list. Add \"wallet\" there.")
+    func testAListedTableLimitsTheCallsASpotMakes() throws {
+        let caller = try spot("caller", "[uses.app]\n\"theme use\" = \"Switches the theme.\"")
+
+        XCTAssertNil(try refusal("theme use dark", by: caller))
+        XCTAssertEqual(try refusal("panel press x", by: caller), "Caller calls `openspot panel press`, which its [uses.app] doesn't list. Add \"panel press\" there.")
+    }
+
+    func testAListedTableLimitsTheSpotsACallReachesInEachOrderOfItsWords() throws {
+        let caller = try spot("caller", "[uses.spots]\n\"clipboard-history\" = \"Opens your history.\"")
+        let calls = [
+            "spot run # clear", "spot run --dry-run # clear", "spot log #", "spot stop #", "spot delete #", "spot remove #", "spot build #", "store get #", "store get --yes #",
+            "store update #", "store update --yes #", "store revert #", "store remove #", "setting get --spot # kept", "setting set --spot # kept 1", "setting list --spot #",
+            "setting list --json --spot #", "action add clear --spot #", "action list --spot #", "access grant #"
+        ]
+
+        for call in calls {
+            XCTAssertNil(try refusal(call.replacingOccurrences(of: "#", with: "clipboard-history"), by: caller), call)
+            XCTAssertNil(try refusal(call.replacingOccurrences(of: "#", with: "caller"), by: caller), call)
+            XCTAssertEqual(try refusal(call.replacingOccurrences(of: "#", with: "wallet"), by: caller), "Caller reaches the spot wallet, which its [uses.spots] doesn't list. Add \"wallet\" there.", call)
+        }
+    }
+
+    func testAListedTableRefusesACallThatReachesEverySpot() throws {
+        let listed = try spot("caller", "[uses.spots]\n\"clipboard-history\" = \"Opens your history.\"")
+        let open = try spot("open", "uses = { spots = 'Changes your spots.' }")
+
+        for call in ["setting list", "setting list --json", "store update", "store update --yes", "spot add", "spot add --yes /tmp/wallet.spot", "store approve 12ab", "access grant"] {
+            XCTAssertTrue(try refusal(call, by: listed)?.contains("can reach any spot, but its [uses.spots] lists only some.") == true, call)
+            XCTAssertNil(try refusal(call, by: open), call)
+        }
+        for call in ["store list", "store proposed", "store releases", "access grant --next"] {
+            XCTAssertNil(try refusal(call, by: listed), call)
+        }
     }
 }

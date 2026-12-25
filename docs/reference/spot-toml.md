@@ -216,7 +216,8 @@ names each one, with why, and the review shows each:
 ```
 
 - `[uses.spots]` lists the ids of the spots your spot may run, read and change. A call that names another spot, such as
-  `setting get --spot <id>`, fails, and so does `timeline list --all`, which reads every spot.
+  `setting get --spot <id>`, fails, and so does one that can reach any spot, such as `timeline list --all`,
+  `setting list`, `spot add` or `store update` with no ID. Your spot's calls on itself need no line.
 - `[uses.app]` lists the calls your spot makes, such as `"panel press"`. Any other call of `app` fails.
 - To read the timeline of another spot, name `timeline` beside `spots`. The spot's
   [level](../../TRUST.md#what-each-level-means) then counts it as reading. A spot's own timeline needs no use.

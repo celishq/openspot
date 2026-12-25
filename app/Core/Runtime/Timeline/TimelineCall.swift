@@ -78,6 +78,14 @@ enum TimelineCall: NounCall {
         return rule
     }
 
+    var reached: ReachedSpots {
+        switch self {
+        case .list(_, true, _), .list(nil, _, _), .open(nil), .delete(_, nil), .pause, .resume, .lock, .unlock: .every
+        case .list(let spot?, _, _), .open(let spot?), .delete(_, let spot?): .one(spot)
+        case .add, .get, .forget, .restore, .tag, .picture: .none
+        }
+    }
+
     func work(in context: CallContext) -> CommandAPI.Work? {
         guard let runs = context.runs else { return CommandAnswer.notRunning("timeline") }
         guard let work = job(in: context, runs: runs) else { return nil }

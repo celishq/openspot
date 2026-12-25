@@ -152,6 +152,14 @@ public enum SettingCall: NounCall {
         }
     }
 
+    var reached: ReachedSpots {
+        switch self {
+        case .get(let spot, _), .set(let spot, _, _), .remove(let spot, _), .list(let spot?, _), .change(let spot, _), .place(let spot, _, _), .key(let spot, _, _), .panelShortcut(let spot, _), .alias(let spot, _): .one(spot)
+        case .list(nil, _): .every
+        case .appKey, .turn, .theme, .restore, .undo, .registries, .stores, .channelsServer: .none
+        }
+    }
+
     func rule(_ rule: CallRule, spot caller: String?) -> CallRule {
         func other(_ spot: String) -> Bool {
             caller.map { !SpotID(spot).isSameFolder(as: SpotID($0)) } ?? true
