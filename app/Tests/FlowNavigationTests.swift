@@ -106,9 +106,7 @@ final class FlowNavigationTests: PanelCase {
         query=$(\(TestSpot.input("query")))
         printf 'frame=\\nclass=gap-inner\\n\\nfield=describe\\nvalue=%s\\n' "$query"
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
 
         for query in ["milk", nil] {
             XCTAssertTrue(model.open(FlowSheet(spot: "form", query: query)))
@@ -126,9 +124,7 @@ final class FlowNavigationTests: PanelCase {
         query=$(\(TestSpot.input("query")))
         printf 'frame=\\nclass=gap-inner\\n\\nfield=describe\\nvalue=%s\\n' "$query"
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
 
         for query in ["milk", "tea"] {
             XCTAssertTrue(model.open(FlowSheet(spot: "form", query: query)))
@@ -145,9 +141,7 @@ final class FlowNavigationTests: PanelCase {
         [ "$query" = tea ] || while [ ! -e '\(gate)' ]; do sleep 0.02; done
         printf 'frame=\\nclass=gap-inner\\n\\nfield=describe\\nvalue=%s\\n' "$query"
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         XCTAssertTrue(model.open(FlowSheet(spot: "form", query: "milk")))
         try await wait("the first show") { self.log("asked").contains("milk") }
 
@@ -162,9 +156,7 @@ final class FlowNavigationTests: PanelCase {
         page=$(\(TestSpot.input("route")))
         if [ -n "$page" ]; then printf 'frame=\\nclass=gap-inner\\n\\ntext=detail\\nvalue=Detail\\n'; else printf 'frame=\\nclass=gap-inner\\n\\ntext=first\\nvalue=First\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\naction=route push a\\n'; fi
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("info")
         try await wait("the first sheet") { self.model.openParts?.parts.first?.title == "First" }
         XCTAssertTrue(model.push(FlowSheet(spot: "info", route: "a")))
@@ -354,9 +346,7 @@ final class FlowNavigationTests: PanelCase {
     func testASheetWithNoCardGrowsFromTheFieldAndShrinksBackIntoIt() async throws {
         try script("hidden", toml: "", "printf 'item=h\\ntitle=Hidden\\n'")
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: "hidden") }
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         XCTAssertNil(SpotSheetCard.of("hidden", in: model))
 
         XCTAssertTrue(model.open("hidden"))
@@ -401,9 +391,7 @@ final class FlowNavigationTests: PanelCase {
           *) printf 'item=x\\ntitle=Detail %s\\n' "$page" ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("routes")
         try await wait("the first sheet") { self.titles == ["A"] }
 
@@ -425,9 +413,7 @@ final class FlowNavigationTests: PanelCase {
           *) text=$(\(TestSpot.input("value"))); printf 'item=a\\ntitle=A %s\\naction=panel type "spot:clipboard " --clear\\n' "$text" ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("words")
         try await wait("the sheet") { self.titles == ["A "] }
 
@@ -448,9 +434,7 @@ final class FlowNavigationTests: PanelCase {
           *) printf 'item=x\\ntitle=Span %s\\n' "$text" ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("words")
         try await wait("the first sheet") { self.titles == ["A"] }
 

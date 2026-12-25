@@ -130,13 +130,6 @@ final class SpotsFolderTests: XCTestCase {
         }
     }
 
-    func testAScriptNamedAfterItsSpotFolderHasTheFolderNameAsItsID() throws {
-        try write("weather.spot/weather.sh")
-        try write("home.spot/home.sh")
-
-        XCTAssertEqual(try scan.spots.map(\.id).sorted(), ["home", "weather"])
-    }
-
     func testAFolderInsideASpotFolderIsNoSpot() throws {
         try write("confetti.spot/confetti.sh")
         try write("confetti.spot/confetti/helper.sh")

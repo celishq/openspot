@@ -330,9 +330,7 @@ final class SpotFloatTests: PanelCase {
         """)
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("config"), withIntermediateDirectories: true)
         try "[[spots]]\nid = \"keys\"\nkey = \"cmd+,\"\n".write(to: folder.appendingPathComponent("config/config.toml"), atomically: true, encoding: .utf8)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
         try await wait("the rows of the keys") { model.openItems?.shown.contains { $0.run == "float:shelf" } == true }
 

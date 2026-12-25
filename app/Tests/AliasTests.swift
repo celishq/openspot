@@ -19,8 +19,7 @@ final class AliasTests: PanelCase {
         try script("calendar", toml: "title = 'Calendar'", "true")
         await model.reload()
         takeCalls()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         try await wait("the links") { self.model.runsByID["links"]?.list.all.count == 2 }
     }
 

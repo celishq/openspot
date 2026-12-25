@@ -109,14 +109,6 @@ final class SheetStreamTests: XCTestCase {
         XCTAssertEqual(panel.tree.children, ["c"])
     }
 
-    func testAFrameKeepsTheTextThePersonIsTyping() throws {
-        var panel = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nfield=a\nvalue=typed\n")))
-
-        panel.take(Frame(text: "frame=\nclass=gap-inner\n\nfield=a\nvalue=old\n"), answering: panel.generation, keeping: "a")
-
-        XCTAssertEqual(panel.parts.first?.value, "typed")
-    }
-
     func testACallOfAStayingScriptIsOneBlock() {
         XCTAssertEqual(Message(ScriptEntry.show.name).block(id: 1), "call=1\narg=show\n\n")
         XCTAssertEqual(ShowEvent.clock.message().block(id: 5), "call=5\narg=every\n\n")

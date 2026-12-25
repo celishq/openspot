@@ -14,9 +14,7 @@ final class ParkTests: PanelCase {
         try await super.setUp()
         try script("parts", toml: "title = 'Parts'", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         try script("other", toml: "title = 'Other'", "printf 'item=o\\ntitle=Other\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
     }
 
     private func openParts() async throws {
@@ -35,8 +33,7 @@ final class ParkTests: PanelCase {
     }
 
     private func reopen() {
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
     }
 
     func testAClickOutsideKeepsTheSheetOfPartsAndAReopenShowsItWithNoMotion() async throws {

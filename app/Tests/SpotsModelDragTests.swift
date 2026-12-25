@@ -125,19 +125,6 @@ final class SpotsModelDragTests: PanelCase {
         XCTAssertEqual(files.config.read().arrangement.size(of: "a"), .wide)
     }
 
-    func testADroppedCardLandsUntilItsMotionEnds() {
-        host.heldEnds = []
-        let translation = move("d", to: PanelCell(row: 2, column: 0))
-        model.dragSpot("d", by: translation)
-
-        model.dropSpot(by: translation)
-
-        XCTAssertNil(model.drag)
-        XCTAssertEqual(model.landing, "d")
-        host.heldEnds?.forEach { $0() }
-        XCTAssertNil(model.landing)
-    }
-
     func testACardPutBackByEscapeLandsUntilItsMotionEnds() {
         host.heldEnds = []
         model.dragSpot("d", by: move("d", to: PanelCell(row: 2, column: 0)))
@@ -301,9 +288,11 @@ final class SpotsModelDragTests: PanelCase {
         let place = place(of: "d").rect
         XCTAssertEqual(model.lift.origin, CGPoint(x: SpotTokens.halo + place.minX, y: SpotTokens.panelTop + place.minY))
         XCTAssertEqual(model.carry?.entry.id, "d")
+        XCTAssertNil(model.drag)
         XCTAssertEqual(model.landing, "d")
         host.heldEnds?.forEach { $0() }
         XCTAssertNil(model.carry)
+        XCTAssertNil(model.landing)
     }
 
     func testACardGrabbedAgainWhileItLandsIsLiftedAtOnce() {

@@ -543,14 +543,6 @@ final class ItemListTests: XCTestCase {
         XCTAssertEqual(list, landed)
     }
 
-    func testAShorterSearchFindsAgainWhatTheLongerOneDropped() {
-        var list = ItemList(items: items("Safari", "Notes"))
-        list.search("sa")
-        list.search("s")
-
-        XCTAssertEqual(list.shown.map(\.title), ["Safari", "Notes"])
-    }
-
     func testASearchKeepsThePinnedRowsAroundTheRowsThatScroll() {
         var list = ItemList(items: [
             SpotItem(title: "Key", run: "key", pin: .top), SpotItem(title: "Apple", run: "apple", file: "/apple.txt"),

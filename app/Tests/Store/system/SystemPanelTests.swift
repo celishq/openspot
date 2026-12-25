@@ -33,9 +33,7 @@ final class SystemPanelTests: PanelCase {
             try FileManager.default.copyItem(at: Repo.spot(id), to: spots.appendingPathComponent("\(id).spot"))
         }
         takeCalls()
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("system")
         try await wait("the devices") { !self.titles.isEmpty && self.model.runsByID["system"]?.calls.isEmpty == true && !self.model.runs.isShowing }
     }

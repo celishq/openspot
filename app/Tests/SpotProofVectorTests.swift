@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class SpotProofVectorTests: XCTestCase {
-    private let vectors = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Vectors")
+    private let vectors = Repo.root.appendingPathComponent("app/Tests/Vectors")
 
     private func files(_ count: String) -> [Release.File] {
         [

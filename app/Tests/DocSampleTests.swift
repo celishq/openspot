@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class DocSampleTests: XCTestCase {
-    private let sample = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    private let sample = Repo.root
         .appendingPathComponent("docs/sample", isDirectory: true)
 
     func testEachSpotThatTheSampleConfigPlacesLoadsUnderThatID() throws {

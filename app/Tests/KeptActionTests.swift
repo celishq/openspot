@@ -24,7 +24,7 @@ final class KeptActionTests: PanelCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        takeCalls()
         try script("notes", toml: Self.notes, "echo \"$*\" >> '\(folder.appendingPathComponent("calls").path)'")
         try script("other", toml: "title = 'Other'\n[actions.go]\ntitle = 'Go'", "true")
         await model.reload()

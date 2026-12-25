@@ -3,10 +3,6 @@ import XCTest
 
 @MainActor
 final class HubSearchTests: PanelCase {
-    private var hub: HubBook {
-        model.hub
-    }
-
     func testAKeyBuildsNoMoreRowsThanTheCapsAllowInTheSameSectionsAndShowAllShowsTheRestOfOne() async throws {
         let meter = HubMeter()
         try await HubMeter.$meter.withValue(meter) {
@@ -103,8 +99,7 @@ final class HubSearchTests: PanelCase {
         try script("wave", toml: "title = 'Sound Wave'", "")
         await model.reload()
         let queries = ["count word", "wc", "note", "timer", "w"]
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         var panel: [[String]] = []
         for query in queries {
             model.query = query

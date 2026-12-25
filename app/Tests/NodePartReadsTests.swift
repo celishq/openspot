@@ -12,9 +12,7 @@ final class NodePartReadsTests: PanelCase {
 
     func testATypedValueTellsOnlyTheReaderOfItsPart() async throws {
         try script("form", toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nfield=name\\ntitle=Name\\nvalue=Ada\\n\\nfield=wifi\\ntype=bool\\ntitle=Wi-Fi\\nvalue=true\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.pushFirst("form", moving: true)
         try await wait("the parts") { self.model.openParts != nil }
         let run = try XCTUnwrap(model.runsByID["form"])

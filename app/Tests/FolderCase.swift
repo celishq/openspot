@@ -6,6 +6,14 @@ protocol FolderCase: AnyObject {
 }
 
 extension FolderCase {
+    var client: URL {
+        folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+    }
+
+    func copyClient() throws {
+        try BuiltClient.copy(to: client)
+    }
+
     func path(_ name: String) -> String {
         folder.appendingPathComponent(name).path
     }

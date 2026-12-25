@@ -4,14 +4,12 @@ import XCTest
 @MainActor
 final class RunLinkTests: SpotRunsCase {
     private var config: URL!
-    private var client: URL!
     private var socket: CommandSocket?
 
     override func setUp() async throws {
         try await super.setUp()
         config = try temporaryFolder(named: "rc-\(UUID().uuidString.prefix(8))")
-        client = config.appendingPathComponent("tools/openspot")
-        try BuiltClient.copy(to: client)
+        try copyClient()
         runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), app: FakeRunningApp(), runs: runs)
         socket = CommandSocket(folder: config, api: try XCTUnwrap(runs.api))
     }

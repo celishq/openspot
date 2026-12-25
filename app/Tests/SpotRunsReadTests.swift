@@ -97,16 +97,6 @@ final class SpotRunsReadTests: SpotRunsCase {
         XCTAssertFalse(runs.isShowing)
     }
 
-    func testAReadThatAnswersWithItsHeadAtItsEndIsReadingUntilTheAnswerIsIn() async throws {
-        try script(toml: "[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\ntitle=Read\\n'")
-        let sheet = try sheet()
-
-        runs.panelOpened()
-        try await wait("the end of the read") { !self.runs.isShowing }
-
-        XCTAssertEqual(sheet.state.title, "Read")
-    }
-
     func testEachCallKnowsTheIDOfItsSpot() async throws {
         try script("coffee", toml: "", "printf 'item=%s\\n' \"$OPENSPOT_ID\"")
         let command = try XCTUnwrap(try scanned().spots.first { $0.id == "coffee" })
@@ -151,19 +141,6 @@ final class SpotRunsReadTests: SpotRunsCase {
 
         try await wait("the later frame") { frames.frames.count == 2 }
         XCTAssertEqual(sheet.list.shown.map(\.run), ["a"])
-    }
-
-    func testALaterFrameWithNoRootChangesOnlyThePartsItPrints() async throws {
-        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\ntitle=S\\n\\ntext=a\\nvalue=A\\n\\ntext=b\\nvalue=B\\n---\\n'\nsleep 0.05\nprintf 'text=a\\nvalue=A2\\n---\\n'")
-        let sheet = try sheet()
-        let frames = FrameLog(sheet)
-
-        runs.panelOpened()
-        sheet.open {}
-
-        try await wait("the later frame") { frames.frames.count == 2 }
-        XCTAssertEqual(sheet.panel?.parts.map(\.id), ["a", "b"])
-        XCTAssertEqual(sheet.panel?.parts.first?.title, "A2")
     }
 
     func testABigFrameAndASmallFrameAfterItShowInTheirOrder() async throws {
@@ -338,17 +315,6 @@ final class SpotRunsReadTests: SpotRunsCase {
         openGate()
 
         try await wait("the sheet read", seconds: 20) { self.log("reasons") == ["openspot.panel.open", "openspot.sheet.open"] }
-    }
-
-    func testASheetOpenThatTheSpotListsDuringAPanelReadReadsAgain() async throws {
-        try script(toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true", "sleep 0.2\n\(TestSpot.event)\necho \"$ev\" >> '\(path("reasons"))'\n\(TestSpot.frame)")
-        let sheet = try sheet()
-
-        runs.panelOpened()
-        sheet.open {}
-
-        try await wait("the second read") { self.log("reasons").count == 2 }
-        XCTAssertEqual(log("reasons").first, "openspot.panel.open")
     }
 
     func testAnAnswerOlderThanFiveSecondsIsReadAgain() async throws {

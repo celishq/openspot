@@ -104,8 +104,7 @@ final class SpotFaultTests: PanelCase {
     func testAChangedScriptReadsAgainWhileTheOpenPanelShowsIt() async throws {
         try script("cups", toml: "[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\ntitle=One cup\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         try await wait("the first read") { entry("cups")?.state.title == "One cup" }
 
         try script("cups", toml: "[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\ntitle=Two cups\\n'")
@@ -117,8 +116,7 @@ final class SpotFaultTests: PanelCase {
     func testAnEditThatBreaksAShownSpotMarksItsCardAndRaisesNoToast() async throws {
         try script("cups", toml: "[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\ntitle=One cup\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         try await wait("the first read") { entry("cups")?.state.title == "One cup" }
 
         try script("cups", toml: "[on]\n\"openspot.panel.open\" = true", "echo 'No cups.' >&2; exit 1")

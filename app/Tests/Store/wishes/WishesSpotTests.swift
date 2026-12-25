@@ -31,9 +31,7 @@ final class WishesSpotTests: XCTestCase {
         var calls = []
         var clipboard = ""
         var store = {}
-        var openspot = {
-          \(SpotScript.blocks)
-        }
+        var openspot = {}
         var env = {
           settings: \(settings),
           currency: "USD",

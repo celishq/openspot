@@ -3,17 +3,13 @@ import XCTest
 
 @MainActor
 final class OptimizeRunTests: SpotRunsCase {
-    private var client: URL {
-        folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-    }
-
     override var environment: [String: String] {
         super.environment.merging(["PATH": "\(client.deletingLastPathComponent().path):/usr/bin:/bin"]) { _, new in new }
     }
 
     override func setUp() async throws {
         try await super.setUp()
-        try BuiltClient.copy(to: client)
+        try copyClient()
         takeCalls()
         _ = try await OptimizeSpot.build(into: folder)
         try script("asker", toml: "\(TestSpot.command)\n[bindings]\noptimizer = { spot = 'optimize' }", log: "asker-log", "'\(client.path)' run optimizer.optimize < '\(path("given"))' > '\(path("out"))' 2> '\(path("errors"))'; echo $? >> '\(path("done"))'")

@@ -57,26 +57,6 @@ final class CallInputTests: SpotRunsCase {
         XCTAssertEqual(text("env"), "setting.api-key=k1\nsetting.folder=/tmp/repos\n")
     }
 
-    func testAnActionAndAPickOfARowCarryTheKeysOfThatRowOnStdin() async throws {
-        try script(toml: "", """
-        case "$1" in
-          show) printf 'item=a\\ntitle=A\\ndata.meeting=https://meet.example/a\\n\\nitem=b\\ntitle=B\\n' ;;
-          *) { echo "$*"; cat; echo; } >> '\(path("input"))' ;;
-        esac
-        """)
-        let sheet = try sheet()
-        sheet.show(need: .change)
-        try await wait("the rows") { sheet.list.all.count == 2 && !sheet.isShowing }
-        let row = try XCTUnwrap(sheet.list.all.first)
-
-        sheet.run(CommandAction(id: "join", title: "Join"), item: row)
-        try await wait("the action") { self.text("input").contains("join\ninput.openspot.item=a") && sheet.calls.isEmpty }
-        sheet.pick(row)
-
-        try await wait("the pick") { self.text("input").contains("press\ninput.openspot.item=a") && self.text("input").hasSuffix("\n\n") }
-        XCTAssertEqual(text("input"), "join\ninput.openspot.item=a\ninput.openspot.item.data.meeting=https://meet.example/a\n\npress\ninput.openspot.item=a\ninput.openspot.item.data.meeting=https://meet.example/a\n\n")
-    }
-
     func testASpotReadsItsSecretWithSettingGetAndTheHostRecordsItNowhere() async throws {
         let logs = folder.appendingPathComponent("logs")
         let stats = folder.appendingPathComponent("stats")

@@ -4,7 +4,7 @@ import ImageIO
 import XCTest
 
 final class GuideImageTests: XCTestCase {
-    private let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    private let repo = Repo.root
 
     private func images() throws -> [(name: String, manifest: String, example: String)] {
         var found: [(String, String, String)] = []

@@ -14,9 +14,7 @@ final class ListHotkeyPressTests: PanelCase {
           *) printf '\(head)\(rows)' ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("list")
         try await wait("the open list") { self.model.openItems?.shown.count == 4 }
     }

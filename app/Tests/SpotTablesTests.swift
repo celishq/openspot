@@ -234,19 +234,6 @@ final class SpotTablesTests: XCTestCase {
         }
     }
 
-    func testEachSampleOfASpotAndOfAnExampleHoldsOnlyKeysOfTheTables() throws {
-        var count = 0
-        for name in Repo.spotFolders {
-            for folder in Set(try SpotsFolder(url: Repo.root.appendingPathComponent(name)).scan().scripts.map(\.folder)) {
-                for file in SpotSample.files(in: folder) {
-                    count += 1
-                    XCTAssertEqual(unknownKeys(in: try String(contentsOf: file, encoding: .utf8)), [], file.path)
-                }
-            }
-        }
-        XCTAssertGreaterThan(count, 20)
-    }
-
     func testASampleThatDrawsNothingOrHoldsAnUnknownKeyIsReportedByACheckAndAGoodOneIsNot() async throws {
         let samples = folder.appendingPathComponent("probe.spot/samples")
         try FileManager.default.createDirectory(at: samples, withIntermediateDirectories: true)

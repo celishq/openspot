@@ -34,7 +34,7 @@ final class SettingItemsTests: PanelCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        takeCalls()
         try "CI\nHome\n".write(to: list, atomically: true, encoding: .utf8)
         try script("senders", toml: Self.toml, """
         in=$(cat)

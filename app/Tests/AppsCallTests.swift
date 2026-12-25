@@ -36,9 +36,9 @@ final class AppsCallTests: XCTestCase {
     }
 
     func testABundleIDAsksThatAppToQuitAndLeavesOpenspotOpen() async throws {
-        let asked = LockedList()
+        let asked = Acts()
 
-        let answer = try await answer(["app", "quit", "com.apple.Safari"]) { asked.add($0) }
+        let answer = try await answer(["app", "quit", "com.apple.Safari"]) { asked.keep($0) }
 
         XCTAssertEqual(answer, CommandAnswer())
         XCTAssertEqual(asked.all, ["com.apple.Safari"])
@@ -63,9 +63,9 @@ final class AppsCallTests: XCTestCase {
     }
 
     func testAppsQuitAsksTheAppAndNeedsAnApp() async throws {
-        let asked = LockedList()
+        let asked = Acts()
 
-        let answer = try await answer(["apps", "quit", "com.apple.Safari"]) { asked.add($0) }
+        let answer = try await answer(["apps", "quit", "com.apple.Safari"]) { asked.keep($0) }
 
         XCTAssertEqual(answer, CommandAnswer())
         XCTAssertEqual(asked.all, ["com.apple.Safari"])
@@ -93,16 +93,5 @@ final class AppsCallTests: XCTestCase {
         XCTAssertTrue(names([.apps]))
         XCTAssertTrue(names([.app]))
         XCTAssertFalse(names([.windows]))
-    }
-}
-
-private final class LockedList: @unchecked Sendable {
-    private let lock = NSLock()
-    private var kept: [String] = []
-
-    var all: [String] { lock.withLock { kept } }
-
-    func add(_ word: String) {
-        lock.withLock { kept.append(word) }
     }
 }

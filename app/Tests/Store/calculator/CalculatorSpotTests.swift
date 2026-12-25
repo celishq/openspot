@@ -3,7 +3,7 @@ import XCTest
 
 final class CalculatorSpotTests: RepoSpotsCase {
     private var calculator: Spot {
-        get throws { try XCTUnwrap(try scan.spots.first { $0.name == "Calculator" }) }
+        get throws { try shipped("Calculator") }
     }
 
     func testTheSearchAnswersSumsUnitsCurrenciesAndDatesAndLeavesNames() async throws {

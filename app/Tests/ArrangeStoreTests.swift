@@ -47,9 +47,8 @@ final class ArrangeStoreTests: PanelCase {
     func testAfterThePressNothingMoreReachesTheHub() async throws {
         try TestSpot(toml: "title = 'Notes'", body: "").write(to: spots.spotFile("notes"))
         await model.reload()
-        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
-        model.isShown = true
-        model.panelWillShow()
+        takeCalls()
+        showPanel()
         let book = model.settingsBook
         let store = try XCTUnwrap(model.storeAhead)
         try await wait("the Hub's data is read ahead", until: { store.reads > 0 && book.spots.standing("notes") != nil && !book.isReading })
@@ -328,8 +327,7 @@ final class ArrangeStoreTests: PanelCase {
         }
         """.writeInline(to: spots.spotFile("shop", extension: "js"), toml: "title = 'Shop'\n[on]\nsearch = true")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.search("clock")
         try await wait("the row of the Store", until: { model.visible.first?.id == "shop\nclock" })
 

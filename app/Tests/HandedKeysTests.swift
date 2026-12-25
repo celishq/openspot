@@ -19,9 +19,7 @@ final class HandedKeysTests: PanelCase {
 
     private func openLights() async throws {
         try script("desk", toml: "places = ['card']", "if [ \"$1\" = show ]; then printf '\(lights)'; else v=$(sed -n 's/^input\\.openspot\\.item=//p' | head -n 1); echo \"$1 $v\" >> '\(calls.path)'; fi")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.pushFirst("desk", moving: true)
         try await wait("the items") { self.titles == ["Lights", "Left", "Auto"] }
     }
@@ -64,9 +62,7 @@ final class HandedKeysTests: PanelCase {
     func testAnArrowOverThePanelMovesTheSelectionWhenThePanelIsHandedIt() async throws {
         try script("one", toml: "", "printf 'frame=\\n'")
         try script("two", toml: "", "printf 'frame=\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let first = model.selection.card
 
         XCTAssertTrue(model.handlePanelKey(ActionKey(name: "right")))

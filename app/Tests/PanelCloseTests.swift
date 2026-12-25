@@ -14,9 +14,7 @@ final class PanelCloseTests: PanelCase {
           *) \(answer) ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.pushFirst("list", moving: true)
         try await wait("the open list") { self.model.openSheetID == "list" && (self.model.openItems?.shown.isEmpty == false || self.model.openParts?.parts.isEmpty == false) }
     }
@@ -67,9 +65,7 @@ final class PanelCloseTests: PanelCase {
 
     func testAFormOfTheMainCommandPressedOnThePanelFailsInAToastAndOneOfItsKeyOpensThePanel() async throws {
         try script("note", toml: "title = 'Note'\n[actions.add]\ntitle = 'Add'", form)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
 
         model.run(try XCTUnwrap(model.entry("note")))
 
@@ -189,9 +185,7 @@ final class PanelCloseTests: PanelCase {
 
     func testASlowMainCommandSaysItsWaitInAToast() async throws {
         let gate = try slowSpot("title = 'Slow'\n[actions.get]\ntitle = 'Get'\nwait = 'Getting it'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
 
         model.run(try XCTUnwrap(model.entry("slow")))
 
@@ -207,9 +201,7 @@ final class PanelCloseTests: PanelCase {
 
     func testAFormOfAnActionOnAnAttachmentFailsInAToast() async throws {
         try script("taker", toml: taking, form)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
 
         model.give(Thing(.text("words")), to: "taker", by: try offer()) { _ in }
 
@@ -221,9 +213,7 @@ final class PanelCloseTests: PanelCase {
     func testAFormOfAnActionThatAnotherSpotOffersFailsInAToast() async throws {
         try script("taker", toml: "title = 'Taker'\n[actions.get]", form)
         try script("other", toml: "title = 'Other'", "echo")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let target = SpotsModel.Target(entry: try XCTUnwrap(model.entry("other")), item: nil)
         let action = CommandAction(id: "get", title: "Get", after: .close)
 

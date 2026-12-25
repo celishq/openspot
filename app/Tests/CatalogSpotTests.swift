@@ -42,14 +42,12 @@ final class CatalogSpotTests: BuiltInCase {
     }
 
     func testResetPanelPositionPutsThePanelBackInTheMiddle() async throws {
-        _ = try await spot("reset-place").perform("reset", timeout: 60)
+        let reset = try spot("reset-place")
+        XCTAssertEqual(reset.commands.first { $0.title == "Reset" }?.after, .stay)
+        _ = try await reset.perform("reset", timeout: 60)
 
         let opened = await app.opened
         XCTAssertEqual(opened, ["reset place"])
-    }
-
-    func testResetPanelPositionKeepsThePanelOpen() throws {
-        XCTAssertEqual(try spot("reset-place").commands.first { $0.title == "Reset" }?.after, .stay)
     }
 
     func testTheSpotsSpotShowsWithAnEmptyFolder() throws {

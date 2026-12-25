@@ -21,11 +21,11 @@ final class AttachmentSourceTests: AttachmentCase {
         esac
         """)
 
-        await open()
+        await openPanel()
         try await wait("the chip") { self.chips.first?.value != nil && self.log("done").count == 1 }
         model.panelWillHide()
         model.panelDidHide()
-        await open()
+        await openPanel()
         try await wait("the second open") { self.log("done").count == 2 }
 
         XCTAssertEqual(model.entry("recent")?.spot.isOnPanel, true)
@@ -43,7 +43,7 @@ final class AttachmentSourceTests: AttachmentCase {
 
         for app in ["company.thebrowser.dia", "com.apple.Safari", "com.apple.TextEdit"] {
             host.frontApp = MacApp(id: app, pid: 1)
-            await open()
+            await openPanel()
             shown.append(chips.map(\.spot))
             model.panelWillHide()
             model.panelDidHide()
@@ -61,7 +61,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try source("copy", adds: "text=hola")
         try witness()
 
-        await open()
+        await openPanel()
         try await wait("the spots of the open") { self.log("witness-log").count == 1 }
 
         XCTAssertEqual(chips, [])
@@ -71,7 +71,7 @@ final class AttachmentSourceTests: AttachmentCase {
         model.panelDidHide()
 
         try config.change { $0.arrangement.set(.attachment, isOn: true, of: "tab"); $0.arrangement.set(.attachment, isOn: true, of: "copy") }
-        await open()
+        await openPanel()
 
         try await wait("both chips") { self.chips.count == 2 }
         XCTAssertEqual(Set(chips.map(\.spot)), ["tab", "copy"])
@@ -81,7 +81,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try taker(takes: "'url'")
         try source(adds: nil)
 
-        await open()
+        await openPanel()
 
         try await wait("the end of the source") { self.log("done").count == 1 }
         try await wait("no chip") { self.chips.isEmpty }
@@ -92,7 +92,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try taker(takes: "'text'")
         try source(adds: "url=https://example.com/a")
 
-        await open()
+        await openPanel()
 
         try await wait("the end of the source") { self.log("done").count == 1 }
         try await wait("no chip") { self.chips.isEmpty }
@@ -102,7 +102,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try source(adds: "url=https://example.com/a")
         try witness()
 
-        await open()
+        await openPanel()
         try await wait("the spots of the open") { self.log("witness-log").count == 1 }
 
         XCTAssertEqual(chips, [])
@@ -113,7 +113,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try taker(takes: "'text'")
         try source("copy", waits: true, adds: "text=hola")
 
-        await open()
+        await openPanel()
 
         XCTAssertEqual(chips, [])
         FileManager.default.createFile(atPath: path("release"), contents: Data())
@@ -130,7 +130,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try source("copy", adds: "text=hola")
         try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 86_400)], ofItemAtPath: spots.spotFile("copy").path)
 
-        await open()
+        await openPanel()
 
         XCTAssertEqual(chips.map(\.icon), [.file("/Applications/Safari.app")])
         try await wait("the copy") { self.chips.count == 2 }
@@ -146,7 +146,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try taker(takes: "'url'")
         try source(adds: nil)
 
-        await open()
+        await openPanel()
         model.query = "tab"
 
         XCTAssertFalse(model.cards.filter(\.isOnPanel).contains { $0.id == "tab" })
@@ -160,7 +160,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try source("finder", adds: "file='\(movie)' file='\(path("gone.mov"))'")
         host.frontApp = MacApp(id: "com.apple.finder", pid: 1)
 
-        await open()
+        await openPanel()
 
         try await wait("the files") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["0"])
@@ -182,7 +182,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try taker(takes: "'url'")
         try source(adding: ["url=https://example.com/a", "url=https://example.com/b"])
 
-        await open()
+        await openPanel()
 
         try await wait("two chips") { self.chips.count == 2 }
         XCTAssertEqual(chips.map(\.value?.payload), [.url("https://example.com/b"), .url("https://example.com/a")])
@@ -193,7 +193,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try taker(takes: "'url'")
         try source(adding: ["url=https://example.com/a", "url=https://example.com/a", "url=https://example.com/b"])
 
-        await open()
+        await openPanel()
 
         try await wait("the adds") { self.log("done").count == 1 && self.chips.count == 2 }
         XCTAssertEqual(chips.map(\.value?.payload), [.url("https://example.com/b"), .url("https://example.com/a")])
@@ -203,7 +203,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try taker(takes: "'url'")
         try source(adding: ["--id page url=https://example.com/a", "--id page url=https://example.com/b"])
 
-        await open()
+        await openPanel()
 
         try await wait("the adds") { self.log("done").count == 1 && self.chips.first?.value?.payload == .url("https://example.com/b") }
         XCTAssertEqual(chips.count, 1)
@@ -214,7 +214,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try taker(takes: "'url'")
         try source(adds: "url=https://example.com/a")
 
-        await open()
+        await openPanel()
 
         try await wait("the value") { !self.model.heldArrivals.isEmpty || !self.chips.isEmpty }
         XCTAssertTrue(chips.isEmpty)
@@ -228,7 +228,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try taker(takes: "'url'")
         try source(adds: "url=https://example.com text=hola")
 
-        await open()
+        await openPanel()
 
         try await wait("the end of the source") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["2"])
@@ -247,7 +247,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try taker(takes: "'url'")
         try detailsSource("frame=\\nclass=gap-inner\\n\\ntext=host\\nvalue=example.com\\n\\nnumber=views\\nvalue=42\\n")
 
-        await open()
+        await openPanel()
         try await wait("the value") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
 
@@ -261,7 +261,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try taker(takes: "'url'")
         try detailsSource("button=open\\ntitle=Open\\n")
 
-        await open()
+        await openPanel()
 
         try await wait("the end of the source") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["2"])
@@ -277,7 +277,7 @@ final class AttachmentSourceTests: AttachmentCase {
         """)
         try witness()
 
-        await open()
+        await openPanel()
         try await wait("the spots of the open") { self.log("witness-log").count == 1 }
 
         XCTAssertEqual(log("finder-log"), [])
@@ -292,7 +292,7 @@ final class AttachmentSourceTests: AttachmentCase {
         esac
         """)
 
-        await open()
+        await openPanel()
 
         try await wait("the failed chip") { self.chips.map(\.state) == [.failed(Failure(refusal, fix: .settings(.spotOf("copy"))))] }
         XCTAssertEqual(host.notes, [])
@@ -313,7 +313,7 @@ final class AttachmentSourceTests: AttachmentCase {
         esac
         """)
 
-        await open()
+        await openPanel()
 
         try await wait("the failed chip") { self.chips.map(\.state) == [.failed(Failure(refusal, fix: MacAccess.accessibility.pane.map(Fix.url)))] }
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))

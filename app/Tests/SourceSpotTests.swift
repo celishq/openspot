@@ -35,7 +35,7 @@ final class SourceSpotTests: AttachmentCase {
     private func pick(over app: String) async throws {
         try copy("active-app")
         host.frontApp = MacApp(id: app, pid: 1)
-        await open()
+        await openPanel()
         XCTAssertEqual(state(of: "active-app"), .unread)
         XCTAssertEqual([reads.scripts, reads.asks], [[], []])
         XCTAssertEqual(board.copies, 0)
@@ -115,7 +115,7 @@ final class SourceSpotTests: AttachmentCase {
         try copy("clipboard")
         board.copy("https://a.com/x\n")
 
-        await open()
+        await openPanel()
 
         try await wait("the copy") { self.state(of: "clipboard") != nil }
         XCTAssertEqual(state(of: "clipboard"), .ready(Thing(url: "https://a.com/x")))
@@ -125,7 +125,7 @@ final class SourceSpotTests: AttachmentCase {
         try copy("clipboard")
         board.copy("see https://a.com/x")
 
-        await open()
+        await openPanel()
 
         try await wait("the copy") { self.state(of: "clipboard") != nil }
         XCTAssertEqual(state(of: "clipboard"), .ready(Thing(text: "see https://a.com/x", title: "Copied text")))
@@ -137,7 +137,7 @@ final class SourceSpotTests: AttachmentCase {
         FileManager.default.createFile(atPath: file, contents: Data())
         board.copy(files: [URL(fileURLWithPath: file)])
 
-        await open()
+        await openPanel()
 
         try await wait("the copy") { self.state(of: "clipboard") != nil }
         XCTAssertEqual(chips.first?.value?.payload, .files(FileKinds.Disk().read([file])))
@@ -148,7 +148,7 @@ final class SourceSpotTests: AttachmentCase {
         try witness()
         board.copy("  \n")
 
-        await open()
+        await openPanel()
         try await wait("the end of the read") { self.model.runsByID["clipboard"]?.isShowing == false && self.log("witness-log").count == 1 }
 
         XCTAssertEqual(chips, [])

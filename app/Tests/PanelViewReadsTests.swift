@@ -6,8 +6,7 @@ final class PanelViewReadsTests: PanelCase {
     override func openList() async throws {
         try TestSpot(toml: "", body: "printf 'item=a\\ntitle=Apple\\n\\nitem=b\\ntitle=Banana\\n'").write(to: spots.spotFile("list"))
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.transition.phase == .open && model.openSheetID == "list" && model.openItems?.shown.count == 2 }
     }
@@ -49,8 +48,7 @@ final class PanelViewReadsTests: PanelCase {
         try TestSpot(toml: "", body: "printf 'item=a\\ntitle=Apple\\n\\nitem=b\\ntitle=Banana\\n'").write(to: spots.spotFile("list"))
         try TestSpot(toml: "", body: "true").write(to: spots.spotFile("other"))
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         let list = try XCTUnwrap(model.visible.firstIndex { $0.id == "list" })
         let other = try XCTUnwrap(model.visible.firstIndex { $0.id == "other" })
         model.selection = .card(list)

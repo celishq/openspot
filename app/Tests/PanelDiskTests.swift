@@ -61,9 +61,7 @@ final class PanelDiskTests: PanelCase {
     func testADragReadsItsFilesOnceAwayFromTheMainThreadAndEachTickReadsNone() async throws {
         try script("shelf", toml: "title = 'Shelf'\n[actions.drop]\ntakes = ['mov']\ninputs.file = { type = '[file]', required = true }", "true")
         try script("notes", toml: "title = 'Notes'\n[actions.drop]\ntakes = ['txt']\ninputs.file = { type = '[file]', required = true }", "true")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let movie = file("a.mov")
         host.draggedPaths = [movie]
         host.isMouseDown = true
@@ -90,9 +88,7 @@ final class PanelDiskTests: PanelCase {
 
     func testACheckOfADropThatNoDragBroughtReadsNothingAndTellsNoReader() async throws {
         try script("shelf", toml: "title = 'Shelf'\n[actions.drop]\ntakes = ['mov']\ninputs.file = { type = '[file]', required = true }", "true")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let movie = file("a.mov")
         nonisolated(unsafe) var told = false
         withObservationTracking { _ = (model.incomingDrop.spot, model.incomingDrop.paths, model.takesDrag("shelf")) } onChange: { told = true }
@@ -131,9 +127,7 @@ final class PanelDiskTests: PanelCase {
     }
 
     func testAWriteOfTheDraggedSpotOrOfThePointerMakesNoChangeOfItsOwn() async throws {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let drop = SpotDrop(paths: [file("broken.spot")], folder: folder)
         let changes = host.motions.count
 
@@ -146,9 +140,7 @@ final class PanelDiskTests: PanelCase {
     }
 
     func testASpotFileOverThePanelGrowsItsDropAndShrinksItWhenThePointerLeaves() async throws {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let package = folder.appendingPathComponent("broken.spot").path
         FileManager.default.createFile(atPath: package, contents: Data("no zip".utf8))
         host.draggedPaths = [package]
@@ -166,9 +158,7 @@ final class PanelDiskTests: PanelCase {
     }
 
     func testAPanelThatTheKeyOpenedAndADragFollowsHidesWhenTheDragEndsWithNoDrop() async throws {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         host.draggedPaths = [file("a.txt")]
 
         model.prepareForDrag()
@@ -177,9 +167,7 @@ final class PanelDiskTests: PanelCase {
     }
 
     func testASpotFileOverThePanelIsOpenedAwayFromThePress() async throws {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let package = folder.appendingPathComponent("broken.spot").path
         FileManager.default.createFile(atPath: package, contents: Data("no zip".utf8))
         host.draggedPaths = [package]
@@ -195,9 +183,7 @@ final class PanelDiskTests: PanelCase {
     }
 
     func testAZipThatHoldsASpotIsDroppedAsThatSpot() async throws {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let sent = try temporaryFolder()
         try "#!/bin/sh\n".writeScript(to: sent.appendingPathComponent("weather.spot/weather.sh"))
         let zip = try temporaryFolder().appendingPathComponent("weather.spot.zip").path
@@ -240,9 +226,7 @@ final class PanelDiskTests: PanelCase {
     }
 
     func testAZipWithNoSpotIsDroppedAsAFile() async throws {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let photos = try temporaryFolder()
         FileManager.default.createFile(atPath: photos.appendingPathComponent("beach.png").path, contents: Data("png".utf8))
         let zip = try temporaryFolder().appendingPathComponent("photos.zip").path
@@ -260,9 +244,7 @@ final class PanelDiskTests: PanelCase {
 
     func testDeleteMovesTheFilesAwayFromTheMainThread() async throws {
         try script("gone", toml: "title = 'Gone'", "true")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         XCTAssertNotNil(model.card(id: "gone"))
 
         XCTAssertTrue(model.act(.delete, on: "gone"))

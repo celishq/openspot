@@ -3,7 +3,7 @@ import XCTest
 
 final class SnippetsSpotTests: RepoSpotsCase {
     func testAConfigPathHoldsTheDataOfASpot() async throws {
-        let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
+        let snippets = try shipped("Snippets")
         try await withPrivateHome { folder in
             let config = folder.appendingPathComponent("debug-config")
             try await TestEnvironment.with(["OPENSPOT_CONFIG": config.path]) {
@@ -22,7 +22,7 @@ final class SnippetsSpotTests: RepoSpotsCase {
     }
 
     func testEachOfTheFirstNineSnippetsTakesItsNumberKey() async throws {
-        let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
+        let snippets = try shipped("Snippets")
         try await withPrivateHome { folder in
             let new = try await self.action("new", of: snippets)
             let (form, page) = try await self.pushedForm(new, of: snippets, item: nil, in: folder)
@@ -39,7 +39,7 @@ final class SnippetsSpotTests: RepoSpotsCase {
     }
 
     func testNewTakesTheTextOfASlashCommandAsItsText() async throws {
-        let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
+        let snippets = try shipped("Snippets")
         try await withPrivateHome { folder in
             let new = try await self.action("new", of: snippets)
             XCTAssertEqual(new.placeholder, "Text to keep")
@@ -59,7 +59,7 @@ final class SnippetsSpotTests: RepoSpotsCase {
     }
 
     func testAReadStartsOnlyJq() async throws {
-        let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
+        let snippets = try shipped("Snippets")
         try await withPrivateHome { folder in
             let new = try await action("new", of: snippets)
             let (form, page) = try await self.pushedForm(new, of: snippets, item: nil, in: folder)
@@ -77,7 +77,7 @@ final class SnippetsSpotTests: RepoSpotsCase {
     }
 
     func testSnippetsKeepsExactTextThroughNewCopyEditPasteAndDelete() async throws {
-        let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
+        let snippets = try shipped("Snippets")
         let text = "Say \"héllo\" \\ now\n\tthen $HOME\n"
         try await withPrivateHome { folder in
             let empty = try await snippets.items(timeout: 60)
@@ -126,7 +126,7 @@ final class SnippetsSpotTests: RepoSpotsCase {
     }
 
     func testANewSnippetOrAnEditWithNoNameIsNamedByItsFirstLine() async throws {
-        let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
+        let snippets = try shipped("Snippets")
         try await withPrivateHome { folder in
             let new = try await self.action("new", of: snippets)
             let (form, page) = try await self.pushedForm(new, of: snippets, item: nil, in: folder)
@@ -151,7 +151,7 @@ final class SnippetsSpotTests: RepoSpotsCase {
     }
 
     func testSaveAsASnippetKeepsTheTextOfAChipNamedByItsFirstLine() async throws {
-        let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
+        let snippets = try shipped("Snippets")
         try await withPrivateHome { folder in
             XCTAssertEqual(try snippets.action("save").title, "Save as a snippet")
 
@@ -165,7 +165,7 @@ final class SnippetsSpotTests: RepoSpotsCase {
     }
 
     func testACopyOfAMissingSnippetFails() async throws {
-        let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
+        let snippets = try shipped("Snippets")
         try await withPrivateHome { _ in
             do {
                 try await snippets.perform("press", input: "input.openspot.item=gone\n", timeout: 60)

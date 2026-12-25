@@ -3,17 +3,14 @@ import XCTest
 
 @MainActor
 final class SpotEffectTests: PanelCase {
-    private var client: URL!
-
     override var stopPause: TimeInterval {
         5
     }
 
     override func setUp() async throws {
         try await super.setUp()
-        client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try BuiltClient.copy(to: client)
-        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        try copyClient()
+        takeCalls()
     }
 
     private func writeFlow(show: String = "") throws {
@@ -43,9 +40,7 @@ final class SpotEffectTests: PanelCase {
 
     private func openFlow(show: String = "") async throws {
         try writeFlow(show: show)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("flow")
         try await wait("the flow") { self.model.transition.phase == .open && self.titles.first == "Page first" && self.model.runsByID["flow"]?.spot.frameActions.contains { $0.id == "drop" } == true }
     }

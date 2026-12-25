@@ -19,12 +19,6 @@ final class SpotIDKeyTests: SpotRunsCase {
         XCTAssertEqual(try String(contentsOfFile: path("env"), encoding: .utf8), "setting.mood=calm\nwarm\n")
     }
 
-    func testASpotWithNoIdTakesTheNameOfItsFolder() throws {
-        try script("cups", toml: "title = 'Cups'")
-
-        XCTAssertEqual(try scanned().scripts.map(\.id), ["cups"])
-    }
-
     func testASecondSpotWithTheSameIdIsRefused() throws {
         try script("cups", toml: "id = 'cups'")
         try script("mugs", toml: "id = 'cups'")

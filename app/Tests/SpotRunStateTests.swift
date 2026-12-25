@@ -213,6 +213,29 @@ final class SpotRunStateTests: XCTestCase {
         XCTAssertEqual(sheet.acts.map(\.id), [link.sent[0].made.id])
     }
 
+    func testAHeldCallThatDrewItsRowsKeepsItsSpotWantedAndShowsNoWork() async throws {
+        let (sheet, link) = sheet(mode: .stay)
+        runs.panelOpened()
+        sheet.open {}
+        await link.frame("item=a\ntitle=A\n", of: link.sent[0])
+        await link.end(link.sent[0])
+
+        sheet.pick(SpotItem(title: "A", run: "a"))
+        let held = try XCTUnwrap(link.sent.last)
+        await link.frame("call=2\n\nitem=b\ntitle=B\n", of: held)
+        sheet.close()
+        runs.panelClosed()
+        clock.advance(by: 5)
+        sheet.showActs()
+
+        XCTAssertEqual(sheet.calls.map(\.id), [held.made.id])
+        XCTAssertTrue(sheet.isWanted)
+        XCTAssertTrue(sheet.acts.isEmpty)
+        XCTAssertNil(runs.runningSummary)
+        await link.end(held)
+        XCTAssertFalse(sheet.isWanted)
+    }
+
     private func inMenuBar(triggers: Manifest.Triggers = Manifest.Triggers()) -> (SpotRun, FakeMode) {
         var spot = Spot(id: "script", name: "Script", url: URL(fileURLWithPath: "/script.spot/script.sh"), triggers: triggers)
         spot.places = [.panel, .menuBar]

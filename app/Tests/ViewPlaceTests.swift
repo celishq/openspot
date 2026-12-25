@@ -17,11 +17,6 @@ final class ViewPlaceTests: PanelCase {
         try await wait("the sheet of the list") { self.model.openSheetID == "list" }
     }
 
-    private func floatList() async throws {
-        model.float("list")
-        try await wait("the float of the list") { self.host.floats == ["list"] && self.model.runs.floating == ["list"] }
-    }
-
     func testAViewOnACardClosesNoSheetAndNoFloat() async throws {
         try await openList()
         try await floatOther()

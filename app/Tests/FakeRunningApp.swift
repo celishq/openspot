@@ -3,7 +3,6 @@ import Foundation
 
 actor FakeRunningApp: RunningApp {
     private(set) var changes = 0
-    private(set) var spotChanges = 0
     nonisolated let feed = FakeUpdateFeed()
     private(set) var update: AppUpdate?
 
@@ -69,9 +68,7 @@ actor FakeRunningApp: RunningApp {
 
     func offer(_ needed: [Spot], of spot: String) {}
 
-    func spotsChanged() {
-        spotChanges += 1
-    }
+    func spotsChanged() {}
 
     func status() -> (calls: Int, isFirstLaunch: Bool) {
         (calls, isFirstLaunch)

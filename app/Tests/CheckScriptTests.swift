@@ -1,8 +1,8 @@
 import XCTest
 
 final class CheckScriptTests: XCTestCase {
-    private static let checks = ["core", "tests", "comments", "motion", "names", "files", "getters", "spots", "processes", "glass", "shapes", "tools"]
-    private static let lists = ["names", "files", "getters", "test-pauses", "spot-clocks", "spot-state", "spot-parts", "processes", "shapes", "test-clocks", "core-timers"]
+    private static let checks = ["core", "tests", "comments", "motion", "names", "files", "getters", "spots", "processes", "glass", "shapes", "tools", "tokens", "presses", "windows"]
+    private static let lists = ["names", "files", "getters", "test-pauses", "spot-clocks", "spot-state", "spot-parts", "processes", "shapes", "test-clocks", "core-timers", "tokens", "presses"]
 
     private static let breaches: [(check: String, file: String, text: String)] = [
         ("core", "app/Core/Panel.swift", "@preconcurrency import AppKit\n"),
@@ -42,6 +42,11 @@ final class CheckScriptTests: XCTestCase {
         ("tools", "scripts/release.sh", "xcodebuild -configuration Release SWIFT_ACTIVE_COMPILATION_CONDITIONS=OPENSPOT_" + "TOOLS build\n"),
         ("tools", "app/project.yml", "targets:\n  A:\n    configs:\n      Release:\n        SWIFT_ACTIVE_COMPILATION_CONDITIONS: OPENSPOT_" + "TOOLS\n"),
         ("processes", "app/Client/main.swift", "_ = posix_spawn(&started, path, nil, nil, words, environ)\n"),
+        ("tokens", "app/Shell/Panel.swift", "content.padding(12)\n"),
+        ("tokens", "app/QuickLook/Panel.swift", "content.foregroundStyle(Color.red)\n"),
+        ("presses", "app/Core/SpotsModel.swift", "final class SpotsModel {\n    var isOn: Bool {\n        get { kept }\n        set { change(.press) { kept = newValue } }\n    }\n}\n"),
+        ("windows", "app/Shell/Panel.swift", "let window = NSWindow()\n"),
+        ("windows", "app/QuickLook/Panel.swift", "final class Panel: NSPanel {}\n"),
         ("spots", "core/weather.spot/spot.toml", "title = \"Weather\"\n\n[on]\nevery = 5\n"),
         ("spots", "store/weather.spot/spot.toml", "title = \"Weather\"\n\n[on]\nevery = 5\n"),
         ("spots", "examples/weather.spot/weather.sh", "#!/bin/sh\necho 1 > \"${TMPDIR:-/tmp}/weather\"\n"),
@@ -62,6 +67,7 @@ final class CheckScriptTests: XCTestCase {
         for list in Self.lists {
             try "".write(to: root.appendingPathComponent("scripts/breaks/\(list).txt"), atomically: true, encoding: .utf8)
         }
+        try "".write(to: root.appendingPathComponent("scripts/fast-signals.txt"), atomically: true, encoding: .utf8)
         try "verify:\n\tsh scripts/check-core.sh\n".write(to: root.appendingPathComponent("Makefile"), atomically: true, encoding: .utf8)
         try "struct Clean {}\n".write(to: root.appendingPathComponent("app/Core/Clean.swift"), atomically: true, encoding: .utf8)
         let origin = root.appendingPathComponent("examples/shot.spot/sources")
@@ -147,6 +153,24 @@ final class CheckScriptTests: XCTestCase {
         try ("Rounded" + "Rectangle(cornerRadius: 8).path(in: rect)\n").write(to: file, atomically: true, encoding: .utf8)
 
         XCTAssertEqual(try status(of: "shapes", in: root), 0)
+    }
+
+    func testThePressesCheckFailsOnAPressOutsideOnePressUnlessItIsAFastSignalStillPressed() throws {
+        let root = try cleanTree()
+        let model = root.appendingPathComponent("app/Core/SpotsModel.swift")
+        let signals = root.appendingPathComponent("scripts/fast-signals.txt")
+        let body = "final class SpotsModel {\n    public func open() {\n        isOpen = true\n    }\n}\n"
+        try body.write(to: model, atomically: true, encoding: .utf8)
+        try "Button(\"Open\") { model.open() }\n".write(to: root.appendingPathComponent("app/Shell/Panel.swift"), atomically: true, encoding: .utf8)
+        XCTAssertEqual(try status(of: "presses", in: root), 1)
+
+        try "SpotsModel.open\n".write(to: signals, atomically: true, encoding: .utf8)
+        XCTAssertEqual(try status(of: "presses", in: root), 0)
+
+        try body.replacingOccurrences(of: "        isOpen = true", with: "        asOnePress { isOpen = true }").write(to: model, atomically: true, encoding: .utf8)
+        XCTAssertEqual(try status(of: "presses", in: root), 1)
+        try "".write(to: signals, atomically: true, encoding: .utf8)
+        XCTAssertEqual(try status(of: "presses", in: root), 0)
     }
 
     func testEachCheckFailsWhenAFolderItScansIsMissing() throws {

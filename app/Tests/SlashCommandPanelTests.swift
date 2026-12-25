@@ -33,9 +33,7 @@ final class SlashCommandPanelTests: PanelCase {
     }
 
     private func open() async throws {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         if model.entry("notes") != nil {
             try await wait("the buttons of notes") { self.model.entry("notes")?.spot.frameActions.isEmpty == false }
         }

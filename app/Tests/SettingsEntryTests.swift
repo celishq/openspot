@@ -8,9 +8,7 @@ final class SettingsEntryTests: PanelCase {
     }
 
     private func open(selecting id: String) async throws {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == id }))
     }
 
@@ -84,22 +82,12 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(book.page, .spotOf("draw"))
         XCTAssertNil(model.openSheetID)
-    }
-
-    func testTheWindowOpensOnTheSettingsPageItWasAskedFor() async throws {
-        try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
-        await model.reload()
-
-        XCTAssertTrue(model.openSettings(at: .spotOf("draw")))
-
         XCTAssertEqual(host.hubOpenings, [FakeHost.hubLook(of: model)])
     }
 
     func testOpeningTheSheetOfASpotOfCommandsWithNoSheetOpensSettingsAtItsSpot() async throws {
         try script("windows", toml: "title = 'Windows'\n[actions.left]\ntitle = 'Left'\n[actions.right]\ntitle = 'Right'", "")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
 
         model.pushFirst("windows", moving: true)
 
@@ -154,9 +142,7 @@ final class SettingsEntryTests: PanelCase {
     func testASettingRowIsFoundInThePanelsSearchWithItsSpotAndOpensSettingsAtTheRow() async throws {
         takeCalls()
         try script("weather", toml: "title = 'Weather'\n[settings]\ncity = { type = 'text', title = 'Home city' }", "printf 'item=a\\ntitle=A\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         try await wait("the rows") { self.book.searchRows.all.contains { $0.run == "weather/city" } }
 
         model.search("home city")
@@ -175,9 +161,7 @@ final class SettingsEntryTests: PanelCase {
         takeCalls()
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/updates.sh"), toml: "title = 'Updates'\n[actions.update]\ntitle = 'Update'\n[actions.skip]\ntitle = 'Skip'")
         try script("weather", toml: "title = 'Weather'", "")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         try await wait("the rows") { self.book.searchRows.all.contains { $0.run == "weather/alias" } }
 
         let runs = book.searchRows.all.map(\.run)
@@ -189,9 +173,7 @@ final class SettingsEntryTests: PanelCase {
     func testTheKeyRowOfTheOneActionThatASpotRunsOnItsPressIsNotInThePanelsSearch() async throws {
         takeCalls()
         try script("reset", toml: "title = 'Reset Panel Position'\n[actions.reset]\ntitle = 'Reset'\n[settings]\nnote = { type = 'text', title = 'Note' }", ":")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         try await wait("the rows") { self.book.searchRows.all.contains { $0.run == "reset/note" } }
 
         model.search("reset")
@@ -205,9 +187,7 @@ final class SettingsEntryTests: PanelCase {
         try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("settings.sh"))
         try "[scripts.settings]\nmain = 'settings.sh'\ntitle = 'Settings'\nicon = 'gearshape'\ndetail = 'Openspot'\n".write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
         try script("weather", toml: "title = 'Weather'\n[settings]\ncity = { type = 'text', title = 'Home city' }", "")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         try await wait("the rows") { self.book.searchRows.all.contains { $0.run == "weather/city" } }
 
         model.search("settings")

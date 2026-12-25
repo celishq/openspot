@@ -15,9 +15,7 @@ final class PictureReachTests: PanelCase {
 
     private func openSheet(of id: String) async throws {
         takeCalls()
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press(id)
     }
 

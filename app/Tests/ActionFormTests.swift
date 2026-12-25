@@ -14,9 +14,7 @@ final class ActionFormTests: PanelCase {
         [actions.go]
         title = "Go"
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let entry = try XCTUnwrap(model.entries.first { $0.spot.name == "Tidy" })
         let command = { (id: String) in try XCTUnwrap(entry.spot.commands.first { $0.id == id }) }
 
@@ -38,9 +36,7 @@ final class ActionFormTests: PanelCase {
         """, """
         echo "$1" > '\(given)'
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         let entry = try XCTUnwrap(model.entry("snooze"))
         let offer = try XCTUnwrap(entry.spot.commands.first { $0.id == "snooze" })
 
@@ -65,9 +61,7 @@ final class ActionFormTests: PanelCase {
           *) printf 'button=edit\\ntitle=Edit\\nclose=false\\n\\nitem=gh\\ntitle=Openspot (github)\\n' ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.query = "openspot github"
         try await wait("the row") { self.model.visible.contains { $0.item?.run == "gh" } }
         let row = try XCTUnwrap(model.visible.first { $0.item?.run == "gh" })
@@ -96,9 +90,7 @@ final class ActionFormTests: PanelCase {
           *) printf 'button=edit\\ntitle=Edit\\nclose=false\\n\\nitem=gh\\ntitle=Openspot (github)\\n' ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.query = "openspot github"
         try await wait("the row") { self.model.visible.contains { $0.item?.run == "gh" } }
         let row = try XCTUnwrap(model.visible.first { $0.item?.run == "gh" })

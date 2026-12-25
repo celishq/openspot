@@ -16,6 +16,10 @@ class RepoSpotsCase: XCTestCase {
         }
     }
 
+    func shipped(_ name: String) throws -> Spot {
+        try XCTUnwrap(scan.spots.first { $0.name == name })
+    }
+
     func source(of name: String) -> URL {
         let shipped = store.appendingPathComponent("\(name).spot")
         return FileManager.default.fileExists(atPath: shipped.path) ? shipped : examples.appendingPathComponent("\(name).spot")
@@ -193,13 +197,6 @@ class RepoSpotsCase: XCTestCase {
         try String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
     }
 
-    func pickColor(answer: String, in folder: URL) async throws {
-        let script = "#!/bin/sh\n[ \"$1 $2\" = 'color pick' ] && { printf '%s' '\(answer)'; exit 0; }\n\(Self.fakeOpenspot(in: folder))\n"
-        try script.writeScript(to: folder.appendingPathComponent("tools/openspot"))
-        let picker = try XCTUnwrap(try scan.spots.first { $0.name == "Color picker" })
-        return try await picker.perform(ScriptEntry.press.name, timeout: 60)
-    }
-
     func fakeTranslate(in folder: URL, status: String? = nil) throws -> Spot {
         let reply = status.map { "printf 'status=\($0)\\nfrom=ru\\nto=en\\n'" } ?? #"""
         case "$text" in *[а-я]*) found=ru ;; *) found=en ;; esac
@@ -225,7 +222,7 @@ class RepoSpotsCase: XCTestCase {
         """
         let tool = folder.appendingPathComponent("tools/openspot")
         try script.writeScript(to: tool)
-        return try XCTUnwrap(try scan.spots.first { $0.name == "Translate" })
+        return try shipped("Translate")
     }
 
     func text(of id: String, in output: Frame) -> String? {
@@ -256,7 +253,7 @@ class RepoSpotsCase: XCTestCase {
         """
         try script.writeScript(to: folder.appendingPathComponent("tools/openspot"))
         try "#!/bin/sh\ncat '\(folder.path)/languages' 2>/dev/null || printf '(\\n    \"en-US\"\\n)\\n'\n".writeScript(to: folder.appendingPathComponent("tools/defaults"))
-        return try XCTUnwrap(try scan.spots.first { $0.name == "Emojis & Symbols" })
+        return try shipped("Emojis & Symbols")
     }
 
     @MainActor

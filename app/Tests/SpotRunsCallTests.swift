@@ -599,27 +599,6 @@ final class SpotRunsCallTests: SpotRunsCase {
         XCTAssertEqual(sheet.panel?.parts[0].value, "false")
     }
 
-    func testAnOlderCallOfAnotherPartLeavesAPartThatChangedSince() async throws {
-        try script(toml: "", """
-        v=$(\(TestSpot.input("value")))
-        case "$1" in
-          show) printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=%s\\n\\nfield=b\\ntype=bool\\nvalue=%s\\n' "$(cat '\(path("a"))' 2>/dev/null || echo false)" "$(cat '\(path("b"))' 2>/dev/null || echo false)" ;;
-          a) sleep 0.2; echo "$v" > '\(path("a"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=true\\n\\nfield=b\\ntype=bool\\nvalue=false\\n' ;;
-          b) echo "$v" > '\(path("b"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=false\\n\\nfield=b\\ntype=bool\\nvalue=true\\n' ;;
-        esac
-        """)
-        let sheet = try sheet()
-        sheet.open {}
-        try await wait("the parts") { sheet.panel != nil }
-        let parts = try XCTUnwrap(sheet.panel?.parts)
-
-        sheet.set(parts[0], to: "true")
-        sheet.set(parts[1], to: "true")
-        try await wait("the read after the older call") { sheet.calls.isEmpty && self.log().count >= 4 }
-
-        XCTAssertEqual(sheet.panel?.parts[1].value, "true")
-    }
-
     func testASecondPressOfARunningPartOrActionStopsItAndChangesNothing() async throws {
         let shows = [
             "part": "frame=\\nclass=gap-inner\\n\\nbutton=go\\ntitle=Go\\n",

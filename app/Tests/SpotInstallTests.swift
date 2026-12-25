@@ -9,14 +9,7 @@ final class SpotInstallTests: XCTestCase {
         root = try temporaryFolder()
         let trash = root.appendingPathComponent("trash", isDirectory: true)
         try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
-        places = AppPlaces(
-            environment: ["OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": spots.path, "OPENSPOT_CORE": core.path],
-            home: root,
-            defaults: UserDefaults(suiteName: "openspot-install-\(UUID().uuidString)") ?? .standard,
-            trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
-            defaultConfig: nil,
-            servers: .test
-        )
+        places = .test(in: root, network: nil)
         try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         try source.appendingPathComponent("clock.spot").signSpot()
         try "#!/bin/sh\npbcopy\n".writeScript(to: source.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { power = '' }")
@@ -43,10 +36,6 @@ final class SpotInstallTests: XCTestCase {
 
     private func text(_ path: String) throws -> String {
         try String(contentsOf: spots.appendingPathComponent(path), encoding: .utf8)
-    }
-
-    private func shown(_ review: ReviewSpot) throws -> Frame {
-        Frame(text: try review.answer(["show"]))
     }
 
     func testInstallCopiesTheFolderOfItsSourceAndLeavesTheSourceAsItIs() async throws {

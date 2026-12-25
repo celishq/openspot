@@ -31,8 +31,7 @@ final class PlacesTests: PanelCase {
         try "text=left\nclass=menubar:flex\nvalue=3:42\n".write(toFile: block, atomically: true, encoding: .utf8)
         await model.reload()
         XCTAssertTrue(model.menuBarMarks.isEmpty)
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         try await wait("the mark of its block") { self.model.menuBarMarks.map(\.mark.content) == [.text("3:42")] }
 
         try "".write(toFile: block, atomically: true, encoding: .utf8)
@@ -62,8 +61,7 @@ final class PlacesTests: PanelCase {
         try "[[spots]]\nid = \"shelf\"\nwindow = true\n".write(to: model.files.config.url, atomically: true, encoding: .utf8)
         await model.reload()
         XCTAssertEqual(model.config.faults, [])
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
 
         model.press("shelf")
 
@@ -181,9 +179,7 @@ final class PlacesTests: PanelCase {
     func testReturnOnASpotWithNoCommandOpensItsSheetWhichAsksShowThoughItListsNoSheetOpen() async throws {
         try script("plain", toml: "title = 'Plain'", logged("plain"))
         try script("counted", toml: "title = 'Counted'\n[on]\n\"openspot.panel.open\" = true", "\(logged("counted"))\nexit 0")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         try await wait("the panel read") { self.log("counted") == ["show"] && !self.model.runs.isShowing }
 
         model.press("plain")
@@ -202,16 +198,13 @@ final class PlacesTests: PanelCase {
             $0.assign(.tap(.option), to: "wipe", act: .command("wipe"))
             $0.arrangement.set(isOnPanel: true, of: "wipe")
         }
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
 
         model.tap("wipe")
         try await wait("the press") { self.log("wipe") == ["wipe"] }
         model.press(GlobalKey(spot: "wipe", act: .open, trigger: .key(try XCTUnwrap(Shortcut(text: "ctrl+option+w")))))
         try await wait("the open key") { self.log("wipe") == ["wipe", "wipe"] }
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.query = "/wipe"
         model.selection = .card(0)
         model.runSelected()
@@ -223,9 +216,7 @@ final class PlacesTests: PanelCase {
     func testACardPressAndTheOpenKeyOpenTheSheetOfASpotWithNoCommand() async throws {
         try script("note", toml: "title = 'Note'", logged("note"))
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "note") }
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
 
         model.tap("note")
         try await wait("the sheet from the card") { self.model.openSheetID == "note" }
@@ -262,8 +253,7 @@ final class PlacesTests: PanelCase {
         await model.reload()
         XCTAssertEqual(log("shown"), [])
 
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
 
         try await wait("the read of the card") { self.log("shown").count == 1 && !self.model.runs.isShowing }
         XCTAssertEqual(log("shown"), ["every"])

@@ -6,7 +6,6 @@ final class WordsSpotTests: XCTestCase {
     private func context() throws -> JSContext {
         let context = try XCTUnwrap(JSContext())
         context.evaluateScript("""
-        var openspot = { \(SpotScript.blocks) }
         var disk = null, cache = {}, copied = "", toasts = []
         var env = {
           settings: { cadence: "1, 2, 4, 8, 16", fresh: 10, batch: 5, later: "1 hour" },

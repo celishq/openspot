@@ -16,9 +16,7 @@ final class SessionWindowTests: PanelCase {
         try await super.setUp()
         try script("parts", toml: "title = 'Parts'", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         try script("other", toml: "title = 'Other'", "printf 'item=o\\ntitle=Other\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         try await waitForSessions()
     }
 
@@ -75,8 +73,7 @@ final class SessionWindowTests: PanelCase {
         try await wait("the open other") { self.model.openSheetID == "other" }
         clock.advance(by: 3)
         XCTAssertTrue(model.handleKey(close))
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         XCTAssertNil(model.openSheetID)
         try await waitForSessions()
 
@@ -133,7 +130,7 @@ final class SessionWindowTests: PanelCase {
     func testCommandYOnACardOpensTheTimelineWindowFilteredToThatSpot() async throws {
         let core = folder.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let repo = Repo.root
         try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot"), withDestinationURL: repo.appendingPathComponent("core/openspot.spot"))
         await model.reload()
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "other" }))
@@ -145,7 +142,7 @@ final class SessionWindowTests: PanelCase {
     }
 
     func testShiftCommandYIsTheDefaultKeyOfTheTimeline() throws {
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let repo = Repo.root
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
         XCTAssertEqual(SpotChoices().spot(openedBy: ActionKey(name: "y", isCommand: true, isShift: true), over: defaults.arrangement), SpotsModel.timelineSpot)
@@ -166,9 +163,9 @@ final class SessionWindowTests: PanelCase {
     func testSlashTimelineAndReturnOpensTheTimelineWindow() async throws {
         let core = folder.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let repo = Repo.root
         try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot"), withDestinationURL: repo.appendingPathComponent("core/openspot.spot"))
-        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        takeCalls()
         await model.reload()
 
         model.query = "/timeline"
@@ -253,9 +250,7 @@ final class SessionWindowTests: PanelCase {
     func testANewModelOnTheSameTimelineReachesTheSessionsOfTheLastRun() async throws {
         try keep(["parts"])
         relaunch()
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         try await waitForSessions()
 
         try await walk(earlier, to: "parts")
@@ -283,8 +278,7 @@ final class SessionWindowTests: PanelCase {
         try await wait("the sessions on disk") { self.visits.count == 2 }
         model.panelWillHide()
         model.panelDidHide()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         try await waitForSessions()
 
         XCTAssertTrue(model.handleKey(earlier))

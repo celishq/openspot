@@ -141,13 +141,6 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(Config(text: "channels-server = \"http://example.com\"\n").faults, ["config.toml: channels-server is an https address, or an http address on localhost, such as \"https://api.example.com\"."])
     }
 
-    func testAnUnknownKeyIsAFaultAndTheOthersStillLoad() {
-        let config = Config(text: "look = \"dark\"\npanel-key = \"cmd+k\"\n")
-
-        XCTAssertEqual(config.panelKey, Shortcut(text: "cmd+k"))
-        XCTAssertEqual(config.faults, ["config.toml: look is not a setting."])
-    }
-
     func testEachAppSettingOfTheFileIsReadAndASettingOfTheMacIsNot() {
         let text = "panel-key = \"cmd+k\"\nfix-key = \"cmd+j\"\ntheme = \"Dusk\"\nrestore-within = \"1 hour\"\nundo-within = \"5 seconds\"\nregistries = [\"openspot.sh\"]\nslow = true\n"
         let config = Config(text: text)

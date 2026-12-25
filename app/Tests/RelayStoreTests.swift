@@ -43,14 +43,8 @@ final class RelayStoreTests: XCTestCase {
         return await (try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: root.path))))()
     }
 
-    private func published() async throws -> StoreRelease {
-        let answer = try await call(["spot", "publish", "cups", "--store"], on: "author")
-        XCTAssertEqual(answer.code, 0, answer.errors)
-        return try StoreRelease(event: XCTUnwrap(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).last))
-    }
-
     private func approved() async throws -> StoreRelease {
-        let release = try await published()
+        let release = try await publish()
         let answer = try await call(["store", "approve", release.id], on: "admin")
         XCTAssertEqual(answer.output, "Approved Cups Version 1 in relay.openspot.sh.\n", answer.errors)
         return release
@@ -174,7 +168,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testPublishOfAReleaseTheStoreHoldsPostsNothingAndUploadsNothing() async throws {
-        let release = try await published()
+        let release = try await publish()
         let uploads = server.uploaded.count
 
         let again = try await call(["spot", "publish", "cups", "--store"], on: "author")
@@ -186,7 +180,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testAStrangersListHidesAProposedReleaseItsAuthorSeesItAndAnApprovalListsIt() async throws {
-        let release = try await published()
+        let release = try await publish()
 
         let before = try await listed(on: "reader")
         let proposed = try await call(["store", "proposed"], on: "admin")
@@ -207,7 +201,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testProposedSignsInWithNoTouchIDAndPrintsEachWaitingReleaseAsJSON() async throws {
-        let release = try await published()
+        let release = try await publish()
         let app = FakeRunningApp()
 
         let answer = try await call(["store", "proposed", "--json"], on: "admin", app: app)
@@ -226,7 +220,7 @@ final class RelayStoreTests: XCTestCase {
     func testProposedSaysThatAReleaseHasTests() async throws {
         try "#!/bin/sh\necho 'title=Cups'\n".writeScript(to: spots(of: "author").appendingPathComponent("cups.spot/cups.sh"), toml: "title = 'Cups'\ntest = 'sh tests/run.sh'")
         try "#!/bin/sh\ntrue\n".writeScript(to: spots(of: "author").appendingPathComponent("cups.spot/tests/run.sh"))
-        _ = try await published()
+        _ = try await publish()
 
         let json = try await call(["store", "proposed", "--json"], on: "admin")
         let text = try await call(["store", "proposed"], on: "admin")
@@ -237,7 +231,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testARejectionHoldsAReleaseBackWithItsReasonAndAnApprovalAfterItListsIt() async throws {
-        let release = try await published()
+        let release = try await publish()
         let app = FakeRunningApp()
 
         let empty = try await call(["store", "reject", release.id, " "], on: "admin")
@@ -259,7 +253,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testReleasesListsEachOfYourReleasesWithItsStateAndTheReasonOfARejection() async throws {
-        let release = try await published()
+        let release = try await publish()
 
         let waiting = try await call(["store", "releases", "--json"], on: "author")
         _ = try await call(["store", "reject", release.id, "It reads the clipboard | without saying so."], on: "admin")
@@ -332,7 +326,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testStoreOpenOfAnEventChecksTheReleaseOpensItsPageAndPrintsTheFolderOfItsFiles() async throws {
-        let release = try await published()
+        let release = try await publish()
         let app = FakeRunningApp()
 
         let answer = try await call(["store", "open", release.id], on: "admin", app: app)
@@ -349,7 +343,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testStoreOpenOfAnEventItsKeyDoesNotSeeSaysSo() async throws {
-        let release = try await published()
+        let release = try await publish()
 
         let answer = try await call(["store", "open", release.id], on: "reader")
 
@@ -357,7 +351,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testTheAuthorReadsTheStatusOfItsNewestReleaseWithNoTouchID() async throws {
-        let release = try await published()
+        let release = try await publish()
         let places = places("author")
         let own = OwnReleases(store: places.defaultStore(in: places.config.read()), network: try XCTUnwrap(places.network), account: Account(store: places.account, allows: { _ in false }))
 
@@ -807,7 +801,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testAnApprovedNewerReleaseOfTheSameAccountIsAnUpdateThatStoreUpdateInstalls() async throws {
-        _ = try await approve(published())
+        _ = try await approve(publish())
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
         try change("cups", to: "Cups 2", asking: true)
         let next = try await approve(publish())
@@ -830,7 +824,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testANewerReleaseOfAnotherAccountIsNoUpdate() async throws {
-        let first = try await approve(published())
+        let first = try await approve(publish())
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
         try places("other").account.keep(AccountRecord(key: DemoAccount.carol.key(), isBackedUp: true, handle: "carol"))
         try FileManager.default.createDirectory(at: spots(of: "other"), withIntermediateDirectories: true)
@@ -850,7 +844,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testANewerReleaseNotApprovedIsNoUpdate() async throws {
-        let first = try await approve(published())
+        let first = try await approve(publish())
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
         try change("cups", to: "Cups 2")
         _ = try await publish()
@@ -896,7 +890,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testWithNoNetworkTheStoreShowsNoUpdateAndNoFailure() async throws {
-        let first = try await approve(published())
+        let first = try await approve(publish())
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
         try change("cups", to: "Cups 2")
         _ = try await approve(publish())
@@ -932,7 +926,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testUpdateOfARelaySpotFetchesItBeforeItsAskAndInstallsNothingChangedSince() async throws {
-        let first = try await approve(published())
+        let first = try await approve(publish())
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
         try change("cups", to: "Cups 2", asking: true)
         let next = try await approve(publish())
@@ -1000,7 +994,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testARelayUpdateWithNoNewPowerInstallsOnRefresh() async throws {
-        _ = try await approve(published())
+        _ = try await approve(publish())
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
         try change("cups", to: "Cups 2")
         let next = try await approve(publish())
@@ -1014,7 +1008,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testARelayUpdateThatAddsAPowerWaitsAndShowsUpdate() async throws {
-        let first = try await approve(published())
+        let first = try await approve(publish())
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
         try change("cups", to: "Cups 2", asking: true)
         _ = try await approve(publish())
@@ -1030,7 +1024,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testAStoreReadHashesAnInstalledSpotAgainOnlyWhenItsFolderChanges() async throws {
-        _ = try await approve(published())
+        _ = try await approve(publish())
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
         let spots = spots(of: "reader")
         let store = Store(places: places("reader"))
@@ -1058,7 +1052,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testASpotOfTheFormerBuiltInStoreIsNotEditedWhenItMatchesItsRelayRelease() async throws {
-        _ = try await approve(published())
+        _ = try await approve(publish())
         _ = try formerBuiltIn("cups")
         _ = try await listed(on: "reader")
         let store = Store(places: places("reader"))
@@ -1070,7 +1064,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testASpotOfTheFormerBuiltInStoreShowsTheDayOfItsRelayRelease() async throws {
-        let release = try await approve(published())
+        let release = try await approve(publish())
         _ = try formerBuiltIn("cups")
         _ = try await listed(on: "reader")
         let store = Store(places: places("reader"))
@@ -1083,7 +1077,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testRevertOfAnEditedSpotOfTheFormerBuiltInStoreInstallsItsRelayRelease() async throws {
-        let release = try await approve(published())
+        let release = try await approve(publish())
         let folder = try formerBuiltIn("cups")
         let script = folder.appendingPathComponent("cups.sh")
         try "#!/bin/sh\necho mine\n".write(to: script, atomically: true, encoding: .utf8)
@@ -1104,7 +1098,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testAnEditedCopyIsAForkThatTakesNoUpdate() async throws {
-        _ = try await approve(published())
+        _ = try await approve(publish())
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
         let script = spots(of: "reader").appendingPathComponent("cups.spot/cups.sh")
         try "#!/bin/sh\necho mine\n".write(to: script, atomically: true, encoding: .utf8)

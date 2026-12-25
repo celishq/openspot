@@ -26,7 +26,7 @@ final class AttachmentActionTests: AttachmentCase {
 
     private func openPull() async throws {
         try source(adds: "url=\(pull) title=Fix")
-        await open()
+        await openPanel()
         try await wait("the value of the tab") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))
     }
@@ -43,7 +43,7 @@ final class AttachmentActionTests: AttachmentCase {
         FileManager.default.createFile(atPath: movie, contents: Data())
         try source("finder", adds: "file='\(movie)'")
         host.frontApp = MacApp(id: "com.apple.finder", pid: 1)
-        await open()
+        await openPanel()
         try await wait("the value of the file") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))
     }
@@ -114,22 +114,12 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertEqual(shown, ["Cut", "Trim", "Play", "Mute", "Open in Clips", "Open in keep", "Open in save"])
     }
 
-    func testReturnOnADropRowRunsTheDropWithTheFile() async throws {
-        try taker(takes: "'mov'")
-        try await openMovie()
-
-        pressReturn()
-
-        try await wait("the drop") { self.log("keep-drops").count == 1 }
-        XCTAssertEqual(log("keep-drops"), ["input.file=\(movie)"])
-        XCTAssertFalse(model.attachments.isOn)
-    }
-
     func testADropOnTheCardAndTabOnAFileChipRunTheSameActionWithTheFile() async throws {
         try taker(takes: "'mov'")
         try await openMovie()
         pressReturn()
         try await wait("the chip's file") { self.log("keep-drops").count == 1 }
+        XCTAssertFalse(model.attachments.isOn)
 
         host.draggedPaths = [movie]
         model.followDrag()
@@ -267,7 +257,7 @@ final class AttachmentActionTests: AttachmentCase {
             model.panelWillHide()
             model.panelDidHide()
             model.isShown = false
-            await open()
+            await openPanel()
             try await wait("the chip of \(url)") { self.chips.first?.value?.texts == [url] }
             XCTAssertTrue(model.handleKey(tab))
             try pressAction("Keep…")
@@ -318,7 +308,7 @@ final class AttachmentActionTests: AttachmentCase {
     func testARightClickOnTheChipsOpensTheMenuOfTheFrontChip() async throws {
         try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url())])
         try source(adds: "url=\(pull) title=Fix")
-        await open()
+        await openPanel()
         try await wait("the value of the tab") { self.chips.first?.value != nil }
         let chips = AttachmentLayout.area
 

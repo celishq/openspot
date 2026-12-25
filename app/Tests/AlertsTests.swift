@@ -20,16 +20,8 @@ final class AlertsTests: PanelCase {
     private let push = ["title=Push?", "reject=Stop", "approve=Push", "from=CI", "timeout=10m"]
     private let fyi = ["title=Build passed"]
 
-    private func call(_ arguments: [String]) async throws -> CommandAnswer {
-        let api = try XCTUnwrap(model.runs.api)
-        let request = CommandRequest(arguments: arguments, folder: folder.path)
-        let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)
-        let work = try XCTUnwrap(api.work(for: parsed, request: request))
-        return await work()
-    }
-
     private func alerts(_ words: [String]) async throws -> CommandAnswer {
-        try await call(["spot", "run", "alerts"] + words)
+        try await callApp(["spot", "run", "alerts"] + words)
     }
 
     private func tell(_ inputs: [String]) async throws -> String {
@@ -60,11 +52,9 @@ final class AlertsTests: PanelCase {
         model.visible.firstIndex { $0.id == "alerts" }.flatMap { index in model.placements.first { $0.index == index } }
     }
 
-    private func openPanel(mac: Mac = Mac()) async throws {
+    private func openAlerts(mac: Mac = Mac()) async throws {
         takeCalls(mac: mac)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         try await wait("the alerts card") { self.run?.shownAnswer?.time != nil }
     }
 
@@ -86,7 +76,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnAddPutsTheCardFirstOnThePanelAndItTakesNoRoomUntilThen() async throws {
-        try await openPanel()
+        try await openAlerts()
         XCTAssertNil(placement())
         XCTAssertEqual(model.cards.first { $0.isOnPanel }?.id, "alerts")
 
@@ -99,7 +89,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnAskKeepsItsCallOpenUntilCommandReturnOrBackspaceAnswersAndThenPrintsTheButton() async throws {
-        try await openPanel()
+        try await openAlerts()
         let first = try await ask(push, id: "first")
         try await selectAlerts(pages: 1)
 
@@ -127,7 +117,7 @@ final class AlertsTests: PanelCase {
           },
         }
         """.writeInline(to: spots.spotFile("deploy", extension: "js"), toml: "title = 'Deploy'\n[bindings]\nalerts = { spot = \"alerts\" }\n[actions.go]\n")
-        try await openPanel()
+        try await openAlerts()
         _ = try await model.runs.answer(of: try XCTUnwrap(run(of: "deploy")?.spot), "go", limit: 60)
         try await wait("both asks") { self.pages().count == 2 && self.run?.calls.filter { $0.kind == .wait }.count == 2 }
         clock.advance(by: 2)
@@ -140,7 +130,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnAnswerThatEmptiesTheCardKeepsItsAlertOnTheCardUntilTheCardHasLeft() async throws {
-        try await openPanel()
+        try await openAlerts()
         for (id, isCommand) in [("cancel", false), ("main", true)] {
             let asked = try await ask(push, id: id)
             try await selectAlerts(pages: 1)
@@ -159,7 +149,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnAnswerToTheFirstOfTwoAsksShowsTheSecondWithNoEmptyFaceBetween() async throws {
-        try await openPanel()
+        try await openAlerts()
         let first = try await ask(push, id: "first")
         let second = try await ask(push, id: "second")
         try await selectAlerts(pages: 2)
@@ -195,7 +185,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnAskWithNoIconStartsItsHeadLineWithItsSenderAndShowsItsTimeInAPill() async throws {
-        try await openPanel()
+        try await openAlerts()
         let asked = try await ask(push + ["detail=14 commits"], id: "push")
         try await selectAlerts(pages: 1)
 
@@ -215,7 +205,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnAskThatNamesNoSenderShowsItsQuestionOnItsHeadLineBesideItsTime() async throws {
-        try await openPanel()
+        try await openAlerts()
         let asked = try await ask(["title=Push?", "approve=Push", "timeout=10m"], id: "bare")
         try await selectAlerts(pages: 1)
 
@@ -226,7 +216,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testTheTimeOfAnAskInItsLastMinuteSaysLessThanAMinuteInTheWarningColour() async throws {
-        try await openPanel()
+        try await openAlerts()
         let asked = try await ask(["title=Push?", "approve=Push", "icon=📦", "timeout=40s"], id: "soon")
         try await selectAlerts(pages: 1)
 
@@ -238,7 +228,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAQuestionTooLongForOneLineLeavesItsDetailToTheSheet() async throws {
-        try await openPanel()
+        try await openAlerts()
         let asked = try await ask(["title=Run the 2 pending migrations on the production database now?", "detail=2 migrations", "approve=Run"], id: "long")
         try await selectAlerts(pages: 1)
 
@@ -248,7 +238,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testATellBesideAnAskShowsNoButtonOfItsOwn() async throws {
-        try await openPanel()
+        try await openAlerts()
         let id = try await tell(fyi + ["from=CI"])
         let asked = try await ask(push, id: "push")
         try await selectAlerts(pages: 2)
@@ -261,7 +251,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnAlertThatOnlyTellsIsAsTallAsAnAskAndHoldsItsWordsThatBackspaceDismisses() async throws {
-        try await openPanel()
+        try await openAlerts()
         let id = try await tell(fyi)
         try await selectAlerts(pages: 1)
 
@@ -279,7 +269,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnAskComesBeforeATellAndListGivesTheirIdsInThatOrder() async throws {
-        try await openPanel()
+        try await openAlerts()
         let tell = try await tell(fyi)
         let asked = try await ask(push, id: "push")
 
@@ -292,7 +282,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnOwnViewIsTheWholePageAndItsButtonsTakeTheirKeys() async throws {
-        try await openPanel()
+        try await openAlerts()
         let asked = try await ask(["title=Push?", "view=text=words\nvalue=412 tests\n\nbutton=reject\ntitle=Stop\n\nbutton=approve\ntitle=Push\n"], id: "own")
         try await selectAlerts(pages: 1)
 
@@ -306,7 +296,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAViewTooLongForTheCardShowsOnItsSheetPageAndTheCardOpensIt() async throws {
-        try await openPanel()
+        try await openAlerts()
         let asked = try await ask(["title=Push?", "view=text=words\nvalue=412 tests\n\ntext=more\nvalue=3 files\n\nbutton=reject\ntitle=Stop\n\nbutton=approve\ntitle=Push\n"], id: "own")
         try await selectAlerts(pages: 1)
 
@@ -324,7 +314,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnAlertWithAFormIsAnsweredOnItsOwnSheetPageWhoseMainButtonWaitsForARequiredField() async throws {
-        try await openPanel()
+        try await openAlerts()
         let asked = try await ask(["title=Note?", "from=CI", "form=field=note\ntitle=Note\nrequired=true\n", "approve=Push"], id: "note")
         try await selectAlerts(pages: 1)
         XCTAssertEqual(run?.state.face.shown(in: Style.Variant.card(SpotSize(columns: 4, rows: 2)), page: 0).contains("local.note.field.note"), false)
@@ -352,7 +342,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnAddWithTheSameIdChangesTheAlertInPlaceAndEachCallerGetsTheAnswer() async throws {
-        try await openPanel()
+        try await openAlerts()
         let first = try await ask(push, id: "deploy")
         try await selectAlerts(pages: 1)
 
@@ -368,7 +358,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testRemoveEndsTheWaitingCallAsClosedWithExitCode4() async throws {
-        try await openPanel()
+        try await openAlerts()
         let asked = try await ask(push, id: "push")
 
         let removed = try await alerts(["remove", "id=push"])
@@ -382,13 +372,13 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnAskLeavesWhenOpenspotQuitsAndItsSenderAddsItAgainWhileATellStays() async throws {
-        try await openPanel()
+        try await openAlerts()
         let tell = try await tell(fyi)
         let asked = try await ask(push, id: "push")
         try await selectAlerts(pages: 2)
 
         relaunch()
-        try await openPanel()
+        try await openAlerts()
 
         try await selectAlerts(pages: 1)
         XCTAssertEqual(pages(), ["local.\(tell)"])
@@ -403,7 +393,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnAskWhoseTimeRunsOutEndsItsCallWithExitCode5AtItsTimer() async throws {
-        try await openPanel()
+        try await openAlerts()
         let asked = Task { try await self.alerts(["add", "id=push"] + self.push) }
         try await wait("the timer") { !self.model.runs.timers(of: "alerts").isEmpty }
         let timer = try XCTUnwrap(model.runs.timers(of: "alerts").first)
@@ -418,7 +408,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnAddThatCannotBeAnsweredOrDrawnFails() async throws {
-        try await openPanel()
+        try await openAlerts()
         let cases: [([String], String)] = [
             (["reject=Stop"], "An alert with reject needs approve too."),
             (["form=field=note\n"], "An alert with a form needs approve, or a button in its view, which sends the answer."),
@@ -453,7 +443,7 @@ final class AlertsTests: PanelCase {
           },
         }
         """.writeInline(to: spots.spotFile("deploy", extension: "js"), toml: "title = 'Deploy'\n[bindings]\nalerts = { spot = \"alerts\" }\n[on]\n\"alerts.answered\" = true\n[actions.go]\noutputs.added = 'text'\n")
-        try await openPanel()
+        try await openAlerts()
 
         let ran = try await model.runs.answer(of: try XCTUnwrap(run(of: "deploy")?.spot), "go", limit: 60)
 
@@ -469,7 +459,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testTheSheetWithNoAlertIsAGuideThatAddsAChannelOrCopiesACommand() async throws {
-        try await openPanel()
+        try await openAlerts()
 
         model.press("alerts")
 
@@ -482,7 +472,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testCopyClosesThePanelAndSaysCopied() async throws {
-        try await openPanel(mac: Mac(clipboard: FakeClipboard()))
+        try await openAlerts(mac: Mac(clipboard: FakeClipboard()))
         model.press("alerts")
         try await wait("the guide") { self.sheetPart("copy") != nil }
 
@@ -493,7 +483,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testTheSheetListsTheAsksThenTheTellsEachWithItsTime() async throws {
-        try await openPanel()
+        try await openAlerts()
         let id = try await tell(fyi + ["from=CI", "detail=412 tests"])
         let asked = try await ask(push, id: "push")
         try await selectAlerts(pages: 2)
@@ -511,7 +501,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testTheSheetShowsTheButtonsOfTheSelectedAlertAtItsFootAndAnswersWithThem() async throws {
-        try await openPanel()
+        try await openAlerts()
         let id = try await tell(fyi)
         let asked = try await ask(push, id: "push")
         let noted = try await ask(["title=Note?", "form=field=note\ntitle=Note\n", "approve=Push"], id: "note")
@@ -540,7 +530,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testTheSheetOfOneAlertIsItsPageAndDismissClosesIt() async throws {
-        try await openPanel()
+        try await openAlerts()
         let id = "local.\(try await tell(fyi + ["from=CI", "detail=412 tests"]))"
         try await selectAlerts(pages: 1)
 
@@ -558,7 +548,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testTheLastDismissKeepsItsPageWhileTheSheetClosesAndItsCardIsGone() async throws {
-        try await openPanel()
+        try await openAlerts()
         let id = "local.\(try await tell(fyi))"
         try await selectAlerts(pages: 1)
         XCTAssertTrue(key("return"))
@@ -577,7 +567,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testTheGuideTakesNoRoomOnThePanel() async throws {
-        try await openPanel()
+        try await openAlerts()
         model.press("alerts")
 
         try await wait("the guide") { self.sheetPart("settings") != nil }
@@ -586,7 +576,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAlertsFromTheSearchWithOneAlertIsItsPage() async throws {
-        try await openPanel()
+        try await openAlerts()
         let id = "local.\(try await tell(fyi + ["from=CI"]))"
         try await selectAlerts(pages: 1)
 
@@ -598,7 +588,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testReturnOpensTheShownAlertOverTheListAndEachAnswerShowsTheNext() async throws {
-        try await openPanel()
+        try await openAlerts()
         let first = "local.\(try await tell(["title=One"]))"
         let second = "local.\(try await tell(["title=Two"]))"
         let third = "local.\(try await tell(["title=Three"]))"
@@ -624,7 +614,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testAnAlertShowsANotificationWhileTheCardIsOffThePanel() async throws {
-        try await openPanel()
+        try await openAlerts()
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: "alerts") }
         await model.reload()
 
@@ -636,7 +626,7 @@ final class AlertsTests: PanelCase {
     }
 
     func testTheTimelineKeepsEachAlertAndHowItEnded() async throws {
-        try await openPanel()
+        try await openAlerts()
         let asked = try await ask(push, id: "push")
         try await selectAlerts(pages: 1)
         XCTAssertTrue(key("return", isCommand: true))

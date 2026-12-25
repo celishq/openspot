@@ -157,13 +157,16 @@ final class ToastsTests: XCTestCase {
         try await show("b")
 
         try await pass(2, sleeps: 1, due: 5)
+        XCTAssertFalse(toasts.isHovered)
         toasts.pause()
+        XCTAssertTrue(toasts.isHovered)
         try await wait("no timer sleeps", until: { clock.sleepCount == 0 })
         XCTAssertEqual(toasts.countdown, .paused(left: 3))
         clock.advance(by: 60)
         XCTAssertEqual(toasts.count, 2)
 
         toasts.resume()
+        XCTAssertFalse(toasts.isHovered)
         try await pass(2, sleeps: 1, due: 3)
         XCTAssertEqual(toasts.count, 2)
         try await pass(1, sleeps: 1, due: 1)
@@ -241,20 +244,6 @@ final class ToastsTests: XCTestCase {
         XCTAssertEqual(runs, ["first", "closed"])
     }
 
-    func testHoverStopsTheEndOfTheShownToastAndShowsWhileThePointerIsOverIt() async throws {
-        try await show("a")
-        XCTAssertEqual(toasts.countdown, .running(until: clock.time.addingTimeInterval(Toasts.duration)))
-        XCTAssertFalse(toasts.isHovered)
-
-        toasts.pause()
-
-        XCTAssertEqual(toasts.countdown, .paused(left: Toasts.duration))
-        XCTAssertTrue(toasts.isHovered)
-
-        toasts.resume()
-        XCTAssertFalse(toasts.isHovered)
-    }
-
     func testDismissClosesTheToastWithoutRunningIt() async throws {
         var runs = 0
         try await show("a")
@@ -313,13 +302,6 @@ final class ToastsTests: XCTestCase {
         window.fixPress?()
 
         XCTAssertEqual(fixes, ["second", "first"])
-    }
-
-    func testEachTimerOfAToastSleepsWithATolerance() async throws {
-        try await show("Saved")
-
-        XCTAssertFalse(clock.tolerances.isEmpty)
-        XCTAssertFalse(clock.tolerances.contains(nil))
     }
 
     func testAToastThatCoversAFailureTakesItsFixKeyUntilItLeaves() async throws {

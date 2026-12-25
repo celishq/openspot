@@ -14,10 +14,6 @@ final class HubActsTests: PanelCase {
         }
     }
 
-    private var hub: HubBook {
-        model.hub
-    }
-
     private var offPanel: [String] {
         hub.installed.filter { $0.panel == .off }.map(\.id)
     }

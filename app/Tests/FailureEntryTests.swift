@@ -30,8 +30,7 @@ final class FailureEntryTests: PanelCase {
     }
 
     private func show(_ id: String) async throws {
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press(id)
         let entry = try XCTUnwrap(model.entry(id))
         try await wait("the failure of \(id)") { self.model.failure(of: entry) != nil }

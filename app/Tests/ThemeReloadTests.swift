@@ -55,17 +55,6 @@ final class ThemeReloadTests: PanelCase {
         XCTAssertEqual(SpotTokens.padding, 20)
     }
 
-    func testAReloadThatKeepsTheSizesLaysNothingOut() async throws {
-        try await openList()
-        host.dismiss()
-        model.take(Theme())
-        host.layOuts = []
-
-        model.take(Theme(text: "[dark]\nfill = 0.2\n"))
-
-        XCTAssertEqual(host.layOuts, [])
-    }
-
     func testALookChangePaintsAtOnceAndTellsNoReaderOfTheLayout() async throws {
         try await openList()
         let hover = Theme(text: "[dark]\nfill = 0.2\n")

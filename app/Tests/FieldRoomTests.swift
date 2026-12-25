@@ -4,15 +4,13 @@ import XCTest
 
 @MainActor
 final class FieldRoomTests: PanelCase {
-    private func showPanel() async throws {
+    private func showCards() async throws {
         try script("alpha", toml: "title = 'Alpha'", "true")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
     }
 
     func testRoomInTheFieldMovesThePanelDownByIt() async throws {
-        try await showPanel()
+        try await showCards()
         let top = model.panelOrigin().y
         let height = model.panelHeight.content
 
@@ -25,7 +23,7 @@ final class FieldRoomTests: PanelCase {
     }
 
     func testTheSameRoomTellsNoReader() async throws {
-        try await showPanel()
+        try await showCards()
         model.takeFieldRoom(40)
         nonisolated(unsafe) var changed = false
 
@@ -36,7 +34,7 @@ final class FieldRoomTests: PanelCase {
     }
 
     func testTheCardOfASheetSitsUnderTheRoom() async throws {
-        try await showPanel()
+        try await showCards()
         let card = try XCTUnwrap(SpotSheetCard.of("alpha", in: model))
         let before = card.frame(scrollOffset: 0)
 

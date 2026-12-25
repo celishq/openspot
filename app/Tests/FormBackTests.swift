@@ -3,13 +3,10 @@ import XCTest
 
 @MainActor
 final class FormBackTests: PanelCase {
-    private var client: URL!
-
     override func setUp() async throws {
         try await super.setUp()
-        client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try BuiltClient.copy(to: client)
-        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        try copyClient()
+        takeCalls()
     }
 
     func testEscOnAPushedFormLeavesFromTheFormAndNotFromAnEmptyList() async throws {
@@ -28,9 +25,7 @@ final class FormBackTests: PanelCase {
           new) "$os" route push new --title "New feed" ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("feeds")
         try await wait("the first page") { self.model.transition.phase == .open && self.titles == ["New feed"] }
         model.runSelectedItem()

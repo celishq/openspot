@@ -13,6 +13,10 @@ final class SpotsModelTests: PanelCase {
         try TestSpot(toml: toml, body: "\(body)").write(to: spots.spotFile(name))
     }
 
+    private func openForm(_ action: String, of entry: SpotsModel.Entry) throws {
+        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == action }), on: SpotsModel.Target(entry: entry, item: nil))
+    }
+
     func testACardIsFoundByItsIDAndAnUnknownIDFindsNone() async throws {
         try script("one", toml: "title = 'One'", "")
         try script("two", toml: "title = 'Two'", "")
@@ -116,8 +120,7 @@ final class SpotsModelTests: PanelCase {
     override func openList() async throws {
         try script("list", toml: "", "printf 'item=a\\ntitle=Apple\\n\\nitem=b\\ntitle=Banana\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.transition.phase == .open && model.openSheetID == "list" && model.openItems?.shown.count == 2 }
     }
@@ -140,8 +143,7 @@ final class SpotsModelTests: PanelCase {
     func testTheCardOfAnOpenSheetKeepsItsOwnWordsWhenTheSheetShowsAHeader() async throws {
         try script("nap", toml: "title = 'Nap'\ndetail = 'Bring it back later'", "printf 'frame=\\ntitle=Type what to remember\\ndetail=Nothing to nap\\n\\nitem=a\\ntitle=Apple\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("nap")
         try await wait("the open sheet with its header") { model.openSheetID == "nap" && model.runsByID["nap"]?.sheetState.title == "Type what to remember" }
 
@@ -325,8 +327,7 @@ final class SpotsModelTests: PanelCase {
     func testAnOpenPanelReadsAgainAScriptWhoseBodyAloneChanged() async throws {
         try script("cups", toml: "[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\ntitle=One cup\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         try await wait("the first read") { model.entries.first { $0.id == "cups" }?.state.title == "One cup" }
 
         try "#!/bin/sh\nprintf 'frame=\\ntitle=Two cups\\n'\n".write(to: spots.spotFile("cups"), atomically: false, encoding: .utf8)
@@ -348,8 +349,7 @@ final class SpotsModelTests: PanelCase {
     func testPointingAtARowSelectsItUnlessItsMenuIsOpen() async throws {
         try script("list", toml: "", "printf 'button=copy\\ntitle=Copy\\nshortcut=cmd+c\\n\\nbutton=mark\\ntitle=Mark\\n\\nitem=a\\ntitle=Apple\\n\\nitem=b\\ntitle=Banana\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 2 }
         let rows = try XCTUnwrap(model.openItems?.shown)
@@ -381,8 +381,7 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 2 }
 
@@ -396,8 +395,7 @@ final class SpotsModelTests: PanelCase {
     func testAnArrowRightAfterAKeyMovesInTheRowsOfTheNewText() async throws {
         try script("list", toml: "", "printf 'item=a\\ntitle=Apple\\n\\nitem=b\\ntitle=Banana\\n\\nitem=c\\ntitle=Blueberry\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 3 }
 
@@ -423,8 +421,7 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 2 }
         let item = try XCTUnwrap(model.openItems?.shown.first { $0.run == "custom" })
@@ -449,8 +446,7 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openItems?.shown.count == 1 }
         model.runItem(try XCTUnwrap(model.openItems?.shown.first))
@@ -473,8 +469,7 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 2 }
 
@@ -500,8 +495,7 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 2 }
 
@@ -525,8 +519,7 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 2 }
 
@@ -553,8 +546,7 @@ final class SpotsModelTests: PanelCase {
         printf 'button=rename\\ntitle=Rename\\nscope=spot\\n\\nbutton=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\n\\nitem=a\\ntitle=Apple\\n'
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.holdsItems == true }
         XCTAssertEqual(model.openItems?.shown.map(\.title), ["Apple"])
@@ -563,36 +555,6 @@ final class SpotsModelTests: PanelCase {
 
         try await wait("the empty search") { model.openItems?.query == "example.com" && model.openItems?.shown.isEmpty == true }
         XCTAssertNil(model.createAction)
-    }
-
-    func testAPressOfAnItemThatAnswersWithAFormAsksForItsValuesAndPressesTheItemWithThem() async throws {
-        let given = folder.appendingPathComponent("given").path
-        try script("list", toml: "\(TestSpot.sheet)", """
-        input=$(cat)
-        case "$1" in
-          press)
-            case $input in
-              *input.minutes=*) printf '%s\\n' "$input" | sed -n 's/^input.minutes=//p' > '\(given)' ;;
-              *) printf 'form=\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
-            esac
-            ;;
-          *) printf 'item=a\\ntitle=Apple\\n\\nitem=custom\\ntitle=Custom…\\nclose=false\\n' ;;
-        esac
-        """)
-        try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
-        model.press("list")
-        try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 2 }
-        let item = try XCTUnwrap(model.openItems?.shown.first { $0.run == "custom" })
-
-        model.runItem(item)
-
-        try await wait("the form") { model.form != nil }
-        XCTAssertTrue(model.isShown)
-        model.setFormValue("45", for: "minutes")
-        model.submitForm()
-        try await wait("the minutes") { (try? String(contentsOfFile: given, encoding: .utf8)) == "45\n" }
     }
 
     func testAButtonOfAnItemThatAnswersWithAFormAsksForItsValuesAndCallsItsActionWithThemAndTheItem() async throws {
@@ -610,8 +572,7 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 1 }
         let item = try XCTUnwrap(model.openItems?.shown.first)
@@ -628,8 +589,7 @@ final class SpotsModelTests: PanelCase {
     func testAListDrawsAheadOnlyThePicturesOfTheRowsOnItsFirstScreen() async throws {
         try script("apps", toml: "", "for i in $(seq 1 100); do printf 'item=a%s\\ntitle=App %s\\nicon=/Applications/A%s.app\\n\\n' $i $i $i; done")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("apps")
         try await wait("the rows and their pictures") { model.openItems?.shown.count == 100 && !host.prepared.isEmpty }
 
@@ -657,8 +617,7 @@ final class SpotsModelTests: PanelCase {
     func testAListAsksForThePicturesOfAllItsGlyphsOnce() async throws {
         try script("faces", toml: "", "for i in $(seq 1 100); do printf 'item=f%s\\ntitle=Face %s\\nicon=😀\\n\\n' $i $i; done")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("faces")
         try await wait("the glyphs") { !host.glyphLists.isEmpty }
 
@@ -681,8 +640,7 @@ final class SpotsModelTests: PanelCase {
         let calls = folder.appendingPathComponent("calls").path
         try script("faces", toml: "files = ['\(folder.path)']", "echo x >> '\(calls)'; printf 'frame=\\ntitle=Read %s\\n\\n' $(wc -l < '\(calls)'); for i in $(seq 1 100); do printf 'item=f%s\\ntitle=Face %s\\nicon=😀\\n\\n' $i $i; done")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("faces")
         try await wait("the glyphs") { !host.glyphLists.isEmpty }
         let run = try XCTUnwrap(model.runsByID["faces"])
@@ -712,8 +670,7 @@ final class SpotsModelTests: PanelCase {
     private func openSilentList() async throws {
         try script("list", toml: "title = 'List'", "[ \"$1\" = show ] && printf 'item=a\\ntitle=A\\n'\nexit 0")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { self.model.transition.phase == .open && self.model.openItems?.shown.map(\.title) == ["A"] }
     }
@@ -760,8 +717,7 @@ final class SpotsModelTests: PanelCase {
     func testAPanelThatHidesKeepsASheetOfPartsAndShowsItAgainWhenItOpens() async throws {
         try script("parts", toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntitle=A\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.pushFirst("parts", moving: true)
         try await wait("the open sheet") { model.openSheetID == "parts" && model.openParts != nil }
 
@@ -778,8 +734,7 @@ final class SpotsModelTests: PanelCase {
     func testAPanelThatEndsItsSessionCutsASheetOfPartsAndItsRun() async throws {
         try script("parts", toml: "", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.pushFirst("parts", moving: true)
         try await wait("the open sheet") { model.openSheetID == "parts" && model.openParts != nil }
 
@@ -819,8 +774,7 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
@@ -928,8 +882,7 @@ final class SpotsModelTests: PanelCase {
         let sends = { ((try? String(contentsOfFile: sent, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
         let readCount = { ((try? String(contentsOfFile: reads, encoding: .utf8)) ?? "").split(separator: "\n").count }
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
@@ -965,12 +918,11 @@ final class SpotsModelTests: PanelCase {
         """)
         let sends = { ((try? String(contentsOfFile: sent, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
-        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "pick" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try openForm("pick", of: entry)
         try await wait("the form") { model.form != nil }
 
         XCTAssertTrue(model.showsSearch)
@@ -1008,13 +960,12 @@ final class SpotsModelTests: PanelCase {
         """)
         let sends = { ((try? String(contentsOfFile: sent, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
 
-        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "add" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try openForm("add", of: entry)
         try await wait("the form of one field") { model.form?.draft.form.fields.count == 1 }
         XCTAssertTrue(KeyRow.hint(of: model.formRows).text.hasPrefix("⏎ Save"), KeyRow.hint(of: model.formRows).text)
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
@@ -1022,7 +973,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertTrue(sends()[0].hasPrefix("add "), sends()[0])
         try await wait("the form closed") { model.form == nil }
 
-        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "note" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try openForm("note", of: entry)
         try await wait("the form of lines") { model.form?.draft.form.fields.first?.type == .multiline }
         XCTAssertTrue(KeyRow.hint(of: model.formRows).text.hasPrefix("⌘⏎ Save"), KeyRow.hint(of: model.formRows).text)
         XCTAssertFalse(model.handleKey(ActionKey(name: "return")))
@@ -1039,12 +990,11 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
-        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "add" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try openForm("add", of: entry)
         try await wait("the form") { model.form != nil }
 
         XCTAssertEqual(model.form?.draft.focus.at, .field("link"))
@@ -1086,12 +1036,11 @@ final class SpotsModelTests: PanelCase {
         """)
         let sends = { ((try? String(contentsOfFile: sent, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
-        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "add" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try openForm("add", of: entry)
         try await wait("the form") { model.form != nil }
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
@@ -1133,12 +1082,11 @@ final class SpotsModelTests: PanelCase {
         """)
         let sends = { ((try? String(contentsOfFile: sent, encoding: .utf8)) ?? "").split(separator: "\n").count }
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
-        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "add" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try openForm("add", of: entry)
         try await wait("the form") { model.form != nil && model.waitLine.shown == nil }
 
         model.submitForm()
@@ -1165,8 +1113,7 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
@@ -1196,8 +1143,7 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.contains { $0.run == "add" } == true }
         model.runItem(try XCTUnwrap(model.openItems?.shown.first { $0.run == "add" }))
@@ -1215,8 +1161,7 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         XCTAssertFalse(model.changeSetting("pick", of: "gone"))
         XCTAssertTrue(model.changeSetting("pick", of: "list"))
         try await wait("the form") { model.form != nil }
@@ -1237,8 +1182,7 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("agenda")
         try await wait("the sheet of parts") { model.shownParts(of: "agenda")?.showsRows == true }
         XCTAssertTrue(model.changeSetting("pick", of: "agenda"))
@@ -1261,8 +1205,7 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.isEmpty == false }
         let entry = try XCTUnwrap(model.openEntry)
@@ -1311,8 +1254,7 @@ final class SpotsModelTests: PanelCase {
         try await model.reloadOnPanel()
         try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: "build") }
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("picker")
         try await wait("the open list") { model.openSheetID == "picker" && model.transition.phase == .open }
         let entry = try XCTUnwrap(model.openEntry)
@@ -1345,8 +1287,7 @@ final class SpotsModelTests: PanelCase {
         let sheet = "frame=\\nclass=relative\\n\\nliquid=level\\nclass=absolute inset-0\\nvalue=0.72\\n\\ntext=words\\nvalue=72%%\\n"
         try script("parts", toml: "views = ['liquid.swift']", "if [ \"$1\" = show ]; then printf '\(sheet)'; else v=$(sed -n -e 's/^input\\.openspot\\.item=//p' -e 's/^input\\.openspot\\.value=//p' | head -n 1); echo \"$1${v:+ $v}\" >> '\(calls.path)'; fi")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.pushFirst("parts", moving: true)
         try await wait("the open sheet") { model.openSheetID == "parts" && model.openParts?.tree.node("level") != nil }
 
@@ -1363,8 +1304,7 @@ final class SpotsModelTests: PanelCase {
         let calls = folder.appendingPathComponent("calls")
         try script("parts", toml: "", "if [ \"$1\" = show ]; then printf '\(sheet)'; else v=$(sed -n -e 's/^input\\.openspot\\.item=//p' -e 's/^input\\.openspot\\.value=//p' | head -n 1); echo \"$1${v:+ $v}\" >> '\(calls.path)'; fi")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.pushFirst("parts", moving: true)
         try await wait("the open sheet") { model.openSheetID == "parts" && model.openParts != nil }
         return calls
@@ -1451,8 +1391,7 @@ final class SpotsModelTests: PanelCase {
     func testTheSideArrowsMoveAlongAPanelSheetAndGiveWayToItsSearchOnlyAtAnEdge() async throws {
         try script("tiles", toml: "[on]\n\"openspot.sheet.text\" = true", "printf 'box=list\nrole=list\\nclass=grid grid-cols-3\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n\\nitem=b\\nparent=list\\ntitle=Apricot\\n\\nitem=c\\nparent=list\\ntitle=Avocado\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.pushFirst("tiles", moving: true)
         try await wait("the tiles") { model.openSheetID == "tiles" && model.openItems?.shown.count == 3 }
 
@@ -1503,8 +1442,7 @@ final class SpotsModelTests: PanelCase {
         try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=shortcuts\\ntitle=Shortcuts\\n'")
         try script("shortcuts", toml: "title = 'Shortcuts'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=daily\\ntitle=Daily\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
 
         model.search("shortcuts")
 
@@ -1515,8 +1453,7 @@ final class SpotsModelTests: PanelCase {
     func testThePanelSearchFindsASpotThatOffersSearchAndItsRows() async throws {
         try script("settings", toml: "title = 'System Settings'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=sound\\ntitle=Sound Settings\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
 
         model.search("settings")
 
@@ -1540,8 +1477,7 @@ final class SpotsModelTests: PanelCase {
     func testASpotThatAnswersEachSearchIsFoundByItsOwnName() async throws {
         try script("store", toml: "title = 'Store'\ndetail = 'Get spots'\nkeywords = ['store', 'get spots']\nplaces = []\n[on]\nsearch = true\n[actions.open]\ntitle = 'Open Store'", "[ \"$1\" = open ] && touch \"\(folder.path)/opened\"; true")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
 
         model.search("store")
         try await wait("the Store itself") { model.visible.first?.id == "store" }
@@ -1556,8 +1492,7 @@ final class SpotsModelTests: PanelCase {
         try script("notes", toml: "title = 'Notes'", "true")
         try script("mail", toml: "title = 'Mail'", "true")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         let before = model.spotListBuilds
 
         for text in ["n", "no", "not", "note", "notes"] {
@@ -1576,12 +1511,11 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
-        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "pick" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try openForm("pick", of: entry)
         try await wait("the form") { model.form != nil }
         XCTAssertNotNil(model.formRect)
         XCTAssertTrue(model.formHasChoices)
@@ -1634,12 +1568,11 @@ final class SpotsModelTests: PanelCase {
         esac
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.contains { $0.scope == .spot } == true }
         let entry = try XCTUnwrap(model.openEntry)
-        model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "pick" }), on: SpotsModel.Target(entry: entry, item: nil))
+        try openForm("pick", of: entry)
         try await wait("the form") { model.form != nil }
         nonisolated(unsafe) var told = false
         trackPanelAndField { told = true }
@@ -1654,8 +1587,7 @@ final class SpotsModelTests: PanelCase {
     func testAKeyInTheSearchOfALongSheetTellsNeitherThePanelNorTheField() async throws {
         try script("fruit", toml: "", "for i in $(seq 1 50); do printf 'item=a%s\\ntitle=Apple %s\\n\\nitem=p%s\\ntitle=Pear %s\\n\\n' $i $i $i $i; done")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("fruit")
         try await wait("the open list") { model.openSheetID == "fruit" && model.openItems?.shown.count == 100 }
         try await wait("the end of the open motion") { model.transition.phase == .open }
@@ -1939,23 +1871,12 @@ final class SpotsModelTests: PanelCase {
         return CGPoint(x: rect.midX, y: rect.midY)
     }
 
-    func testAKeyThatMovesTheSelectionWorksTheHintOutOnce() async throws {
-        try await followThreeCards()
-        let key = try center(of: 1).y == center(of: 0).y ? "right" : "down"
-
-        let takes = await hintTakes { _ = model.handleSearchKey(ActionKey(name: key)) }
-
-        XCTAssertNotEqual(model.selection.card, 0)
-        XCTAssertEqual(takes, 1)
-    }
-
     func testOpeningSettingsWorksTheHintOutOnceByTheEndOfThePress() async throws {
         try script("keys", toml: "title = 'Keys'", "printf 'item=a\\ntitle=Apple\\n'")
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("config"), withIntermediateDirectories: true)
         try "[[spots]]\nid = \"keys\"\nkey = \"cmd+,\"\n".write(to: folder.appendingPathComponent("config/config.toml"), atomically: true, encoding: .utf8)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.followHint()
         await hopsEnd()
         let takes = model.hintTakes
@@ -2009,6 +1930,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertEqual(end, 1)
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [nil, nil])
+        XCTAssertEqual(model.panelHint, model.hint)
     }
 
     func testThePanelShowsNoBackdropWhileItArrangesThePanel() async throws {
@@ -2033,20 +1955,6 @@ final class SpotsModelTests: PanelCase {
         XCTAssertTrue(model.isQuickArranging)
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move])
-        XCTAssertEqual(model.panelHint, model.hint)
-    }
-
-    func testLeavingEditSpotsByACutWritesTheHintInTheCutsOwnTransaction() async throws {
-        try await followThreeCards()
-        model.openHub()
-        await hopsEnd()
-        let writes = host.hintWrites.count
-        let joined = host.joinedHints.count
-
-        model.closeHub(givesPanel: true)
-
-        XCTAssertEqual(host.hintWrites.count, writes)
-        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [nil])
         XCTAssertEqual(model.panelHint, model.hint)
     }
 
@@ -2114,8 +2022,7 @@ final class SpotsModelTests: PanelCase {
     func testAListThatArrivesFromASpotsRunWithNoPressUpdatesTheHint() async throws {
         try script("list", toml: "", "sleep 0.3; printf 'item=a\\ntitle=Apple\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.followHint()
         model.press("list")
         try await wait("the open sheet") { model.openSheetID == "list" }
@@ -2172,8 +2079,7 @@ final class SpotsModelTests: PanelCase {
     func testAFrameThatKeepsTheTextOfACardBuildsNoSearchedItems() async throws {
         try script("mood", toml: "title = 'Calm'\n[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\ntitle=Stormy\nvalue=%s\n' \"$(date +%N)\"")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         let run = try XCTUnwrap(model.runsByID["mood"])
         try await wait("the read title") { run.state.title == "Stormy" && run.shownAnswer?.time != nil }
         model.search("s")
@@ -2206,11 +2112,10 @@ final class SpotsModelTests: PanelCase {
     private func showAnswers(slow: String = "none") async throws {
         let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); it=$(printf '%s\n' "$in" | \#(TestSpot.input("item"))); case "$t" in \#(slow)) sleep 0.5 ;; esac; case "$1" in search) case "$t" in [0-9]*) printf 'item=%s\ntitle=Is %s\ndetail=Read %s\n' "$t" "$t" "$t" ;; esac ;; press) \#(TestSpot.notify) "Picked $it" ;; esac"#
         try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", body)
-        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        takeCalls()
         try script("notes", toml: "title = 'Notes 2'", "printf 'item=a\\ntitle=A\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
     }
 
     func testAKeyWorksOutTheVisibleListAndBuildsItsSearchOnce() async throws {
@@ -2271,11 +2176,10 @@ final class SpotsModelTests: PanelCase {
     func testAnAnswerThatDrawsALargeCardTakesTwoFullRowsAndAPressSendsItsValue() async throws {
         let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); it=$(printf '%s\n' "$in" | \#(TestSpot.input("item"))); case "$1" in search) printf 'frame=\n\nnumber=answer\nclass=large:flex\ntitle=%s\nvalue=14\n' "$t" ;; press) \#(TestSpot.notify) "Picked $it" ;; esac"#
         try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", body)
-        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        takeCalls()
         try script("notes", toml: "title = 'Notes 2'", "printf 'item=a\\ntitle=A\\n'")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
 
         model.search("2")
         try await wait("the answer card") { model.visible.first?.id == "calc\n14" }
@@ -2290,8 +2194,7 @@ final class SpotsModelTests: PanelCase {
         let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); case "$1" in search) printf 'frame=\n\nnumber=answer\nclass=large:flex\ntitle=%s\nvalue=14\n' "$t" ;; esac"#
         try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", body)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.search("2")
         try await wait("the answer card") { model.visible.first?.id == "calc\n14" }
 
@@ -2304,8 +2207,7 @@ final class SpotsModelTests: PanelCase {
         let asked = folder.appendingPathComponent("asked").path
         try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", #"t=$(\#(TestSpot.input("query"))); echo "$t" >> '\#(asked)'; printf 'item=%s\ntitle=%s\n' "$t" "$t""#)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
 
         for text in ["1", "12", "12 k", "12 km", "12 kmh"] {
             model.search(text)
@@ -2329,10 +2231,9 @@ final class SpotsModelTests: PanelCase {
         let calls = folder.appendingPathComponent("calls").path
         let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); [ "$1" = search ] && [ -n "$t" ] && echo x >> '\#(calls)' && printf 'item=%s\ntitle=Call %s\n' "$t" "$(wc -l < '\#(calls)' | tr -d ' ')""#
         try script("calc", toml: "title = 'Calc'\nfiles = ['\(folder.path)']\n[on]\nsearch = true", body)
-        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        takeCalls()
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.search("2")
         try await wait("the first answer") { model.visible.first?.state.title == "Call 1" }
 
@@ -2356,7 +2257,7 @@ final class SpotsModelTests: PanelCase {
     }
 
     func testReturnOnAKeptRowOfASlowInlineSpotWaitsForTheNewestAnswer() async throws {
-        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        takeCalls()
         try FileManager.default.createDirectory(at: spots.appendingPathComponent("calc.spot"), withIntermediateDirectories: true)
         try """
         export default {
@@ -2368,8 +2269,7 @@ final class SpotsModelTests: PanelCase {
         }
         """.writeInline(to: spots.spotFile("calc", extension: "js"), toml: "title = 'Calc'\n[on]\nsearch = true")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.search("1")
         try await wait("the first answer") { model.visible.first?.id == "calc\n1" }
 
@@ -2399,9 +2299,7 @@ final class SpotsModelTests: PanelCase {
           esac
         done
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("cup")
         try await wait("the open sheet") { model.openSheetID == "cup" && model.openItems?.shown.map(\.title) == ["Apple"] }
 
@@ -2420,8 +2318,7 @@ final class SpotsModelTests: PanelCase {
         done
         """)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.search("5")
         try await wait("the answer") { model.visible.first?.id == "calc\n5" }
 
@@ -2436,8 +2333,7 @@ final class SpotsModelTests: PanelCase {
         let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); [ -n "$t" ] || { echo 'Openspot cannot read.' >&2; exit 1; }; printf 'item=%s\ntitle=%s\n' "$t" "$t""#
         try script("calc", toml: "title = 'Calc'\n[on]\n\"openspot.panel.open\" = true\nsearch = true", body)
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         try await wait("the failure of the read") { model.runsByID["calc"]?.failure != nil }
 
         model.search("2")

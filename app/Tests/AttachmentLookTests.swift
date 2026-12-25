@@ -44,7 +44,7 @@ final class AttachmentLookTests: AttachmentCase {
         try taker(takes: "'url', 'text'")
         try pickSource(runs: "\(cli) attachment add url=https://a.com icon=star")
         try pickSource("selection", runs: "printf 'text=hola\\nicon=★\\n' | \(cli) attachment add")
-        await open()
+        await openPanel()
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))

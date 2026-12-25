@@ -8,7 +8,7 @@ final class AttachmentPipeTests: AttachmentCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        listen(CommandAPI(mac: Mac(clipboard: board), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        takeCalls(mac: Mac(clipboard: board))
     }
 
     private var picture: Data {
@@ -31,7 +31,7 @@ final class AttachmentPipeTests: AttachmentCase {
           show) \(cli) attachment add clipboard ;;
         esac
         """)
-        await open()
+        await openPanel()
         try await wait("the value of the copy") { self.chips.first?.value != nil }
     }
 
@@ -90,7 +90,7 @@ final class AttachmentPipeTests: AttachmentCase {
         try picture.write(to: URL(fileURLWithPath: shot))
         try squeeze()
         try source("finder", adds: "file='\(shot)'")
-        await open()
+        await openPanel()
 
         try await give()
 
@@ -101,7 +101,7 @@ final class AttachmentPipeTests: AttachmentCase {
     func testATextReachesPipeInAsItsUTF8() async throws {
         try squeeze(takes: "")
         try source("words", adds: "text='naïve words'")
-        await open()
+        await openPanel()
 
         try await give()
 
@@ -123,7 +123,7 @@ final class AttachmentPipeTests: AttachmentCase {
         let shot = path("shot.png")
         try picture.write(to: URL(fileURLWithPath: shot))
         try squeeze()
-        await open()
+        await openPanel()
         try await wait("the card") { self.model.runsByID["squeeze"] != nil }
 
         XCTAssertTrue(try XCTUnwrap(model.runsByID["squeeze"]).drop(Thing(files: FileKinds([shot], kinds: [shot: .file]))))
@@ -148,7 +148,7 @@ final class AttachmentPipeTests: AttachmentCase {
     func testATextPipeOutputIsCopiedAsText() async throws {
         try squeeze(takes: "", output: true, run: "\(cli) pipe in | tr a-z A-Z | \(cli) pipe out")
         try source("words", adds: "text='loud words'")
-        await open()
+        await openPanel()
 
         try await give()
 

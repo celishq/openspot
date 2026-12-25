@@ -20,9 +20,7 @@ final class PanelRefusalTests: PanelCase {
         echo 'Ghostty is not a browser' >&2
         exit 1
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
     }
 
     func testAPressThatFailsAtOnceShakesWhatWasPressed() async throws {

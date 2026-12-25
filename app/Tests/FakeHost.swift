@@ -249,7 +249,6 @@ final class FakeHost: SpotsHost {
             hubOpenings.append(model.map(Self.hubLook) ?? "")
         }
         asides.append(front == .hub)
-        if let hint = model?.panelHint { hintsAtAside.append(hint) }
         rooms.append(front == .hub ? "aside" : "show")
     }
 
@@ -268,18 +267,8 @@ final class FakeHost: SpotsHost {
     var asides: [Bool] = []
     var rooms: [String] = []
 
-    var hintsAtAside: [HintWords] = []
-
-    var heldFrames: [@MainActor () -> Void]?
-
     func nextFrame(_ body: @escaping @MainActor () -> Void) {
-        if heldFrames != nil { heldFrames?.append(body) } else { DispatchQueue.main.async(execute: body) }
-    }
-
-    func passFrame() {
-        let bodies = heldFrames ?? []
-        heldFrames = []
-        bodies.forEach { $0() }
+        DispatchQueue.main.async(execute: body)
     }
 
     func resetPlace() {

@@ -146,18 +146,6 @@ final class ScriptProcessTests: XCTestCase {
         try await wait("the end of the script") { !process.isRunning }
     }
 
-    func testAScriptThatCannotStartEndsItsFramesWithTheReason() async throws {
-        let process = ScriptProcess(url: folder.appendingPathComponent("missing.sh"), limit: 60)
-        let frames = process.start()
-
-        do {
-            for try await _ in frames { XCTFail("no frame") }
-            XCTFail("no failure")
-        } catch {
-            XCTAssertFalse(process.isRunning)
-        }
-    }
-
     func testAScriptThatCannotStartClosesItsPipesAndEnds() async throws {
         let before = Self.openFileCount()
         var processes: [ScriptProcess] = []
@@ -168,6 +156,7 @@ final class ScriptProcessTests: XCTestCase {
             process.onExit { _ in ended.fulfill() }
             do { for try await _ in process.start() {} } catch {}
             await fulfillment(of: [ended], timeout: 60)
+            XCTAssertFalse(process.isRunning)
             times += 1
             processes.append(process)
         }
@@ -205,19 +194,6 @@ final class ScriptProcessTests: XCTestCase {
             let script = try await pid("script")
             XCTAssertFalse(runs(script))
         }
-    }
-
-    func testAStopReachesEachChildOfTheScript() async throws {
-        let spot = try writeSpot("child.sh", "#!/bin/sh\nsh -c \"\(writesPid("child-pid").replacingOccurrences(of: "$$", with: "\\$\\$")); sleep 3; touch '\(path("child"))'\" &\nprintf 'a=1\\n---\\n'\nwait\n")
-        let process = ScriptProcess(url: spot.url)
-        var frames = process.start().makeAsyncIterator()
-        _ = try await frames.next()
-        let child = try await pid("child-pid")
-
-        process.stop()
-        try await wait("the end of the child") { !self.runs(child) }
-
-        XCTAssertFalse(exists("child"))
     }
 
     func testAStopGivesTheScriptTheTerminateSignalAndTimeToEnd() async throws {

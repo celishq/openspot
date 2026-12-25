@@ -30,7 +30,7 @@ final class AttachmentReadTests: AttachmentCase {
 
     private func refuse() async throws {
         try refuseSafari()
-        await open()
+        await openPanel()
         XCTAssertTrue(model.handleKey(tab))
         try await wait("the refusal") { self.chips.map(\.state) == [.failed(Failure("Openspot can't read Safari. Allow it in Openspot's settings.", fix: MacAccess.automation.pane.map(Fix.url)))] }
     }
@@ -40,7 +40,7 @@ final class AttachmentReadTests: AttachmentCase {
         try pickSource(runs: "\(cli) attachment add \(add)")
         try witness()
 
-        await open()
+        await openPanel()
         try await wait("the spots of the open") { self.log("witness-log").count == 1 }
 
         XCTAssertEqual(chips.map(\.spot), ["tab"])
@@ -54,7 +54,7 @@ final class AttachmentReadTests: AttachmentCase {
         try pickSource(runs: "\(cli) attachment add \(add)")
         host.frontApp = MacApp(id: "com.apple.finder", pid: 1)
 
-        await open()
+        await openPanel()
 
         XCTAssertEqual(chips, [])
     }
@@ -62,7 +62,7 @@ final class AttachmentReadTests: AttachmentCase {
     func testTabSelectsTheChipWhileItReadsAndOpensItsMenuOnlyWithTheValue() async throws {
         try taker(takes: "'url'")
         try pickSource(waits: true, runs: "\(cli) attachment add \(add)")
-        await open()
+        await openPanel()
 
         XCTAssertTrue(model.handleKey(tab))
 
@@ -72,6 +72,7 @@ final class AttachmentReadTests: AttachmentCase {
         openGate()
         try await wait("the menu of the value") { self.actions == ["keep", "Settings"] }
         XCTAssertEqual(model.menu?.head?.label, "A")
+        XCTAssertEqual(model.menu?.selected, 0)
         try await wait("the end of the read") { !self.isReading }
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertTrue(model.handleKey(escape))
@@ -83,7 +84,7 @@ final class AttachmentReadTests: AttachmentCase {
     func testAReadThatAddsNothingSaysSoAndReturnDoesNothing() async throws {
         try taker(takes: "'url'")
         try pickSource(runs: "true")
-        await open()
+        await openPanel()
 
         XCTAssertTrue(model.handleKey(tab))
         try await wait("the empty chip") { self.chips.map(\.state) == [.empty("Nothing to attach from Safari")] }
@@ -100,7 +101,7 @@ final class AttachmentReadTests: AttachmentCase {
     func testAnAddOfOnlyATitleFailsWithExit2AndTheChipSaysNothingToAttach() async throws {
         try taker(takes: "'url'")
         try pickSource(runs: "\(cli) attachment add 'title=Nothing selected in Finder' 2>> '\(path("errors"))'")
-        await open()
+        await openPanel()
 
         XCTAssertTrue(model.handleKey(tab))
 
@@ -113,7 +114,7 @@ final class AttachmentReadTests: AttachmentCase {
     func testARecordOnStdinOfOnlyATitleAddsNothing() async throws {
         try taker(takes: "'url'")
         try pickSource(runs: "echo title=Selected text | \(cli) attachment add")
-        await open()
+        await openPanel()
 
         XCTAssertTrue(model.handleKey(tab))
 
@@ -126,7 +127,7 @@ final class AttachmentReadTests: AttachmentCase {
         takeCalls()
         try taker(takes: "'url'")
         try pickSource(waits: true, runs: "\(cli) attachment add \(add)")
-        await open()
+        await openPanel()
 
         XCTAssertTrue(model.handleKey(tab))
         try await wait("the failure") { self.chips.map(\.state) == [.failed(Failure("Safari didn't answer", fix: .settings(.spotOf("tab"))))] }
@@ -144,7 +145,7 @@ final class AttachmentReadTests: AttachmentCase {
     func testAReadThatFailsShowsItsFailureLineAndNoToast() async throws {
         try taker(takes: "'url'")
         try pickSource(runs: "echo 'The tab is gone.' >&2; exit 1")
-        await open()
+        await openPanel()
 
         XCTAssertTrue(model.handleKey(tab))
 
@@ -159,7 +160,7 @@ final class AttachmentReadTests: AttachmentCase {
     func testEscWhileReadingStopsTheReadAndLeavesTheChipUnread() async throws {
         try taker(takes: "'url'")
         try pickSource(waits: true, runs: "\(cli) attachment add \(add)")
-        await open()
+        await openPanel()
         XCTAssertTrue(model.handleKey(tab))
         try await wait("the start of the read") { self.log("tab-log") == ["pick"] }
 
@@ -177,7 +178,7 @@ final class AttachmentReadTests: AttachmentCase {
     func testTheEndOfAStoppedReadLeavesTheNextReadOfTheChipLoading() async throws {
         try taker(takes: "'url'")
         try pickSource(waits: true, runs: "\(cli) attachment add \(add)")
-        await open()
+        await openPanel()
         XCTAssertTrue(model.handleKey(tab))
         try await wait("the start of the read") { self.log("tab-log") == ["pick"] }
 
@@ -194,7 +195,7 @@ final class AttachmentReadTests: AttachmentCase {
     func testANewReadStopsTheReadItReplacesAndOnlyItsValueLands() async throws {
         try taker(takes: "'url'")
         try pickSource(waits: true, runs: "\(cli) attachment add \(add)")
-        await open()
+        await openPanel()
         XCTAssertTrue(model.handleKey(tab))
         try await wait("the start of the read") { self.log("tab-log") == ["pick"] }
 
@@ -234,7 +235,7 @@ final class AttachmentReadTests: AttachmentCase {
     func testTheMenuOfAReadChipEndsWithSettingsWhichOpensTheSettingsOfItsSource() async throws {
         try taker(takes: "'url'")
         try source(adds: add)
-        await open()
+        await openPanel()
         try await wait("the value of the chip") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))
 
@@ -249,7 +250,7 @@ final class AttachmentReadTests: AttachmentCase {
     func testAReopenWhileAChipReadsShowsItUnreadAndTheNextTabReadsAgain() async throws {
         try taker(takes: "'url'")
         try pickSource(waits: true, runs: "\(cli) attachment add \(add)")
-        await open()
+        await openPanel()
         XCTAssertTrue(model.handleKey(tab))
         try await wait("the start of the read") { self.log("tab-log") == ["pick"] }
 
@@ -279,7 +280,7 @@ final class AttachmentReadTests: AttachmentCase {
     func testTypingHidesTheUnreadChipAsBefore() async throws {
         try taker(takes: "'url'")
         try pickSource(runs: "\(cli) attachment add \(add)")
-        await open()
+        await openPanel()
 
         model.search("k")
         XCTAssertTrue(model.isAttachmentHidden)
@@ -292,7 +293,7 @@ final class AttachmentReadTests: AttachmentCase {
         try taker(takes: "'url', 'text'")
         try pickSource(runs: "printf 'url=https://a.com/x\\ntitle=A page\\nage=5\\napp=com.apple.Safari\\n' | \(cli) attachment add")
         try pickSource("selection", runs: "printf 'text=two\\\\nlines\\napp=com.apple.Safari\\n' | \(cli) attachment add")
-        await open()
+        await openPanel()
 
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertTrue(model.handleKey(tab))
@@ -306,7 +307,7 @@ final class AttachmentReadTests: AttachmentCase {
     func testAttachmentAddWithNothingOnStdinAddsNothingAndEndsWell() async throws {
         try taker(takes: "'url'")
         try pickSource(runs: "printf '' | \(cli) attachment add")
-        await open()
+        await openPanel()
 
         XCTAssertTrue(model.handleKey(tab))
 
@@ -317,7 +318,7 @@ final class AttachmentReadTests: AttachmentCase {
     func testReturnOnAFailedChipWithNoRowsOpensTheSettingsOfItsSource() async throws {
         try refuseSafari()
         try pickSource(runs: "echo 'The tab is gone.' >&2; exit 1")
-        await open()
+        await openPanel()
         XCTAssertTrue(model.handleKey(tab))
         try await wait("the failure") { if case .failed = self.chips.first?.state { true } else { false } }
 

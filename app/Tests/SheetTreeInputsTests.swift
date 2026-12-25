@@ -27,9 +27,7 @@ final class SheetTreeInputsTests: PanelCase {
     private func open(_ sheet: String) async throws -> URL {
         let calls = folder.appendingPathComponent("calls")
         try script("tree", toml: "places = ['card']", "if [ \"$1\" = show ]; then printf '\(sheet)'; else v=$(sed -n -e 's/^input\\.openspot\\.item=//p' -e 's/^input\\.openspot\\.value=//p' | head -n 1); echo \"$1${v:+ $v}\" >> '\(calls.path)'; fi")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.pushFirst("tree", moving: true)
         try await wait("the open sheet") { self.model.openSheetID == "tree" }
         return calls

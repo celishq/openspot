@@ -3,13 +3,9 @@ import XCTest
 
 @MainActor
 class AttachmentCase: PanelCase {
-    var client: URL {
-        folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-    }
-
     override func setUp() async throws {
         try await super.setUp()
-        try BuiltClient.copy(to: client)
+        try copyClient()
         takeCalls()
         host.frontApp = MacApp(id: "com.apple.Safari", pid: 1)
     }
@@ -72,10 +68,19 @@ class AttachmentCase: PanelCase {
         model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == title }, "no action \(title)"))
     }
 
-    func open() async {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+    func rows(of words: String, in names: [String]) async throws -> [String] {
+        for name in names {
+            let copy = spots.appendingPathComponent("\(name).spot")
+            try FileManager.default.copyItem(at: Repo.spot(name), to: copy)
+            for file in try FileManager.default.contentsOfDirectory(atPath: copy.path) {
+                try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 1_700_000_000)], ofItemAtPath: copy.appendingPathComponent(file).path)
+            }
+        }
+        try source(adds: words)
+        await openPanel()
+        try await wait("the value of the chip") { self.chips.first?.value != nil }
+        XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
+        return actions
     }
 
     var chips: [AttachmentChip] {

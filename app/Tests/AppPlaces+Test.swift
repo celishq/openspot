@@ -9,7 +9,7 @@ extension AppPlaces {
         return AppPlaces(environment: own, home: home, defaults: UserDefaults(suiteName: name) ?? .standard, trash: trash, defaultConfig: nil, servers: .test)
     }
 
-    static func test(in root: URL) -> AppPlaces {
+    static func test(in root: URL, fetch: Fetch = Fetch(), network: StoreNetwork? = .test()) -> AppPlaces {
         let trash = root.appendingPathComponent("trash", isDirectory: true)
         return AppPlaces(
             environment: [
@@ -20,7 +20,8 @@ extension AppPlaces {
             defaults: UserDefaults(suiteName: "openspot-test-\(UUID().uuidString)") ?? .standard,
             trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
             defaultConfig: nil,
-            network: .test(),
+            fetch: fetch,
+            network: network,
             servers: .test
         )
     }

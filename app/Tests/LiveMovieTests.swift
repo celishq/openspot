@@ -35,37 +35,20 @@ final class LiveMovieTests: XCTestCase {
         }
     }
 
-    private actor Input: ByteStream {
-        private var chunks: AsyncStream<Data>.Iterator
-        private(set) var taken = 0
-
-        init(_ stream: AsyncStream<Data>) {
-            chunks = stream.makeAsyncIterator()
-        }
-
-        func next() async -> Data? {
-            var reader = chunks
-            let chunk = await reader.next(isolation: self)
-            chunks = reader
-            if chunk != nil { taken += 1 }
-            return chunk
-        }
-    }
-
     private let runs = SpotRuns()
     private let spot = Spot(id: "cam", name: "Cam", url: URL(fileURLWithPath: "/spots/cam.spot/cam.sh"), views: ["feed": "/spots/cam.spot/feed.swift"])
     private let key = LiveMediaShelf.Key(spot: "cam", name: "screen")
 
-    private func input(_ data: Data, chunk: Int = 1000, isOpen: Bool = false) -> (Input, AsyncStream<Data>.Continuation) {
+    private func input(_ data: Data, chunk: Int = 1000, isOpen: Bool = false) -> (PipedBytes, AsyncStream<Data>.Continuation) {
         let (stream, feed) = AsyncStream.makeStream(of: Data.self)
         for start in stride(from: 0, to: data.count, by: chunk) {
             feed.yield(data.subdata(in: start..<min(start + chunk, data.count)))
         }
         if !isOpen { feed.finish() }
-        return (Input(stream), feed)
+        return (PipedBytes(stream), feed)
     }
 
-    private func live(_ input: Input) throws -> Task<CommandAnswer, Never> {
+    private func live(_ input: PipedBytes) throws -> Task<CommandAnswer, Never> {
         let api = CommandAPI(mac: Mac(), places: .test([:]), runs: runs)
         let request = CommandRequest(arguments: ["media", "play", key.name], folder: "/", caller: runs.callers.issue(for: spot))
         let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)

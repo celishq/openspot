@@ -9,9 +9,7 @@ final class ShareFlowTests: PanelCase {
 
     private func hello() async throws -> SpotsModel.Entry {
         try script("hello", toml: "title = 'Hello'", "printf 'item=hello\\ntitle=Hello\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         return try XCTUnwrap(model.entries.first { $0.id == "hello" && $0.item == nil })
     }
 

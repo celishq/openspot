@@ -43,9 +43,7 @@ final class PanelCallTests: PanelCase {
 
     func testStateTellsWhatThePanelShows() async throws {
         try spot("rows", "printf 'item=a\\ntitle=Alpha\\n\\nitem=b\\ntitle=Beta\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("rows")
         try await wait("the open rows") { self.model.openSheetID == "rows" && self.model.openItems?.shown.count == 2 }
 
@@ -56,9 +54,7 @@ final class PanelCallTests: PanelCase {
 
     func testTypePutsTheWordsInTheFieldOneCharacterAtATime() async throws {
         try spot("rows", "printf 'item=a\\ntitle=Alpha\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
 
         let typed = try await call("type", "ro", "--pace", "0")
         XCTAssertEqual(typed.code, 0)
@@ -73,9 +69,7 @@ final class PanelCallTests: PanelCase {
 
     func testKeyPressesAKeyAsTheKeyboardDoes() async throws {
         try spot("rows", "printf 'item=a\\ntitle=Alpha\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         _ = try await call("type", "rows", "--pace", "0")
         try await wait("the search") { self.model.selectedEntry?.id == "rows" }
 
@@ -100,9 +94,7 @@ final class PanelCallTests: PanelCase {
           *) printf 'frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\n' ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.pushFirst("frame", moving: true)
         try await wait("the button") { self.model.openParts?.parts.contains { $0.id == "go" } == true }
 

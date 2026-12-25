@@ -288,8 +288,7 @@ final class CardShapeTests: PanelCase {
         """)
         try script("after", toml: "title = 'After'\nsize = 'strip'", "true")
         try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         try await wait("the card's face") { self.paged?.state.face.node("face") != nil }
     }
 

@@ -4,15 +4,13 @@ import XCTest
 @MainActor
 final class SpotUsesTests: SpotRunsCase {
     private var config: URL!
-    private var client: URL!
     private var socket: CommandSocket?
     private var toasts: [String] = []
 
     override func setUp() async throws {
         try await super.setUp()
         config = try temporaryFolder(named: "ou-\(UUID().uuidString.prefix(8))")
-        client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try BuiltClient.copy(to: client)
+        try copyClient()
         let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), app: FakeRunningApp(), runs: runs)
         runs.api = api
         socket = try XCTUnwrap(CommandSocket(folder: config, api: api))
@@ -24,10 +22,6 @@ final class SpotUsesTests: SpotRunsCase {
     override func tearDown() async throws {
         socket?.close()
         try await super.tearDown()
-    }
-
-    private func lister(toml: String = "") throws {
-        try script(toml: toml, "[ \"$1\" = show ] && exit 0\nOPENSPOT_CONFIG='\(config.path)' '\(client.path)' setting list > /dev/null && echo done >> '\(path("done"))'")
     }
 
     private func press() async throws {

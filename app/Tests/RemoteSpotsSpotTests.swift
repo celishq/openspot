@@ -60,7 +60,7 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
 
         """
         try script.writeScript(to: folder.appendingPathComponent("tools/openspot"))
-        return try XCTUnwrap(try scan.spots.first { $0.name == "Remote spots" })
+        return try shipped("Remote spots")
     }
 
     @MainActor

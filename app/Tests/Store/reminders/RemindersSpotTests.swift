@@ -23,7 +23,6 @@ final class RemindersSpotTests: XCTestCase {
             const blocks = String(stdin || "").split("\\n").filter(Boolean).map((line) => `words=${line}\\n` + (reads[line] ? `item=x\\ntime=true\\nat=${reads[line]}\\n` : ""))
             return { output: blocks.join("\\n"), errors: "", code: 0 }
           },
-          \(SpotScript.blocks)
         }
         """)
         let library = try XCTUnwrap(Bundle(for: InlineScript.self).url(forResource: "InlineScript", withExtension: "js"))

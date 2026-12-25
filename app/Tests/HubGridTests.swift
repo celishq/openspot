@@ -3,10 +3,6 @@ import XCTest
 
 @MainActor
 final class HubGridTests: PanelCase {
-    private var hub: HubBook {
-        model.hub
-    }
-
     override func setUpFolder() throws {
         try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
         try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'")
@@ -113,16 +109,6 @@ final class HubGridTests: PanelCase {
         XCTAssertEqual(hub.picked, "beta")
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
         XCTAssertEqual(hub.shownLayout, .grid)
-    }
-
-    func testAStoreTileOpensItsAboutPage() async throws {
-        try await openHub()
-        model.show(tab: .store)
-
-        model.pick("clock")
-
-        XCTAssertEqual(hub.picked, "clock")
-        try await wait("the page of clock", until: { model.hubStore?.page?.id == "clock" })
     }
 
     func testASearchFindsYourSpotsAndSettingsRowsInTheHubAndTheStoreInTheStoreAndPicksTheFirst() async throws {

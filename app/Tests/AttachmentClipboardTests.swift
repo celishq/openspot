@@ -8,7 +8,7 @@ final class AttachmentClipboardTests: AttachmentCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        listen(CommandAPI(mac: Mac(clipboard: board), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        takeCalls(mac: Mac(clipboard: board))
     }
 
     private func openCopy(uses: String = "attachment = '', clipboard-read = ''") async throws {
@@ -17,14 +17,14 @@ final class AttachmentClipboardTests: AttachmentCase {
           show) \(cli) attachment add clipboard 2>> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
         esac
         """)
-        await open()
+        await openPanel()
         try await wait("the end of the source") { self.log("done").count == 1 }
     }
 
     private func reopen() async throws {
         model.panelWillHide()
         model.panelDidHide()
-        await open()
+        await openPanel()
         try await wait("the end of the source") { self.log("done").count == 2 }
     }
 

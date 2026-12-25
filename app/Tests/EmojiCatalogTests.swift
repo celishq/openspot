@@ -130,7 +130,7 @@ final class EmojiCatalogTests: XCTestCase {
     }
 
     func testTheBundledKeywordsFindASmile() {
-        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Keywords")
+        let folder = Repo.root.appendingPathComponent("app/Keywords")
 
         XCTAssertTrue(GlyphKeywords(folder: folder, languages: ["en"]).of("😀").contains("smile"))
         XCTAssertTrue(GlyphKeywords(folder: folder, languages: ["en"]).of("→").contains("right"))

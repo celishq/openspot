@@ -2,17 +2,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class PowerCallTests: XCTestCase {
-    private final class Acts: @unchecked Sendable {
-        private let lock = NSLock()
-        private var kept: [String] = []
-
-        var all: [String] { lock.withLock { kept } }
-
-        func keep(_ act: String) {
-            lock.withLock { kept.append(act) }
-        }
-    }
-
     private struct Power: MacPower {
         let acts: Acts
         var fault: String?

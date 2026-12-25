@@ -10,19 +10,17 @@ final class CalculatorPanelTests: PanelCase {
         SpotRuns(environment: TestEnvironment.values, stopPause: 0.2, frameWait: frameWait, cache: SpotCache(folder: folder.appendingPathComponent("cache")))
     }
 
-    private func openPanel() async throws {
+    private func openCalculator() async throws {
         let source = Repo.spot("calculator")
         try FileManager.default.copyItem(at: source, to: spots.appendingPathComponent(source.lastPathComponent))
         listen(CommandAPI(mac: Mac(), places: model.files, runs: model.runs))
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
     }
 
     func testAKeyShowsTheRowOfASumInItsOwnTurn() async throws {
         frameWait = .seconds(10)
         relaunch()
-        try await openPanel()
+        try await openCalculator()
         model.search("2+2")
         try await wait("the loaded calculator") { model.visible.first?.id == "calculator\n4" }
         model.search("")
@@ -36,7 +34,7 @@ final class CalculatorPanelTests: PanelCase {
         frameWait = .seconds(10)
         relaunch()
         try model.runs.cache.keep(rates, as: "rates", of: "calculator")
-        try await openPanel()
+        try await openCalculator()
         model.search("2+2")
         try await wait("the loaded calculator") { model.visible.first?.id == "calculator\n4" }
         model.search("")
@@ -50,7 +48,7 @@ final class CalculatorPanelTests: PanelCase {
         let source = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json"
         FakeWeb.answers.withLock { $0[source] = .init(status: 200, body: Data(rates.utf8), headers: [:]) }
         model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30)
-        try await openPanel()
+        try await openCalculator()
 
         model.search("15 usd in eur")
 

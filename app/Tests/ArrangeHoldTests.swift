@@ -3,10 +3,6 @@ import XCTest
 
 @MainActor
 final class ArrangeHoldTests: PanelCase {
-    private var order: [String] {
-        model.visible.map(\.id)
-    }
-
     private var reading: [String] {
         zip(model.visible, model.placements).sorted { ($0.1.cell.row, $0.1.cell.column) < ($1.1.cell.row, $1.1.cell.column) }.map(\.0.id)
     }

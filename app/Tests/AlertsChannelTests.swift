@@ -23,9 +23,7 @@ final class AlertsChannelTests: PanelCase {
         takeCalls()
         channel = try await addChannel("CI")
         try pick(channel)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         try await wait("the alerts card") { self.run?.shownAnswer?.time != nil }
     }
 

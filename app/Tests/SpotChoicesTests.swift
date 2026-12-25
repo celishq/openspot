@@ -96,7 +96,7 @@ final class SpotChoicesTests: XCTestCase {
     }
 
     func testTheDefaultsKeepTheIconAndTheWelcomeOutOfSearch() throws {
-        let defaults = Config(text: try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("defaults.toml"), encoding: .utf8))
+        let defaults = Config(text: try String(contentsOf: Repo.root.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
         XCTAssertEqual(defaults.arrangement.isInSearch(of: "openspot/icon"), false)
         XCTAssertEqual(defaults.arrangement.isInSearch(of: "openspot/welcome"), false)

@@ -10,7 +10,6 @@ final class TimerSpotTests: XCTestCase {
         }
         context.setObject(dateRead, forKeyedSubscript: "dateRead" as NSString)
         context.evaluateScript("""
-        var openspot = { \(SpotScript.blocks) }
         var now = new Date("2026-12-24T14:20:00Z").getTime()
         var reads = { "15:30": "2026-12-24T15:30:00Z", "13:00": "2026-12-24T13:00:00Z", "5:00": "2026-12-24T17:00:00Z", "2:00": "2026-12-24T14:00:00Z" }
         var env = {

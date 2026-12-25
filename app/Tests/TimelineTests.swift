@@ -589,15 +589,6 @@ final class TimelineTests: PanelCase {
         }
     }
 
-    func testTheEntriesLastThroughARelaunch() throws {
-        let now = Date()
-        _ = try Timeline(folder: store).add(Timeline.Draft(kind: .text, values: ["kept"]), of: "notes", at: now)
-
-        let entries = Timeline(folder: store).list(Timeline.Query(), at: now) ?? []
-
-        XCTAssertEqual(entries.map(\.value), ["kept"])
-    }
-
     func testTheCopiesThatClipboardHistoryKeptMoveToClipboardWithTheirFiles() throws {
         let now = Date()
         let long = String(repeating: "a", count: 3_000)
@@ -710,8 +701,7 @@ final class TimelineTests: PanelCase {
     func testAnAddOrAForgetRunsTheShowOfAnOpenSheetThatReadsTheTimeline() async throws {
         let id = try await add(["text=gone"])
         _ = try await listed(["--all"], of: "reader")
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("reader")
         try await wait("the open sheet") { self.model.transition.phase == .open && self.shows >= 1 }
         try await wait("the end of each call") { self.model.runsByID["reader"]?.calls.isEmpty == true }

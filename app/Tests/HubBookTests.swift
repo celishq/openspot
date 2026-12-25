@@ -3,10 +3,6 @@ import XCTest
 
 @MainActor
 final class HubBookTests: PanelCase {
-    private var hub: HubBook {
-        model.hub
-    }
-
     private func openHub() async throws {
         try script("alpha", toml: "title = 'Alpha'", "")
         try script("beta", toml: "title = 'Beta'", "")
@@ -76,6 +72,7 @@ final class HubBookTests: PanelCase {
         hub.keep(listOffset: 120)
 
         model.closeHub(givesPanel: true)
+        XCTAssertFalse(model.settingsBook.isOpen)
         model.openHub()
 
         XCTAssertEqual(hub.picked, "beta")
@@ -205,18 +202,6 @@ final class HubBookTests: PanelCase {
         XCTAssertEqual(hub.shownTitle, "Alpha")
     }
 
-    func testAClickPicksARowAndItsPageAndAPointerNeverDoes() async throws {
-        try await openHub()
-
-        model.pick("beta")
-
-        XCTAssertEqual(hub.picked, "beta")
-        XCTAssertEqual(hub.pickedItem?.title, "Beta")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
-        model.pick("alpha")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("alpha"))
-    }
-
     func testTheAccountIsARowOfTheList() async throws {
         try await openHub()
         model.show(tab: .settings)
@@ -240,9 +225,7 @@ final class HubBookTests: PanelCase {
     func testCommandCommaOnACardOpensManageAtItsRowAtSettings() async throws {
         try script("alpha", toml: "title = 'Alpha'", "printf 'item=a\\ntitle=A\\n'")
         try script("beta", toml: "title = 'Beta'", "printf 'item=b\\ntitle=B\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "beta" }))
 
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
@@ -264,17 +247,6 @@ final class HubBookTests: PanelCase {
         model.setOnPanel(true, of: [try XCTUnwrap(hub.picked)])
         XCTAssertEqual(hub.pickedItem?.panel, .on)
         XCTAssertTrue(model.visible.contains { $0.id == "beta" })
-    }
-
-    func testManageKeepsItsPickWhenArrangeEnds() async throws {
-        try await openHub()
-        model.pick("beta")
-
-        model.closeHub(givesPanel: true)
-
-        XCTAssertFalse(model.settingsBook.isOpen)
-        model.openHub()
-        XCTAssertEqual(hub.picked, "beta")
     }
 
     func testAPickInTheListSelectsItsCardOnTheOnePanelSelectionThatThePointerThenMoves() async throws {

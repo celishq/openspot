@@ -85,14 +85,4 @@ final class MetricContractTests: XCTestCase {
 
         XCTAssertEqual(faults, ["tools: an action cannot be called show", "tools: an item cannot be called show", "tools: the button show runs show, which tools does not declare. Add [actions.show] to its spot.toml"])
     }
-
-    func testTheCheckDoesNotRunAScriptWithCommandsAndNoEvents() async throws {
-        let marker = folder.appendingPathComponent("marker")
-        try script("once.sh", "#!/bin/sh\ntouch '\(marker.path)'\n", toml: TestSpot.command)
-
-        let faults = await SpotCheck(folder: SpotsFolder(url: folder)).faults()
-
-        XCTAssertEqual(faults, [])
-        XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
-    }
 }

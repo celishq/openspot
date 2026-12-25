@@ -23,25 +23,19 @@ final class TriggerPanelTests: PanelCase {
         return calls
     }
 
-    private func open() async {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
-    }
-
     private func type(_ query: String) {
         model.query = query
     }
 
     private func openSheet() async throws {
-        await open()
+        await openPanel()
         model.press("snooze")
         try await wait("the rows") { self.titles == ["A", "B"] && self.model.transition.phase == .open }
     }
 
     func testEachCommandWordIsASlashCommandOfTheSpot() async throws {
         try writeSnooze()
-        await open()
+        await openPanel()
 
         type("/later tomorrow")
 
@@ -51,7 +45,7 @@ final class TriggerPanelTests: PanelCase {
 
     func testACommandThatReturnsNothingClosesThePanel() async throws {
         try writeSnooze()
-        await open()
+        await openPanel()
 
         type("/later")
         model.runSelected()
@@ -61,7 +55,7 @@ final class TriggerPanelTests: PanelCase {
 
     func testACommandThatReturnsAViewShowsItInItsSheet() async throws {
         try writeSnooze(answer: "frame=\\n\\ntext=done\\nvalue=Snoozed\\n")
-        await open()
+        await openPanel()
 
         type("/snooze tomorrow")
         model.runSelected()
@@ -77,8 +71,7 @@ final class TriggerPanelTests: PanelCase {
         model.runSelectedItem()
         try await wait("the close") { self.host.dismissals == 1 }
 
-        model.isShown = true
-        model.panelWillShow()
+        showPanel()
         model.press("snooze")
         try await wait("the rows") { self.titles == ["A", "B"] }
         model.runsByID["snooze"]?.list.select(run: "b")
@@ -89,7 +82,7 @@ final class TriggerPanelTests: PanelCase {
 
     func testAButtonOfAListThatReturnsNothingClosesThePanelAndRuns() async throws {
         let calls = try going("list", shows: "button=go\\ntitle=Go\\nscope=spot\\n\\nitem=a\\ntitle=Apple\\n")
-        await open()
+        await openPanel()
         model.press("list")
         try await wait("the open list") { self.model.openSheetID == "list" && self.model.openItems?.shown.count == 1 }
         let go = try XCTUnwrap(model.openEntry?.spot.frameActions.first { $0.id == "go" })
@@ -102,7 +95,7 @@ final class TriggerPanelTests: PanelCase {
 
     func testAButtonOfAFrameThatReturnsNothingClosesThePanelAndRuns() async throws {
         let calls = try going("frame", shows: "frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\n")
-        await open()
+        await openPanel()
         model.pushFirst("frame", moving: true)
         try await wait("the button") { self.model.openParts?.parts.contains { $0.id == "go" } == true }
 
@@ -114,7 +107,7 @@ final class TriggerPanelTests: PanelCase {
 
     func testAButtonOfAFrameWithConfirmRunsWhenItsToastLeaves() async throws {
         let calls = try going("frame", shows: "frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\nconfirm=Going\\n")
-        await open()
+        await openPanel()
         model.pushFirst("frame", moving: true)
         try await wait("the button") { self.model.openParts?.parts.contains { $0.id == "go" } == true }
 
@@ -132,13 +125,46 @@ final class TriggerPanelTests: PanelCase {
         try await wait("the call") { (try? String(contentsOf: calls, encoding: .utf8)) == "go\n" }
     }
 
+    func testARowWhoseRemovalFailsComesBackToTheList() async throws {
+        try script("jars", toml: "title = 'Jars'", """
+        case "$1" in
+          remove) echo 'The jar is stuck.' >&2; exit 1 ;;
+          *) printf 'frame=\\n\\nbox=jars\\nrole=list\\n\\nitem=plum\\nparent=jars\\ntitle=Plum\\n\\nitem=fig\\nparent=jars\\ntitle=Fig\\n\\nbutton=remove\\nparent=jars\\ntitle=Remove\\nshortcut=cmd+backspace\\nconfirm=Removing the jar.\\nclose=false\\n' ;;
+        esac
+        """)
+        await openPanel()
+        model.press("jars")
+        try await wait("the jars") { self.model.openItems?.shown.map(\.title) == ["Plum", "Fig"] }
+
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "backspace", isCommand: true)))
+        XCTAssertEqual(model.openItems?.shown.map(\.title), ["Fig"])
+        let waiting = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait })
+        model.toasts.dismiss(waiting.id)
+
+        try await wait("the jar back") { self.model.openItems?.shown.map(\.title) == ["Plum", "Fig"] }
+        XCTAssertTrue(host.notes.contains { $0.contains("The jar is stuck.") })
+    }
+
+    func testAHeldKeyOfAButtonIsTakenAndPressesItOnce() async throws {
+        let calls = try going("frame", shows: "frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\nshortcut=cmd+1\\n")
+        await openPanel()
+        model.pushFirst("frame", moving: true)
+        try await wait("the button") { self.model.openParts?.parts.contains { $0.id == "go" } == true }
+
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "1", isCommand: true, isRepeat: true)))
+        XCTAssertEqual(model.runsByID["frame"]?.calls.contains { $0.handler == "go" }, false)
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "1", isCommand: true)))
+
+        try await wait("the call") { (try? String(contentsOf: calls, encoding: .utf8)) == "go\n" }
+    }
+
     func testAButtonHandsItsActionTheValuesItHadAtThePress() async throws {
         let shown = folder.appendingPathComponent("shown")
         let calls = folder.appendingPathComponent("calls")
         let frame = { (path: String) in "frame=\nclass=gap-inner\n\nbutton=go\ntitle=Go\nconfirm=Going\ndata.path=\(path)\ndata.how=fast\n" }
         try frame("/a").write(to: shown, atomically: true, encoding: .utf8)
         try script("frame", toml: "title = 'Frame'\n[actions.go]", "if [ \"$1\" = go ]; then grep data > '\(calls.path)'; else cat '\(shown.path)'; fi")
-        await open()
+        await openPanel()
         model.pushFirst("frame", moving: true)
         try await wait("the button") { self.model.openParts?.parts.contains { $0.id == "go" } == true }
         model.pressPart(try XCTUnwrap(model.openParts?.parts.first { $0.id == "go" }))
@@ -155,7 +181,7 @@ final class TriggerPanelTests: PanelCase {
     func testAButtonOfTheActionsMenuHandsItsValuesAfterThoseOfTheItem() async throws {
         let calls = folder.appendingPathComponent("calls")
         try script("list", toml: "title = 'List'\n[actions.go]", "if [ \"$1\" = go ]; then grep data > '\(calls.path)'; else printf 'item=a\\ntitle=A\\ndata.path=/a\\n\\nbutton=go\\ntitle=Go\\nscope=item\\ndata.how=fast\\n'; fi")
-        await open()
+        await openPanel()
         model.press("list")
         try await wait("the row") { self.titles == ["A"] }
         let entry = try XCTUnwrap(model.openEntry)

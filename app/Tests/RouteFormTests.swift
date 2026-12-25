@@ -17,9 +17,7 @@ final class RouteFormTests: PanelCase {
           wait*) printf '%s\\n' "$input" | grep '^input\\.' | sort | tr '\\n' ' ' >> '\(presses)' ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("asks")
         try await wait("the open list") { self.model.transition.phase == .open && self.titles == ["Custom"] }
         model.runSelectedItem()
@@ -55,9 +53,8 @@ final class RouteFormTests: PanelCase {
 
     func testAFormPageWhoseActionGoesBackShowsTheListWithWhatItAdded() async throws {
         let kept = folder.appendingPathComponent("kept").path
-        let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try BuiltClient.copy(to: client)
-        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        try copyClient()
+        takeCalls()
         try script("servers", toml: "title = 'Servers'\n[actions.connect]\nclose = false\ninputs.server = { type = \"text\", required = true }", """
         input=$(cat)
         route=$(printf '%s\\n' "$input" | \(TestSpot.input("route")))
@@ -67,9 +64,7 @@ final class RouteFormTests: PanelCase {
           connect*) printf 'item=one\\ntitle=One\\n\\n' > '\(kept)'; '\(client.path)' route back ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("servers")
         try await wait("the open list") { self.model.transition.phase == .open && self.titles == ["Add a server"] }
         model.runSelectedItem()
@@ -83,9 +78,8 @@ final class RouteFormTests: PanelCase {
     }
 
     func testAFormPageWhoseActionGoesBackAndSelectsARowLandsOnThatRow() async throws {
-        let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try BuiltClient.copy(to: client)
-        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        try copyClient()
+        takeCalls()
         try script("names", toml: "title = 'Names'\n[actions.rename]\nclose = false\ninputs.name = { type = \"text\", required = true }", """
         input=$(cat)
         route=$(printf '%s\\n' "$input" | \(TestSpot.input("route")))
@@ -95,9 +89,7 @@ final class RouteFormTests: PanelCase {
           rename*) '\(client.path)' route back; '\(client.path)' select c ;;
         esac
         """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await openPanel()
         model.press("names")
         try await wait("the open list") { self.model.transition.phase == .open && self.titles == ["A", "B", "C"] }
         model.runSelectedItem()
