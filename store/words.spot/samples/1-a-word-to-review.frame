@@ -1,6 +1,5 @@
 frame=
 class=gap-inner
-rows=2
 
 box=due
 role=stack
