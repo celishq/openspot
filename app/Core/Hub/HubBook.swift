@@ -40,7 +40,7 @@ public final class HubBook {
     public private(set) var updateCount = 0
     public private(set) var elsewhere: HubElsewhere?
     @ObservationIgnored private var kept: [HubTab: HubTabState] = [:]
-    @ObservationIgnored private var folded: Set<String> = []
+    @ObservationIgnored private var folded: Set<HubGroup.Kind> = []
     @ObservationIgnored private var heldUpdates: Set<String> = []
     public private(set) var own: [HubListItem] = []
     public private(set) var store: [HubListItem] = []
@@ -269,7 +269,7 @@ public final class HubBook {
     }
 
     @discardableResult
-    func fold(_ id: String) -> Bool {
+    func fold(_ id: HubGroup.Kind) -> Bool {
         guard groups.contains(where: { $0.id == id && !$0.title.isEmpty }) else { return false }
         if folded.contains(id) { folded.remove(id) } else { folded.insert(id) }
         regroup()
@@ -324,11 +324,11 @@ public final class HubBook {
         let listed: [HubGroup]
         switch tab {
         case .settings:
-            listed = pageGroups.enumerated().map { HubGroup(id: "\(HubGroup.pages)/\($0.offset)", title: "", items: $0.element) }
+            listed = pageGroups.enumerated().map { HubGroup(.pages($0.offset), items: $0.element) }
         case .spots:
             listed = [
-                HubGroup(title: "Needs You", items: own.filter(\.needsYou), isCounted: true),
-                HubGroup(updates: own.filter { heldUpdates.contains($0.id) && !$0.needsYou }),
+                HubGroup(.needsYou, items: own.filter(\.needsYou)),
+                HubGroup(.updates, items: own.filter { heldUpdates.contains($0.id) && !$0.needsYou }),
             ] + grouping.groups(of: own.filter { !$0.needsYou && !heldUpdates.contains($0.id) })
         case .store:
             listed = HubShelf.groups(of: store, updates: heldUpdates, stores: stores)
@@ -341,7 +341,7 @@ public final class HubBook {
     }
 
     func regroup() {
-        let settings = tab == .settings && search.isSearching ? [HubGroup(title: HubGroup.settings, items: search.found.settings).narrowed(to: search.found.settings, of: search.found.settingsCount)] : []
+        let settings = tab == .settings && search.isSearching ? [HubGroup(.settings, items: search.found.settings).narrowed(to: search.found.settings, of: search.found.settingsCount)] : []
         let shown = ((search.isSearching ? sections.map { search.narrowed($0, in: tab) } : sections) + settings).filter { !$0.items.isEmpty || !search.isSearching && $0.state != nil }
         let next = shown.map { group in
             var group = group

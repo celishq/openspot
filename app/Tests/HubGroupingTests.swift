@@ -89,8 +89,8 @@ final class HubGroupingTests: PanelCase {
         let sum = try XCTUnwrap(hub.items.first { $0.id == "sum" })
         XCTAssertEqual(sum.place, .search(.search))
         XCTAssertEqual(sum.place?.hasPanelSwitch, false)
-        XCTAssertEqual(hub.groups[2].note, "These spots have no card for the panel")
-        XCTAssertNil(hub.groups[1].note)
+        XCTAssertEqual(hub.groups[2].kind.note, "These spots have no card for the panel")
+        XCTAssertNil(hub.groups[1].kind.note)
         XCTAssertEqual(sum.place?.note, "Works from the search field. It has no card for the panel.")
         XCTAssertNil(hub.items.first { $0.id == "beta" }?.place?.note)
         model.dragItem("sum", to: .zero)
@@ -144,6 +144,13 @@ final class HubGroupingTests: PanelCase {
 
         XCTAssertEqual(model.openPage, .spotOf("clockwork"))
         XCTAssertEqual(model.settingsBook.target, "clockwork/hands")
+    }
+
+    func testOnlyTheGroupOfSearchSaysThatItsSpotsHaveNoCard() async throws {
+        try await openHub()
+
+        XCTAssertEqual(HubPlace.Group.allCases.filter { HubGroup.Kind.place($0).note != nil }, [.search])
+        XCTAssertEqual(hub.groups.first?.kind, .place(.onPanel))
     }
 
     func testAShiftClickTakesNoRowOfAFoldedSection() async throws {

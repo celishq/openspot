@@ -7,7 +7,7 @@ struct HubSectionTitle: View {
 
     var body: some View {
         GroupHead(group.title) {
-            if let note = group.note {
+            if let note = group.kind.note {
                 SettingsInfo(text: note)
             }
             if let count = group.count {

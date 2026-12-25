@@ -1,29 +1,28 @@
 import Foundation
 
 public struct HubGroup: Identifiable, Equatable, Sendable {
-    static let pages = "pages"
-    static let settings = "Settings"
-
-    public let id: String
-    public let title: String
+    public let kind: Kind
     public private(set) var items: [HubListItem]
     public private(set) var count: Int?
     public private(set) var more = 0
     public var isFolded = false
-    public private(set) var updatesAll = false
-    public private(set) var state: StoreState?
+    public let updatesAll: Bool
+    public let state: StoreState?
 
-    public init(id: String? = nil, title: String, items: [HubListItem], isCounted: Bool = false, state: StoreState? = nil) {
-        self.id = id ?? title
-        self.title = title
+    public init(_ kind: Kind, items: [HubListItem], state: StoreState? = nil) {
+        self.kind = kind
         self.items = items
-        count = isCounted ? items.count : nil
         self.state = state
+        count = kind == .needsYou ? items.count : nil
+        updatesAll = kind == .updates && items.contains(where: \.hasUpdate)
     }
 
-    init(updates items: [HubListItem]) {
-        self.init(title: "Updates", items: items)
-        updatesAll = items.contains(where: \.hasUpdate)
+    public var id: Kind {
+        kind
+    }
+
+    public var title: String {
+        kind.title
     }
 
     public var showAll: String? {
@@ -36,15 +35,5 @@ public struct HubGroup: Identifiable, Equatable, Sendable {
         if count != nil { group.count = total }
         group.more = total - shown.count
         return group
-    }
-
-    var head: HubGroup {
-        var head = self
-        head.items = []
-        return head
-    }
-
-    public var note: String? {
-        title == HubPlace.search(.search).title ? "These spots have no card for the panel" : nil
     }
 }

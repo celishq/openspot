@@ -18,13 +18,13 @@ enum HubShelf {
         let rest = shelved.filter { !shown.contains($0.id) }
         let items = Dictionary(store.map { ($0.id, $0) }) { first, _ in first }
         let apartGroups = own.map { shelf in
-            HubGroup(id: "store:\(shelf.id)", title: shelf.name, items: shelf.spots.filter { !updated.contains($0) }.compactMap { items[$0] }, state: shows(shelf.state) ? shelf.state : nil)
+            HubGroup(.store(id: shelf.id, name: shelf.name), items: shelf.spots.filter { !updated.contains($0) }.compactMap { items[$0] }, state: shows(shelf.state) ? shelf.state : nil)
         }
         return ([
-            HubGroup(updates: updates),
-            HubGroup(title: "Featured", items: featured),
-            HubGroup(title: "New", items: new),
-            HubGroup(title: featured.isEmpty && new.isEmpty ? "All" : "More", items: rest),
+            HubGroup(.updates, items: updates),
+            HubGroup(.featured, items: featured),
+            HubGroup(.new, items: new),
+            HubGroup(.rest(isAlone: featured.isEmpty && new.isEmpty), items: rest),
         ] + apartGroups).filter { !$0.items.isEmpty || $0.state != nil }
     }
 

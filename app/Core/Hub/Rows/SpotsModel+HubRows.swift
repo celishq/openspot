@@ -6,7 +6,7 @@ extension SpotsModel {
         choose([id])
     }
 
-    public func fold(_ group: String) {
+    public func fold(_ group: HubGroup.Kind) {
         asOnePress {
             _ = hub.fold(group)
         }

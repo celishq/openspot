@@ -18,14 +18,14 @@ public enum HubGrouping: String, CaseIterable, Sendable {
     func groups(of items: [HubListItem]) -> [HubGroup] {
         switch self {
         case .none:
-            [HubGroup(title: "", items: items)]
+            [HubGroup(.all, items: items)]
         case .location:
-            HubLocation.allCases.map { location in HubGroup(title: location.title, items: items.filter { $0.own?.location == location }) }.filter { !$0.items.isEmpty }
+            HubLocation.allCases.map { location in HubGroup(.location(location), items: items.filter { $0.own?.location == location }) }.filter { !$0.items.isEmpty }
         case .panel:
-            HubPlace.titles.map { title in HubGroup(title: title, items: items.filter { $0.place?.title == title }) }.filter { !$0.items.isEmpty }
+            HubPlace.Group.allCases.map { place in HubGroup(.place(place), items: items.filter { $0.place?.group == place }) }.filter { !$0.items.isEmpty }
         case .store:
-            (PublishState.Group.allCases.map { group in HubGroup(title: group.title, items: items.filter { $0.own?.publishState?.group == group }) }
-                + [HubGroup(title: HubLocation.openspot.title, items: items.filter { $0.own?.publishState == nil })]).filter { !$0.items.isEmpty }
+            (PublishState.Group.allCases.map { state in HubGroup(.published(state), items: items.filter { $0.own?.publishState?.group == state }) }
+                + [HubGroup(.location(.openspot), items: items.filter { $0.own?.publishState == nil })]).filter { !$0.items.isEmpty }
         }
     }
 }

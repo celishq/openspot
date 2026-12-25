@@ -9,7 +9,7 @@ extension SpotsModel {
         }
     }
 
-    public func showAll(in group: String) {
+    public func showAll(in group: HubGroup.Kind) {
         asOnePress {
             _ = hub.showAll(in: group)
         }

@@ -22,23 +22,23 @@ final class HubSearchTests: PanelCase {
 
             model.searchHub("alp")
 
-            let shown = hub.groups.map(\.id).filter { $0 != "Settings" }
+            let shown = hub.groups.map(\.id).filter { $0 != HubGroup.Kind.settings }
             XCTAssertEqual(shown, shape.filter(shown.contains))
-            let spots = try XCTUnwrap(hub.groups.first { $0.id == "" })
+            let spots = try XCTUnwrap(hub.groups.first { $0.kind == .all })
             XCTAssertEqual(spots.items.count, cap)
             XCTAssertEqual(spots.showAll, "Show All 12")
             XCTAssertLessThanOrEqual(meter.rowBuilds - built, cap)
             XCTAssertLessThanOrEqual(hub.items.count, hub.groups.count * cap)
-            model.showAll(in: "")
-            XCTAssertEqual(hub.groups.first { $0.id == "" }?.items.count, 12)
-            XCTAssertNil(hub.groups.first { $0.id == "" }?.showAll)
+            model.showAll(in: .all)
+            XCTAssertEqual(hub.groups.first { $0.kind == .all }?.items.count, 12)
+            XCTAssertNil(hub.groups.first { $0.kind == .all }?.showAll)
             model.searchHub("alpi")
-            XCTAssertEqual(hub.groups.first { $0.id == "" }?.items.count, cap)
+            XCTAssertEqual(hub.groups.first { $0.kind == .all }?.items.count, cap)
             model.show(tab: .settings)
-            let settings = try XCTUnwrap(hub.groups.first { $0.id == "Settings" })
+            let settings = try XCTUnwrap(hub.groups.first { $0.kind == .settings })
             XCTAssertEqual(settings.items.count, cap)
             XCTAssertNotNil(settings.showAll)
-            XCTAssertEqual(hub.groups.last?.id, "Settings")
+            XCTAssertEqual(hub.groups.last?.kind, .settings)
         }
     }
 

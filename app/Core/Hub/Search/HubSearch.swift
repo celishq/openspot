@@ -9,7 +9,7 @@ public final class HubSearch {
     public private(set) var focus = 0
     @ObservationIgnored var followsFirst = false
     @ObservationIgnored private(set) var found = HubFound.none
-    @ObservationIgnored private var shownAll: Set<String> = []
+    @ObservationIgnored private var shownAll: Set<HubGroup.Kind> = []
     @ObservationIgnored private var settings = SettingsIndex()
     @ObservationIgnored private var lists: [HubTab: SearchList<HubListItem>] = [:]
 
@@ -48,17 +48,17 @@ public final class HubSearch {
         return true
     }
 
-    func showAll(in group: String) {
+    func showAll(in group: HubGroup.Kind) {
         shownAll.insert(group)
-        if group == HubGroup.settings { findSettings(SearchQuery(text: query), in: &found) }
+        if group == .settings { findSettings(SearchQuery(text: query), in: &found) }
     }
 
-    func showsAll(in group: String) -> Bool {
+    func showsAll(in group: HubGroup.Kind) -> Bool {
         shownAll.contains(group)
     }
 
     private func findSettings(_ words: SearchQuery, in next: inout HubFound) {
-        let count = shownAll.contains(HubGroup.settings) ? Int.max : SpotTokens.hubSearchPicks
+        let count = shownAll.contains(.settings) ? Int.max : SpotTokens.hubSearchPicks
         let rows = settings.rows(matching: words, count: count)
         HubMeter.meter?.rowBuilds += rows.rows.count
         next.settings = rows.rows.map { HubListItem(id: $0.row.item, kind: .setting($0), title: $0.row.title, line: $0.row.name) }

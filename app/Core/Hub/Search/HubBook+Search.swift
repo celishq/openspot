@@ -11,7 +11,7 @@ extension HubBook {
     }
 
     @discardableResult
-    func showAll(in group: String) -> Bool {
+    func showAll(in group: HubGroup.Kind) -> Bool {
         guard search.isSearching, !search.showsAll(in: group), groups.contains(where: { $0.id == group && $0.more > 0 }) else { return false }
         search.showAll(in: group)
         regroup()
