@@ -2,6 +2,7 @@ import Foundation
 
 public struct RelayCopy: Sendable {
     struct Record: Codable, Equatable {
+        let relay: String
         let blossom: String
         let listings: [StoreListing]
         let checked: Date
@@ -19,7 +20,7 @@ public struct RelayCopy: Sendable {
     }
 
     func readRecord() -> Record? {
-        (try? Data(contentsOf: recordURL)).flatMap { try? JSONDecoder().decode(Record.self, from: $0) }
+        (try? Data(contentsOf: recordURL)).flatMap { try? JSONDecoder().decode(Record.self, from: $0) }.flatMap { $0.relay == relay.absoluteString ? $0 : nil }
     }
 
     func read() -> Record? {
@@ -59,7 +60,7 @@ public struct RelayCopy: Sendable {
             ($0.last.spot, $0.proof.owner.id) < ($1.last.spot, $1.proof.owner.id)
         }
         let listings = try await keep(releases, from: network.blobs(blossom), over: record)
-        let next = Record(blossom: blossom.absoluteString, listings: listings, checked: now)
+        let next = Record(relay: relay.absoluteString, blossom: blossom.absoluteString, listings: listings, checked: now)
         try JSONEncoder().encode(next).write(to: recordURL, options: .atomic)
     }
 

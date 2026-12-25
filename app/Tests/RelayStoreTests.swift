@@ -1265,6 +1265,36 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(try source(of: "mugs"), "store:wss://relay.openspot.sh#\(next.id)")
     }
 
+    func testAnotherDefaultStoreShowsItsOwnSpotsAndNotTheKeptOnesOfTheLast() async throws {
+        _ = try await approve(publish())
+        let first = try await call(["store", "list"], on: "reader")
+        XCTAssertTrue(first.output.contains("item=cups"), first.output)
+        try configure("reader", "[[stores]]\nrelay = \"wss://other.test\"\nblossom = \"https://blobs.test\"\ndefault = true\n")
+
+        let offline = try await call(["store", "list"], on: "reader", isOnline: false)
+        let other = try await call(["store", "list"], on: "reader")
+
+        XCTAssertFalse(offline.output.contains("item=cups"), offline.output)
+        XCTAssertEqual(other.output, "", other.errors)
+    }
+
+    func testAKeptCopyWithNoRelayIsReadAgain() async throws {
+        _ = try await approve(publish())
+        _ = try await listed(on: "reader")
+        let places = places("reader")
+        let copy = places.defaultStore(in: places.config.read()).copy
+        let file = copy.folder.deletingLastPathComponent().appendingPathComponent(".relay.json")
+        var record = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        record["relay"] = nil
+        try JSONSerialization.data(withJSONObject: record).write(to: file)
+        XCTAssertFalse(copy.holds())
+
+        let list = try await call(["store", "list"], on: "reader")
+
+        XCTAssertTrue(list.output.contains("item=cups"), list.output)
+        XCTAssertTrue(copy.holds())
+    }
+
     private func shareSetup() async throws -> URL {
         _ = try await approve(publish())
         let file = root.appendingPathComponent("Work.setup")
