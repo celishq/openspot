@@ -103,7 +103,7 @@ public struct SpotCatalog: Sendable {
         }
         return SpotInstall(
             id: id, name: found.name, source: found.folder, origin: try found.source.origin(of: found.folder, named: found.name),
-            reviewed: try reviewed ?? found.source.readPackage().map(ReviewedFiles.package) ?? .hash(SpotRevision.hash(of: found.folder)), spots: folder.url, core: folder.core, lock: places.lock, config: places.config,
+            reviewed: try reviewed ?? ReviewedFiles(found.source.readPackage() ?? SpotPackage(contentsOf: found.folder)), spots: folder.url, core: folder.core, lock: places.lock, config: places.config,
             command: command ?? "openspot store get \(id)", trash: places.trash
         )
     }

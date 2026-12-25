@@ -364,7 +364,7 @@ public final class Store {
 
     private func ask(_ id: String, as make: (StoreChange) -> StoreAsk) async {
         let yours = InstalledSpots(places: places, clock: clock)
-        switch await Self.run({ try StoreChange(id: id, name: yours.name(of: id), powers: yours.powers(id), reviewed: yours.readSourceHash(id)) }) {
+        switch await Self.run({ try StoreChange(id: id, name: yours.name(of: id), powers: yours.powers(id), reviewed: yours.readReviewed(id)) }) {
         case .success(let change): ask = make(change)
         case .failure(let error): toast(.failure(SpotsModel.reason(error)))
         }

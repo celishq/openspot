@@ -101,7 +101,7 @@ struct IncomingSpot: Sendable {
     func install(_ clash: SpotClash?, in places: AppPlaces) async throws -> [(old: String, new: String)]? {
         guard let new else { return nil }
         let catalog = SpotCatalog(places: places, config: places.config.read(), stores: [])
-        guard let install = try catalog.install(id, in: places, from: place(new.source, in: places), command: "openspot spot add", reviewed: .package(new.review.shared)) else { return [] }
+        guard let install = try catalog.install(id, in: places, from: place(new.source, in: places), command: "openspot spot add", reviewed: ReviewedFiles(new.review.shared)) else { return [] }
         let landed = install.landing(clash)
         let isReplaced = install.clashes() && clash == .replace
         let ids = new.scripts.map { (old: $0.id, new: landed + $0.id.dropFirst(id.count)) }

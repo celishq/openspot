@@ -1108,6 +1108,26 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertNotEqual(store.mine["cups"]?.copy, .edited)
     }
 
+    func testAChangedProgramOfAViewIsAnEditAndAViewBuiltOnThisMacIsNone() async throws {
+        let source = Data("struct Cup {}\n".utf8)
+        let program = ViewLibrary.path(beside: "cup.swift", text: source)
+        try source.write(to: spots(of: "author").appendingPathComponent("cups.spot/cup.swift"))
+        try Data("built".utf8).write(to: spots(of: "author").appendingPathComponent("cups.spot").appendingPathComponent(program))
+        let release = try await approve(publish())
+        XCTAssertTrue(release.last.files.contains { $0.path == program })
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        let folder = spots(of: "reader").appendingPathComponent("cups.spot")
+        let copy = { try await self.call(["store", "list"], on: "reader").output.split(separator: "\n").first { $0.hasPrefix("copy=") }.map(String.init) }
+
+        let fresh = try await copy()
+        try Data("mine".utf8).write(to: folder.appendingPathComponent(ViewLibrary.path(beside: "cup.swift", text: Data("other".utf8))))
+        let built = try await copy()
+        try Data("changed".utf8).write(to: folder.appendingPathComponent(program))
+        let changed = try await copy()
+
+        XCTAssertEqual([fresh, built, changed], [nil, nil, "copy=edited"])
+    }
+
     private func shareSetup() async throws -> URL {
         _ = try await approve(publish())
         let file = root.appendingPathComponent("Work.setup")

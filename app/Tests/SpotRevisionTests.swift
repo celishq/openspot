@@ -56,7 +56,7 @@ final class SpotRevisionTests: XCTestCase {
         let other = root.appendingPathComponent("clock-2.spot", isDirectory: true)
         try FileManager.default.copyItem(at: clock, to: other)
 
-        XCTAssertEqual(try SpotRevision.hash(of: other), try SpotRevision(of: clock).hash)
+        XCTAssertEqual(try SpotRevision(of: other).hash, try SpotRevision(of: clock).hash)
     }
 
     func testASignedSpotTakesTheDateOfItsLastRelease() throws {

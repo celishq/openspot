@@ -6,30 +6,32 @@ final class SpotRevisions: Sendable {
     private static let limit = 512
     private static let keys: [URLResourceKey] = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey, .isExecutableKey]
 
+    struct Files {
+        let files: SpotDigest
+        let proof: SpotProof?
+    }
+
     private struct Entry {
         let stamp: [String]
-        var hash: String?
+        var files: Files?
         var revision: SpotRevision?
     }
 
     private let entries = Mutex<[String: Entry]>([:])
 
-    func hash(of spot: URL) throws -> String {
+    func files(of spot: URL) throws -> Files {
         let stamp = try Self.stamp(of: spot)
-        if let hash = entry(spot, stamp: stamp)?.hash { return hash }
-        let hash = try SpotRevision.hash(of: spot)
-        keep(spot, stamp: stamp) { $0.hash = hash }
-        return hash
+        if let files = entry(spot, stamp: stamp)?.files { return files }
+        let files = Files(files: try SpotRevision.files(of: spot), proof: SpotProof(installedIn: spot))
+        keep(spot, stamp: stamp) { $0.files = files }
+        return files
     }
 
     func revision(of spot: URL) throws -> SpotRevision {
         let stamp = try Self.stamp(of: spot)
         if let revision = entry(spot, stamp: stamp)?.revision { return revision }
         let revision = try SpotRevision(of: spot)
-        keep(spot, stamp: stamp) {
-            $0.revision = revision
-            $0.hash = revision.hash
-        }
+        keep(spot, stamp: stamp) { $0.revision = revision }
         return revision
     }
 

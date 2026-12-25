@@ -89,6 +89,22 @@ final class SpotInstallTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("paste.spot/paste.sh").path))
     }
 
+    func testAProgramOfAViewChangedSinceTheReviewIsNotInstalled() async throws {
+        let program = source.appendingPathComponent("clock.spot/face.view")
+        try FileManager.default.removeItem(at: source.appendingPathComponent("clock.spot/.openspot"))
+        try Data("built".utf8).write(to: program)
+        let install = try XCTUnwrap(try catalog.install("clock", in: places))
+        try Data("changed".utf8).write(to: program)
+
+        do {
+            _ = try await install.run(isConfirmed: true)
+            XCTFail("a changed program was installed")
+        } catch {
+            XCTAssertEqual((error as? SpotError)?.reason, "The file changed after you looked at it, so Openspot added nothing. Open it again to see it.")
+        }
+        XCTAssertEqual(try places.lock.entries(), [])
+    }
+
     func testACoreSpotNeedsNoInstall() throws {
         XCTAssertNil(try catalog.install("timer", in: places))
     }

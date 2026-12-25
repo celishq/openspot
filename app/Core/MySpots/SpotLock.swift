@@ -327,6 +327,11 @@ public struct SpotLock: Equatable, Sendable {
         return store.copy.listing(named: path).map { RelaySpot(store: store, listing: $0) }
     }
 
+    func release(of entry: Entry, in installed: SpotProof?) -> Release? {
+        guard entry.source.hasPrefix(Self.formerStore) else { return installed?.releases.first { $0.id == entry.release } }
+        return relaySpot(of: entry).flatMap { SpotProof(installedIn: $0.folder)?.last }
+    }
+
     func revision(of entry: Entry) -> SpotRevision? {
         guard entry.source.hasPrefix(Self.formerStore) else { return entry.revision.flatMap(SpotRevision.init(text:)) }
         return relaySpot(of: entry)?.readRevision()

@@ -15,11 +15,13 @@ public struct InstalledSpots: Sendable {
 
     public static func state(of entry: SpotLock.Entry, in spots: URL, lock: SpotLock) -> (state: SpotCopy, revision: SpotRevision)? {
         guard let revision = lock.revision(of: entry), let path = entry.paths.first else { return nil }
-        guard (try? SpotRevisions.kept.hash(of: spots.appendingPathComponent(path))) == revision.hash else { return (.edited, revision) }
+        let kept = try? SpotRevisions.kept.files(of: spots.appendingPathComponent(path))
+        let isWhole = kept.map { kept in lock.release(of: entry, in: kept.proof).map { kept.files.isCopy(of: $0.files) } ?? (SpotRevision.hash(of: kept.files) == revision.hash) } ?? false
+        guard isWhole else { return (.edited, revision) }
         return (lock.update(of: entry) == nil ? .same : .update, revision)
     }
 
-    public func update(_ id: String?, isConfirmed: Bool, reviewed: String? = nil, seen: [String: String]? = nil) async throws -> String {
+    func update(_ id: String?, isConfirmed: Bool, reviewed: ReviewedFiles? = nil, seen: [String: String]? = nil) async throws -> String {
         guard let id else { return try await all(isConfirmed: isConfirmed, seen: seen) }
         let entry = try entry(id)
         let name = name(of: entry)
@@ -37,7 +39,7 @@ public struct InstalledSpots: Sendable {
         }
     }
 
-    public func revert(_ id: String, isConfirmed: Bool, reviewed: String? = nil) async throws -> String {
+    func revert(_ id: String, isConfirmed: Bool, reviewed: ReviewedFiles? = nil) async throws -> String {
         let entry = try entry(id)
         let name = name(of: entry)
         guard Self.state(of: entry, in: spots, lock: lock)?.state == .edited else { return "\(name) has no edit to revert.\n" }
@@ -46,7 +48,7 @@ public struct InstalledSpots: Sendable {
         }
         _ = try await lock.add(
             release.source, to: spots, isConfirmed: isConfirmed, landing: .revert(path, of: entry.source, command: "openspot store revert \(id) --yes"),
-            reviewed: reviewed.map(ReviewedFiles.hash), discard: trash
+            reviewed: reviewed, discard: trash
         )
         return "Reverted \(name) to its version of \(try day(of: release.folder)). Your edited copy is in the Trash.\n"
     }
@@ -74,8 +76,8 @@ public struct InstalledSpots: Sendable {
         return (added.isEmpty ? [] : ["Uses \(added.map(\.rawValue).joined(separator: ", "))"]) + review.canDo.added(over: entry.canDo)
     }
 
-    public func readSourceHash(_ id: String) throws -> String? {
-        try offered(try entry(id)).map { try SpotRevision.hash(of: $0) }
+    func readReviewed(_ id: String) throws -> ReviewedFiles? {
+        try offered(try entry(id)).map { try ReviewedFiles(SpotPackage(contentsOf: $0)) }
     }
 
     public func name(of id: String) throws -> String {
@@ -133,10 +135,10 @@ public struct InstalledSpots: Sendable {
         lock.relaySpot(of: entry)?.find()
     }
 
-    private func take(_ entry: SpotLock.Entry, named name: String, isConfirmed: Bool, command: String, reviewed: String? = nil) async throws -> String {
+    private func take(_ entry: SpotLock.Entry, named name: String, isConfirmed: Bool, command: String, reviewed: ReviewedFiles? = nil) async throws -> String {
         guard let offered = lock.update(of: entry), let source = offered.find(), let path = entry.paths.first else { return "" }
         _ = try await lock.add(
-            offered.source, to: spots, isConfirmed: isConfirmed, landing: .update(path, of: entry.source, command: command), reviewed: reviewed.map(ReviewedFiles.hash), discard: trash
+            offered.source, to: spots, isConfirmed: isConfirmed, landing: .update(path, of: entry.source, command: command), reviewed: reviewed, discard: trash
         )
         return "Updated \(name) to its version of \(try day(of: source)).\n"
     }

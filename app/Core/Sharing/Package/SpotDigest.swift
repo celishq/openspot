@@ -40,6 +40,12 @@ public struct SpotDigest: Hashable, Sendable {
         SpotDigest(Array(files).filter { !Self.isBuilt($0.path) })
     }
 
+    func isCopy(of release: Set<Release.File>) -> Bool {
+        let named = Set(release.map(\.path))
+        let found = files.filter { named.contains($0.path) || !Self.isBuilt($0.path) }
+        return found.isSubset(of: release) && release.subtracting(found).allSatisfy { Self.isBuilt($0.path) }
+    }
+
     static func isBuilt(_ path: String) -> Bool {
         ViewLibrary.isLibrary(path)
     }
