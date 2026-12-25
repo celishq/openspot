@@ -87,17 +87,23 @@ private struct ButtonDrawing: View {
 
     private var cardLabel: some View {
         let isSolid = look == .strong
-        return words(part.label, font: SpotType.body.weight(.medium))
-            .padding(.horizontal, part.key == nil ? SpotTokens.padding : SpotTokens.buttonKeyRoom)
+        return cardTitle
             .frame(maxWidth: .infinity)
             .frame(height: SpotTokens.cardButton)
-            .overlay(alignment: .trailing) {
-                if let key = part.key, SpotsModel.cardKeys.contains(key) {
-                    CardButtonKey(label: key.label, ink: tone == nil ? nil : SpotTheme.onAccent)
-                        .padding(.trailing, SpotTokens.placeGap)
-                }
-            }
             .modifier(CardButtonFill(tone: tone, isSolid: isSolid, shape: shape))
+    }
+
+    @ViewBuilder
+    private var cardTitle: some View {
+        let title = words(part.label, font: SpotType.body.weight(.medium))
+        if let key = part.key, SpotsModel.cardKeys.contains(key) {
+            KeyedTitleLayout(inset: SpotTokens.placeGap, gap: SpotTokens.placeGap / 2) {
+                title
+                CardButtonKey(label: key.label, ink: tone == nil ? nil : SpotTheme.onAccent)
+            }
+        } else {
+            title.padding(.horizontal, SpotTokens.padding)
+        }
     }
 
     private var tone: MetricValue.Tone? {

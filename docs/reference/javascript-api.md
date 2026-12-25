@@ -128,6 +128,7 @@ When it gets no answer, the promise rejects with an error whose `cause` says why
 | Call | What it does |
 | ---- | ------------ |
 | <a id="openspotblocks"></a>`openspot.blocks()` | `openspot.blocks(text)` reads what a command printed as one object per block. Each value is unescaped, and a repeated key, such as `file`, becomes a list. |
+| <a id="openspotinturn"></a>`openspot.inTurn()` | `openspot.inTurn(change)` runs an async function once each earlier one of your spot is done, and gives what it returns. Read, change and keep in one of them, so two quick presses lose nothing. One that fails doesn't stop the next. A change inside another change waits forever, so don't nest them. |
 
 ## Limits
 

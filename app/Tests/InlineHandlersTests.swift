@@ -356,4 +356,28 @@ final class InlineHandlersTests: SpotRunsCase {
 
         XCTAssertEqual(TextBlock.blocks(in: shown).first?.value("value"), "late")
     }
+
+    func testChangesInTurnLoseNoneAndAFailedOneDoesNotStopTheNext() async throws {
+        try inline("tally", toml: "[actions.add]\noutputs.log = 'text'", """
+        let count = 0
+        const add = async () => {
+          const old = count
+          await null
+          await null
+          if (old === 1) { count = 2; throw new Error("no") }
+          count = old + 1
+          return old
+        }
+        export default {
+          async add() {
+            const given = await Promise.all([1, 2, 3].map(() => openspot.inTurn(add).catch((error) => error.message)))
+            return { log: `${given.join(" ")} of ${count}` }
+          },
+        }
+        """)
+
+        let text = try await runs.answer(of: try spot("tally"), "add", input: "", limit: 60)
+
+        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "log", value: "0 no 2 of 3")], text)
+    }
 }

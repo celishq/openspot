@@ -75,4 +75,19 @@ final class FreeUseTests: XCTestCase {
         XCTAssertTrue(try calls("uses = { reminders = '' }").isDisjoint(with: ["browser open", "browser close", "screen shot"]))
         XCTAssertTrue(try calls("uses = { record = '' }").contains("screen shot"))
     }
+
+    func testACallToItsOwnActionsReachesNoOtherSpot() throws {
+        let undeclared = { (code: String) in
+            let package = try SpotPackage(naming: [
+                SpotPackage.File(path: "probe.spot/probe.sh", isExecutable: true, contents: Data("#!/bin/sh\n\(code)\n".utf8)),
+                SpotPackage.File(path: "probe.spot/spot.toml", isExecutable: false, contents: Data("main = 'probe.sh'\ntitle = 'Probe'".utf8))
+            ])
+            return CodeFind.finds(in: package, id: "probe") { _ in false }.filter(\.isUndeclared).map(\.subject)
+        }
+
+        XCTAssertEqual(try undeclared("echo 'Run: openspot spot run probe add front=a'"), [])
+        XCTAssertEqual(try undeclared("openspot spot run other add"), ["undeclared.spots"])
+        XCTAssertEqual(try undeclared("openspot spot run probe-2 add"), ["undeclared.spots"])
+        XCTAssertEqual(try undeclared("openspot spot run probe add; openspot spot remove probe"), ["undeclared.spots"])
+    }
 }

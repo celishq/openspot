@@ -13,7 +13,7 @@ These rules hold for the core spots in `core/`, the spots the project publishes 
   which does not repeat its `detail`; a list of its tasks, each `- **<Task>.** To <goal>, press <key>.`, the most common
   first, with a setting named only inside the task it changes; and last what it reads, writes and sends over the network. `StorePageTests` checks it.
 - A store spot that draws keeps 2 to 4 samples: its card at its best first, then its main act, then an empty or edge
-  state, such as `2-nothing-waiting`. A spot with a recipe in `scripts/samples/` saves each of them from it.
+  state, such as `2-nothing-waiting`. A spot with a recipe, such as `store/words.spot/tests/samples.sh`, saves each of them from it.
 - A spot asks another app to act through an `openspot` command, or names `full-access` in its uses. macOS refuses each
   Apple event from the spot sandbox, so `osascript` can only script locally there. `SpotCheckTests` fails
   on a call that a shipped spot's sandbox refuses.

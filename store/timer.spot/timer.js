@@ -162,18 +162,14 @@ async function timers(env) {
   return openspot.blocks(await env.timer.list()).filter((block) => block.item).map(Timer.from).sort((one, other) => one.leftAt(now) - other.leftAt(now))
 }
 
-/** The change that runs now. The next one waits for it, so two quick presses never act on the same old timer. */
-let turn = Promise.resolve()
-
-/** Changes the timer that a press is on, once each earlier change is done. A timer that has ended changes nothing. */
+/** Changes the timer that a press is on, once each earlier change is done, so two quick presses never act on the same old
+ * timer. A timer that has ended changes nothing. */
 function changePressed(input, env, act) {
   const id = input["openspot.item.data.timer"] ?? input["openspot.item"]
-  const next = turn.then(async () => {
+  return openspot.inTurn(async () => {
     const timer = (await timers(env)).find((timer) => timer.id === id)
     if (timer) await act(timer)
   })
-  turn = next.catch(() => {})
-  return next
 }
 
 /** Starts the timer that words ask for, and says when it ends. */
