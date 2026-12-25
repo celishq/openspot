@@ -14,6 +14,7 @@ public struct SpotChoices: Equatable, Sendable {
         public var key: ActionKey?
         public var cells: [Int: PanelCell]?
         public var commands: [String: String]?
+        var unread: [String: ConfigDocument.Value] = [:]
 
         public init(id: String, size: SpotSize? = nil, isOnPanel: Bool? = nil, isInSearch: Bool? = nil, isInMenuBar: Bool? = nil, key: ActionKey? = nil) {
             self.id = id
@@ -61,7 +62,10 @@ public struct SpotChoices: Equatable, Sendable {
     }
 
     mutating func set(key: ActionKey?, of id: String) {
-        change(id) { $0.key = key }
+        change(id) { choice in
+            choice.key = key
+            choice.unread["key"] = nil
+        }
     }
 
     public func size(of id: String) -> SpotSize? {
@@ -164,6 +168,10 @@ public struct SpotChoices: Equatable, Sendable {
         for index in choices.indices { choices[index].desktop.place = nil }
     }
 
+    mutating func forgetUnread() {
+        for index in choices.indices { choices[index].unread = [:] }
+    }
+
     public mutating func set(isInSearch: Bool, of id: String) {
         change(id) { $0.isInSearch = isInSearch }
     }
@@ -211,7 +219,7 @@ public struct SpotChoices: Equatable, Sendable {
 
     var tables: [ConfigDocument.Table] {
         choices.map { choice in
-            ConfigDocument.Table("spots", [
+            var table = ConfigDocument.Table("spots", [
                 ("id", .string(choice.id)),
                 ("size", (choice.size?.name).map { .string($0) })
             ] + Self.switches.map { ($0.key, choice[keyPath: $0.field].map { .boolean($0) }) } + [
@@ -220,6 +228,8 @@ public struct SpotChoices: Equatable, Sendable {
                 ("places", choice.cells.map { cells in .table(Dictionary(uniqueKeysWithValues: cells.map { (String($0.key), .string("\($0.value.row) \($0.value.column)")) })) }),
                 ("commands", choice.commands.map { .table($0.mapValues { .string($0) }) })
             ])
+            for (key, value) in choice.unread.sorted(by: { $0.key < $1.key }) { table[key] = table[key]?.joined(with: value) ?? value }
+            return table
         }
     }
 }

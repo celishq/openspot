@@ -1,7 +1,7 @@
 # config.toml
 
 Openspot keeps your choices in `~/.config/openspot/config.toml`. Settings writes most of them for you, and Openspot reads
-the file again when you save it.
+the file again when you save it. A value it can't read stays in the file until you choose another, in Settings or here.
 
 ## Top-level keys
 
