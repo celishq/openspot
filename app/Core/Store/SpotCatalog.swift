@@ -93,7 +93,7 @@ public struct SpotCatalog: Sendable {
         return nil
     }
 
-    public func install(_ id: String, in places: AppPlaces, from source: StoreSource? = nil, command: String? = nil) throws -> SpotInstall? {
+    func install(_ id: String, in places: AppPlaces, from source: StoreSource? = nil, command: String? = nil, reviewed: ReviewedFiles? = nil) throws -> SpotInstall? {
         if readItem(id)?.isCore == true { return nil }
         guard let found = Self.readOffer(of: id, in: source.map { [$0] } ?? stores) else {
             guard readItem(id) != nil else {
@@ -103,7 +103,7 @@ public struct SpotCatalog: Sendable {
         }
         return SpotInstall(
             id: id, name: found.name, source: found.folder, origin: try found.source.origin(of: found.folder, named: found.name),
-            reviewed: try found.source.readPackage().map(ReviewedFiles.package) ?? .hash(SpotRevision.hash(of: found.folder)), spots: folder.url, core: folder.core, lock: places.lock, config: places.config,
+            reviewed: try reviewed ?? found.source.readPackage().map(ReviewedFiles.package) ?? .hash(SpotRevision.hash(of: found.folder)), spots: folder.url, core: folder.core, lock: places.lock, config: places.config,
             command: command ?? "openspot store get \(id)", trash: places.trash
         )
     }

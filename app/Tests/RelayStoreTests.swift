@@ -1108,6 +1108,56 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertNotEqual(store.mine["cups"]?.copy, .edited)
     }
 
+    private func shareSetup() async throws -> URL {
+        _ = try await approve(publish())
+        let file = root.appendingPathComponent("Work.setup")
+        try places("author").config.change { $0.arrangement.set(isOnPanel: true, of: "cups") }
+        _ = try await call(["setup", "new", "Work"], on: "author")
+        let shared = try await call(["setup", "share", "Work", file.path], on: "author")
+        XCTAssertEqual(shared.code, 0, shared.errors)
+        return file
+    }
+
+    func testAddingASetupReviewsTheReleaseThatTheStoreGives() async throws {
+        let file = try await shareSetup()
+        try change("cups", to: "Cups 2", asking: true)
+        _ = try await approve(publish())
+
+        let asked = try await call(["spot", "add", file.path], on: "reader")
+
+        XCTAssertTrue(asked.errors.contains("From the Store."), asked.errors)
+        XCTAssertTrue(asked.errors.contains("apps"), asked.errors)
+        let added = try await call(["spot", "add", file.path, "--yes"], on: "reader")
+        XCTAssertEqual(added.code, 0, added.errors)
+        XCTAssertEqual(try places("reader").lock.entries().map(\.uses), [[.apps]])
+    }
+
+    func testAReleaseNewerThanTheReviewOfASetupIsLeftOut() async throws {
+        let file = try await shareSetup()
+        let places = places("reader")
+        let setup = try await IncomingSetup.read(file, in: places, themes: ThemeFolder(config: places.config))
+        try change("cups", to: "Cups 2", asking: true)
+        _ = try await approve(publish())
+        _ = try await listed(on: "reader")
+
+        let said = try await setup.add(nil)
+
+        XCTAssertTrue(said.contains("Left out Cups: The file changed after you looked at it"), said)
+        XCTAssertEqual(try places.lock.entries(), [])
+    }
+
+    func testASetupWhoseStoreFileCannotBeReadComesFromTheFile() async throws {
+        let file = try await shareSetup()
+        _ = try await listed(on: "reader")
+
+        let asked = try await call(["spot", "add", file.path], on: "reader", isOnline: false)
+
+        XCTAssertTrue(asked.errors.contains("From this file, with no updates."), asked.errors)
+        let added = try await call(["spot", "add", file.path, "--yes"], on: "reader", isOnline: false)
+        XCTAssertEqual(added.code, 0, added.errors)
+        XCTAssertFalse(added.output.contains("Left out"), added.output)
+    }
+
     func testAnEditedCopyIsAForkThatTakesNoUpdate() async throws {
         _ = try await approve(publish())
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
