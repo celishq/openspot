@@ -410,6 +410,21 @@ final class SpotRunsStayTests: SpotRunsCase {
         try await wait("the stop of the form") { self.log("asked").contains { $0.hasPrefix("stop=") } }
     }
 
+    func testAQuitWhileACallEndsStartsNoStayingScriptAgain() async throws {
+        try staying()
+        let sheet = try sheet()
+        runs.panelOpened()
+        sheet.open {}
+        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.isEmpty }
+        runs.onCall = { [unowned self] _ in if !runs.hasQuit { runs.quit() } }
+
+        sheet.pick(SpotItem(title: "A", run: "a"))
+
+        try await wait("the quit") { self.runs.hasQuit }
+        try await wait("the end of each process") { !self.runs.processes.contains(where: \.needsFinish) }
+        XCTAssertEqual(log().count, 1)
+    }
+
     func testASearchReachesTheRunningStayingScript() async throws {
         try staying(toml: "stay = true\n[on]\n\"openspot.sheet.text\" = true", frame: "item=a\\ntitle=A\\n")
         let sheet = try sheet()

@@ -187,7 +187,7 @@ final class StayMode: ScriptMode {
     }
 
     private func start(event: ShowEvent? = nil) {
-        guard let run, case .allowed = retry else { return }
+        guard let run, !runs.hasQuit, case .allowed = retry else { return }
         let (script, frames, caller) = runs.stay(run.spot, limit: runs.showLimit)
         self.script = script
         self.caller = caller
