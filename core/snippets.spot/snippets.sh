@@ -10,8 +10,17 @@ load() {
   if [ -s "$data" ]; then cat "$data"; else echo '[]'; fi
 }
 
-store() {
-  cat > "$data.$$" && mv "$data.$$" "$data"
+# Changes the list with a jq filter and its options, which take a long text from stdin, and keeps the list as it was when
+# jq fails.
+change() {
+  [ -s "$data" ] || echo '[]' > "$data"
+  if jq -c "$@" "$data" > "$data.$$"; then
+    mv "$data.$$" "$data"
+  else
+    rm -f "$data.$$"
+    echo "Openspot couldn't change your snippets, so the list is as it was." >&2
+    return 1
+  fi
 }
 
 content() {
@@ -21,9 +30,9 @@ content() {
   }
 }
 
-# Prints the form of this action, with this title and these values.
+# Prints the form of this action, with this title and the values on stdin.
 form() {
-  jq -nr --arg action "$1" --arg title "$2" --argjson v "$3" "$esc"'"form=\($action)\ntitle=\($title)
+  jq -r --arg action "$1" --arg title "$2" "$esc"'. as $v | "form=\($action)\ntitle=\($title)
 
 field=content
 title=Text
@@ -44,7 +53,7 @@ first_line() {
 # Keeps the text as a new snippet under the title, leaves the page of its form, and selects it.
 keep_snippet() {
   keep_id=$(uuidgen)
-  load | jq -c --arg id "$keep_id" --arg title "$1" --arg content "$2" '. + [{id: $id, title: $title, content: $content}]' | store
+  printf '%s' "$2" | change --arg id "$keep_id" --arg title "$1" --rawfile content /dev/stdin '. + [{id: $id, title: $title, content: $content}]' || exit 1
   [ -z "$route" ] || openspot route back
   openspot select "$keep_id"
 }
@@ -56,11 +65,11 @@ case "$1" in
   show)
     case "$route" in
       new:*)
-        form new "New snippet" "${route#new:}"
+        printf '%s' "${route#new:}" | form new "New snippet"
         exit 0
         ;;
       edit:*)
-        form edit "Edit snippet" "$(load | jq -c --arg id "${route#edit:}" '.[] | select(.id == $id)')"
+        load | jq -c --arg id "${route#edit:}" '.[] | select(.id == $id)' | form edit "Edit snippet"
         exit 0
         ;;
     esac
@@ -71,7 +80,7 @@ case "$1" in
     printf 'button=delete\ntitle=Delete\nshortcut=cmd+backspace\nconfirm=Deleting the snippet.\nclose=false\n\n'
     printf 'button=new\ntitle=New snippet\nshortcut=cmd+n\nscope=spot\nclose=false\nplaceholder=Text to keep\n\n'
     [ -s "$data" ] || exit 0
-    jq -r "$esc"'.[] | "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\(.content | gsub("\\s+"; " ") | .[0:200] | esc)\n"' "$data"
+    jq -r "$esc"'.[] | "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\(.content[0:2000] | gsub("\\s+"; " ") | .[0:200] | esc)\n"' "$data"
     ;;
   new)
     title=$(value input.title)
@@ -100,12 +109,12 @@ case "$1" in
     fi
     [ -z "$route" ] || item=${route#edit:}
     [ -n "$title" ] || title=$(first_line "${text%x}")
-    load | jq -c --arg id "$item" --arg title "$title" --arg content "${text%x}" 'map(if .id == $id then .title = $title | .content = $content else . end)' | store
+    printf '%s' "${text%x}" | change --arg id "$item" --arg title "$title" --rawfile content /dev/stdin 'map(if .id == $id then .title = $title | .content = $content else . end)' || exit 1
     [ -z "$route" ] || openspot route back
     openspot select "$item"
     ;;
   delete)
-    load | jq -c --arg id "$item" 'map(select(.id != $id))' | store
+    change --arg id "$item" 'map(select(.id != $id))'
     ;;
   paste)
     text=$(content "$item" && printf x) || exit 1

@@ -14,18 +14,23 @@ esc='def esc: gsub("\\\\"; "\\\\") | gsub("\n"; "\\n");'
 # Makes the list once, with the folder shortcuts.
 prepare() {
   [ -e "$data" ] && return
-  jq -nc '[
-    {id: "downloads", title: "Downloads", url: "~/Downloads"},
-    {id: "documents", title: "Documents", url: "~/Documents"}
-  ]' | store
+  printf '%s\n' '[{"id":"downloads","title":"Downloads","url":"~/Downloads"},{"id":"documents","title":"Documents","url":"~/Documents"}]' > "$data.$$" && mv "$data.$$" "$data"
 }
 
 load() {
   if [ -s "$data" ]; then cat "$data"; else echo '[]'; fi
 }
 
-store() {
-  cat > "$data.$$" && mv "$data.$$" "$data"
+# Changes the list with a jq filter and its options, and keeps the list as it was when jq fails.
+change() {
+  [ -s "$data" ] || echo '[]' > "$data"
+  if jq -c "$@" "$data" > "$data.$$"; then
+    mv "$data.$$" "$data"
+  else
+    rm -f "$data.$$"
+    echo "Openspot couldn't change your links, so the list is as it was." >&2
+    return 1
+  fi
 }
 
 # Prints where a link goes, with the home folder written out.
@@ -100,7 +105,7 @@ value=\($v.title | esc)"'
 keep_link() {
   keep_values=$(checked) || exit 1
   keep_id=$(uuidgen)
-  load | jq -c --arg id "$keep_id" --argjson v "$keep_values" '. + [{id: $id, title: $v.title, url: $v.url}]' | store
+  change --arg id "$keep_id" --argjson v "$keep_values" '. + [{id: $id, title: $v.title, url: $v.url}]' || exit 1
   read_link "$keep_values" </dev/null
   [ -z "$route" ] || openspot route back
   openspot select "$keep_id"
@@ -160,13 +165,13 @@ case "$1" in
     fi
     [ -z "$route" ] || item=${route#edit:}
     values=$(checked) || exit 1
-    load | jq -c --arg id "$item" --argjson v "$values" 'map(if .id == $id then .title = $v.title | .url = $v.url else . end)' | store
+    change --arg id "$item" --argjson v "$values" 'map(if .id == $id then .title = $v.title | .url = $v.url else . end)' || exit 1
     read_link "$values" </dev/null
     [ -z "$route" ] || openspot route back
     openspot select "$item"
     ;;
   delete)
-    load | jq -c --arg id "$item" 'map(select(.id != $id))' | store
+    change --arg id "$item" 'map(select(.id != $id))'
     ;;
   copy)
     url=$(link "$item") || exit 1

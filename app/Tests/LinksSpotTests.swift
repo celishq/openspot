@@ -285,6 +285,26 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
 
+    func testAChangeThatFailsLeavesTheLinksAsTheyWere() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            _ = try await links.items(timeout: 60)
+            try "#!/bin/sh\ncase \"$*\" in *'. + '*|*'map('*) echo 'jq: broken' >&2; exit 5 ;; esac\nexec /usr/bin/jq \"$@\"\n".writeScript(to: folder.appendingPathComponent("tools/jq"))
+
+            for (word, input) in [("new", "input.title=Site\ninput.url=~/Site\n"), ("add", "input.url=~/Site\n"), ("edit", "input.openspot.item=downloads\ninput.title=B\ninput.url=~/B\n"), ("delete", "input.openspot.item=downloads\n")] {
+                do {
+                    try await links.perform(word, input: input, timeout: 60)
+                    XCTFail("\(word) did not fail")
+                } catch let error as SpotError {
+                    XCTAssertEqual(error.reason, "Openspot couldn't change your links, so the list is as it was.", word)
+                }
+            }
+
+            let left = try await links.items(timeout: 60).items
+            XCTAssertEqual(left.map(\.title), ["Downloads", "Documents"])
+        }
+    }
+
     func testLinksOpensAFolderAndKeepsSpacesInItsPath() async throws {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
