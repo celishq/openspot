@@ -140,4 +140,29 @@ final class SpotBuildTests: XCTestCase {
         XCTAssertEqual(built.code, 1)
         XCTAssertEqual(built.errors, "The build of cups failed: cups.c:1: error: no cups\n")
     }
+
+    func testABuildPastItsLimitSaysItTookTooLongAndNotItsLastWarning() async throws {
+        let command = ShellCommand(text: "echo 'warning: an old call' >&2; exec sleep 60", folder: root, limit: 0.3)
+
+        do {
+            try await command.run(failing: "The build of cups")
+            XCTFail("the build outlived its limit")
+        } catch {
+            let reason = SpotRuns.reason(error)
+            XCTAssertTrue(reason.hasPrefix("The build of cups failed: "), reason)
+            XCTAssertTrue(reason.hasSuffix(SpotRuns.reason(SpotError.timedOut)), reason)
+        }
+    }
+
+    func testAViewBuildPastItsLimitFails() async throws {
+        let tools = try FakeViewTools(folder: root).write(compiler: "sleep 5\n" + FakeViewTools.writes)
+        let build = SwiftBuild(tools: tools, limit: 1)
+
+        do {
+            _ = try await build.output(of: [], flags: [], kinds: [nil], toolsFault: nil, fault: "The view of cups does not build.")
+            XCTFail("the build outlived its limit")
+        } catch {
+            XCTAssertEqual(SpotRuns.reason(error), "The view of cups does not build. " + SpotRuns.reason(SpotError.timedOut))
+        }
+    }
 }

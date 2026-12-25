@@ -5,13 +5,15 @@ struct ShellCommand: Sendable {
 
     let text: String
     let folder: URL
+    var limit = Self.limit
 
     func run(failing what: String) async throws {
-        let process = ScriptProcess(url: URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", text], limit: Self.limit, folder: folder)
+        let process = ScriptProcess(url: URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", text], limit: limit, folder: folder)
         do {
             for try await _ in process.start() {}
         } catch {
-            let line = process.errors.split(separator: "\n").last.map(String.init) ?? (error as? SpotError)?.reason ?? ""
+            var line = SpotRuns.reason(error)
+            if case SpotError.failed = error { line = process.errors.split(separator: "\n").last.map(String.init) ?? line }
             throw SpotError.failed(1, "\(what) failed: \(line)")
         }
     }
