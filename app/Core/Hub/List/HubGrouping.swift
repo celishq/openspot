@@ -22,12 +22,7 @@ public enum HubGrouping: String, CaseIterable, Sendable {
         case .location:
             HubLocation.allCases.map { location in HubGroup(title: location.title, items: items.filter { $0.location == location }) }.filter { !$0.items.isEmpty }
         case .panel:
-            [
-                HubGroup(title: "On the Panel", items: items.filter { $0.panel == .on }),
-                HubGroup(title: HubGroup.offPanel, items: items.filter { $0.panel == .off }),
-                HubGroup(title: HubGroup.inSearch, items: items.filter(\.isInSearch)),
-                HubGroup(title: HubGroup.inBackground, items: items.filter { $0.stage == .background }),
-            ].filter { !$0.items.isEmpty }
+            HubPlace.titles.map { title in HubGroup(title: title, items: items.filter { $0.place?.title == title }) }.filter { !$0.items.isEmpty }
         case .store:
             (PublishState.Group.allCases.map { group in HubGroup(title: group.title, items: items.filter { $0.publishState?.group == group }) }
                 + [HubGroup(title: HubLocation.openspot.title, items: items.filter { $0.publishState == nil })]).filter { !$0.items.isEmpty }

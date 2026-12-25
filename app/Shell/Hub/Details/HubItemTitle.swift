@@ -19,7 +19,7 @@ struct HubItemTitle: PageView {
                         button
                     }
                 }
-                if let note = item.note {
+                if let note = item.place?.note {
                     Text(note)
                         .font(SpotType.pageLine)
                         .foregroundStyle(.secondary)

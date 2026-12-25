@@ -154,7 +154,7 @@ extension SpotsModel {
 
     private func switchPicked() -> Bool? {
         guard let item = hub.pickedItem, item.isYours else { return nil }
-        if let act = item.panelAct { setOnPanel(act == .add, of: [item.id]) }
+        if item.place?.hasPanelSwitch == true { setOnPanel(item.place == .offPanel, of: [item.id]) }
         return true
     }
 

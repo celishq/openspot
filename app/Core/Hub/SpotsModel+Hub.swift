@@ -112,7 +112,7 @@ extension SpotsModel {
         asOnePress {
             let items = ids.map { ids in ids.compactMap { id in hub.items.first { $0.id == id } } } ?? hub.chosenItems
             for item in items {
-                if isOn, item.panel == .off { addToPanel(item.id) } else if !isOn, item.panel == .on { takeOffPanel(item.id) }
+                if isOn, item.place == .offPanel { addToPanel(item.id) } else if !isOn, item.place == .onPanel { takeOffPanel(item.id) }
             }
         }
     }
@@ -350,7 +350,7 @@ extension SpotsModel {
                 item.act = storeAct(on: entry.id)
                 if card?.ownership == .yours, removals.own.contains(entry.id) { item.removalRight = .owner }
                 item.attention = waiting[entry.id] != nil ? .permission : nil
-                item.standing = HubStanding(panel: placed.contains(entry.id) ? .on : arranges(entry) ? .off : .none, hasUpdate: updates.contains(entry.id), fix: waiting[entry.id] ?? nil)
+                item.standing = HubStanding(place: placed.contains(entry.id) ? .onPanel : arranges(entry) ? .offPanel : HubPlace(withoutCard: entry.spot), hasUpdate: updates.contains(entry.id), fix: waiting[entry.id] ?? nil)
                 item.canRemove = canRemove(entry.id)
                 item.search = Self.foundItem(entry).searchText
                 item.picture = settingsBook.pictures[entry.id]
@@ -363,7 +363,7 @@ extension SpotsModel {
             .map { spot in
                 var item = HubListItem(id: spot.id, kind: .spot(spot), title: spot.name, line: spot.subtitle ?? "")
                 item.location = hubLocation(of: spot)
-                item.isOff = true
+                item.standing.place = .turnedOff
                 item.picture = settingsBook.pictures[spot.id]
                 return item
             }
@@ -404,7 +404,7 @@ extension SpotsModel {
         guard isHubOpen else { return }
         guard let item = hub.pageItem else { return }
         let card = placement(of: item.id)
-        let next = card.map { PanelSelection.card($0.index) } ?? (item.panel == .off ? .nothing : selection)
+        let next = card.map { PanelSelection.card($0.index) } ?? (item.place == .offPanel ? .nothing : selection)
         if next != selection { selection = next }
         switch item.kind {
         case .page, .setting: break

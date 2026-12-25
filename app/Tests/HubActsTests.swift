@@ -15,7 +15,7 @@ final class HubActsTests: PanelCase {
     }
 
     private var offPanel: [String] {
-        hub.installed.filter { $0.panel == .off }.map(\.id)
+        hub.installed.filter { $0.place == .offPanel }.map(\.id)
     }
 
     private func keep(row id: String, at rect: CGRect) {
@@ -40,6 +40,9 @@ final class HubActsTests: PanelCase {
 
         let off = try XCTUnwrap(hub.installed.first { $0.id == "quiet" })
         XCTAssertEqual(off.mark, .off)
+        XCTAssertNil(off.place?.note)
+        XCTAssertEqual(hub.groups.map(\.title), ["On the Panel", "Turned Off"])
+        XCTAssertEqual(hub.groups.last?.items.map(\.id), ["quiet"])
         XCTAssertNil(model.runsByID["quiet"])
         takeCalls()
         model.settingsBook.refresh()
@@ -162,9 +165,9 @@ final class HubActsTests: PanelCase {
         }
         var old = item("old")
         old.standing.hasUpdate = true
-        old.panel = .on
+        old.standing.place = .onPanel
         var off = item("off")
-        off.panel = .off
+        off.standing.place = .offPanel
         off.canRemove = true
 
         let choice = HubChoice([old, off, item("plain")])
@@ -348,21 +351,19 @@ final class HubActsTests: PanelCase {
         XCTAssertEqual(offPanel, [])
     }
 
-    func testThePanelButtonOfThePickedSpotSaysWhatItsClickDoesAndDoesIt() async throws {
+    func testThePickedSpotSaysWhetherItIsOnThePanel() async throws {
         try await arrange()
         model.pick("beta")
 
-        XCTAssertEqual(hub.pickedItem?.panelAct, .remove)
-        XCTAssertEqual(HubPanelAct.remove.title, "Remove from Panel")
+        XCTAssertEqual(hub.pickedItem?.place, .onPanel)
         model.setOnPanel(false, of: ["beta"])
         XCTAssertEqual(offPanel, ["beta"])
-        XCTAssertEqual(hub.pickedItem?.panelAct, .add)
-        XCTAssertEqual(HubPanelAct.add.title, "Add to Panel")
+        XCTAssertEqual(hub.pickedItem?.place, .offPanel)
         model.setOnPanel(true, of: ["beta"])
         XCTAssertEqual(offPanel, [])
         model.show(tab: .settings)
         model.pick(SpotsModel.item(of: .general))
-        XCTAssertNil(hub.pickedItem?.panelAct)
+        XCTAssertNil(hub.pickedItem?.place)
     }
 
     func testPointingAtACardSelectsItAsThePanelDoesAndLeavesThePickAndItsPage() async throws {
@@ -403,7 +404,7 @@ final class HubActsTests: PanelCase {
         model.pick("beta")
         let selected = model.selection.card
         let placements = model.placements
-        let onPanel = hub.installed.map(\.panel)
+        let onPanel = hub.installed.map(\.place)
         let keys = [space, ActionKey(name: "backspace", isCommand: true), down, ActionKey(name: "up"), ActionKey(name: "left"), ActionKey(name: "right"), ActionKey(name: "left", isShift: true), ActionKey(name: "down", isShift: true)]
 
         let taken = keys.filter(typeInSearch).map(\.name)
@@ -412,7 +413,7 @@ final class HubActsTests: PanelCase {
         XCTAssertEqual(hub.picked, "beta")
         XCTAssertEqual(model.selection.card, selected)
         XCTAssertEqual(model.placements, placements)
-        XCTAssertEqual(hub.installed.map(\.panel), onPanel)
+        XCTAssertEqual(hub.installed.map(\.place), onPanel)
         XCTAssertNotNil(model.entry("beta"))
     }
 

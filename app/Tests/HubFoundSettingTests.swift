@@ -57,11 +57,11 @@ final class HubFoundSettingTests: PanelCase {
     func testAChangeOfTheSpotReachesThePageOfItsFoundSetting() async throws {
         try await openHub()
         find("mug size", "cups/size")
-        XCTAssertEqual(hub.pageItem?.panelAct, .remove)
+        XCTAssertEqual(hub.pageItem?.place, .onPanel)
 
         model.takeOffPanel("cups")
 
-        XCTAssertEqual(hub.pageItem?.panelAct, .add)
+        XCTAssertEqual(hub.pageItem?.place, .offPanel)
         XCTAssertEqual(hub.picked, "cups/size")
     }
 

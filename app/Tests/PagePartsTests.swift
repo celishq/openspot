@@ -72,7 +72,7 @@ final class PagePartsTests: XCTestCase {
         let url = URL(fileURLWithPath: "/tmp")
         let spot = Spot(id: "cafe", name: "Cafe", url: url)
         var yours = HubListItem(id: "cafe", kind: .spot(spot), title: "Cafe", line: "")
-        yours.panel = .on
+        yours.standing.place = .onPanel
         XCTAssertNil(yours.offer)
         yours.standing.hasUpdate = true
         XCTAssertEqual(yours.offer, .update)
@@ -80,7 +80,7 @@ final class PagePartsTests: XCTestCase {
         var offered = HubListItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "")
         XCTAssertEqual(offered.offer, .get)
         offered.isInstalled = true
-        offered.panel = .on
+        offered.standing.place = .onPanel
         XCTAssertEqual(offered.offer, .openInSpots)
         offered.standing.hasUpdate = true
         XCTAssertEqual(offered.offer, .update)

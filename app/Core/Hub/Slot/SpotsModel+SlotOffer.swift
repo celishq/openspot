@@ -10,7 +10,6 @@ extension SpotsModel {
                 .sorted { $0.spot.comesBefore($1.spot) }
                 .map { entry in
                     var item = HubListItem(id: entry.id, kind: .spot(entry.spot), title: entry.spot.name, line: entry.spot.subtitle ?? "")
-                    item.panel = .off
                     item.search = Self.foundItem(entry).searchText
                     return item
                 }

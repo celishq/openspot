@@ -1,9 +1,6 @@
 import Foundation
 
 public struct HubGroup: Identifiable, Equatable, Sendable {
-    public static let offPanel = "Off the Panel"
-    public static let inSearch = "In Search"
-    public static let inBackground = "In the Background"
     static let pages = "pages"
     static let settings = "Settings"
 
@@ -48,6 +45,6 @@ public struct HubGroup: Identifiable, Equatable, Sendable {
     }
 
     public var note: String? {
-        title == Self.inSearch ? "These spots have no card for the panel" : nil
+        title == HubPlace.search(.search).title ? "These spots have no card for the panel" : nil
     }
 }

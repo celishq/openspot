@@ -39,12 +39,12 @@ struct HubItemStage: PageView {
                 SettingsPlacePicture(place: place, spot: spot, theme: model.settingsBook.looks.first(where: \.isUsed), wallpaper: wallpaper)
                     .clipShape(SpotRoundShape(radius: SpotTokens.pageTileRadius))
             case .picture(let url):
-                if item.panel == .off {
+                if item.place == .offPanel {
                     picture(url).modifier(HubCardLift(model: model, id: item.id, size: item.size ?? spot.size)).modifier(StageWell())
                 } else {
                     picture(url).modifier(StageWell())
                 }
-            case .background:
+            case nil:
                 EmptyView()
             }
         case .store(let spot):

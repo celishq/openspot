@@ -47,14 +47,14 @@ final class HubDetailsTests: PanelCase {
         model.pick("beta")
         var item = try XCTUnwrap(hub.pickedItem)
         XCTAssertEqual(item.offer, .publish(nil))
-        XCTAssertEqual(item.panelAct?.title, "Remove from Panel")
+        XCTAssertEqual(item.place, .onPanel)
         item.standing.hasUpdate = true
         XCTAssertEqual(item.offer, .update)
         item.standing.fix = "Allow…"
         XCTAssertEqual(item.offer, .allow("Allow…"))
         model.setOnPanel(false, of: ["beta"])
         XCTAssertEqual(hub.pickedItem?.offer, .publish(nil))
-        XCTAssertEqual(hub.pickedItem?.panelAct, .add)
+        XCTAssertEqual(hub.pickedItem?.place, .offPanel)
         model.show(tab: .settings)
         model.pick("openspot:general")
         XCTAssertNil(hub.pickedItem?.offer)
@@ -62,30 +62,23 @@ final class HubDetailsTests: PanelCase {
 
     func testTheHeroStagesTheCardItsPanelNoteOrTheSearchFieldOfASpotThatCannotGoOnThePanel() {
         var answers = Spot(id: "sum", name: "Sum", url: folder)
-        var item = HubListItem(id: "sum", kind: .spot(answers), title: "Sum", line: "")
-        XCTAssertEqual(item.stage, .searchField(.search))
+        XCTAssertEqual(HubPlace(withoutCard: answers).stage(isPaneShown: true), .searchField(.search))
         answers.uses = [.attachment]
-        XCTAssertEqual(HubListItem(id: "sum", kind: .spot(answers), title: "Sum", line: "").stage, .searchField(.attachment))
-        item.panel = .off
-        XCTAssertEqual(item.stage, .card)
-        item.panel = .on
-        XCTAssertEqual(item.stage, .onPanel)
-        XCTAssertEqual(item.stage(isPaneShown: true), .onPanel)
-        XCTAssertEqual(item.stage(isPaneShown: false), .card)
-        XCTAssertEqual(HubListItem(id: "clock", kind: .store(answers), title: "Clock", line: "").stage, .card)
+        XCTAssertEqual(HubPlace(withoutCard: answers).stage(isPaneShown: true), .searchField(.attachment))
+        XCTAssertEqual(HubPlace.offPanel.stage(isPaneShown: true), .card)
+        XCTAssertEqual(HubPlace.onPanel.stage(isPaneShown: true), .onPanel)
+        XCTAssertEqual(HubPlace.onPanel.stage(isPaneShown: false), .card)
+        XCTAssertNil(HubPlace.turnedOff.stage(isPaneShown: true))
     }
 
-    func testAPictureTakesTheStageWhereverTheSpotLivesAndChangesNothingElse() {
+    func testAPictureTakesTheStageWhereverTheSpotLives() {
         let picture = URL(fileURLWithPath: "/looks/Paper.jpg")
-        for panel in [PanelMembership.on, .off, .none] {
+        for place in [HubPlace.onPanel, .offPanel, .search(.search), .turnedOff] {
             var item = HubListItem(id: "sum", kind: .spot(Spot(id: "sum", name: "Sum", url: folder)), title: "Sum", line: "")
-            item.panel = panel
-            let plain = item
+            item.standing.place = place
             item.picture = picture
 
             XCTAssertEqual(item.stage(isPaneShown: true), .picture(picture))
-            XCTAssertEqual(item.stage, plain.stage)
-            XCTAssertEqual(item.note, plain.note)
         }
     }
 
@@ -93,10 +86,11 @@ final class HubDetailsTests: PanelCase {
         var quiet = Spot(id: "last", name: "Last", url: folder)
         quiet.places = []
 
-        let item = HubListItem(id: "last", kind: .spot(quiet), title: "Last", line: "")
+        let place = HubPlace(withoutCard: quiet)
 
-        XCTAssertEqual(item.stage, .background)
-        XCTAssertEqual(item.note, "Works in the background. It has no card for the panel.")
+        XCTAssertEqual(place, .background)
+        XCTAssertNil(place.stage(isPaneShown: true))
+        XCTAssertEqual(place.note, "Works in the background. It has no card for the panel.")
     }
 
     func testARowShowsAtMostOneMarkWithNeedsYouBeforeAnUpdateBeforeARun() async throws {

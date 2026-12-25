@@ -238,14 +238,14 @@ final class HubBookTests: PanelCase {
     func testRemoveFromPanelMovesTheRowOffThePanelAndAddToPanelBringsItBack() async throws {
         try await openHub()
         model.pick("beta")
-        XCTAssertEqual(hub.pickedItem?.panel, .on)
+        XCTAssertEqual(hub.pickedItem?.place, .onPanel)
 
         model.setOnPanel(false, of: [try XCTUnwrap(hub.picked)])
 
-        XCTAssertEqual(hub.pickedItem?.panel, .off)
+        XCTAssertEqual(hub.pickedItem?.place, .offPanel)
         XCTAssertFalse(model.visible.contains { $0.id == "beta" })
         model.setOnPanel(true, of: [try XCTUnwrap(hub.picked)])
-        XCTAssertEqual(hub.pickedItem?.panel, .on)
+        XCTAssertEqual(hub.pickedItem?.place, .onPanel)
         XCTAssertTrue(model.visible.contains { $0.id == "beta" })
     }
 

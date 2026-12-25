@@ -19,8 +19,8 @@ public enum PanePreview: Equatable, Sendable {
                 self = .alias(spot: item.id, word: word)
                 return
             }
-            let place: SpotPlace? = if case .place(let place)? = row { place } else { nil }
-            guard let shown = place ?? (item.isInSearch ? .search : nil), shown.hasPreview else { return nil }
+            let place: SpotPlace? = if case .place(let place)? = row { place } else if case .search? = item.place { .search } else { nil }
+            guard let shown = place, shown.hasPreview else { return nil }
             self = .place(spot: item.id, shown)
         default:
             return nil

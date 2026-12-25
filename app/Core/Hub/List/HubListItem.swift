@@ -39,7 +39,6 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var updated: String?
     public var published: Date?
     public var isEdited = false
-    public var isOff = false
     public var search: SearchText?
     public var picture: URL?
     public var level: SpotLevel?
@@ -48,9 +47,8 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         kind.spot
     }
 
-    public var panel: PanelMembership {
-        get { standing.panel }
-        set { standing.panel = newValue }
+    public var place: HubPlace? {
+        standing.place
     }
 
     public var hasUpdate: Bool {
@@ -95,47 +93,16 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         if case .changed = publishState { true } else { false }
     }
 
-    public var stage: HubStage {
-        guard case .spot(let spot) = kind else { return .card }
-        switch panel {
-        case .on: return .onPanel
-        case .off: return .card
-        case .none where spot.places.isEmpty && spot.commands.isEmpty && !spot.triggers.search: return .background
-        case .none: return .searchField(spot.uses.contains(.attachment) ? .attachment : .search)
-        }
-    }
-
-    public func stage(isPaneShown: Bool) -> HubStage {
-        picture.map(HubStage.picture) ?? (stage == .onPanel && !isPaneShown ? .card : stage)
-    }
-
-    public var isInSearch: Bool {
-        if case .searchField = stage { true } else { false }
-    }
-
-    public var note: String? {
-        switch stage {
-        case .searchField: "Works from the search field. It has no card for the panel."
-        case .background: "Works in the background. It has no card for the panel."
-        case .card, .onPanel, .picture: nil
-        }
+    public func stage(isPaneShown: Bool) -> HubStage? {
+        picture.map(HubStage.picture) ?? place?.stage(isPaneShown: isPaneShown)
     }
 
     public var mark: HubMark? {
         switch kind {
         case .store: hasUpdate ? .update : isInstalled ? .installed : .get
-        case .spot where isOff: .off
+        case .spot where place == .turnedOff: .off
         case .spot: need.map(HubMark.needsYou) ?? (hasUpdate ? .update : isChanged ? .changed : isRunning ? .running : nil)
         case .page, .setting: nil
-        }
-    }
-
-    public var panelAct: HubPanelAct? {
-        guard isYours || isInstalled else { return nil }
-        switch panel {
-        case .on: return .remove
-        case .off: return .add
-        case .none: return nil
         }
     }
 }

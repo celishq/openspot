@@ -6,7 +6,7 @@ final class HubAlertTests: XCTestCase {
     private func item(_ id: String, onPanel: Bool = true, needsYou: Bool = false, hasUpdate: Bool = false) -> HubListItem {
         var item = HubListItem(id: id, kind: .page(.general), title: id, line: "")
         item.location = .yours
-        item.panel = onPanel ? .on : .none
+        item.standing.place = onPanel ? .onPanel : .search(.search)
         item.attention = needsYou ? .permission : nil
         item.standing.hasUpdate = hasUpdate
         return item
