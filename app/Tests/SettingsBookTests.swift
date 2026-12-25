@@ -1036,4 +1036,13 @@ final class SettingsBookTests: PanelCase {
 
         XCTAssertEqual(config.keys.map(\.spot), ["jars"])
     }
+
+    func testAnOptionWithACommaIsOneChoice() async throws {
+        try script("cups", toml: "title = 'Cups'\n[settings]\nsize = { type = 'choice', options = ['small, cheap', 'large'] }", "")
+        await read()
+
+        XCTAssertEqual(try row("cups/size").choices, ["small, cheap", "large"])
+        let list = try await callApp(["setting", "list", "--spot", "cups", "--json"])
+        XCTAssertTrue(list.output.contains("small, cheap\""), list.output)
+    }
 }

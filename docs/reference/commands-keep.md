@@ -134,7 +134,7 @@ It prints the rows of the app and of each spot, or of one spot, `openspot` for t
 
 - Each record has `item=`, `spot=`, `name=` (the spot's name), `key=` (what `setting set` takes), `title=`, `value=`
   (`set` for a secret), `kind=`, `section=`, `icon=` and `detail=`.
-- A choice also has `options=` and `default=`, and a file `takes=`, the kinds it takes.
+- A choice also has `options=` and `default=`, and a file `takes=`, the kinds it takes. With `--json`, both are lists.
 - An action's key has `changeable=true` when people can change the action, and `turns=true` when it can share its key
   with other actions, which then run in turn.
 
