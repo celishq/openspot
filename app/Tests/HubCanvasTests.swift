@@ -35,8 +35,8 @@ final class HubCanvasTests: PanelCase {
         model.keepHub(window: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.keepHubPanel(corner: corner)
         model.keepCanvas(pane: sixtyPercentPane)
-        XCTAssertEqual(model.hub.scale, 0.6)
-        let origin = model.hub.panelOrigin
+        XCTAssertEqual(model.hub.pane.scale, 0.6)
+        let origin = model.hub.pane.panelOrigin
         XCTAssertEqual(origin, CGPoint(x: corner.x - SpotTokens.halo * 0.6, y: corner.y - SpotTokens.halo * 0.6))
         let cell = PanelCell(row: 1, column: 5)
         let panel = SpotTokens.panelOrigin(scrollOffset: model.panelScroll)
@@ -44,7 +44,7 @@ final class HubCanvasTests: PanelCase {
         let inWindow = CGPoint(x: origin.x + (panel.x + rect.midX) * 0.6, y: origin.y + (panel.y + rect.midY) * 0.6)
 
         model.dragRest = .zero
-        model.dragItem("wide", to: model.hub.panelPoint(of: inWindow))
+        model.dragItem("wide", to: model.hub.pane.panelPoint(of: inWindow))
 
         XCTAssertEqual(model.drag?.placement?.cell, cell)
         XCTAssertEqual(model.drag?.placement?.size, .wide)
@@ -77,21 +77,21 @@ final class HubCanvasTests: PanelCase {
 
     func testTheZoomKeysStepThroughTheZoomsAndCommandZeroFits() async throws {
         try await arrangeEight()
-        XCTAssertEqual(model.hub.scale, 0.6)
+        XCTAssertEqual(model.hub.pane.scale, 0.6)
 
         press("=")
-        XCTAssertEqual(model.hub.scale, 0.75)
+        XCTAssertEqual(model.hub.pane.scale, 0.75)
         press("=")
-        XCTAssertEqual(model.hub.scale, 1)
+        XCTAssertEqual(model.hub.pane.scale, 1)
         press("=")
-        XCTAssertEqual(model.hub.scale, 1)
+        XCTAssertEqual(model.hub.pane.scale, 1)
         press("-")
-        XCTAssertEqual(model.hub.scale, 0.75)
+        XCTAssertEqual(model.hub.pane.scale, 0.75)
         press("-")
-        XCTAssertEqual(model.hub.scale, 0.5)
+        XCTAssertEqual(model.hub.pane.scale, 0.5)
         press("0")
-        XCTAssertEqual(model.hub.keptColumns.zoom, .fit)
-        XCTAssertEqual(model.hub.scale, 0.6)
+        XCTAssertEqual(model.hub.pane.keptColumns.zoom, .fit)
+        XCTAssertEqual(model.hub.pane.scale, 0.6)
     }
 
     func testAZoomPressIsOnePlainUpdateThatTellsTheReadersOfTheScale() async throws {
@@ -99,10 +99,10 @@ final class HubCanvasTests: PanelCase {
         host.motions = []
         nonisolated(unsafe) var isScaleTold = false
         nonisolated(unsafe) var isListTold = false
-        withObservationTracking { _ = model.hub.scale } onChange: { isScaleTold = true }
+        withObservationTracking { _ = model.hub.pane.scale } onChange: { isScaleTold = true }
         withObservationTracking {
             _ = model.hub.items
-            _ = model.hub.shownColumns.pane
+            _ = model.hub.pane.shownColumns.pane
         } onChange: { isListTold = true }
 
         model.zoomCanvas(.full)
@@ -115,16 +115,16 @@ final class HubCanvasTests: PanelCase {
     func testFitStaysFitWhenThePaneResizesAndTheZoomLastsWithTheColumns() async throws {
         try await arrangeEight()
         model.keepCanvas(pane: CGRect(x: 0, y: 0, width: 500, height: 900))
-        XCTAssertEqual(model.hub.scale, (500 - 2 * SpotTokens.hubMargin) / SpotTokens.panelWidth, accuracy: 0.001)
+        XCTAssertEqual(model.hub.pane.scale, (500 - 2 * SpotTokens.hubMargin) / SpotTokens.panelWidth, accuracy: 0.001)
 
         model.zoomCanvas(.threeQuarters)
         model.keepCanvas(pane: CGRect(x: 0, y: 0, width: 420, height: 900))
-        XCTAssertEqual(model.hub.scale, 0.75)
+        XCTAssertEqual(model.hub.pane.scale, 0.75)
         model.closeHub(givesPanel: true)
         relaunch()
         await model.reload()
         model.openHub()
 
-        XCTAssertEqual(model.hub.keptColumns.zoom, .threeQuarters)
+        XCTAssertEqual(model.hub.pane.keptColumns.zoom, .threeQuarters)
     }
 }

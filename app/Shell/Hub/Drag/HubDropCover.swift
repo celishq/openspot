@@ -6,7 +6,7 @@ struct HubDropCover: View {
     let size: CGSize
 
     var body: some View {
-        let area = model.hub.dropArea(in: size)
+        let area = model.hub.pane.dropArea(in: size)
         ZStack {
             if let drop = model.hubDrop {
                 VStack(spacing: SpotTokens.pageHeroGap) {

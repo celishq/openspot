@@ -7,7 +7,7 @@ extension SpotsModel {
             guard let start = visible.firstIndex(where: { $0.id == id }) else { return }
             let entry = visible[start]
             let lifted = SpotDrag(id: id, index: start, placements: placements, panel: panel, choices: sizes(of: entry))
-            pickUp(lifted, as: SpotCarry(entry: entry, size: lifted.start, scale: isHubOpen ? hub.scale : 1)) { selection = .card(start) }
+            pickUp(lifted, as: SpotCarry(entry: entry, size: lifted.start, scale: isHubOpen ? hub.pane.scale : 1)) { selection = .card(start) }
         }
         pointerMove = translation
         guard let drag else { return }
@@ -15,8 +15,8 @@ extension SpotsModel {
         let card = CGRect(origin: inWindow(drag.homeRect.offsetBy(dx: moved.width, dy: moved.height).origin), size: drag.homeRect.size)
         let isOver = drag.holds(movedBy: translation)
         let centre = CGPoint(x: card.midX, y: card.midY)
-        bring(to: card.origin, isOverPanel: isOver, isScaled: isHubOpen && hub.paneHolds(centre))
-        let isOverHideDrop = isHubOpen && !isOver && hub.dropHolds(centre)
+        bring(to: card.origin, isOverPanel: isOver, isScaled: isHubOpen && hub.pane.holds(centre))
+        let isOverHideDrop = isHubOpen && !isOver && hub.pane.dropHolds(centre)
         if carry?.isOverHideDrop != isOverHideDrop { carry?.isOverHideDrop = isOverHideDrop }
         if isHubOpen, !hub.session.showsHideDrop { change(.fade) { hub.session.showsHideDrop = true } }
         follow(isOver ? drag.cell(movedBy: moved) : drag.home, of: drag)
@@ -40,7 +40,7 @@ extension SpotsModel {
     func bring(to corner: CGPoint, isOverPanel isOver: Bool, isScaled: Bool) {
         guard let held = carry else { return }
         if lift.origin != corner { lift.origin = corner }
-        let scale = isScaled ? hub.scale : 1
+        let scale = isScaled ? hub.pane.scale : 1
         guard held.isOverPanel != isOver || held.scale != scale else { return }
         change(.move) {
             carry?.isOverPanel = isOver
@@ -154,7 +154,7 @@ extension SpotsModel {
         lift.origin = inWindow(placement.rect.origin)
         guard isHubOpen, let held = carry else { return }
         if !held.isOverPanel { carry?.isOverPanel = true }
-        if held.scale != hub.scale { carry?.scale = hub.scale }
+        if held.scale != hub.pane.scale { carry?.scale = hub.pane.scale }
     }
 
     func endArrival(of id: String) {
@@ -171,7 +171,7 @@ extension SpotsModel {
         held.isOverPanel = true
         held.isLanding = true
         held.leavesSlot = true
-        held.scale = hub.scale
+        held.scale = hub.pane.scale
         lift.origin = inWindow(arrival.placement.rect.origin)
         host.snap {
             carry = held

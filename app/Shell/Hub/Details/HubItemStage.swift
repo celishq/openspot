@@ -17,7 +17,7 @@ struct HubItemStage: PageView {
     private var stage: some View {
         switch item.kind {
         case .spot(let own):
-            switch own.stage(isPaneShown: model.hub.isPaneShown) {
+            switch own.stage(isPaneShown: model.hub.pane.isShown) {
             case .card:
                 if let entry = model.entry(item.id) {
                     CardPreview(spot: entry.spot, face: entry.state.face, size: entry.size, scale: 1, state: entry.state)

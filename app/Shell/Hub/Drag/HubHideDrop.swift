@@ -6,7 +6,7 @@ struct HubHideDrop: View {
     let size: CGSize
 
     var body: some View {
-        let area = model.hub.dropArea(in: size)
+        let area = model.hub.pane.dropArea(in: size)
         ZStack(alignment: .bottom) {
             if model.hub.session.showsHideDrop {
                 HubHidePill(isOver: model.isOverHideDrop)

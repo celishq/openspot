@@ -8,6 +8,7 @@ public final class HubBook {
     public let trail = HubTrail()
     public let selection = HubSelection()
     public let search = HubSearch()
+    public let pane = HubPane()
     public private(set) var pickedItem: HubListItem?
     public private(set) var page = HubPage.overview
     public private(set) var pageItem: HubListItem?
@@ -18,17 +19,6 @@ public final class HubBook {
     @ObservationIgnored private var listRows = HubListRows.none
     @ObservationIgnored private(set) var outline = HubOutline()
     @ObservationIgnored private(set) var detailsCard: (id: String, rect: CGRect)?
-    @ObservationIgnored var keptBounds: CGRect?
-    public internal(set) var panelOrigin = CGPoint.zero
-    @ObservationIgnored var windowContent = CGRect.zero
-    @ObservationIgnored var panelCorner = CGPoint.zero
-    @ObservationIgnored public internal(set) var paneFrame = CGRect.zero
-    @ObservationIgnored public internal(set) var keptColumns = HubColumns()
-    @ObservationIgnored var paneMotion: Int?
-    @ObservationIgnored var paneMotions = 0
-    public internal(set) var shownColumns = HubColumns()
-    public internal(set) var isListShown = true
-    public internal(set) var canvas = HubCanvas()
     @ObservationIgnored public private(set) var listStart = HubListStart.top
     public private(set) var listGoes = 0
     @ObservationIgnored var listOffset: CGFloat?
@@ -90,8 +80,12 @@ public final class HubBook {
         listRows.index(point).flatMap { outline.id(at: $0, in: listRows.count()) }
     }
 
-    public func keep(bounds rect: CGRect) {
-        keptBounds = rect
+    func row(at point: CGPoint) -> String? {
+        row(atWindow: CGPoint(x: point.x + pane.panelOrigin.x, y: point.y + pane.panelOrigin.y))
+    }
+
+    func rect(ofRow id: String) -> CGRect? {
+        frame(inWindowOf: id).map(pane.onPanel)
     }
 
     @discardableResult

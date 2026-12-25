@@ -197,11 +197,11 @@ final class HubActsTests: PanelCase {
 
     func testARightClickOnACardInThePaneOpensItsMenuUnderTheCardAtEachZoom() async throws {
         try await arrange()
-        hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        hub.pane.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         let placement = try XCTUnwrap(model.placements.first { model.visible[$0.index].id == "beta" })
         let origin = model.panelOrigin(scrollOffset: model.panelScroll)
         let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
-        let shown = CGRect(x: card.minX * hub.scale, y: card.minY * hub.scale, width: card.width * hub.scale, height: card.height * hub.scale)
+        let shown = CGRect(x: card.minX * hub.pane.scale, y: card.minY * hub.pane.scale, width: card.width * hub.pane.scale, height: card.height * hub.pane.scale)
 
         model.openRowMenu(at: CGPoint(x: shown.midX, y: shown.midY))
 
@@ -224,7 +224,7 @@ final class HubActsTests: PanelCase {
         try await arrange()
         let row = CGRect(x: 10, y: 200, width: 260, height: 44)
         keep(row: "beta", at: row)
-        hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        hub.pane.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         let pointer = CGPoint(x: 120, y: row.midY)
 
         model.openRowMenu(at: pointer)
@@ -240,7 +240,7 @@ final class HubActsTests: PanelCase {
         try await arrange()
         let row = CGRect(x: 10, y: 820, width: 260, height: 44)
         keep(row: "beta", at: row)
-        hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        hub.pane.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
 
         model.openRowMenu(at: CGPoint(x: 120, y: row.midY))
 
@@ -253,8 +253,8 @@ final class HubActsTests: PanelCase {
     func testTheActionsButtonOpensTheMenuUnderItsToolbarAtTheClickWithinTheWindow() async throws {
         try await arrange()
         keep(row: "beta", at: CGRect(x: 10, y: 200, width: 260, height: 44))
-        hub.keep(panelCorner: CGPoint(x: 990, y: 130))
-        hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        hub.pane.keep(panelCorner: CGPoint(x: 990, y: 130))
+        hub.pane.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.pick("beta")
         let click = CGPoint(x: 1380 - 900, y: 26 - 40)
 
@@ -264,13 +264,13 @@ final class HubActsTests: PanelCase {
         let frame = model.restingFrame(of: menu, item: try XCTUnwrap(model.menuCard), bounds: .zero)
         XCTAssertEqual(frame.rect.minY, SpotTokens.hubToolbar - 40 + SpotTokens.placeGap)
         XCTAssertEqual(frame.rect.maxX, click.x)
-        XCTAssertTrue(try XCTUnwrap(hub.bounds).contains(frame.rect))
+        XCTAssertTrue(try XCTUnwrap(hub.pane.bounds).contains(frame.rect))
     }
 
     func testTypingInTheHubsMenuOfASpotFindsShowInStoreAndResetToDefaultsWhichTheCardsMenuOnThePanelLacks() async throws {
         try await arrange()
         keep(row: "beta", at: CGRect(x: 10, y: 200, width: 260, height: 44))
-        hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        hub.pane.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.pick("beta")
 
         model.showPageMenu(at: CGPoint(x: 100, y: -10))
@@ -294,7 +294,7 @@ final class HubActsTests: PanelCase {
         try await arrange()
         let row = CGRect(x: 10, y: 200, width: 260, height: 44)
         keep(row: "beta", at: row)
-        hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        hub.pane.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.openRowMenu(at: CGPoint(x: 120, y: row.midY))
         model.closeMenu()
 
@@ -309,7 +309,7 @@ final class HubActsTests: PanelCase {
         try await arrange()
         let row = CGRect(x: 600, y: 200, width: 260, height: 44)
         keep(row: "beta", at: row)
-        hub.keep(panelCorner: CGPoint(x: 990, y: 50))
+        hub.pane.keep(panelCorner: CGPoint(x: 990, y: 50))
 
         model.openRowMenu(at: CGPoint(x: row.midX - 900, y: row.midY + 40))
 

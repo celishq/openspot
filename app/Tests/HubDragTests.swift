@@ -38,14 +38,14 @@ final class HubDragTests: PanelCase {
     func testADragThatStartsWhileThePreviewIsClosedOpensItAndADragWhileItShowsLeavesIt() async throws {
         try await openHub()
         model.showPane(false)
-        XCTAssertFalse(model.hub.isPaneShown)
+        XCTAssertFalse(model.hub.pane.isShown)
 
         model.dragItem("wide", to: .zero)
 
-        XCTAssertTrue(model.hub.isPaneShown)
+        XCTAssertTrue(model.hub.pane.isShown)
         model.dropItem(at: .zero)
         model.dragItem("wide", to: .zero)
-        XCTAssertTrue(model.hub.isPaneShown)
+        XCTAssertTrue(model.hub.pane.isShown)
         model.dropItem(at: .zero)
     }
 
@@ -293,7 +293,7 @@ final class HubDragTests: PanelCase {
         let full = CGSize(width: SpotTokens.width(columns: 2), height: SpotTokens.height(rows: 1))
         let card = CGRect(x: 700, y: 120, width: full.width, height: full.height)
         model.hub.keep(detailsCard: "wide", at: card)
-        let start = model.hub.panelPoint(of: CGPoint(x: card.minX + card.width * 0.75, y: card.midY))
+        let start = model.hub.pane.panelPoint(of: CGPoint(x: card.minX + card.width * 0.75, y: card.midY))
 
         model.dragItem("wide", to: away, from: start)
 
@@ -312,12 +312,12 @@ final class HubDragTests: PanelCase {
         let card = CGRect(x: 700, y: 120, width: full.width, height: full.height)
         let moved = card.offsetBy(dx: -90, dy: 0)
         model.hub.keep(detailsCard: "wide", at: card)
-        model.dragItem("wide", to: away, from: model.hub.panelPoint(of: CGPoint(x: card.midX, y: card.midY)))
+        model.dragItem("wide", to: away, from: model.hub.pane.panelPoint(of: CGPoint(x: card.midX, y: card.midY)))
         model.hub.keep(detailsCard: "wide", at: moved)
 
         model.dropItem(at: away)
 
-        let home = model.hub.panelPoint(of: CGPoint(x: moved.midX, y: moved.midY))
+        let home = model.hub.pane.panelPoint(of: CGPoint(x: moved.midX, y: moved.midY))
         XCTAssertEqual(model.lift.origin.x, home.x - full.width / 2, accuracy: 0.01)
         XCTAssertEqual(model.lift.origin.y, home.y - full.height / 2, accuracy: 0.01)
     }

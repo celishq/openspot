@@ -13,7 +13,7 @@ extension SpotsModel {
 
     func inPane(_ card: CGRect) -> CGRect {
         let origin = panelOrigin(scrollOffset: panelScroll)
-        let scale = CGAffineTransform(scaleX: hub.scale, y: hub.scale)
+        let scale = CGAffineTransform(scaleX: hub.pane.scale, y: hub.pane.scale)
         return card.offsetBy(dx: origin.x, dy: origin.y).applying(scale)
     }
 }

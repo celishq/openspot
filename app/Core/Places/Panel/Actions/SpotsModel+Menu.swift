@@ -77,7 +77,7 @@ extension SpotsModel {
         let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
         let width = SpotTokens.width(columns: placement.size.columns) * MotionTokens.focusedScale
         let height = SpotTokens.height(rows: placement.size.rows) * MotionTokens.focusedScale
-        let scale = menuHome == .hub ? hub.scale : 1
+        let scale = menuHome == .hub ? hub.pane.scale : 1
         return CGRect(x: (card.midX - width / 2) * scale, y: (card.midY - height / 2) * scale, width: width * scale, height: height * scale)
     }
 

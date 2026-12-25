@@ -11,7 +11,7 @@ extension SpotsModel {
             guard !isHubOpen else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
-            if !hub.isPlaced { readColumns() }
+            if !hub.pane.isPlaced { readColumns() }
             openHubStore()
             enterArrange(motion: nil) { hubState = .front }
             loadHub(at: tab)
@@ -100,7 +100,7 @@ extension SpotsModel {
     }
 
     private func keepHubColumns() {
-        hub.settlePane()
+        hub.pane.settle()
         saveColumns()
     }
 

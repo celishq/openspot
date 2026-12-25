@@ -1,11 +1,27 @@
+import CoreGraphics
 import Foundation
+import Observation
 
-extension HubBook {
+@MainActor
+@Observable
+public final class HubPane {
+    @ObservationIgnored private var keptBounds: CGRect?
+    public private(set) var panelOrigin = CGPoint.zero
+    @ObservationIgnored private var windowContent = CGRect.zero
+    @ObservationIgnored private var panelCorner = CGPoint.zero
+    @ObservationIgnored private var frame = CGRect.zero
+    @ObservationIgnored public private(set) var keptColumns = HubColumns()
+    @ObservationIgnored private var motion: Int?
+    @ObservationIgnored private var motions = 0
+    public private(set) var shownColumns = HubColumns()
+    public private(set) var isListShown = true
+    public private(set) var canvas = HubCanvas()
+
     public var scale: CGFloat {
         canvas.scale
     }
 
-    public var isPaneShown: Bool {
+    public var isShown: Bool {
         shownColumns.isPaneShown
     }
 
@@ -24,23 +40,23 @@ extension HubBook {
     }
 
     func take(_ next: HubColumns) {
-        paneMotion = nil
+        motion = nil
         lay(next)
     }
 
     func keep(list width: CGFloat) {
-        guard paneMotion == nil, width > 0 else { return }
+        guard motion == nil, width > 0 else { return }
         keptColumns.list = width
     }
 
     func keep(pane width: CGFloat) {
-        guard paneMotion == nil, isPaneShown, width > 0 else { return }
+        guard motion == nil, isShown, width > 0 else { return }
         keptColumns.pane = width
     }
 
     func keep(canvas pane: CGRect) {
-        guard paneMotion == nil, isPaneShown, pane.width > 0, pane.height > 0 else { return }
-        paneFrame = pane
+        guard motion == nil, isShown, pane.width > 0, pane.height > 0 else { return }
+        frame = pane
         lay(HubCanvas(pane: pane.size, panel: canvas.panel, zoom: keptColumns.zoom))
     }
 
@@ -64,8 +80,8 @@ extension HubBook {
         keep(panelCorner: panelCorner)
     }
 
-    func paneHolds(_ point: CGPoint) -> Bool {
-        paneFrame.isEmpty || paneFrame.contains(CGPoint(x: panelOrigin.x + point.x * scale, y: panelOrigin.y + point.y * scale))
+    func holds(_ point: CGPoint) -> Bool {
+        frame.isEmpty || frame.contains(CGPoint(x: panelOrigin.x + point.x * scale, y: panelOrigin.y + point.y * scale))
     }
 
     func dropHolds(_ point: CGPoint) -> Bool {
@@ -80,18 +96,18 @@ extension HubBook {
         CGRect(origin: panelPoint(of: rect.origin), size: CGSize(width: rect.width / scale, height: rect.height / scale))
     }
 
-    func showPane(_ isShown: Bool) -> Int {
-        paneMotions += 1
-        paneMotion = paneMotions
+    func show(_ isShown: Bool) -> Int {
+        motions += 1
+        motion = motions
         var next = keptColumns
         next.isPaneShown = isShown
         lay(next)
-        return paneMotions
+        return motions
     }
 
-    func settlePane(_ motion: Int? = nil) {
-        guard motion == nil || motion == paneMotion else { return }
-        paneMotion = nil
+    func settle(_ motion: Int? = nil) {
+        guard motion == nil || motion == self.motion else { return }
+        self.motion = nil
         keep(panelCorner: panelCorner)
     }
 
@@ -101,13 +117,17 @@ extension HubBook {
         if next != shownColumns { shownColumns = next }
     }
 
+    public func keep(bounds rect: CGRect) {
+        keptBounds = rect
+    }
+
     func keep(window content: CGRect) {
         windowContent = content
     }
 
     func keep(panelCorner corner: CGPoint) {
         panelCorner = corner
-        guard paneMotion == nil else { return }
+        guard motion == nil else { return }
         let origin = CGPoint(x: corner.x - SpotTokens.halo * scale, y: corner.y - SpotTokens.halo * scale)
         if origin != panelOrigin { panelOrigin = origin }
     }
@@ -126,19 +146,11 @@ extension HubBook {
         keptBounds.map(onPanel)
     }
 
-    func row(at point: CGPoint) -> String? {
-        row(atWindow: CGPoint(x: point.x + panelOrigin.x, y: point.y + panelOrigin.y))
-    }
-
-    func rect(ofRow id: String) -> CGRect? {
-        frame(inWindowOf: id).map(onPanel)
-    }
-
     func toolbarFoot(at click: CGPoint) -> CGRect {
         CGRect(x: click.x, y: -panelOrigin.y, width: 0, height: SpotTokens.hubToolbar)
     }
 
-    private func onPanel(_ rect: CGRect) -> CGRect {
+    func onPanel(_ rect: CGRect) -> CGRect {
         rect.offsetBy(dx: -panelOrigin.x, dy: -panelOrigin.y)
     }
 }

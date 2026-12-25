@@ -193,15 +193,15 @@ final class HubTabTests: PanelCase {
 
     func testTheListHidesAndShowsOnTheMoveMotion() async throws {
         try await openHub()
-        XCTAssertTrue(hub.isListShown)
+        XCTAssertTrue(hub.pane.isListShown)
 
         host.motions = []
 
         model.showList(false)
 
-        XCTAssertFalse(hub.isListShown)
+        XCTAssertFalse(hub.pane.isListShown)
         model.showList(true)
-        XCTAssertTrue(hub.isListShown)
+        XCTAssertTrue(hub.pane.isListShown)
         XCTAssertEqual(host.motions, [.move, .move])
     }
 }

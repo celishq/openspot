@@ -37,7 +37,7 @@ extension SpotsModel {
     }
 
     public func takeSearchKey(_ key: ActionKey, editing: HubEditing) -> HubSearchTurn? {
-        guard isHubOpen, menu == nil, !hasStoreAsk, gesture == nil, carry == nil, let turn = hub.search.turn(of: key, editing: editing, isFieldShown: hub.isListShown) else { return nil }
+        guard isHubOpen, menu == nil, !hasStoreAsk, gesture == nil, carry == nil, let turn = hub.search.turn(of: key, editing: editing, isFieldShown: hub.pane.isListShown) else { return nil }
         asOnePress {
             switch turn {
             case .focus: hub.search.focusField()
@@ -96,9 +96,9 @@ extension SpotsModel {
     }
 
     private func openPaneMenu(at point: CGPoint) {
-        let onCanvas = CGPoint(x: point.x / hub.scale, y: point.y / hub.scale)
+        let onCanvas = CGPoint(x: point.x / hub.pane.scale, y: point.y / hub.pane.scale)
         let inPanel = inPanel(onCanvas)
-        guard hub.isPaneShown, hub.paneHolds(onCanvas), let placement = placements.first(where: { $0.rect.contains(inPanel) }) else { return }
+        guard hub.pane.isShown, hub.pane.holds(onCanvas), let placement = placements.first(where: { $0.rect.contains(inPanel) }) else { return }
         hub.session.hasListFocus = false
         selection = .card(placement.index)
         hub.session.menuRow = inPane(placement.rect)
@@ -109,13 +109,13 @@ extension SpotsModel {
     public func showPageMenu(at click: CGPoint? = nil) {
         asOnePress {
             guard isHubOpen, menu == nil else { return }
-            openPageMenu(at: click, from: click.map(hub.toolbarFoot))
+            openPageMenu(at: click, from: click.map(hub.pane.toolbarFoot))
         }
     }
 
     public func restingFrame(of menu: ActionMenu, item: CGRect, bounds: CGRect) -> ActionMenuFrame {
         guard isHubOpen, hub.session.menuRow != nil else { return ActionMenuFrame(item: item, menu: menu, bounds: bounds) }
-        let shown = hub.bounds ?? bounds
+        let shown = hub.pane.bounds ?? bounds
         guard let pointer = hub.session.menuPointer else { return ActionMenuFrame(item: item, menu: menu, bounds: shown) }
         return ActionMenuFrame(row: item, pointer: pointer, height: menu.fullHeight, bounds: shown)
     }

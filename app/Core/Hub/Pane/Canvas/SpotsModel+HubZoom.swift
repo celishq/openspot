@@ -3,19 +3,19 @@ import Foundation
 extension SpotsModel {
     public func zoomCanvas(_ zoom: HubZoom) {
         asOnePress {
-            guard isHubOpen, hub.isPaneShown, zoom != hub.keptColumns.zoom else { return }
-            hub.zoom(zoom)
+            guard isHubOpen, hub.pane.isShown, zoom != hub.pane.keptColumns.zoom else { return }
+            hub.pane.zoom(zoom)
             saveColumns()
         }
     }
 
     public func zoomCanvas(closer: Bool) {
-        guard let zoom = HubZoom.step(from: hub.scale, closer: closer) else { return }
+        guard let zoom = HubZoom.step(from: hub.pane.scale, closer: closer) else { return }
         zoomCanvas(zoom)
     }
 
     func takeZoomKey(_ key: ActionKey) -> Bool {
-        guard isHubOpen, hub.isPaneShown, key.isCommand else { return false }
+        guard isHubOpen, hub.pane.isShown, key.isCommand else { return false }
         switch key.name {
         case "=", "+": zoomCanvas(closer: true)
         case "-": zoomCanvas(closer: false)

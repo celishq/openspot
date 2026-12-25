@@ -24,7 +24,7 @@ extension SpotsModel {
         let before = panePreview
         act()
         takePage()
-        guard isHubOpen, !hub.isPaneShown, panePreview != before, panePreview?.isInPane == true else { return }
+        guard isHubOpen, !hub.pane.isShown, panePreview != before, panePreview?.isInPane == true else { return }
         showPane(true)
     }
 

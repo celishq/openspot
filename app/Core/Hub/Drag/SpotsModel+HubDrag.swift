@@ -5,7 +5,7 @@ extension SpotsModel {
         guard isHubOpen, resize == nil, letGo != id else { return }
         if drag?.id != id {
             guard let (drag, carry) = lifted(id, at: start ?? point, from: detailsCard(of: id).flatMap { card in start.map(card.contains) == true ? card : nil }) else { return }
-            if !hub.isPaneShown { showPane(true) }
+            if !hub.pane.isShown { showPane(true) }
             pickUp(drag, as: carry, at: carry.corner(at: point))
         }
         guard let drag, let carry else { return }
@@ -50,7 +50,7 @@ extension SpotsModel {
 
     func detailsCard(of id: String) -> CGRect? {
         guard let card = hub.detailsCard, card.id == id else { return nil }
-        return hub.panelRect(of: card.rect)
+        return hub.pane.panelRect(of: card.rect)
     }
 
     private func cell(at point: CGPoint, for drag: SpotDrag) -> PanelCell? {

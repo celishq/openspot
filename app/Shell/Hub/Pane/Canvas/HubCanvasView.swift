@@ -6,10 +6,10 @@ struct HubCanvasView: View {
 
     var body: some View {
         let hub = model.hub
-        let canvas = hub.canvas
+        let canvas = hub.pane.canvas
         let content = canvas.content
         let panel = canvas.panel
-        let scale = hub.scale
+        let scale = hub.pane.scale
         ScrollView(Self.axes(of: canvas)) {
             Color.clear
                 .frame(width: content.width, height: content.height)
