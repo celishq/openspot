@@ -187,6 +187,7 @@ extension SpotsModel {
                 landed(true)
                 return ending()
             }
+            closeMenu(keepsFoot: openSheetID == nil)
             if let list, openSheetID != nil, transition.isOpen {
                 let swapped = takeWaitingPush { [weak self] in
                     self?.transition.show(list, moves: true)
@@ -215,7 +216,6 @@ extension SpotsModel {
                 }
                 return
             }
-            closeMenu(keepsFoot: true)
             snap {
                 transition.show(list, moves: true, page: flow.current)
                 holdFieldDrop()

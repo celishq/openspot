@@ -160,6 +160,7 @@ extension SpotsModel {
             waitPush(moving: moving)
             return present(page.spot, moving: moving)
         }
+        if run.route != page.route { closeMenu() }
         guard moving, run.route != page.route else {
             run.show(page)
             return showEdges()

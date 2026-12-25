@@ -99,4 +99,33 @@ final class PanelPageTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         XCTAssertNotNil(model.menu)
     }
+
+    func testTheMenuOfARowEndsWhenItsSheetCloses() async throws {
+        try await openList()
+        openMenu()
+
+        XCTAssertTrue(model.leave("list"))
+
+        XCTAssertNil(model.menu)
+    }
+
+    func testTheMenuOfARowEndsWhenAnotherSheetTakesItsPlace() async throws {
+        try await openList()
+        openMenu()
+
+        XCTAssertTrue(model.push(FlowSheet(spot: "other")))
+        try await wait("the other") { self.model.openSheetID == "other" }
+
+        XCTAssertNil(model.menu)
+    }
+
+    func testTheMenuOfARowEndsWhenItsSpotPushesAPage() async throws {
+        try await openList()
+        openMenu()
+
+        XCTAssertTrue(model.push(FlowSheet(spot: "list", route: "a")))
+        try await wait("the page") { self.titles == ["Detail a"] }
+
+        XCTAssertNil(model.menu)
+    }
 }
