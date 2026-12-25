@@ -7,13 +7,8 @@ enum SpotRecording {
     nonisolated static let capability = Capability(name: "screen")
     nonisolated private static let microphonePane = "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
     nonisolated private static let cameraPane = "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera"
-    private static var session: SpotRecordingSession?
-    private static var ended: ScreenRecording?
+    private static let desk = RecordingDesk()
     private static var termination: (any DispatchSourceSignal)?
-
-    private static var isBusy: Bool {
-        session != nil || ended != nil
-    }
 
     nonisolated static func start(_ capture: ScreenCapture, in folder: URL, stream: FileHandle?) async throws {
         guard let target = try await SpotScreenTarget.target(of: capture.source) else { return }
@@ -53,16 +48,13 @@ enum SpotRecording {
         source.setEventHandler { Task { await SpotRecording.end() } }
         source.resume()
         termination = source
-        capability.serve(isBusy: { await SpotRecording.isBusy }, runMain: { MainActor.assumeIsolated { app.run() }; exit(0) }, handed: { request, handed in
+        capability.serve(isBusy: { await desk.isBusy }, runMain: { MainActor.assumeIsolated { app.run() }; exit(0) }, handed: { request, handed in
             await SpotRecording.answer(to: String(decoding: request, as: UTF8.self), handed: handed)
         })
     }
 
     private static func end() async {
-        if let running = session {
-            session = nil
-            _ = await running.stop()
-        }
+        _ = try? await desk.stop()
         exit(0)
     }
 
@@ -94,33 +86,15 @@ enum SpotRecording {
     private static func respond(to request: RecordingRequest?, handed: FileHandle?) async throws -> TextBlock {
         switch request {
         case .start(let plan)?:
-            if let session {
-                let file = session.status.file
-                let name = file == ScreenRecording.stream ? "stdout" : URL(fileURLWithPath: file).lastPathComponent
-                throw SpotError.fault("Openspot is already recording to \(name). Run `openspot screen record stop` first.")
-            }
             let isStream = plan.file == ScreenRecording.stream
             guard !isStream || handed != nil else { throw SpotError.fault("The recording helper got no stdout to stream to. Run the command again.") }
-            ended = nil
-            session = try await SpotRecordingSession.start(plan, to: isStream ? handed : nil) { stopped, recording in
-                guard session === stopped else { return }
-                session = nil
-                ended = recording
-            }
+            try await desk.start { try await SpotRecordingSession.start(plan, to: isStream ? handed : nil) }
             let group = isStream && getpgrp() == getpid() ? TextBlock.Field(key: "group", value: String(getpid())) : nil
             return TextBlock(fields: [.init(key: "state", value: ScreenRecording.State.recording.rawValue)] + [group].compactMap { $0 })
         case .stop?:
-            if let running = session {
-                session = nil
-                return await running.stop().block
-            }
-            guard let last = ended else {
-                throw SpotError.fault("Openspot is not recording. Start a recording with `openspot screen record start`.")
-            }
-            ended = nil
-            return last.block
+            return try await desk.stop().block
         case .status?:
-            return session?.status.block ?? ended?.block ?? TextBlock(fields: [.init(key: "state", value: ScreenRecording.State.idle.rawValue)])
+            return desk.status?.block ?? TextBlock(fields: [.init(key: "state", value: ScreenRecording.State.idle.rawValue)])
         case nil:
             throw SpotError.fault("The recording helper cannot read this call. Run the command again.")
         }
