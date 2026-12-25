@@ -5,7 +5,6 @@ final class StoreWatch {
     struct Record: Codable, Equatable {
         var account: String
         var releases = Seen<OwnRelease>()
-        var unseen: Set<String> = []
         var updates = Seen<String>()
         var proposals = Seen<String>()
         var removals: StoreRemovals?
@@ -46,10 +45,6 @@ final class StoreWatch {
         record?.removals ?? StoreRemovals()
     }
 
-    var unseen: Set<String> {
-        record?.unseen ?? []
-    }
-
     func wake() {
         loop?.cancel()
         loop = Task { [weak self] in await self?.run() }
@@ -58,12 +53,6 @@ final class StoreWatch {
     func stop() {
         loop?.cancel()
         loop = nil
-    }
-
-    func see(_ spot: String) {
-        guard var next = record, next.unseen.remove(spot) != nil else { return }
-        record = next
-        Self.keep(next, in: places)
     }
 
     private func run() async {
@@ -92,10 +81,8 @@ final class StoreWatch {
         if let updates = read.updates, !next.updates.take(updates).isEmpty { raise(EventName.storeUpdate, String(updates.count)) }
         if let releases = read.releases {
             for release in next.releases.take(Set(releases)) where release.status != .waiting {
-                next.unseen.insert(release.spot)
                 raise(EventName.storeVerdict, release.spot)
             }
-            next.unseen.subtract(releases.filter { $0.status == .waiting }.map(\.spot))
         }
         if let removals = read.removals { next.removals = removals }
         if !hears {
@@ -110,10 +97,10 @@ final class StoreWatch {
     }
 
     private func take(_ next: Record?) {
-        let before = (releases, record?.unseen, record?.removals)
+        let before = (releases, record?.removals)
         record = next
         releases = Dictionary((next?.releases.items ?? []).map { ($0.spot, $0) }) { first, _ in first }
-        if before != (releases, record?.unseen, record?.removals) { changed() }
+        if before != (releases, record?.removals) { changed() }
     }
 
     private struct Read: Sendable {
@@ -152,10 +139,6 @@ final class StoreWatch {
         let file = file(in: places)
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(record).write(to: file, options: .atomic)
-    }
-
-    private static func keep(_ record: Record, in places: AppPlaces) {
-        Task { await write(record, in: places) }
     }
 
     @concurrent
