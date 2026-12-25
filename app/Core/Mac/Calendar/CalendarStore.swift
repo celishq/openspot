@@ -6,7 +6,7 @@ public protocol CalendarStore {
 }
 
 extension CalendarStore {
-    func isAllowed(isInShow: Bool, refusal: String, pane: URL) async throws -> Bool {
+    func isAllowed(isInShow: Bool, refusal: String, pane: URL?) async throws -> Bool {
         var access = access()
         if access == .unasked {
             guard !isInShow else { return false }

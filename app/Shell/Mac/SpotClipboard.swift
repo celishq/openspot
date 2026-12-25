@@ -10,7 +10,6 @@ struct SpotClipboard: MacClipboard {
         self.front = front
     }
 
-    static let accessibility = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
     private static let vKey: CGKeyCode = 9
     private static let cKey: CGKeyCode = 8
     private static let activationChecks = 100
@@ -103,7 +102,7 @@ struct SpotClipboard: MacClipboard {
 
     private func target() throws -> NSRunningApplication {
         guard AXIsProcessTrusted() else {
-            throw SpotError.failed(1, "Openspot cannot paste. Press `⌘V` to paste, or allow Openspot in Accessibility.", fix: URL(string: Self.accessibility)!)
+            throw SpotError.failed(1, "Openspot cannot paste. Press `⌘V` to paste, or allow Openspot in Accessibility.", fix: MacAccess.accessibility.pane)
         }
         guard let target = front?.outside else {
             throw SpotError.fault("Openspot cannot paste. Open the app to paste into, then try again.")

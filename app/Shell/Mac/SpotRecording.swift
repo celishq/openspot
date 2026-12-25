@@ -5,8 +5,6 @@ import OpenspotCore
 @MainActor
 enum SpotRecording {
     nonisolated static let capability = Capability(name: "screen")
-    nonisolated private static let microphonePane = "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
-    nonisolated private static let cameraPane = "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera"
     private static let desk = RecordingDesk()
     private static var termination: (any DispatchSourceSignal)?
 
@@ -17,9 +15,9 @@ enum SpotRecording {
         for input in capture.inputs {
             switch input {
             case .system: break
-            case .mic: try await allow(.audio, "Openspot cannot hear the microphone. Allow Openspot in Microphone, then try again.", microphonePane)
+            case .mic: try await allow(.audio, "Openspot cannot hear the microphone. Allow Openspot in Microphone, then try again.", .microphone)
             case .camera:
-                try await allow(.video, "Openspot cannot see the camera. Allow Openspot in Camera, then try again.", cameraPane)
+                try await allow(.video, "Openspot cannot see the camera. Allow Openspot in Camera, then try again.", .camera)
                 camera = CaptureFile.camera(beside: file).path
             }
         }
@@ -66,9 +64,9 @@ enum SpotRecording {
         throw SpotError.fault(fault)
     }
 
-    nonisolated private static func allow(_ media: AVMediaType, _ fault: String, _ pane: String) async throws {
+    nonisolated private static func allow(_ media: AVMediaType, _ fault: String, _ access: MacAccess) async throws {
         guard AVCaptureDevice.authorizationStatus(for: media) != .authorized else { return }
-        guard await AVCaptureDevice.requestAccess(for: media) else { throw SpotError.failed(1, fault, fix: URL(string: pane)!) }
+        guard await AVCaptureDevice.requestAccess(for: media) else { throw SpotError.failed(1, fault, fix: access.pane) }
     }
 
     private static func answer(to text: String, handed: FileHandle?) async -> Data {

@@ -40,7 +40,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     private(set) var toast: ToastPanel?
     private(set) lazy var keys = GlobalKeys(
         model: model, toggle: { [weak self] in self?.togglePanel() },
-        fault: { [weak self] in self?.model.toast(.failure($0, fix: .settings(.general))) }, fix: { [weak self] in self?.model.toast(.failure($0, fix: .url($1))) }
+        fault: { [weak self] in self?.model.toast(.failure($0, fix: .settings(.general))) }, fix: { [weak self] in self?.model.toast(.failure($0, fix: $1.pane.map(Fix.url))) }
     )
     private(set) lazy var floats = FloatWindows(model: model)
     private(set) lazy var access = AccessWindows(model: model)

@@ -40,7 +40,7 @@ final class SpotWindows: MacWindows {
 
     private func read(of app: String?) throws -> [MacWindow] {
         guard AXIsProcessTrusted() else {
-            throw SpotError.failed(1, "Openspot cannot read your windows. Allow it in Accessibility.", fix: URL(string: SpotClipboard.accessibility)!)
+            throw SpotError.failed(1, "Openspot cannot read your windows. Allow it in Accessibility.", fix: MacAccess.accessibility.pane)
         }
         guard SpotSession.readIsOpen() else { throw SpotError.fault("Openspot cannot read your windows while the screen is locked.") }
         let running = MacApp.running().filter { app == nil || $0.id == app }
