@@ -1,52 +1,10 @@
 import Foundation
 
 extension SpotsModel {
-    public func togglePick(_ id: String) {
-        asOnePress {
-            hub.session.hasListFocus = true
-            hub.toggle(id)
-        }
-    }
-
-    public func extendPick(to id: String) {
-        asOnePress {
-            hub.session.hasListFocus = true
-            hub.extend(to: id)
-        }
-    }
-
-    public func choose(_ ids: Set<String>, isKey: Bool = false) {
-        asOnePress {
-            revealingPane {
-                hub.session.hasListFocus = true
-                hub.choose(ids, isKey: isKey)
-            }
-        }
-    }
-
     public func handleKey(_ key: ActionKey, editing: HubEditing) -> Bool {
         guard !isHubOpen || editing == .none || key.name == "escape" || key.isCommand && key.name.count == 1 else { return false }
         guard key != ActionKey(name: "w", isCommand: true) || hasStoreAsk else { return false }
         return takeZoomKey(key) || handleKey(key)
-    }
-
-    public func findInHub() {
-        asOnePress {
-            hub.search.focusField()
-        }
-    }
-
-    public func takeSearchKey(_ key: ActionKey, editing: HubEditing) -> HubSearchTurn? {
-        guard isHubOpen, menu == nil, !hasStoreAsk, gesture == nil, carry == nil, let turn = hub.search.turn(of: key, editing: editing, isFieldShown: hub.pane.isListShown) else { return nil }
-        asOnePress {
-            switch turn {
-            case .focus: hub.search.focusField()
-            case .clear: searchHub("")
-            case .close: closeHub()
-            case .follow: followSearch()
-            }
-        }
-        return turn
     }
 
     func lightChange(of id: String) {

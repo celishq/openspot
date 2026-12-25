@@ -109,4 +109,11 @@ extension SpotsModel {
         hubStore = nil
         if settingsBook.isOpen { settingsBook.closed() }
     }
+
+    func loadHub(at tab: HubTab) {
+        if !settingsBook.isOpen { settingsBook.open(at: nil) }
+        takeHubItems()
+        hub.reopen(in: HubSession(clock: runs.clock), at: tab)
+        hub.forgetTrail()
+    }
 }
