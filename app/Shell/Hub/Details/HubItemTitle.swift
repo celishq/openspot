@@ -1,0 +1,85 @@
+import OpenspotCore
+import SwiftUI
+
+struct HubItemTitle: PageView {
+    let model: SpotsModel
+    let item: HubListItem
+
+    var body: some View {
+        bare {
+            VStack(alignment: .leading, spacing: SpotTokens.hubHeroGap) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: SpotTokens.hubHeroGap) {
+                        words
+                        Spacer(minLength: 0)
+                        button
+                    }
+                    VStack(alignment: .leading, spacing: SpotTokens.pageHeroGap) {
+                        words
+                        button
+                    }
+                }
+                if let note = item.note {
+                    Text(note)
+                        .font(SpotType.pageLine)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private var words: some View {
+        HStack(spacing: SpotTokens.pageRowGap) {
+            HubItemIcon(model: model, kind: item.kind, side: SpotTokens.pageCompactTile)
+            VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
+                Text(item.title)
+                    .font(SpotType.pageHero)
+                    .foregroundStyle(.primary)
+                if !item.line.isEmpty {
+                    Text(item.line)
+                        .font(SpotType.pageLine)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .fixedSize()
+        .textCase(nil)
+    }
+
+    @ViewBuilder
+    private var button: some View {
+        if let action = item.offer {
+            if action == .openInSpots {
+                Button(action.title) { model.takeOffer() }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
+                    .fixedSize()
+            } else if case .judged = action {
+                Button(action.title) {}
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
+                    .disabled(true)
+                    .fixedSize()
+            } else {
+                let isRunning = item.act != nil && item.act != .judging(.rejected)
+                HStack(spacing: SpotTokens.hubHeroGap) {
+                    if item.proposal != nil {
+                        HubRejectButton(model: model, item: item)
+                    }
+                    Button { model.takeOffer() } label: {
+                        HubOfferLabel(title: action.title, isRunning: isRunning)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
+                    .disabled(item.act != nil)
+                    .accessibilityLabel(isRunning ? item.act?.title ?? action.title : action.title)
+                    .fixedSize()
+                }
+            }
+        }
+    }
+}

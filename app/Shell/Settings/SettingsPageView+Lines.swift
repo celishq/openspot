@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-extension SettingsView {
+extension SettingsPageView {
     func settingLine(_ row: SettingRow) -> some View {
         Group {
             if row.kind == .files || row.kind == .list || row.kind == .channels {
@@ -71,17 +71,6 @@ extension SettingsView {
         }
     }
 
-    func textField(_ row: SettingRow) -> some View {
-        TextField("", text: draft(row), prompt: Text(row.default ?? SettingValue.unset.word))
-            .labelsHidden()
-            .focused($field, equals: row.item)
-            .onSubmit {
-                submit(row, drafts[row.item] ?? row.value ?? "")
-                field = nil
-            }
-            .onKeyPress(.escape) { leave(row) }
-    }
-
     @ViewBuilder
     func value(of row: SettingRow) -> some View {
         switch row.kind {
@@ -90,9 +79,7 @@ extension SettingsView {
         case .toggle:
             switchToggle("", isOn: Binding(get: { book.value(of: row).isOn }, set: { isOn in act { await $0.set(row, on: isOn) } }))
         case .field, .text:
-            textField(row)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: SpotTokens.pageFieldWidth)
+            SettingTextField(row: row, book: book, isBoxed: false)
         case .choice where row.isSegmented:
             ViewThatFits(in: .horizontal) {
                 SpotSegments(row.title, selection: choice(row), choices: row.choices)
@@ -122,29 +109,52 @@ extension SettingsView {
     }
 
     private func choice(_ row: SettingRow) -> Binding<String> {
-        Binding(get: { book.value(of: row).text }, set: { submit(row, $0) })
+        Binding(get: { book.value(of: row).text }, set: { value in act { await $0.set(row, to: value) } })
     }
 
-    private func draft(_ row: SettingRow) -> Binding<String> {
-        Binding(get: { drafts[row.item] ?? row.value ?? "" }, set: { drafts[row.item] = row.draft($0) })
+    func keyLine(_ row: SettingRow, isOutOfSpot: Bool = false) -> some View {
+        HStack(spacing: SpotTokens.pageValueGap) {
+            if isOutOfSpot, let spot = book.spots.standing(row.spot)?.spot {
+                SpotIcon(spot: spot, side: SpotTokens.pageRowTile)
+            } else {
+                rowTile(row)
+            }
+            titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.title, book.rows.keyNote(of: row.item) ?? "")
+            Spacer(minLength: SpotTokens.pageTrailingGap)
+            keycaps(row)
+        }
+        .settingsTarget(row.item, of: book)
     }
 
-    private func submit(_ row: SettingRow, _ value: String) {
-        drafts[row.item] = nil
-        act { await $0.set(row, to: value) }
-    }
-
-    private func leave(_ row: SettingRow) -> KeyPress.Result {
-        if drafts[row.item] != nil { drafts[row.item] = nil }
-        field = nil
-        return .handled
-    }
-
-    func title(of section: SettingsPage.Section) -> some View {
-        title(.lead, EmptyView(), section.title, section.line) {}
-    }
-
-    func row<Content: View>(open page: SettingsPage, @ViewBuilder _ content: () -> Content) -> some View {
-        row(action: { model.openSettingsPage(page) }, content)
+    func keycaps(_ row: SettingRow) -> some View {
+        let caps = book.value(of: row).caps
+        let clash = book.rows.clash(of: row.item) != nil
+        let isRecording = book.recording == row.item
+        let ink: Color = isRecording ? .accentColor : clash ? SpotTheme.settingsClash : caps.isEmpty ? .secondary : .primary
+        return ZStack(alignment: .trailing) {
+            Button {
+                book.startRecording(row)
+            } label: {
+                Text(isRecording ? (row.isSpotKey ? "Type Shortcut or Shake" : "Type Shortcut") : caps.isEmpty ? "Record Shortcut" : caps.joined())
+                    .font(caps.isEmpty || isRecording ? SpotType.pageLine : SpotType.pageCap)
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
+                    .frame(maxWidth: SpotTokens.pageRecordWidth, minHeight: SpotTokens.pageRecordHeight, maxHeight: SpotTokens.pageRecordHeight)
+                    .modifier(SettingsControlBox(isActive: isRecording, isClash: clash))
+            }
+            .buttonStyle(.plain)
+            .modifier(SpotShake(count: { [book] in book.clashes(of: row.item) }))
+            .help(isRecording ? "Press Esc to keep the shortcut, or Delete to remove it" : row.isSpotKey ? "Record a shortcut, a tap of one key such as ⌥, or a shake of the mouse" : "Record a new shortcut")
+            if !caps.isEmpty, !isRecording {
+                Button { act { await $0.remove(row) } } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(SpotType.pageLine)
+                        .foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, SpotTokens.pageRecordClear)
+                .help("Remove the shortcut")
+            }
+        }
     }
 }

@@ -1,8 +1,12 @@
 import OpenspotCore
 import SwiftUI
 
-extension SettingsView {
-    var lookPage: some View {
+struct SettingsLookPage: SettingsPageView {
+    let model: SpotsModel
+    @Binding var wish: ThemeWish
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
         Group {
             title(of: .look)
             bare {
@@ -75,34 +79,11 @@ extension SettingsView {
     }
 
     private var makeTile: some View {
-        lookTile("Make a Theme", help: "Describe a theme and get a prompt for your coding agent", isDashed: true, action: { isThemeAsked = true }) {
+        lookTile("Make a Theme", help: "Describe a theme and get a prompt for your coding agent", isDashed: true, action: { wish.isAsked = true }) {
             Image(systemName: "plus")
                 .frame(width: SpotTokens.pageLookSwatch)
             Text("Make a Theme")
         }
         .foregroundStyle(.secondary)
-    }
-
-    var themeForm: some View {
-        Dialog(title: "Make a theme", line: "Describe the look you want. Copy the prompt, and give it to your coding agent.", symbol: SettingsPage.Section.look.symbol, color: SpotTheme.settings(.look)) {
-            TextField("Warm colours, round corners, clear glass", text: $themeWish, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
-                .lineLimit(SpotTokens.pageWishLines, reservesSpace: true)
-                .onChange(of: themeWish) { isThemeCopied = false }
-        } buttons: {
-            Button("Cancel") { isThemeAsked = false }
-                .keyboardShortcut(.cancelAction)
-            Button(isThemeCopied ? "✓ Copied" : "Copy Prompt") { copyThemePrompt() }
-                .dialogMain(key: .init(.return, modifiers: .command))
-        }
-    }
-
-    private func copyThemePrompt() {
-        let words = themeWish
-        act { book in
-            guard let prompt = await book.themePrompt(words: words) else { return }
-            try? SpotClipboard().copy(text: prompt)
-            isThemeCopied = true
-        }
     }
 }

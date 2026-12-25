@@ -21,8 +21,8 @@ struct HubDetails: View {
     private var page: some View {
         if model.hub.choice.count > 1 {
             HubChoicePage(model: model)
-        } else if model.hub.pageItem != nil {
-            HubItemPage(model: model)
+        } else if let item = model.hub.pageItem {
+            HubItemPage(model: model, item: item)
         } else {
             HubOverviewPage(model: model)
         }

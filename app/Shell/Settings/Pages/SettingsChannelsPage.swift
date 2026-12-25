@@ -1,11 +1,15 @@
 import OpenspotCore
 import SwiftUI
 
-extension SettingsView {
+struct SettingsChannelsPage: SettingsPageView {
+    let model: SpotsModel
+    @State private var channel: String?
+    @State private var channelName = ""
+    @State private var asksNewAddress = false
+
     private static let keeps = [(600, "10 minutes"), (3_600, "1 hour"), (Channel.usualKeep, "1 day"), (Channel.longestKeep, "7 days")]
 
-    @ViewBuilder
-    var channelsPage: some View {
+    var body: some View {
         let channels = book.channels
         title(of: .channels)
         group(nil) {

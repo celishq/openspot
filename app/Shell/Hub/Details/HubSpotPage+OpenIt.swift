@@ -1,15 +1,17 @@
 import OpenspotCore
 import SwiftUI
 
-extension SettingsView {
+extension HubSpotPage {
     @ViewBuilder
-    func openItGroup(_ rows: [SpotOpenRow], alias: SettingRow?, _ item: HubListItem) -> some View {
+    var openIt: some View {
+        let rows = book.rows.openRows(of: standing.id, hasPanel: item.panelAct != nil)
+        let alias = book.rows.aliasRow(of: standing.id)
         if !rows.isEmpty || alias != nil {
             group("Open It") {
                 let search = rows.first { $0.place == .search }
                 let isSearchOff = search?.toggle.map { !book.value(of: $0).isOn } == true
                 ForEach(rows) { row in
-                    openLine(row, item)
+                    openLine(row)
                         .disabled(row.place == .searchItems && isSearchOff)
                         .modifier(PointedRow(isPointed: { [model] in model.hub.session.pointedPlace?.place == row.place }, point: { [model] isOver in
                             if isOver { model.pointPlace(row.place) } else { model.leavePlace(row.place) }
@@ -30,11 +32,7 @@ extension SettingsView {
             Text(row.title)
             SettingsInfo(text: "A short word that puts this spot first when you type it in the search.")
             Spacer(minLength: SpotTokens.pageTrailingGap)
-            textField(row)
-                .textFieldStyle(.plain)
-                .padding(.horizontal, SpotTokens.pageTrailingGap)
-                .frame(width: SpotTokens.pageOpenFieldWidth, height: SpotTokens.pageRecordHeight)
-                .modifier(SettingsControlBox(isActive: field == row.item))
+            SettingTextField(row: row, book: book, isBoxed: true)
         }
         .disabled(isSearchOff)
         .settingsTarget(row.item, of: book)
@@ -43,7 +41,7 @@ extension SettingsView {
         }))
     }
 
-    private func openLine(_ row: SpotOpenRow, _ item: HubListItem) -> some View {
+    private func openLine(_ row: SpotOpenRow) -> some View {
         HStack(spacing: SpotTokens.pageValueGap) {
             Text(row.title)
                 .lineLimit(1)
@@ -54,7 +52,7 @@ extension SettingsView {
             if let key = row.key {
                 keycaps(key)
             }
-            openControl(row, item)
+            openControl(row)
                 .frame(width: SpotTokens.pageSwitchWidth, alignment: .trailing)
         }
         .help(row.key?.title ?? row.toggle?.title ?? row.title)
@@ -62,7 +60,7 @@ extension SettingsView {
     }
 
     @ViewBuilder
-    private func openControl(_ row: SpotOpenRow, _ item: HubListItem) -> some View {
+    private func openControl(_ row: SpotOpenRow) -> some View {
         switch row {
         case .panel:
             switchToggle(SpotPlace.panel.name, isOn: Binding(get: { item.panel == .on }, set: { [model] in model.setOnPanel($0, of: [item.id]) }))

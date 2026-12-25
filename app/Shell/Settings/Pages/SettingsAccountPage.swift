@@ -1,9 +1,12 @@
 import OpenspotCore
 import SwiftUI
 
-extension SettingsView {
-    @ViewBuilder
-    var accountPage: some View {
+struct SettingsAccountPage: SettingsPageView {
+    let model: SpotsModel
+    @Binding var step: SettingsAccountSheet.Step?
+    @State private var editsChop = false
+
+    var body: some View {
         if let account = book.account, account.signedIn {
             if book.isAuthorSettled {
                 signedIn(account)
