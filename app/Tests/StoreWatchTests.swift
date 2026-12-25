@@ -55,6 +55,7 @@ final class StoreWatchTests: XCTestCase {
 
     func testAVerdictAfterTheFirstReadRaisesItsEventAndMarksItsSpotUntilSeen() async throws {
         let release = try await publish()
+        let cups = SpotListing(release)
         let watch = watch(on: "author")
         let first = await watch.check()
         XCTAssertEqual(raised, [])
@@ -64,11 +65,11 @@ final class StoreWatchTests: XCTestCase {
         _ = try await call(["store", "approve", release.id], on: "admin")
         let next = await watch.check()
         XCTAssertEqual(raised, ["openspot.store.verdict cups"])
-        XCTAssertEqual(watch.unseen, ["cups"])
-        XCTAssertEqual(watch.releases["cups"]?.status, .approved)
+        XCTAssertEqual(watch.unseen, [cups])
+        XCTAssertEqual(watch.releases[cups]?.status, .approved)
         XCTAssertEqual(next, clock.time.addingTimeInterval(StoreWatch.storeEvery))
 
-        watch.see("cups")
+        watch.see(cups)
         XCTAssertEqual(watch.unseen, [])
         try await wait("the watch keeps that you saw the verdict", until: { StoreWatch.readRecord(in: self.places("author"))?.unseen == [] })
         let later = self.watch(on: "author")

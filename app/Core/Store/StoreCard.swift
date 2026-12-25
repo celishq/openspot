@@ -9,7 +9,7 @@ public struct StoreCard: Identifiable, Equatable, Sendable {
     public let version: Int?
     public let updated: String?
     public let published: Date?
-    let listing: SpotListing?
+    var listing: SpotListing?
     public internal(set) var ownership = SpotOwnership.others
 
     init(id: String, spot: Spot, copy: SpotCopy, author: String? = nil, version: Int? = nil, updated: String? = nil, published: Date? = nil, listing: SpotListing? = nil, drawsViews: Bool = true) {

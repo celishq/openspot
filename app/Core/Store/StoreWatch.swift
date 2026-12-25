@@ -5,7 +5,7 @@ final class StoreWatch {
     struct Record: Codable, Equatable {
         var account: String
         var releases = Seen<OwnRelease>()
-        var unseen: Set<String> = []
+        var unseen: Set<SpotListing> = []
         var updates = Seen<String>()
         var proposals = Seen<String>()
         var removals: StoreRemovals?
@@ -23,7 +23,7 @@ final class StoreWatch {
     private let raise: @MainActor (String, String?) -> Void
     private let changed: @MainActor () -> Void
     private(set) var record: Record?
-    private(set) var releases: [String: OwnRelease] = [:]
+    private(set) var releases: [SpotListing: OwnRelease] = [:]
     private var loop: Task<Void, Never>?
 
     init(
@@ -46,7 +46,7 @@ final class StoreWatch {
         record?.removals ?? StoreRemovals()
     }
 
-    var unseen: Set<String> {
+    var unseen: Set<SpotListing> {
         record?.unseen ?? []
     }
 
@@ -60,8 +60,8 @@ final class StoreWatch {
         loop = nil
     }
 
-    func see(_ spot: String) {
-        guard var next = record, next.unseen.remove(spot) != nil else { return }
+    func see(_ listing: SpotListing) {
+        guard var next = record, next.unseen.remove(listing) != nil else { return }
         record = next
         Self.keep(next, in: places)
     }
@@ -92,10 +92,10 @@ final class StoreWatch {
         if let updates = read.updates, !next.updates.take(updates).isEmpty { raise(EventName.storeUpdate, String(updates.count)) }
         if let releases = read.releases {
             for release in next.releases.take(Set(releases)) where release.status != .waiting {
-                next.unseen.insert(release.spot)
+                next.unseen.insert(release.listing)
                 raise(EventName.storeVerdict, release.spot)
             }
-            next.unseen.subtract(releases.filter { $0.status == .waiting }.map(\.spot))
+            next.unseen.subtract(releases.filter { $0.status == .waiting }.map(\.listing))
         }
         if let removals = read.removals { next.removals = removals }
         if !hears {
@@ -112,7 +112,7 @@ final class StoreWatch {
     private func take(_ next: Record?) {
         let before = (releases, record?.unseen, record?.removals)
         record = next
-        releases = Dictionary((next?.releases.items ?? []).map { ($0.spot, $0) }) { first, _ in first }
+        releases = Dictionary((next?.releases.items ?? []).map { ($0.listing, $0) }) { first, _ in first }
         if before != (releases, record?.unseen, record?.removals) { changed() }
     }
 

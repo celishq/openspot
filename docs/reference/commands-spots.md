@@ -546,7 +546,7 @@ key only its own.
 `openspot store releases [--json]`
 
 It covers each spot you own or are an author of, and prints the release's `spot`, `title`, `version`, `state` and
-`event`. It needs no Touch ID.
+`event`. `--json` adds `account`, the id of the account that owns it. It needs no Touch ID.
 
 `state` is `waiting`, `approved`, `rejected` or `removed`. A rejection adds `reason`, the admin's words, and so does a
 removal by an admin.

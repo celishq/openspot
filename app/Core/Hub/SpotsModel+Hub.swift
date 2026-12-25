@@ -353,11 +353,11 @@ extension SpotsModel {
                 item.updated = card?.updated
                 item.isEdited = card?.copy == .edited
                 item.isRunning = entry.isActive
-                if card?.ownership == .yours { item.inStore = storeWatch?.releases[entry.id].map { .released($0.version, $0.status) } ?? .notPublished }
+                if card?.ownership == .yours { item.inStore = card?.listing.flatMap { storeWatch?.releases[$0] }.map { .released($0.version, $0.status) } ?? .notPublished }
                 item.act = storeAct(on: entry.id)
                 item.listing = card?.listing
                 if card?.ownership == .yours, let listing = card?.listing, removals.own.contains(listing) { item.removalRight = .owner }
-                item.attention = waiting[entry.id] != nil ? .permission : card?.ownership == .yours && storeWatch?.unseen.contains(entry.id) == true ? .newVerdict : nil
+                item.attention = waiting[entry.id] != nil ? .permission : card?.ownership == .yours && card?.listing.map { storeWatch?.unseen.contains($0) == true } == true ? .newVerdict : nil
                 item.standing = HubStanding(panel: placed.contains(entry.id) ? .on : arranges(entry) ? .off : .none, hasUpdate: updates.contains(entry.id), fix: waiting[entry.id] ?? nil)
                 item.canRemove = canRemove(entry.id)
                 item.search = Self.foundItem(entry).searchText
@@ -417,7 +417,7 @@ extension SpotsModel {
         case .spot:
             settingsBook.readSettingItems(of: item.id)
             showInstalledPage(item.id)
-            storeWatch?.see(item.id)
+            if let listing = item.listing { storeWatch?.see(listing) }
         case .store: showStorePage(item.id)
         }
     }

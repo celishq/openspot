@@ -70,6 +70,7 @@ extension Store {
             let proof = places.readProof(of: item.spot)
             var card = card(id: item.id, spot: item.spot, copy: item.copy, proof: proof, updated: item.revision?.day(now: now), in: places)
             card.ownership = SpotOwnership.read(item.spot, proof: proof, account: account, in: places.spots)
+            if card.ownership == .yours, let account { card.listing = places.readListing(of: item.spot, by: account, signed: proof) }
             return card
         }
         let had = Dictionary(own.map { ($0.id, $0) }) { first, _ in first }

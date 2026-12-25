@@ -114,6 +114,10 @@ public struct AppPlaces: Sendable {
         SpotLineage(of: spot.folder, in: proofs).readSigned()
     }
 
+    func readListing(of spot: Spot, by account: String, signed: SpotProof?) -> SpotListing {
+        SpotLineage(of: spot.folder, in: proofs).readListing(of: account, named: spot.id, signed: signed)
+    }
+
     public func readAuthor(account: String, handle: String?) -> Author {
         Author(account: account, handle: handle, chop: chop(of: account).read(), isConfirmed: handle != nil && knownHandles.read(account) == handle)
     }

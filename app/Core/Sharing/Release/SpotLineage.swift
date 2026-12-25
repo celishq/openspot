@@ -19,6 +19,10 @@ struct SpotLineage {
             .max { $0.last.event.createdAt < $1.last.event.createdAt } ?? installed
     }
 
+    func readListing(of account: String, named id: String, signed: SpotProof?) -> SpotListing {
+        [signed, readFollowed(by: account)].compactMap(\.self).first { $0.accepts(account) }.map { SpotListing($0) } ?? SpotListing(spot: spot ?? id, account: account)
+    }
+
     func readBase(of owner: String?, for package: SpotPackage) -> SpotProof? {
         let followed = readFollowed(by: owner)
         let files = SpotDigest(package.releaseFiles)

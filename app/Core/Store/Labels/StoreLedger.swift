@@ -22,7 +22,7 @@ struct StoreLedger: Sendable {
     func own(of account: String?, signedBy key: String) -> [OwnRelease] {
         let own = releases.filter { $0.event.publicKey == key || $0.proof.accepts(account) }
         return SpotListing.newest(own).values.sorted { $0.last.spot < $1.last.spot }.map { release in
-            OwnRelease(spot: release.last.spot, title: release.title, event: release.id, version: release.last.version, status: labels.status(of: release))
+            OwnRelease(spot: release.last.spot, account: release.proof.owner.id, title: release.title, event: release.id, version: release.last.version, status: labels.status(of: release))
         }
     }
 }
