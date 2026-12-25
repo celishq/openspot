@@ -39,6 +39,7 @@ public struct SpotEvent: Equatable, Sendable {
         SpotEvent(name: EventName.deviceConnect, takesValue: true, words: "when a USB device connects"),
         SpotEvent(name: EventName.calendarChange, takesValue: false, words: "when an event of your calendars changes", days: 14),
         SpotEvent(name: EventName.remindersChange, takesValue: false, words: "when a reminder changes", days: 14),
+        SpotEvent(name: EventName.folderChange, takesValue: true, words: "when a folder you chose for it changes", runsAlone: true),
         SpotEvent(name: EventName.windowOpen, takesValue: true, words: "when a window of an app opens", runsAlone: true, needs: .windows),
         SpotEvent(name: EventName.windowClose, takesValue: true, words: "when a window of an app closes", runsAlone: true, needs: .windows),
         SpotEvent(name: EventName.channelMessage, takesValue: true, words: "when a message comes to a channel you picked", runsAlone: true),

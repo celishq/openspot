@@ -250,6 +250,7 @@ final class FakeHost: SpotsHost {
         }
         asides.append(front == .hub)
         rooms.append(front == .hub ? "aside" : "show")
+        if front == .panel, model?.isShown == false { model?.panelWillShow() }
     }
 
     func closeHubWindow() {

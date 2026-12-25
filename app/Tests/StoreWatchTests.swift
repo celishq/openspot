@@ -53,7 +53,7 @@ final class StoreWatchTests: XCTestCase {
         return try StoreRelease(event: XCTUnwrap(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).last))
     }
 
-    func testAVerdictAfterTheFirstReadRaisesItsEventAndMarksItsSpotUntilSeen() async throws {
+    func testAVerdictAfterTheFirstReadRaisesItsEventOnce() async throws {
         let release = try await publish()
         let cups = SpotListing(release)
         let watch = watch(on: "author")
@@ -65,37 +65,11 @@ final class StoreWatchTests: XCTestCase {
         _ = try await call(["store", "approve", release.id], on: "admin")
         let next = await watch.check()
         XCTAssertEqual(raised, ["openspot.store.verdict cups"])
-        XCTAssertEqual(watch.unseen, [cups])
         XCTAssertEqual(watch.releases[cups]?.status, .approved)
         XCTAssertEqual(next, clock.time.addingTimeInterval(StoreWatch.storeEvery))
 
-        watch.see(cups)
-        XCTAssertEqual(watch.unseen, [])
-        try await wait("the watch keeps that you saw the verdict", until: { StoreWatch.readRecord(in: self.places("author"))?.unseen == [] })
-        let later = self.watch(on: "author")
-        _ = await later.check()
-        XCTAssertEqual(later.unseen, [])
+        _ = await self.watch(on: "author").check()
         XCTAssertEqual(raised, ["openspot.store.verdict cups"])
-    }
-
-    func testAVerdictSeenWhileACheckReadsStaysSeen() async throws {
-        let release = try await publish()
-        let watch = watch(on: "author")
-        _ = await watch.check()
-        _ = try await approve(release)
-        _ = await watch.check()
-        XCTAssertEqual(watch.unseen.count, 1)
-        let asks = relay.asks
-        let held = relay.holdAsks()
-        let check = Task { await watch.check() }
-        try await wait("the check asks the relay") { self.relay.asks > asks }
-
-        for spot in watch.unseen { watch.see(spot) }
-        held.finish()
-        _ = await check.value
-
-        XCTAssertEqual(watch.unseen.count, 0)
-        try await wait("the watch keeps that you saw the verdict") { StoreWatch.readRecord(in: self.places("author"))?.unseen.isEmpty == true }
     }
 
     func testTheFirstReadOnAMacRaisesNoVerdictThatCameBefore() async throws {

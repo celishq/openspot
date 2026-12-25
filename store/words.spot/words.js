@@ -416,7 +416,7 @@ function frame(book, session, now, deck) {
   const pages = session.pages(book, now)
   const hasDecks = book.decks.length > 1
   return [
-    { frame: "", class: "gap-inner", ...(pages.length ? { rows: "2" } : {}) },
+    { frame: "", class: "gap-inner" },
     ...(pages.length ? [{ box: "due", role: "stack", class: "grow sheet:hidden", children: pages.map((page) => sidePage(page, hasDecks)) }] : []),
     ...(hasDecks ? [deckMenu(book, deck)] : []),
     ...(book.words.length ? [wordList(book.wordsOf(deck), hasDecks && !deck, now), { button: "prompt", class: "card:hidden", title: "Copy Prompt for Your Agent", icon: "doc.on.doc", scope: "spot" }] : [guide()]),

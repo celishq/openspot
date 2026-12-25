@@ -5,7 +5,6 @@ final class StoreWatch {
     struct Record: Codable, Equatable {
         var account: String
         var releases = Seen<OwnRelease>()
-        var unseen: Set<SpotListing> = []
         var updates = Seen<String>()
         var proposals = Seen<String>()
         var removals: StoreRemovals?
@@ -26,7 +25,6 @@ final class StoreWatch {
     private(set) var releases: [SpotListing: OwnRelease] = [:]
     private var loop: Task<Void, Never>?
     private var hearing: Task<Void, Never>?
-    private var keeping: Task<Void, Never>?
 
     init(
         places: AppPlaces, clock: RunClock, account: @escaping @MainActor () -> Account, hearsProposals: @escaping @MainActor () -> Bool,
@@ -46,10 +44,6 @@ final class StoreWatch {
 
     var removals: StoreRemovals {
         record?.removals ?? StoreRemovals()
-    }
-
-    var unseen: Set<SpotListing> {
-        record?.unseen ?? []
     }
 
     func wake() {
@@ -73,12 +67,6 @@ final class StoreWatch {
         stop()
     }
 
-    func see(_ listing: SpotListing) {
-        guard var next = record, next.unseen.remove(listing) != nil else { return }
-        record = next
-        _ = keep(next)
-    }
-
     private func run() async {
         while !Task.isCancelled {
             guard let due = await check(), !Task.isCancelled else { return }
@@ -92,7 +80,6 @@ final class StoreWatch {
         guard let id = await Self.accountID(of: places) else {
             guard !Task.isCancelled else { return nil }
             take(nil)
-            await keeping?.value
             await Self.forget(in: places)
             return nil
         }
@@ -108,10 +95,8 @@ final class StoreWatch {
         if let updates = read.updates, !next.updates.take(updates).isEmpty { raise(EventName.storeUpdate, String(updates.count)) }
         if let releases = read.releases {
             for release in next.releases.take(Set(releases)) where release.status != .waiting {
-                next.unseen.insert(release.listing)
                 raise(EventName.storeVerdict, release.spot)
             }
-            next.unseen.subtract(releases.filter { $0.status == .waiting }.map(\.listing))
         }
         if let removals = read.removals { next.removals = removals }
         if !hears {
@@ -120,16 +105,16 @@ final class StoreWatch {
             raise(EventName.storeProposal, nil)
         }
         take(next)
-        if next != last { await keep(next).value }
+        if next != last { await Self.write(next, in: places) }
         let isPending = releases.values.contains { $0.status == .waiting }
         return now.addingTimeInterval(min(isPending ? Self.pendingEvery : Self.storeEvery, hears ? Self.queueEvery : Self.storeEvery))
     }
 
     private func take(_ next: Record?) {
-        let before = (releases, record?.unseen, record?.removals)
+        let before = (releases, record?.removals)
         record = next
         releases = Dictionary((next?.releases.items ?? []).map { ($0.listing, $0) }) { first, _ in first }
-        if before != (releases, record?.unseen, record?.removals) { changed() }
+        if before != (releases, record?.removals) { changed() }
     }
 
     private struct Read: Sendable {
@@ -168,15 +153,6 @@ final class StoreWatch {
         let file = file(in: places)
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(record).write(to: file, options: .atomic)
-    }
-
-    private func keep(_ record: Record) -> Task<Void, Never> {
-        let task = Task { [places, keeping] in
-            await keeping?.value
-            await Self.write(record, in: places)
-        }
-        keeping = task
-        return task
     }
 
     @concurrent

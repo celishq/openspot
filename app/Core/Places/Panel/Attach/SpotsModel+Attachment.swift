@@ -2,7 +2,10 @@ import Foundation
 
 extension SpotsModel {
     func openAttachment() {
-        guard !isAttachmentOpen else { return runs.panelOpened() }
+        guard !isAttachmentOpen else {
+            SpotRun.appLog.info("The panel opened again before it had closed, so no spot was asked for an attachment.")
+            return runs.panelOpened()
+        }
         isAttachmentOpen = !isWarming
         heldArrivals = []
         let wasOn = attachments.isOn
@@ -17,6 +20,10 @@ extension SpotsModel {
         if wasOn { updateVisible() }
         watchAttachmentEnd()
         runs.panelOpened(showsToEnd: isWarming, over: front?.id, feedsAttachment: feeds)
+    }
+
+    func endAttachmentOpening() {
+        isAttachmentOpen = false
     }
 
     func takeAttachment(_ value: Thing, of id: String, until: Date? = nil) {

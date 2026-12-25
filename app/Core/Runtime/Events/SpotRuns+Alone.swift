@@ -6,9 +6,9 @@ extension SpotRuns {
         heldAsks = []
     }
 
-    func tell(_ name: String, _ value: String?, holds: Bool = false) {
+    func tell(_ name: String, _ value: String?, holds: Bool = false, to hears: (Spot) -> Bool = { _ in true }) {
         if !schedule.isRead { schedule.read() }
-        for sheet in byID.values where sheet.spot.triggers.runs(name, value: value) {
+        for sheet in byID.values where sheet.spot.triggers.runs(name, value: value) && hears(sheet.spot) {
             let id = sheet.spot.id
             guard mayRunAlone(id) else {
                 heldAsks.insert(id)

@@ -62,6 +62,16 @@ final class WordsPanelTests: PanelCase {
         XCTAssertTrue(model.isShown)
     }
 
+    func testTheCardIsFourByTwoAndOffersNoOtherSize() async throws {
+        try keep("sol")
+        await openPanel()
+        try await wait("the word on the card") { self.node("sol.front.word") == "sol" }
+
+        let card = try XCTUnwrap(model.card(id: "words"))
+        XCTAssertEqual(card.size, .large)
+        XCTAssertEqual(model.sizes(of: card), [.large])
+    }
+
     func testTheFirstWordComesFromTheFormOfTheGuideAndThenTheListShowsIt() async throws {
         await openPanel()
         model.press("words")

@@ -354,7 +354,7 @@ extension SpotsModel {
                 item.act = storeAct(on: entry.id)
                 item.listing = card?.listing
                 if card?.ownership == .yours, let listing = card?.listing, removals.own.contains(listing) { item.removalRight = .owner }
-                item.attention = waiting[entry.id] != nil ? .permission : card?.ownership == .yours && card?.listing.map { storeWatch?.unseen.contains($0) == true } == true ? .newVerdict : nil
+                item.attention = waiting[entry.id] != nil ? .permission : nil
                 item.standing = HubStanding(panel: placed.contains(entry.id) ? .on : arranges(entry) ? .off : .none, hasUpdate: updates.contains(entry.id), fix: waiting[entry.id] ?? nil)
                 item.canRemove = canRemove(entry.id)
                 item.search = Self.foundItem(entry).searchText
@@ -414,7 +414,6 @@ extension SpotsModel {
         case .spot:
             settingsBook.readSettingItems(of: item.id)
             showInstalledPage(item.id)
-            if let listing = item.listing { storeWatch?.see(listing) }
         case .store: showStorePage(item.id)
         }
     }

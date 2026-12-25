@@ -10,6 +10,7 @@ public enum EventName {
     public static let systemLoad = "openspot.system.load"
     public static let powerChange = "openspot.power.change"
     public static let diskMount = "openspot.disk.mount"
+    public static let folderChange = "openspot.folder.change"
     public static let deviceConnect = "openspot.device.connect"
     public static let windowOpen = "openspot.window.open"
     public static let windowClose = "openspot.window.close"
