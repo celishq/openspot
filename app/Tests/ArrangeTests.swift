@@ -518,4 +518,20 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(place(of: "b")?.cell, moved)
         XCTAssertEqual(model.arrangement.isInSearch(of: "b"), false)
     }
+
+    func testArrangeThatEndsSelectsTheCardAtTheTopLeft() async throws {
+        try await spots(["a", "b"])
+        _ = try model.files.config.change {
+            $0.arrangement.set(cell: PanelCell(row: 1, column: 0), of: "a", columns: 4)
+            $0.arrangement.set(cell: PanelCell(row: 0, column: 0), of: "b", columns: 4)
+        }
+        await model.reload()
+        showPanel()
+        XCTAssertEqual(model.selectedEntry?.id, "b")
+
+        model.beginQuickArrange()
+        model.endArranging(moving: false)
+
+        XCTAssertEqual(model.selectedEntry?.id, "b")
+    }
 }

@@ -86,7 +86,7 @@ extension SpotsModel {
             gesture = nil
             carry = nil
             pointerMove = nil
-            selection = .card(0)
+            cardPick = .first
             forgetArrangements()
             updateVisible()
         }
@@ -126,7 +126,7 @@ extension SpotsModel {
                 return toast(.failure("Openspot could not save the columns. \(Self.reason(error))"))
             }
             panel = next
-            if selectedEntry == nil { selection = .card(0) }
+            if selectedEntry == nil { cardPick = .first }
             keepUndo(of: before, as: .columns)
         }
     }

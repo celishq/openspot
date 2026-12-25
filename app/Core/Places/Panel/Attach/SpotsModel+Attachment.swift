@@ -130,7 +130,7 @@ extension SpotsModel {
         change(motion, {
             attachments = next
             guard turns else { return }
-            selection = .card(0)
+            cardPick = .first
             showVisible()
             showChipMenu()
         })
