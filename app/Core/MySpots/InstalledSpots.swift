@@ -22,7 +22,7 @@ public struct InstalledSpots: Sendable {
     }
 
     func update(_ id: String?, isConfirmed: Bool, reviewed: ReviewedFiles? = nil, seen: [String: String]? = nil) async throws -> String {
-        guard let id else { return try await all(isConfirmed: isConfirmed, seen: seen) }
+        guard let id else { return try await update(ids: updatable().map { SpotID(path: $0.paths.first ?? $0.source).name }, isConfirmed: isConfirmed, seen: seen) }
         let entry = try entry(id)
         let name = name(of: entry)
         let state = Self.state(of: entry, in: spots, lock: lock)?.state
@@ -97,26 +97,24 @@ public struct InstalledSpots: Sendable {
         return (try? lock.entries()) != before
     }
 
-    private func all(isConfirmed: Bool, seen: [String: String]?) async throws -> String {
+    func update(ids: [String], isConfirmed: Bool = false, seen: [String: String]? = nil) async throws -> String {
         var said = ""
         var faults = ""
-        for entry in try updatable() {
-            let id = SpotID(path: entry.paths.first ?? entry.source).name
-            let name = name(of: entry)
-            if let seen, seen[id] != offer(of: entry) {
-                said += changed(name)
-                continue
-            }
+        for id in ids {
             do {
-                said += try await take(entry, named: name, isConfirmed: isConfirmed, command: "")
+                said += try await update(id, isConfirmed: isConfirmed, seen: seen)
             } catch let fault as ServerFault {
-                faults += "Openspot did not update \(name). \(fault.errorDescription ?? "")\n"
+                faults += "Openspot did not update \((try? name(of: id)) ?? id). \(fault.errorDescription ?? "")\n"
             } catch {
-                said += "\(name) waits for your yes. Run `openspot store update \(id)` to see what it adds.\n"
+                said += try isWaiting(id) ? "\(name(of: id)) waits for your yes. Run `openspot store update \(id)` to see what it adds.\n" : "\(SpotsModel.reason(error))\n"
             }
         }
         if !faults.isEmpty { throw ServerFault.other((said + faults).trimmingCharacters(in: .newlines)) }
         return said.isEmpty ? "Each spot is up to date.\n" : said
+    }
+
+    private func isWaiting(_ id: String) throws -> Bool {
+        try updatable().contains { $0.holds(id) }
     }
 
     private func updatable() throws -> [SpotLock.Entry] {

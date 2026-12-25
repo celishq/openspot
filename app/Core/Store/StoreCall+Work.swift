@@ -34,8 +34,9 @@ extension StoreCall {
                 let said: String
                 do {
                     said = try await InstalledSpots(places: places).update(id, isConfirmed: isConfirmed)
-                } catch let fault as ServerFault {
+                } catch {
                     await app?.spotsChanged()
+                    guard let fault = error as? ServerFault else { throw error }
                     throw ServerFault.other([fault.errorDescription, unchecked].compactMap { $0 }.joined(separator: "\n"))
                 }
                 await app?.spotsChanged()

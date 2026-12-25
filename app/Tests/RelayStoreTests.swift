@@ -1295,6 +1295,26 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertTrue(copy.holds())
     }
 
+    func testAChosenUpdateThatFailsLeavesTheOthersToUpdateAndTheStoreReadsAgain() async throws {
+        let (cups, mugs, first) = try await updatesOfTwo()
+        var toasts: [String] = []
+        var changes = 0
+        let store = Store(places: places("reader"), changed: { changes += 1 }, toast: { toasts.append($0.words) })
+        let hidden = try await hide([cups, mugs])
+        await store.read()
+        XCTAssertEqual(store.updates.map(\.id), ["cups", "mugs"])
+        server.keep(hidden[1].data, as: hidden[1].hash)
+        changes = 0
+
+        await store.update(["cups", "mugs"])
+
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(first.id)")
+        XCTAssertEqual(try source(of: "mugs"), "store:wss://relay.openspot.sh#\(mugs.id)")
+        XCTAssertEqual(toasts, ["Updated Mugs to its version of \(SpotRevision(of: mugs.last).day(now: Date())).\nOpenspot did not update Cups. The store's Blossom server has no file cups.sh of Cups, so Openspot took nothing."])
+        XCTAssertGreaterThan(changes, 0)
+        XCTAssertEqual(store.updates.map(\.id), ["cups"])
+    }
+
     private func shareSetup() async throws -> URL {
         _ = try await approve(publish())
         let file = root.appendingPathComponent("Work.setup")
