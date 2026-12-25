@@ -107,8 +107,8 @@ final class SelectableBlocksTests: XCTestCase {
         let list = ItemList(items: Frame(text: "text=a\nvalue=A\n\nitem=b\ntitle=B\n").items)
         let step = SpotTokens.listRow + SpotTokens.listRowGap
 
-        XCTAssertNil(list.lineItem(at: 1))
-        XCTAssertEqual(list.lineItem(at: step + 1)?.run, "b")
+        XCTAssertNil(list.scrollingRows.item(at: 1))
+        XCTAssertEqual(list.scrollingRows.item(at: step + 1)?.run, "b")
     }
 
     func testAPeekBelongsToAnySelectableBlock() {

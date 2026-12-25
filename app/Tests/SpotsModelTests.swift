@@ -354,11 +354,11 @@ final class SpotsModelTests: PanelCase {
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 2 }
         let rows = try XCTUnwrap(model.openItems?.shown)
 
-        model.point(at: .item(rows[1]))
+        model.point(at: .item(rows[1], of: "list", moved: true))
         XCTAssertEqual(model.openItems?.selectedItem?.run, rows[1].run)
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
-        model.point(at: .item(rows[0]))
+        model.point(at: .item(rows[0], of: "list", moved: true))
         XCTAssertEqual(model.openItems?.selectedItem?.run, rows[1].run)
     }
 

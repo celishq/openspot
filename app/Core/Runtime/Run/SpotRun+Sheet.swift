@@ -73,6 +73,12 @@ extension SpotRun {
         panel?.focus(id)
     }
 
+    func point(at item: SpotItem) {
+        guard selectedPart?.isEditable != true else { return }
+        if panel?.isSelectionMoved == true { panel?.clearSelection() }
+        list.select(run: item.run)
+    }
+
     public func openMenu(of part: SpotPart) {
         menuOpening = SheetParts.MenuOpening(part: part.id, serial: (menuOpening?.serial ?? 0) + 1)
     }

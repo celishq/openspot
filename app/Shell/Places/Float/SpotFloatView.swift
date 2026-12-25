@@ -43,15 +43,7 @@ struct SpotFloatView: View {
     private func sheet(_ entry: SpotsModel.Entry, _ run: SpotRun, size: CGSize) -> some View {
         VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
             header(entry, run)
-            SpotSheetBody(
-                panel: run.panel,
-                list: run.list,
-                host: FloatHost(model: model, run: run),
-                onPick: { model.pick($0, of: entry, in: .float) },
-                onPoint: { model.point(at: .floatItem(id, $0)) },
-                onDragOut: { model.dragOut($0, of: id) },
-                selection: { run.selection }
-            )
+            SpotSheetBody(panel: run.panel, host: FloatHost(model: model, run: run))
         }
         .padding(SpotTokens.padding)
         .environment(\.spotNode.variants, isHung ? [.sheet, .menubarSheet] : [.sheet])
