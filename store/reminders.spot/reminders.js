@@ -243,13 +243,20 @@ async function timers(env) {
   return openspot.blocks(await env.timer.list().catch(() => "")).filter((block) => block.item)
 }
 
-/** Opens each waiting link whose time came and ticks it, and keeps one timer for the next link to come. */
-async function sync(env) {
+/** Opens each waiting link whose time came and ticks it, and keeps one timer for the next link to come. One runs after the
+ * other, so two at once never open a link twice. A link that does not open waits on, and the rest still open. */
+function sync(env) {
+  return openspot.inTurn(() => bringBackDue(env))
+}
+
+async function bringBackDue(env) {
   const reminders = await waitingIn(env)
   if (!reminders) return
   const soon = Date.now() + 60000
   const links = reminders.filter((reminder) => reminder.page && reminder.due)
-  for (const reminder of links.filter((reminder) => new Date(reminder.due) <= soon)) await bringBack(reminder, env)
+  for (const reminder of links.filter((reminder) => new Date(reminder.due) <= soon)) {
+    await bringBack(reminder, env).catch((error) => env.notify(`${error.message.trim()} ${reminder.title} still waits.`, { id: "waits" }))
+  }
   const next = links.map((reminder) => reminder.due).filter((due) => new Date(due) > soon).sort((a, b) => new Date(a) - new Date(b))[0]
   const kept = await timers(env)
   const isNext = (timer) => next && new Date(timer.at).getTime() === new Date(next).getTime()
@@ -287,7 +294,7 @@ async function move(link, until, env) {
 /** Brings a reminder back now: a link opens again and the reminder is done, and a text opens in Reminders. */
 async function bringBack(reminder, env) {
   if (!reminder.page) return env.reminders.show(reminder.url)
-  await env.browser.open(reminder.page).catch(() => {})
+  await env.browser.open(reminder.page)
   await env.reminders.done(reminder.url)
   await env.notify(`Opened ${reminder.title} again.`)
 }
@@ -368,7 +375,9 @@ export default {
     if (item === "add-reminder") return addReminder(input["openspot.item.data.words"], env, input["openspot.item.data.list"])
     const now = new Date()
     if (input["openspot.for"]) return { until: await untilOf(item, now, choices(env.settings), env) }
-    if (item.startsWith(reminderLink)) return bringBack((await waiting(item, env)) ?? { url: item, title: input["openspot.item.data.title"] || "it" }, env)
+    if (item.startsWith(reminderLink)) {
+      return openspot.inTurn(async () => bringBack((await waiting(item, env)) ?? { url: item, title: input["openspot.item.data.title"] || "it" }, env))
+    }
     const subject = subjectOf(input)
     if (!subject) return
     const until = await untilOf(item, now, choices(env.settings), env)
