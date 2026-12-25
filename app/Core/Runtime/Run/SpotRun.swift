@@ -303,6 +303,7 @@ public final class SpotRun {
         page.route
     }
     @ObservationIgnored var pageStates: [(route: String?, state: PageState)] = []
+    @ObservationIgnored var heldPage: PageState?
 
     init(spot: Spot, runs: SpotRuns, recent: [String], prepare: @escaping ([SpotItem], [String]) async -> Void) {
         self.spot = spot

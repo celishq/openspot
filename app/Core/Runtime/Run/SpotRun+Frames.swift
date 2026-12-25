@@ -61,6 +61,7 @@ extension SpotRun {
     func take(_ error: Error, of ask: Ask) {
         switch ask {
         case .show(_, let reports, _, let tells, _):
+            dropHeldPage()
             expireAnswer()
             list.loadFailed()
             changeReading { $0.markStale() }
@@ -85,6 +86,7 @@ extension SpotRun {
     }
 
     func scriptEnded() {
+        dropHeldPage()
         if !isParked { expireAnswer() }
         list.stopLoading()
     }
@@ -119,6 +121,9 @@ extension SpotRun {
         spot = spot.taking(lines, shape: cardShape(besides: lines))
         switch ask {
         case .show(let generation, _, let query, _, let input):
+            let held = heldPage
+            heldPage = nil
+            if let held { state = held.state }
             if answers { renewAnswer(from: input) }
             if let form = ItemForm(output: lines) { return onReport(.form(form)) }
             if spot.showsState { takeState(lines, leaves: spot.shape.isEmpty && (hadRoom || leavingState != nil)) } else { takeHeader(lines) }
@@ -128,6 +133,7 @@ extension SpotRun {
             let shape = shape(of: lines)
             let takeRows = {
                 self.changeList {
+                    if let held { $0 = held.rows }
                     $0.take(shape)
                     $0.take(prompt: lines.searchPrompt)
                     $0.take(new: self.spot.newAction, takesText: self.spot.makingAction != nil)
@@ -139,7 +145,7 @@ extension SpotRun {
             if lines.isBlank, hadRoom, isOpen, !isFloating {
                 isEmptied = true
             } else if showsSheet || panel?.holdsParts == true {
-                takePanel(lines, generation: generation, keeping: keeping, rows: takeRows)
+                takePanel(lines, generation: generation, keeping: keeping, isNewPage: held != nil, rows: takeRows)
             } else {
                 takeRows()
             }
@@ -296,11 +302,11 @@ extension SpotRun {
         if lines.tree.isWritten { takePanel(lines, generation: nil, keeping: nil, rows: takeRows) } else { takeRows() }
     }
 
-    private func takePanel(_ lines: Frame, generation: Int?, keeping: String?, rows: () -> Void) {
+    private func takePanel(_ lines: Frame, generation: Int?, keeping: String?, isNewPage: Bool = false, rows: () -> Void) {
         if lines.parts.isEmpty {
             rows()
             panel = SheetParts(output: lines, variants: runs.variants(of: spot.id))
-        } else if let current = panel?.generation, panel?.holdsParts == true {
+        } else if !isNewPage, let current = panel?.generation, panel?.holdsParts == true {
             rows()
             var took = false
             let bring = { took = self.panel?.take(lines, answering: generation ?? current, keeping: keeping) == true }
@@ -313,7 +319,9 @@ extension SpotRun {
             onReport(.parts)
         } else {
             partsArrival(false) {
-                panel = SheetParts(output: lines, variants: runs.variants(of: spot.id))
+                var next = SheetParts(output: lines, variants: runs.variants(of: spot.id))
+                if isNewPage, let part = panel?.selected { next.focus(part) }
+                panel = next
                 rows()
             }
             partsAnswers += 1
