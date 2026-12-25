@@ -1,11 +1,7 @@
 #!/bin/sh
-
-# A delete waits for the delete before it, so two quick deletes never write over each other. A save keeps no lock, since
-# a stop of its icon fetch must reach this process.
-[ "$1" != delete ] || [ -n "${LINKS_LOCKED-}" ] || LINKS_LOCKED=1 exec lockf -k "$OPENSPOT_DATA/links.lock" "$0" "$@"
-
 data="$OPENSPOT_DATA/links.json"
 icons="$OPENSPOT_DATA/icons"
+lock="$OPENSPOT_DATA/links.lock"
 . "$OPENSPOT_SH"
 
 # Makes a jq value safe for one line of a text block.
@@ -13,25 +9,32 @@ esc='def esc: gsub("\\\\"; "\\\\") | gsub("\n"; "\\n");'
 
 # Makes the list once, with the folder shortcuts.
 prepare() {
-  [ -e "$data" ] && return
-  printf '%s\n' '[{"id":"downloads","title":"Downloads","url":"~/Downloads"},{"id":"documents","title":"Documents","url":"~/Documents"}]' > "$data.$$" && mv "$data.$$" "$data"
+  [ -e "$data" ] || first_list
 }
+
+first_list() (
+  lockf 9
+  [ -e "$data" ] && exit
+  printf '%s\n' '[{"id":"downloads","title":"Downloads","url":"~/Downloads"},{"id":"documents","title":"Documents","url":"~/Documents"}]' > "$data.$$" && mv "$data.$$" "$data"
+) 9> "$lock"
 
 load() {
   if [ -s "$data" ]; then cat "$data"; else echo '[]'; fi
 }
 
-# Changes the list with a jq filter and its options, and keeps the list as it was when jq fails.
-change() {
+# Changes the list with a jq filter and its options, and keeps the list as it was when jq fails. Each change waits for the
+# one before it, so two quick changes never write over each other.
+change() (
+  lockf 9
   [ -s "$data" ] || echo '[]' > "$data"
   if jq -c "$@" "$data" > "$data.$$"; then
     mv "$data.$$" "$data"
   else
     rm -f "$data.$$"
     echo "Openspot couldn't change your links, so the list is as it was." >&2
-    return 1
+    exit 1
   fi
-}
+) 9> "$lock"
 
 # Prints where a link goes, with the home folder written out.
 link() {

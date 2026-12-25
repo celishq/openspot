@@ -11,17 +11,18 @@ load() {
 }
 
 # Changes the list with a jq filter and its options, which take a long text from stdin, and keeps the list as it was when
-# jq fails.
-change() {
+# jq fails. Each change waits for the one before it, so two quick changes never write over each other.
+change() (
+  lockf 9
   [ -s "$data" ] || echo '[]' > "$data"
   if jq -c "$@" "$data" > "$data.$$"; then
     mv "$data.$$" "$data"
   else
     rm -f "$data.$$"
     echo "Openspot couldn't change your snippets, so the list is as it was." >&2
-    return 1
+    exit 1
   fi
-}
+) 9> "$OPENSPOT_DATA/snippets.lock"
 
 content() {
   load | jq -e -j --arg id "$1" '.[] | select(.id == $id) | .content' || {

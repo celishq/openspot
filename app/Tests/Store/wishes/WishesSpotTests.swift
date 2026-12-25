@@ -360,6 +360,15 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertEqual(value(context, "calls.filter((one) => !one.startsWith('file read')).join()"), "notify Wishes can't read Wishes.md in /shut.")
     }
 
+    func testTwoSavesAtOnceBothLand() throws {
+        let context = try context()
+
+        context.evaluateScript("Promise.all(['Mug', 'Pen'].map((name) => handlers.save({ name, type: '\(hex("Other"))' }, env))).then(() => { result = 'done' })")
+
+        XCTAssertEqual(value(context, "result"), "done")
+        XCTAssertEqual(value(context, "parse(files['Wishes.md']).wishes.map((one) => one.title).join()"), "Mug,Pen")
+    }
+
     func testATitleWithBracketsComesBackFromWishesMdAsItWasSaved() throws {
         let context = try context(files: ["Wishes.md": "# Wishes\n"])
 

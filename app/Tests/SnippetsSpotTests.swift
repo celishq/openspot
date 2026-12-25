@@ -66,6 +66,22 @@ final class SnippetsSpotTests: RepoSpotsCase {
         }
     }
 
+    func testTwoChangesAtOnceBothLand() async throws {
+        let snippets = try shipped("Snippets")
+        try await withPrivateHome { folder in
+            try await Self.add("A", "one", to: snippets)
+            try Self.slowChanges(in: folder)
+
+            async let first: Void = Self.add("B", "two", to: snippets)
+            async let second: Void = Self.add("C", "three", to: snippets)
+            _ = try await (first, second)
+
+            let kept = try await self.titles(of: snippets)
+            XCTAssertEqual(Set(kept), ["A", "B", "C"])
+            XCTAssertEqual(kept.count, 3)
+        }
+    }
+
     func testEachOfTheFirstNineSnippetsTakesItsNumberKey() async throws {
         let snippets = try shipped("Snippets")
         try await withPrivateHome { folder in

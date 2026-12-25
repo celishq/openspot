@@ -186,6 +186,16 @@ function ownTypes(types) {
   return types.filter((type) => !builtin.includes(type))
 }
 
+/** Changes the kept wishes and your own types with `act`, which gives both as they are to be.
+ * Each change waits for the one before it, so two quick changes lose nothing. It gives whether the list was kept. */
+function change(env, act) {
+  return openspot.inTurn(async () => {
+    const { wishes, types } = parse(await readBook(env))
+    const next = act(wishes, ownTypes(types))
+    return save(env, next.wishes, next.own)
+  })
+}
+
 async function save(env, wishes, own) {
   const kept = await env.file.write(book(env), { stdin: write(wishes, own) }).then(() => true, () => false)
   if (kept) return true
@@ -451,12 +461,14 @@ async function keep(id, input, env, pageCurrency) {
   if (/^http:\/\//.test(picture)) picture = "https://" + picture.slice(7)
   if (!/^https:\/\//.test(picture)) picture = ""
   const wish = { id, type: unhex(String(input.type ?? "").replace(/^t/, "")) || "Other", price, currency, title: clean(input.name), link, picture, notes: clean(input.notes) }
-  const { wishes, types } = parse(await readBook(env))
-  const at = wishes.findIndex((one) => one.id === id)
-  if (at >= 0) wishes[at] = wish
-  else wishes.push(wish)
+  const kept = await change(env, (wishes, own) => {
+    const at = wishes.findIndex((one) => one.id === id)
+    if (at >= 0) wishes[at] = wish
+    else wishes.push(wish)
+    return { wishes, own }
+  })
   await env.cache.set("draft", "")
-  if (!(await save(env, wishes, ownTypes(types)))) return null
+  if (!kept) return null
   return idOf(link, wish.title)
 }
 
@@ -471,8 +483,7 @@ async function retype(id, title, input, env) {
   let draft = null
   try { draft = JSON.parse((await env.cache.get("draft"))?.value || "null") } catch {}
   if (!added || !draft || draft.id !== id) return null
-  const { wishes, types } = parse(await readBook(env))
-  await save(env, wishes, [...new Set([...ownTypes(types), added])].filter((type) => !builtin.includes(type)))
+  await change(env, (wishes, own) => ({ wishes, own: ownTypes([...new Set([...own, added])]) }))
   const { price, currency } = priced(draft.price)
   return wishForm(title, { link: draft.link, title: draft.name, price, currency, type: added, picture: draft.picture, notes: draft.notes }, env)
 }
@@ -570,7 +581,10 @@ async function share(env) {
  * already keeps its own list. Else the list moves into it, and the one it leaves goes to the Trash. */
 async function move(env) {
   const picked = clean(await env.folder.pick())
-  if (!picked || picked === clean(env.settings.folder)) return
+  if (picked && picked !== clean(env.settings.folder)) await openspot.inTurn(() => moveTo(picked, env))
+}
+
+async function moveTo(picked, env) {
   const there = await textOf(picked + "/Wishes.md", env).catch(() => null)
   if (there === null) {
     await env.notify(`Wishes can't read Wishes.md in ${picked}.`)
@@ -636,12 +650,11 @@ export default {
 
   async remove(input, env) {
     const id = String(input["openspot.item"] ?? "")
-    const { wishes, types } = parse(await readBook(env))
     if (id.startsWith("t")) {
       const gone = unhex(id.slice(1))
-      await save(env, wishes.map((wish) => (wish.type === gone ? { ...wish, type: "Other" } : wish)), ownTypes(types).filter((type) => type !== gone))
+      await change(env, (wishes, own) => ({ wishes: wishes.map((wish) => (wish.type === gone ? { ...wish, type: "Other" } : wish)), own: own.filter((type) => type !== gone) }))
     } else if (id) {
-      await save(env, wishes.filter((wish) => wish.id !== id), ownTypes(types))
+      await change(env, (wishes, own) => ({ wishes: wishes.filter((wish) => wish.id !== id), own }))
     }
   },
 
