@@ -9,7 +9,7 @@ extension HubSpotPage {
         let changer = standing.spot.changer
         if changer != nil || !rows.isEmpty || !commands.isEmpty {
             group(SpotSettings.Part.shortcuts.title) {
-                ForEach(commands) { keyLine($0) }
+                ForEach(commands) { keyLine($0, isAmongRemovable: !rows.isEmpty) }
                 ForEach(rows) { actionLine($0, opens: changer != nil) }
                 if let changer {
                     Button(changer.title ?? "") { model.change(action: nil, of: standing.id) }
@@ -35,13 +35,10 @@ extension HubSpotPage {
             }
             Spacer(minLength: SpotTokens.pageTrailingGap)
             keycaps(row)
-            Button { act { await $0.drop(row) } } label: {
-                Image(systemName: "minus.circle")
-                    .foregroundStyle(.secondary)
-            }
-            .buttonStyle(.plain)
-            .help("Remove \(row.title)")
-            .accessibilityLabel("Remove \(row.title)")
+            Button { act { await $0.drop(row) } } label: { removeMark }
+                .buttonStyle(.plain)
+                .help("Remove \(row.title)")
+                .accessibilityLabel("Remove \(row.title)")
         }
         .settingsTarget(row.item, of: book)
     }
