@@ -54,13 +54,15 @@ struct TakingAction: Equatable, Sendable {
     }
 
     func message(for value: Thing) -> Message {
-        let source = [(Self.title, value.title), (Self.app, value.app)].compactMap { key, text in text.map { TextBlock.Field(key: key, value: $0) } }
+        let source = [(Self.title, value.title), (Self.site, value.page.site), (Self.description, value.page.description), (Self.app, value.app)].compactMap { key, text in text.map { TextBlock.Field(key: key, value: $0) } }
         guard !takesPipe else { return Message(name, inputs: source) }
         let key = input.type.kind == .attachment ? "\(input.name).\(value.kind.rawValue)" : input.name
         return Message(name, inputs: value.texts.map { TextBlock.Field(key: key, value: $0) } + source)
     }
 
     private static let title = "openspot.title"
+    private static let site = "openspot.site"
+    private static let description = "openspot.description"
     private static let app = "openspot.app"
 
     private static func types(of type: ValueType) -> [Thing.ContentType] {

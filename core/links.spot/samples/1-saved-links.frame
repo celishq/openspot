@@ -28,32 +28,32 @@ scope=spot
 close=false
 
 item=calendar
-title=Team calendar
-detail=calendar.google.com
+title=Google Calendar: Team
+detail=Who is away, and each team meeting
 hides=reveal
 icon=logo:google-calendar
 
 item=docs
-title=Project docs
-detail=docs.google.com
+title=Google Docs: Project plan
+detail=docs.google.com/document/d/plan
 hides=reveal
 icon=logo:google-docs
 
 item=mail
-title=Mail
+title=Gmail
 detail=mail.google.com
 hides=reveal
 icon=logo:gmail
 
 item=tracker
-title=Issue tracker
-detail=github.com
+title=GitHub: Issues
+detail=Plan and track the work of your team
 hides=reveal
 icon=logo:github
 
 item=weather
 title=Weather
-detail=weather.com
+detail=The forecast for your city, hour by hour
 hides=reveal
 icon=link
 

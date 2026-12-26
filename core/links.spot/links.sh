@@ -7,6 +7,34 @@ lock="$OPENSPOT_DATA/links.lock"
 # Makes a jq value safe for one line of a text block.
 esc='def esc: gsub("\\\\"; "\\\\") | gsub("\n"; "\\n");'
 
+# Names a link by its service and page, and says which link two addresses share.
+words='
+def plain: ascii_downcase | gsub("[^[:alnum:]]"; "");
+def is_web: test("^https?://"; "i");
+def bare: sub("^[a-zA-Z][a-zA-Z0-9+.-]*:(//)?"; "") | sub("^www[.]"; ""; "i");
+def host: bare | sub("[/?#].*$"; "");
+def place: bare | sub("[?#].*$"; "") | sub("/+$"; "");
+def key: if is_web then (host | ascii_downcase) + (bare | sub("^[^/?#]*"; "") | sub("^/+(?<rest>[?#].*)?$"; "\(.rest // "")") | sub("/+$"; "")) else . end;
+def brand: (host | sub(":[0-9]+$"; "")) as $host | ($host | split(".")) as $parts | ($parts | length) as $count
+  | if $count < 2 or ($host | test("^[0-9.]+$")) then $host
+    else (if $count > 2 and ($parts[-1] | length) == 2 and ($parts[-2] | length) <= 3 then $parts[-3] else $parts[-2] end)
+      | (.[:1] | ascii_upcase) + .[1:] end;
+def says_sign_in: test("^(sign|log)[ -]?in\\b|\\b(sign|log)[ -]?in$"; "i");
+def says_nothing: says_sign_in or test("^(home ?page|home|index|main page|start|untitled|welcome)?$"; "i");
+def without($names):
+  (capture("^(?<page>.*\\S)\\s+[|·•–—:-]\\s+(?<name>[^|·•–—]+)$") // {page: ., name: ""}) as $end
+  | (if $end.name | plain | IN($names[]) then $end.page else . end)
+  | (capture("^(?<name>[^|·•–—:]+?)(\\s+[|·•–—-]|:)\\s+(?<page>.+)$") // {page: ., name: ""}) as $start
+  | if $start.name | plain | IN($names[]) then $start.page else . end;
+def named($url; $site): ($url | brand) as $label
+  | (if ($site | length) > 0 and ($site | length) <= 30 then $site else $label end) as $service
+  | [$service, $label, ($url | host) | plain | select(. != "")] as $names
+  | (gsub("\\s+"; " ") | gsub("^ | $"; "") | without($names)) as $page
+  | if ($page | says_nothing) or ($page | plain | IN($names[])) then $service
+    elif $page | plain | startswith($service | plain) then $page
+    else "\($service): \($page)" end;
+'
+
 # Makes the list once, with the folder shortcuts.
 prepare() {
   [ -e "$data" ] || first_list
@@ -57,23 +85,36 @@ check_path() {
   esac
 }
 
-# Prints the form values as one JSON object, with a full link, named by the link when it has no name. A path stays as
-# it is.
+# Prints the form values as one JSON object, with a full link. A path stays as it is.
 checked() {
-  jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" '{$title, $url} | .url |= (gsub("^\\s+|\\s+$"; "") | if test("^[/~]") or test("^[a-zA-Z][a-zA-Z0-9+.-]*:") then . else "https://" + . end)
-    | if (.url | test("^[/~]") | not) and (.url | test("\\s")) then error("bad") else . end
-    | if .title == "" then .title = .url else . end' 2>/dev/null || {
+  jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" --arg description "$(value input.description)" '{$title, $url, $description}
+    | map_values(gsub("^\\s+|\\s+$"; "")) | .url |= if test("^[/~]") or test("^[a-zA-Z][a-zA-Z0-9+.-]*:") then . else "https://" + . end
+    | if (.url | test("^[/~]") | not) and (.url | test("\\s")) then error("bad") else . end' 2>/dev/null || {
     echo "Enter a link with no spaces, or a path." >&2
     exit 1
   }
 }
 
 # Reads the saved link once, inside the call that saved it, so that Openspot keeps the icon of its site and ends the
-# read with the call.
+# read with the call. Prints what its page says as one JSON object, with nothing from a page that only asks to sign in.
 read_link() {
   printf '%s' "$1" | jq -r '.url | select(test("^https?://"))' | while read -r url; do
-    openspot link read "$url" >/dev/null 2>&1
-  done
+    openspot link read "$url" 2>/dev/null
+  done | jq -Rsc "$words"'[split("\n")[] | select(contains("=")) | {key: .[:index("=")], value: .[index("=") + 1:]}] | from_entries
+    | {title: (.title // ""), site: (.site // ""), description: (.description // "")}
+    | if .title | says_sign_in then .title = "" | .description = "" else . end'
+}
+
+# Fills in the name and the description that the person left out, first from what the tab said and then from the page. A
+# name that changed since the save stays.
+describe() {
+  change --arg id "$1" --arg first "$2" --argjson tab "$3" --argjson page "$4" "$words"'map(if .id == $id then
+      ([$tab.title, $page.title] | map(select(. != "")) | (map(select(says_nothing | not)) + .)[0] // "") as $title
+      | ([$tab.site, $page.site] | map(select(. != ""))[0] // "") as $site
+      | (if $first != "" and .title == $first and (.url | is_web) then .url as $url | .title = ($title | named($url; $site)) else . end)
+      | (if (.description // "") == "" then .description = ([$tab.description, $page.description] | map(select(. != ""))[0] // "") else . end)
+      | (if $title != "" then .original = $title else . end)
+    else . end)'
 }
 
 # Prints the icon that Openspot kept for each saved web link, as one JSON object by link, from one read that asks the
@@ -101,18 +142,40 @@ placeholder=example.com or ~/Downloads
 
 field=title
 title=Name
-value=\($v.title | esc)"'
+value=\($v.title | esc)
+placeholder=From the page
+
+field=description
+title=Description
+value=\($v.description // "" | esc)
+placeholder=From the page"'
 }
 
-# Keeps the link of the call as a new one, leaves the page of its form, and selects it.
+# Prints the name a link shows until its page is read.
+first_name() {
+  printf '%s' "$1" | jq -r --argjson tab "$2" "$words"'if .title != "" then .title elif .url | is_web then .url as $url | $tab.title | named($url; $tab.site) else .url end'
+}
+
+# Keeps the link of the call, or fills in the one that already leads to its page, leaves the page of its form, and
+# selects it. What the browser's tab said comes as one JSON object.
 keep_link() {
   keep_values=$(checked) || exit 1
-  keep_id=$(uuidgen)
-  change --arg id "$keep_id" --argjson v "$keep_values" '. + [{id: $id, title: $v.title, url: $v.url}]' || exit 1
-  read_link "$keep_values" </dev/null
+  keep_title=$(first_name "$keep_values" "$1")
+  keep_first=
+  [ -n "$(printf '%s' "$keep_values" | jq -r .title)" ] || keep_first=$keep_title
+  change --arg id "$(uuidgen)" --arg title "$keep_title" --argjson v "$keep_values" "$words"'($v.url | key) as $key
+    | if any(.[]; .url | key == $key) then map(if .url | key == $key then
+          (if $v.title != "" then .title = $v.title else . end) | (if $v.description != "" then .description = $v.description else . end)
+        else . end)
+      else . + [{id: $id, title: $title, url: $v.url, description: $v.description}] end' || exit 1
+  keep_id=$(load | jq -r --argjson v "$keep_values" "$words"'($v.url | key) as $key | first(.[] | select(.url | key == $key)) | .id')
+  keep_page=$(read_link "$keep_values" </dev/null)
+  describe "$keep_id" "$keep_first" "$1" "$keep_page" || exit 1
   [ -z "$route" ] || openspot route back
   openspot select "$keep_id"
 }
+
+none='{"title":"","site":"","description":""}'
 
 prepare
 
@@ -141,25 +204,29 @@ case "$1" in
     set --
     kept=$(kept_icons)
     for icon in "$icons"/*.png; do [ -e "$icon" ] && set -- "$@" "${icon##*/}"; done
-    jq -r --arg icons "$icons" --arg home "$HOME" --argjson kept "$kept" "$esc"'$ARGS.positional as $found | .[]
+    jq -r --arg icons "$icons" --arg home "$HOME" --argjson kept "$kept" "$esc$words"'$ARGS.positional as $found | .[]
       | if (.url | test("^[/~]")) then
           "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\(.url | esc)\nicon=\(.url | if startswith("~") then $home + .[1:] else . end | esc)\n"
         else
-          (.url | sub("^[a-zA-Z][a-zA-Z0-9+.-]*:(//)?"; "") | sub("[/?#].*$"; "")) as $host
-          | "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\($host | esc)\nhides=reveal\n"
+          (.url | sub("^[a-zA-Z][a-zA-Z0-9+.-]*:(//)?"; "") | sub("[/?#].*$"; "")) as $host | (.url | place) as $place
+          | (if (.description // "") != "" then .description else $place end) as $detail
+          | "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\($detail | esc)\nhides=reveal\n"
+          + ([$place, (.url | brand), .original // "" | select(. != "" and . != $detail) | "keywords=\(esc)\n"] | add // "")
           + (if $kept[.url] then "icon=\($kept[.url] | esc)\n" elif ($found | index($host + ".png")) then "icon=\("\($icons)/\($host).png" | esc)\n" else "icon=link\n" end)
         end' "$data" --args "$@"
     ;;
   add)
-    keep_link
+    tab=$(jq -nc --arg title "$(value openspot.title)" --arg site "$(value openspot.site)" --arg description "$(value openspot.description)" \
+      '{$title, $site, $description}')
+    keep_link "$tab"
     ;;
   new)
     # Asks on a page of its own, filled with what the call gave, until its form sends a link.
     if ! openspot_has title || [ -z "$(value input.url)" ]; then
-      openspot route push "new:$(jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" '{$title, $url}')" --title "New link"
+      openspot route push "new:$(jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" --arg description "$(value input.description)" '{$title, $url, $description}')" --title "New link"
       exit 0
     fi
-    keep_link
+    keep_link "$none"
     ;;
   edit)
     if [ -z "$(value input.title)$(value input.url)" ]; then
@@ -168,8 +235,12 @@ case "$1" in
     fi
     [ -z "$route" ] || item=${route#edit:}
     values=$(checked) || exit 1
-    change --arg id "$item" --argjson v "$values" 'map(if .id == $id then .title = $v.title | .url = $v.url else . end)' || exit 1
-    read_link "$values" </dev/null
+    title=$(first_name "$values" "$none")
+    first=
+    [ -n "$(printf '%s' "$values" | jq -r .title)" ] || first=$title
+    change --arg id "$item" --arg title "$title" --argjson v "$values" 'map(if .id == $id then .title = $title | .url = $v.url | .description = $v.description else . end)' || exit 1
+    page=$(read_link "$values" </dev/null)
+    describe "$item" "$first" "$none" "$page" || exit 1
     [ -z "$route" ] || openspot route back
     openspot select "$item"
     ;;

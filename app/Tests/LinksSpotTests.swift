@@ -10,7 +10,7 @@ final class LinksSpotTests: RepoSpotsCase {
             let site = items.first { $0.title == "Site" }
 
             XCTAssertEqual(site?.image, folder.appendingPathComponent("link-cache/icons.test.png").path)
-            XCTAssertEqual(site?.subtitle, "icons.test")
+            XCTAssertEqual(site?.subtitle, "icons.test/deep/page")
         }
     }
     func testLinksKeepsItsGlyphWhenASiteHasNoIconAndAReadAsksTheWebNothing() async throws {
@@ -151,8 +151,8 @@ final class LinksSpotTests: RepoSpotsCase {
             for input in ["", "input.url=example.com\n"] {
                 let form = try await self.pushedForm(new, of: links, item: nil, input: input, in: folder).form
                 XCTAssertEqual(form.title, "New link")
-                XCTAssertEqual(form.fields.map(\.label), ["Link", "Name"])
-                XCTAssertEqual(form.fields.map { $0.required == true }, [true, false])
+                XCTAssertEqual(form.fields.map(\.label), ["Link", "Name", "Description"])
+                XCTAssertEqual(form.fields.map { $0.required == true }, [true, false, false])
                 XCTAssertEqual(FormDraft(form: form).values["url"] ?? "", input.isEmpty ? "" : "example.com")
             }
         }
@@ -172,7 +172,7 @@ final class LinksSpotTests: RepoSpotsCase {
             let item = try XCTUnwrap(saved.first { $0.title == "Docs" })
             XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title New link\nroute back\n")
             XCTAssertEqual(try self.read("selected", in: folder), item.run + "\n")
-            XCTAssertEqual(item.subtitle, "github.com")
+            XCTAssertEqual(item.subtitle, "github.com/a/b")
             XCTAssertEqual(item.hides, ["reveal"])
 
             try await links.perform("press", input: "input.openspot.item=\(item.run)\n", timeout: 60)
@@ -184,7 +184,7 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
 
-    func testANewLinkOrAnEditWithNoNameIsNamedByItsLink() async throws {
+    func testANewLinkOrAnEditWithNoNameIsNamedByItsSite() async throws {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
             let new = try await self.action("new", of: links)
@@ -195,7 +195,7 @@ final class LinksSpotTests: RepoSpotsCase {
 
             let saved = try await links.items(timeout: 60).items
             let row = try XCTUnwrap(saved.last)
-            XCTAssertEqual(row.title, "https://github.com/a/b")
+            XCTAssertEqual(row.title, "Github")
 
             let edit = try await self.action("edit", of: links)
             let edited = try await self.pushedForm(edit, of: links, item: row, in: folder)
@@ -205,11 +205,11 @@ final class LinksSpotTests: RepoSpotsCase {
             _ = try await links.submit(edit, item: nil, draft: change, page: edited.page, timeout: 60)
 
             let changed = try await links.items(timeout: 60).items
-            XCTAssertEqual(changed.last?.title, "https://example.com")
+            XCTAssertEqual(changed.last?.title, "Example")
         }
     }
 
-    func testAddToLinksKeepsTheLinkOfAChipUnderItsTitleOrItsLink() async throws {
+    func testAddToLinksKeepsALinkUnderItsGivenNameOrItsSite() async throws {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
             XCTAssertEqual(try links.action("add").title, "Add to Links")
@@ -218,9 +218,80 @@ final class LinksSpotTests: RepoSpotsCase {
             try await links.perform("add", input: "input.url=https://example.com/c\n", timeout: 60)
 
             let saved = try await links.items(timeout: 60).items
-            XCTAssertEqual(saved.suffix(2).map(\.title), ["Docs", "https://example.com/c"])
-            XCTAssertEqual(saved.suffix(2).map(\.subtitle), ["github.com", "example.com"])
+            XCTAssertEqual(saved.suffix(2).map(\.title), ["Docs", "Example"])
+            XCTAssertEqual(saved.suffix(2).map(\.subtitle), ["github.com/a/b", "example.com/c"])
             XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("routes").path))
+        }
+    }
+
+    private func added(_ url: String, title: String? = nil, site: String? = nil, description: String? = nil, to links: Spot) async throws -> SpotItem? {
+        let said = [("title", title), ("site", site), ("description", description)].compactMap { key, value in value.map { "input.openspot.\(key)=\($0)\n" } }
+        try await links.perform("add", input: "input.url=\(url)\n" + said.joined(), timeout: 60)
+        return try await links.items(timeout: 60).items.last
+    }
+
+    func testATabIsNamedByItsServiceAndItsPage() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { _ in
+            let names: [(url: String, title: String, site: String?, name: String)] = [
+                ("https://dashboard.stripe.com/refunds", "Refunds | Stripe", "Stripe", "Stripe: Refunds"),
+                ("https://dash.cloudflare.com/", "Home", nil, "Cloudflare"),
+                ("https://github.com/a/b", "a/b: A small tool · GitHub", "GitHub", "GitHub: a/b: A small tool"),
+                ("https://stripe.com/docs", "Stripe Docs", "Stripe", "Stripe Docs"),
+                ("https://news.bbc.co.uk/1", "BBC - Weather", nil, "Bbc: Weather"),
+                ("http://localhost:3000/a", "Admin", nil, "localhost: Admin"),
+                ("https://shop.test/x", "Oak desk — 120 cm", "Shop", "Shop: Oak desk — 120 cm")
+            ]
+            for name in names {
+                let item = try await self.added(name.url, title: name.title, site: name.site, to: links)
+                XCTAssertEqual(item?.title, name.name)
+            }
+        }
+    }
+
+    func testATabShowsItsDescriptionAndIsFoundByItsPlaceAndItsFirstTitle() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { _ in
+            let item = try await self.added("https://dash.cloudflare.com/dns?x=1", title: "Home", description: "Your domains and their records", to: links)
+
+            XCTAssertEqual(item?.subtitle, "Your domains and their records")
+            XCTAssertEqual(item?.keywords, ["dash.cloudflare.com/dns", "Cloudflare", "Home"])
+        }
+    }
+
+    func testAPageGivesTheNameAndTheDescriptionThatTheTabLacks() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { _ in
+            let item = try await self.added("https://pages.test/a", to: links)
+
+            XCTAssertEqual(item?.title, "Pages")
+            XCTAssertEqual(item?.subtitle, "Keeps every page you write")
+        }
+    }
+
+    func testAPageThatAsksToSignInGivesOnlyItsService() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { _ in
+            let item = try await self.added("https://private.test/bills", title: "Bills", to: links)
+
+            XCTAssertEqual(item?.title, "Private: Bills")
+            XCTAssertEqual(item?.subtitle, "private.test/bills")
+        }
+    }
+
+    func testTheSamePageIsKeptOnceUnderTheNameThePersonGave() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            try await links.perform("add", input: "input.url=https://www.site.test/a/\ninput.title=Mine\n", timeout: 60)
+            let item = try await self.added("http://site.test/a", title: "Other", description: "What it is", to: links)
+            _ = try await self.added("https://site.test/a?b=1", title: "Another", to: links)
+            let all = try await links.items(timeout: 60).items
+            let selected = try self.read("selected", in: folder).split(separator: "\n")
+
+            XCTAssertEqual(item?.title, "Mine")
+            XCTAssertEqual(item?.subtitle, "What it is")
+            XCTAssertEqual(all.map(\.title), ["Downloads", "Documents", "Mine", "Site: Another"])
+            XCTAssertEqual(selected[0], selected[1])
         }
     }
 

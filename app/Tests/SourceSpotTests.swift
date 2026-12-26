@@ -61,6 +61,15 @@ final class SourceSpotTests: AttachmentCase {
         XCTAssertEqual(board.copies, 0)
     }
 
+    func testActiveAppHandsOnWhatTheTabSaysOfItself() async throws {
+        reads.set(front: "com.apple.Safari", answers: ["com.apple.Safari": ["https://a.com/", "A page", "<meta name=description content='What it is'><meta property=og:site_name content=Site>"]], canCopy: false)
+
+        try await pick(over: "com.apple.Safari")
+
+        try await wait("the tab") { self.chips.first?.value != nil }
+        XCTAssertEqual(state(of: "active-app"), .ready(Thing(.url("https://a.com/"), title: "A page", app: "com.apple.Safari", page: PageHead(site: "Site", description: "What it is"))))
+    }
+
     func testActiveAppOffersAllowWhenTheBrowserMayNotBeRead() async throws {
         reads.set(front: "com.apple.Safari", access: ["com.apple.Safari": .unasked], canCopy: false)
 

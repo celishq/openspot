@@ -1,7 +1,7 @@
 import Foundation
 
 enum BrowserCall: NounCall {
-    case tab(String)
+    case tab(String, description: Bool)
     case tabs(String)
     case page(String, html: Bool)
     case close(String, url: String?)
@@ -9,9 +9,12 @@ enum BrowserCall: NounCall {
 
     static let noun = CommandNoun("browser", verbs: [
         CommandVerb(
-            "tab", "<app>",
+            "tab", "<app> [--description]",
             rule: ReadSources.browserRule
-        ) { $0.one.map(Self.tab) },
+        ) { words in
+            guard let fit = words.fit, fit.rest.count == 1 else { return nil }
+            return Self.tab(fit.rest[0], description: fit.has("--description"))
+        },
         CommandVerb(
             "tabs", "<app>",
             rule: ReadSources.browserRule
@@ -43,7 +46,7 @@ enum BrowserCall: NounCall {
         let config = context.places.config
         if case .open(let url, _) = self, let refusal = context.caller?.pageRefusal(url) { return { CommandAnswer(errors: refusal + "\n", code: 1) } }
         return switch self {
-        case .tab(let app): ReadSources.work(in: context) { try await $0.tab(of: app, in: config.read().browsers, asks: $1) }
+        case .tab(let app, let description): ReadSources.work(in: context) { try await $0.tab(of: app, description: description, in: config.read().browsers, asks: $1) }
         case .tabs(let app): ReadSources.work(in: context) { try await $0.tabs(of: app, in: config.read().browsers, asks: $1) }
         case .page(let url, let html): ReadSources.text(in: context) { try await $0.tab(showing: url, html: html, in: config.read().browsers, asks: $1) }
         case .close(let app, let url): ReadSources.work(in: context) { try await $0.close(of: app, url: url, in: config.read().browsers, asks: $1) }

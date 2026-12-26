@@ -50,9 +50,11 @@ read the app yet. So do `browser tab`, `browser tabs` and `selection read`.
 
 ## browser tab
 
-`openspot browser tab <app>`
+`openspot browser tab <app> [--description]`
 
-It prints the tab's `url=`, `title=` and `app=`, or nothing when the browser isn't running.
+It prints the tab's `url=`, `title=` and `app=`, or nothing when the browser isn't running. `--description` also reads the
+page for its `site=` and `description=`, and leaves out each one the page doesn't give. A Chromium browser gives them only
+while it allows JavaScript from Apple Events.
 
 </details>
 
@@ -132,6 +134,7 @@ it at work.
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `file=`, `url=`, `text=` | The value. `file=` once for each file makes one attachment.                                                                                                                                            |
 | `title=`                 | The words under the field.                                                                                                                                                                             |
+| `site=`, `description=`  | What a page says of itself, for [the action that takes it](../connect/attachments.md#how-it-takes-it).                                                                                                 |
 | `app=`                   | The app whose icon the attachment shows.                                                                                                                                                               |
 | `icon=`                  | An [`icon`](spot-toml.md#icon). Without one, the attachment shows the spot's `icon` when that's an image file, then the icon of the app in front when the value comes from it, then the spot's symbol. |
 

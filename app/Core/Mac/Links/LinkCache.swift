@@ -31,6 +31,6 @@ struct LinkCache: Sendable {
     }
 
     private func pageFile(of url: URL) -> URL {
-        folder.file(of: url.absoluteString, kind: "page")
+        folder.file(of: url.absoluteString, kind: "about")
     }
 }

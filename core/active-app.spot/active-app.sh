@@ -22,7 +22,7 @@ case "$1" in
         exit
         ;;
     esac
-    tab=$(openspot browser tab "$app" 2>/dev/null)
+    tab=$(openspot browser tab "$app" --description 2>/dev/null)
     case $?:$tab in
       0:?*) printf '%s\n' "$tab" | openspot attachment add ;;
       0:*) ;;

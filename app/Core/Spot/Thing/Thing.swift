@@ -23,19 +23,21 @@ public struct Thing: Equatable, Sendable {
     public let title: String?
     public let app: String?
     public let icon: Icon?
+    let page: PageHead
     let details: [TextBlock]
     let rest: Rest?
 
-    public init(_ payload: Payload, type: ContentType? = nil, title: String? = nil, app: String? = nil, icon: Icon? = nil, details: [TextBlock] = []) {
-        self.init(payload, type: type, title: title, app: app, icon: icon, details: details, rest: nil)
+    public init(_ payload: Payload, type: ContentType? = nil, title: String? = nil, app: String? = nil, icon: Icon? = nil, page: PageHead = PageHead(), details: [TextBlock] = []) {
+        self.init(payload, type: type, title: title, app: app, icon: icon, page: page, details: details, rest: nil)
     }
 
-    init(_ payload: Payload, type: ContentType? = nil, title: String? = nil, app: String? = nil, icon: Icon? = nil, details: [TextBlock] = [], rest: Rest? = nil) {
+    init(_ payload: Payload, type: ContentType? = nil, title: String? = nil, app: String? = nil, icon: Icon? = nil, page: PageHead = PageHead(), details: [TextBlock] = [], rest: Rest? = nil) {
         self.payload = payload
         self.type = type.flatMap { $0.kind == Self.kind(of: payload) ? $0 : nil } ?? ContentType(of: payload)
         self.title = title
         self.app = app
         self.icon = icon
+        self.page = page
         self.details = details
         self.rest = rest
     }
@@ -66,7 +68,7 @@ public struct Thing: Equatable, Sendable {
             return self
         case .file(let file):
             guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { throw SpotError.fault("Openspot cannot find the whole text. Copy it again.") }
-            return Thing(.text(text), type: type, title: title, app: app, icon: icon, details: details)
+            return Thing(.text(text), type: type, title: title, app: app, icon: icon, page: page, details: details)
         case .clipboard(let copy):
             guard let board else { throw SpotError.fault("This Mac has no clipboard.") }
             guard let whole = try Clipboard(board: board).whole(of: self, copy: copy) else { throw SpotError.fault(Clipboard.changed) }

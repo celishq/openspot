@@ -70,6 +70,20 @@ struct Browser: Equatable, Sendable {
         """
     }
 
+    var describedScript: String {
+        let read = family == .safari ? "source of front_tab" : "execute front_tab javascript \"document.head.outerHTML\""
+        return """
+        tell application id "\(bundleID)"
+            set front_tab to \(family.tab) of front window
+            set page to ""
+            try
+                set page to \(read)
+            end try
+            return {URL of front_tab, \(family.title) of front_tab, page}
+        end tell
+        """
+    }
+
     func source(window: String, tab: String) -> String {
         let place = "tab \(tab) of window \(window)"
         let read = family == .safari ? "source of \(place)" : "execute \(place) javascript \"document.documentElement.outerHTML\""

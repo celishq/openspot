@@ -123,11 +123,15 @@ class RepoSpotsCase: XCTestCase {
                     mkdir -p '\(folder.path)/link-cache'
                     echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -D > "\(folder.path)/link-cache/$host.png"
                     ;;
+                  pages.test) title='Home | Pages' site=Pages description='Keeps every page you write' ;;
+                  private.test) title='Sign in to Private' site=Private description='Enter your password' ;;
                   slow.test) echo $$ > '\(folder.path)/read.pid'; exec /bin/sleep 600 ;;
                   unreachable.test) echo "Openspot cannot read $host: A server with the specified hostname could not be found." >&2; failed=1 ;;
                 esac
               fi
               printf 'url=%s\\n' "$url"
+              [ -n "$title" ] && printf 'title=%s\\nsite=%s\\ndescription=%s\\n' "$title" "$site" "$description"
+              title=
               [ -f "\(folder.path)/link-cache/$host.png" ] && printf 'icon=%s\\n' "\(folder.path)/link-cache/$host.png"
               printf '\\n'
             done
