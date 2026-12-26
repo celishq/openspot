@@ -7,6 +7,7 @@ public struct SettingsFacts: Sendable {
     let looks: [ListedTheme]
     let account: AccountStatus?
     let listDefaults: [String: [SettingsListEntry]]
+    let agents: [Agent]
 
     init(_ basis: SettingsBasis, system: SystemFacts, in api: CommandAPI) {
         let (config, lastUses) = (basis.config, basis.lastUses)
@@ -23,15 +24,16 @@ public struct SettingsFacts: Sendable {
             AppSetting.stores.rawValue: places.stores(in: config).defaults.map { SettingsListEntry(text: $0.text, isDefault: true, setBy: ServerVariable.line(of: [.relay, .blossom], in: environment)) },
             AppSetting.channelsServer.rawValue: [SettingsListEntry(text: places.servers.api, isDefault: true)]
         ]
-        self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: SettingRows(rows, taken: TakenKeys(in: basis.scan, by: config, system: api.places.systemKeys.read()), spots: Set(scripts.filter(\.isListedInHub).map(\.id))), looks: system.looks, account: system.account, listDefaults: listDefaults)
+        self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: SettingRows(rows, taken: TakenKeys(in: basis.scan, by: config, system: api.places.systemKeys.read()), spots: Set(scripts.filter(\.isListedInHub).map(\.id))), looks: system.looks, account: system.account, listDefaults: listDefaults, agents: Agent.found(in: places.home))
     }
 
-    private init(accesses: [AccessList.Entry], loaded: [SpotStanding], rows: SettingRows, looks: [ListedTheme], account: AccountStatus?, listDefaults: [String: [SettingsListEntry]]) {
+    private init(accesses: [AccessList.Entry], loaded: [SpotStanding], rows: SettingRows, looks: [ListedTheme], account: AccountStatus?, listDefaults: [String: [SettingsListEntry]], agents: [Agent]) {
         access = AccessFacts(accesses)
         spots = SpotStandings(loaded: loaded)
         self.rows = rows
         self.looks = looks
         self.account = account
         self.listDefaults = listDefaults
+        self.agents = agents
     }
 }

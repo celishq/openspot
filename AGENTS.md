@@ -32,6 +32,7 @@
   and each other built-in theme sets only the choices it changes. The build copies them into the app.
   [The keys of a theme](docs/reference/theme-keys.md) lists its keys, and [Change the look of Openspot](docs/use/themes.md) says how a person
   changes it.
+- `app/Core/Agents/` is what a coding agent gets: each `Agent` that Openspot knows, the `Prompt/` it follows, the note in the spots folder, and in `Access/` what Settings › Agents turns on, a skill that names the app that wrote it and the spots folder in Codex's sandbox. `SpotChecks` checks a spot after each change of its files, into `checks/` beside the spots folder, for an agent whose sandbox starts no spot.
 - `app/Frames/` holds the example frames that the Playground opens, one `<name>.frame` each. The build copies it into the app.
 - `core/` holds the source of the core spots, each a `<name>.spot` folder. The build copies it into the app, and they run
   from there. `core/openspot.spot/` holds the spots of the app itself, such as Settings, which are always on and use only the `openspot`

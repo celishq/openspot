@@ -64,6 +64,7 @@ extension SpotTheme {
         case .keyboard: .indigo
         case .contextMenu: .teal
         case .channels: .green
+        case .agents: .purple
         case .developer: .brown
         }
     }

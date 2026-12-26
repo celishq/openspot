@@ -9,6 +9,7 @@ struct AppStatus: PrintedRecord {
     let slow: Bool?
     let login: Bool?
     let link: Bool?
+    let agentAccess: Bool?
     let update: String?
     let calls: Int?
     let firstLaunch: Bool?
@@ -17,12 +18,13 @@ struct AppStatus: PrintedRecord {
         case version, macos, model
         case panelKey = "panel-key"
         case fixKey = "fix-key"
+        case agentAccess = "agent-access"
         case slow, login, link, update, calls, firstLaunch
     }
 
     var blocks: [[(String, String?)]] {
         [[
-            ("item", "status"), ("version", version), ("macos", macos), ("model", model), (CodingKeys.panelKey.rawValue, panelKey), (CodingKeys.fixKey.rawValue, fixKey), ("slow", slow.map(String.init)), ("login", login.map(String.init)), ("link", link.map(String.init)),
+            ("item", "status"), ("version", version), ("macos", macos), ("model", model), (CodingKeys.panelKey.rawValue, panelKey), (CodingKeys.fixKey.rawValue, fixKey), ("slow", slow.map(String.init)), ("login", login.map(String.init)), ("link", link.map(String.init)), (CodingKeys.agentAccess.rawValue, agentAccess.map(String.init)),
             ("update", update), ("calls", calls.map(String.init)), ("firstLaunch", firstLaunch.map(String.init))
         ]]
     }

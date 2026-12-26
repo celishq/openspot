@@ -112,7 +112,7 @@ extension SettingCall {
                 CommandAnswer.notRunning("setting set --spot openspot \(toggle.rawValue)")
             } else {
                 CommandAnswer.work { [mac = context.mac] in
-                    try await toggle.turn(isOn, mac: mac, app: app)
+                    try await toggle.turn(isOn, mac: mac, places: places, app: app)
                     return ""
                 }
             }

@@ -2,9 +2,9 @@ import Foundation
 
 public enum SettingsPage: Hashable, Sendable {
     public enum Section: String, CaseIterable, Encodable, Identifiable, Sendable {
-        case attention, account, general, keyboard, look, access, contextMenu = "context-menu", channels, developer
+        case attention, account, general, keyboard, look, access, contextMenu = "context-menu", channels, agents, developer
 
-        public static let groups: [[Section]] = [[.account], [.general, .look], [.keyboard, .contextMenu], [.channels, .access], [.developer]]
+        public static let groups: [[Section]] = [[.account], [.general, .look], [.keyboard, .contextMenu], [.channels, .agents, .access], [.developer]]
 
         public var id: Self {
             self
@@ -20,6 +20,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .keyboard: "Keyboard"
             case .contextMenu: "Context Menu"
             case .channels: "Channels"
+            case .agents: "Agents"
             case .developer: "Developer"
             }
         }
@@ -34,6 +35,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .keyboard: "keyboard"
             case .contextMenu: "contextualmenu.and.cursorarrow"
             case .channels: "tray.and.arrow.down"
+            case .agents: "sparkles"
             case .developer: "hammer"
             }
         }
@@ -48,6 +50,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .keyboard: "Keys for Openspot and spots"
             case .contextMenu: "Actions for ⌘K on a thing"
             case .channels: "Private addresses for your spots"
+            case .agents: "Spots from Claude Code, Codex and more"
             case .developer: "Servers and slow motion"
             }
         }
@@ -58,6 +61,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .attention, .account: ""
             case .look: ""
             case .general, .developer: ""
+            case .agents: "Ask your coding agent for a spot in any folder, such as “make a spot that shows my open pull requests”."
             case .channels: "Anything sent to a channel comes to the spots that use it. Only your Mac can read what waits there."
             case .keyboard: "Shortcuts for Openspot and your spots. A key that two of them use shows in orange."
             case .contextMenu: "Press ⌘K on a link, a text or a file to see what you can do with it. Return runs the first action."
