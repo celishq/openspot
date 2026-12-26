@@ -31,6 +31,9 @@ public final class HubBook {
     public var shownTitle: String {
         opening?.title ?? pageItem?.title ?? title
     }
+    public var toolbarTitle: String? {
+        if case .settings(.top(let section), _) = page { section.title } else { nil }
+    }
     @ObservationIgnored private var sections: [HubGroup] = []
     public private(set) var groups: [HubGroup] = []
     public private(set) var items: [HubListItem] = []

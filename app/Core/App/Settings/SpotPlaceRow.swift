@@ -1,23 +1,13 @@
 import Foundation
 
-public enum SpotOpenRow: Identifiable, Equatable, Sendable {
-    case panel(key: SettingRow?)
+public enum SpotPlaceRow: Identifiable, Equatable, Sendable {
+    case panel
     case place(SpotPlace, toggle: SettingRow)
-    case float(key: SettingRow)
 
     public var place: SpotPlace {
         switch self {
         case .panel: .panel
         case .place(let place, _): place
-        case .float: .float
-        }
-    }
-
-    public var key: SettingRow? {
-        switch self {
-        case .panel(let key): key
-        case .float(let key): key
-        case .place: nil
         }
     }
 

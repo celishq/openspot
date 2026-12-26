@@ -45,6 +45,13 @@ extension SpotsModel {
         flashWatch.after(flashPause, leeway: .zero) { [weak self] in self?.flashIcon = nil }
     }
 
+    public func openAsKey(_ id: String) {
+        asOnePress {
+            use(id)
+            entry(id).map(open(byKey:))
+        }
+    }
+
     private func open(byKey entry: Entry) {
         guard entry.mainCommand == nil else { return run(entry) }
         if entry.kind.opensSheet { endFlow() }

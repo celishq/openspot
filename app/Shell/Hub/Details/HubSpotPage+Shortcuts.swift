@@ -3,12 +3,12 @@ import SwiftUI
 
 extension HubSpotPage {
     @ViewBuilder
-    var actions: some View {
+    var shortcuts: some View {
         let rows = book.rows.actionRows(of: standing.id)
-        let commands = book.rows.commandRows(of: standing.id, hasPanel: item.place?.hasPanelSwitch == true)
+        let commands = book.rows.shortcutRows(of: standing.id)
         let changer = standing.spot.changer
         if changer != nil || !rows.isEmpty || !commands.isEmpty {
-            group("Actions") {
+            group("Shortcuts") {
                 ForEach(commands) { keyLine($0) }
                 ForEach(rows) { actionLine($0, opens: changer != nil) }
                 if let changer {

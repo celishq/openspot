@@ -6,7 +6,9 @@ struct SettingsGeneralPage: SettingsPageView {
 
     var body: some View {
         title(of: .general)
-        group(nil) { lines(book.rows.rows(in: .general)) { settingLine($0) } }
+        let rows = book.rows.rows(in: .general)
+        group(nil) { lines(rows.filter { $0.kind != .choice }) { settingLine($0) } }
+        group("Time Limits") { lines(rows.filter { $0.kind == .choice }) { settingLine($0) } }
         hiddenGroup
     }
 

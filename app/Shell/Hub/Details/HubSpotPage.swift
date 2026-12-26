@@ -9,13 +9,20 @@ struct HubSpotPage: SettingsPageView {
 
     var body: some View {
         HubItemStage(model: model, item: item, wallpaper: wallpaper)
-        HubItemTitle(model: model, item: item)
-        banner
-        settings
-        openIt
-        actions
-        hidden
-        permissions
+        let use = book.rows.useRow(of: standing.id)
+        let isOff = use.map { !book.value(of: $0).isOn } == true
+        HubItemTitle(model: model, item: item, use: use)
+        if !isOff { banner }
+        Group {
+            settings
+            places
+            search
+            shortcuts
+            hidden
+            permissions
+        }
+        .disabled(isOff)
+        .opacity(isOff ? SpotTheme.settingsOff : 1)
         HubAbout(model: model, item: item)
     }
 
@@ -30,6 +37,11 @@ struct HubSpotPage: SettingsPageView {
                         .frame(width: SpotTokens.pageRowTile)
                     titled(banner.title, banner.line)
                     Spacer(minLength: SpotTokens.pageTrailingGap)
+                    if let fix = standing.fix {
+                        Button(fix) { act { await $0.fix(standing) } }
+                            .buttonStyle(.borderedProminent)
+                            .fixedSize()
+                    }
                 }
             }
         }
@@ -57,9 +69,17 @@ struct HubSpotPage: SettingsPageView {
 
     @ViewBuilder
     private var permissions: some View {
-        if !standing.accesses.isEmpty {
+        let reach = book.rows.reachRows(of: standing.id)
+        if !standing.accesses.isEmpty || !reach.isEmpty {
             group("Permissions") {
-                lines(standing.accesses.compactMap(book.access.access)) { accessLine($0) }
+                lines(standing.accesses.compactMap(book.access.access)) { access in
+                    if standing.lock.own.contains(access.id) {
+                        accessLine(access) { SettingsAccessMark(status: access.status) }
+                    } else {
+                        accessLine(access)
+                    }
+                }
+                lines(reach) { settingLine($0) }
             }
         }
     }

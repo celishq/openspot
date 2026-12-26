@@ -54,6 +54,10 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         [.attachment, .menu].contains(self)
     }
 
+    var isInSearch: Bool {
+        [.search, .searchItems, .attachment].contains(self)
+    }
+
     public var hasTile: Bool {
         self != .panel
     }
@@ -80,12 +84,12 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         switch self {
         case .panel: "Panel"
         case .desktop: "Desktop"
-        case .search: "Spot in Search"
-        case .searchItems: "Items in Search"
-        case .attachment: "Search Field"
+        case .search: "Find by name"
+        case .searchItems: "Find its items"
+        case .attachment: "Offer in the search field"
         case .menu: "Context Menu"
         case .menuBar: "Menu Bar"
-        case .float: "Float"
+        case .float: "Open at the pointer"
         }
     }
 
@@ -133,7 +137,9 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .searchItems: "Search lists what the spot holds, such as each saved link. You still find the spot by its name."
         case .attachment: "When you open the panel, what this spot reads appears in the search field. Press Tab to pass it to a spot."
         case .menu: "Press ⌘K on a link, a text or a file, and the spot’s actions show in its menu."
-        case .panel, .search, .menuBar, .float: nil
+        case .search: "Type the name of the spot in the search to open it."
+        case .float: "The spot opens in a small window at the pointer."
+        case .panel, .menuBar: nil
         }
     }
 }

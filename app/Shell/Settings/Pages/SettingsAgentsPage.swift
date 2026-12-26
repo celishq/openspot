@@ -8,7 +8,6 @@ struct SettingsAgentsPage: SettingsPageView {
         let rows = book.rows.rows(in: .agents)
         let agents = rows.filter { $0.key == "agent-access" }
         let terminal = rows.filter { $0.key != "agent-access" }
-        title(of: .agents)
         Section {
             lines(agents) { row in
                 VStack(alignment: .leading, spacing: SpotTokens.pageRowGap) {
@@ -23,15 +22,15 @@ struct SettingsAgentsPage: SettingsPageView {
                             }
                         }
                     }
-                    setting(row.title, row.detail ?? "") { value(of: row) }
+                    HStack(spacing: SpotTokens.pageValueGap) {
+                        titled(row.title, row.detail ?? "")
+                        SettingsInfo(text: "Openspot adds a skill for your agents, and lets Codex write to your spots folder. Then ask for a spot in any folder, such as “make a spot that shows my open pull requests”.")
+                        Spacer(minLength: SpotTokens.pageValueGap)
+                        value(of: row)
+                    }
                 }
                 .settingsTarget(row.item, of: book)
             }
-        } footer: {
-            Text("Openspot adds a skill for your agents, and lets Codex write to your spots folder. Turn this on only for agents you trust.")
-                .font(SpotType.pageLine)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
         if !terminal.isEmpty {
             group("Terminal") { lines(terminal) { settingLine($0) } }

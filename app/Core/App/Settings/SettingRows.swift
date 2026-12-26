@@ -82,16 +82,31 @@ public struct SettingRows: Equatable, Sendable {
         rows(of: spot).first { $0.group == .alias }
     }
 
-    public func openRows(of spot: String, hasPanel: Bool) -> [SpotOpenRow] {
-        let all = rows(of: spot)
-        let panel = hasPanel ? [SpotOpenRow.panel(key: all.first { $0.opens(.open) })] : []
-        let places = SpotPlace.tiles.compactMap { place in
-            all.first { $0.group == .place(place) }.map { place == .float ? SpotOpenRow.float(key: $0) : .place(place, toggle: $0) }
-        }
-        return panel + places
+    public func useRow(of spot: String) -> SettingRow? {
+        rows(of: spot).first { $0.group == .use }
     }
 
-    public func commandRows(of spot: String, hasPanel: Bool) -> [SettingRow] {
-        rows(of: spot).filter { $0.group == .command && !(hasPanel && $0.opens(.open)) }
+    public func reachRows(of spot: String) -> [SettingRow] {
+        rows(of: spot).filter { $0.group == .reach }
+    }
+
+    public func placeRows(of spot: String, hasPanel: Bool) -> [SpotPlaceRow] {
+        (hasPanel ? [.panel] : []) + toggles(of: spot) { !$0.isInSearch }
+    }
+
+    public func searchRows(of spot: String) -> [SpotPlaceRow] {
+        toggles(of: spot, where: \.isInSearch)
+    }
+
+    public func shortcutRows(of spot: String) -> [SettingRow] {
+        let rows = rows(of: spot)
+        return rows.filter { $0.opens(.open) } + rows.filter { $0.group == .place(.float) } + rows.filter { $0.group == .command && !$0.opens(.open) }
+    }
+
+    private func toggles(of spot: String, where isListed: (SpotPlace) -> Bool) -> [SpotPlaceRow] {
+        let rows = rows(of: spot)
+        return SpotPlace.tiles.filter { $0.isToggle && isListed($0) }.compactMap { place in
+            rows.first { $0.group == .place(place) }.map { .place(place, toggle: $0) }
+        }
     }
 }

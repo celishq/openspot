@@ -142,7 +142,7 @@ final class KeptActionTests: PanelCase {
         let book = model.settingsBook
         await book.read()
         let row = try XCTUnwrap(book.rows.actionRows(of: "notes").first)
-        XCTAssertFalse(book.rows.commandRows(of: "notes", hasPanel: false).contains(row))
+        XCTAssertFalse(book.rows.shortcutRows(of: "notes").contains(row))
 
         await book.rename(row, to: "Journal")
         XCTAssertEqual(actions[1], "today|Journal|sun.max")

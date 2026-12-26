@@ -47,7 +47,7 @@ public struct SpotRows: Equatable, Sendable {
                 ? row(field.id, field.title, secrets[field.id].map { _ in SettingRow.secretValue }, .secret, field.icon ?? Self.valueIcon)
                 : SettingRow(
                     spot: spot, name: name, key: field.id, title: field.title, value: config.setting(field.id, of: spot).flatMap { $0.isEmpty && field.defaultValue == nil ? nil : $0 }, kind: chosen.contains(field.id) && field.options.isEmpty && field.parameter.type.kind == .text ? .form : Self.kind(of: field),
-                    section: nil, icon: field.icon ?? Self.valueIcon, detail: detail(of: field), options: field.options, default: field.defaultValue, takes: field.parameter.takes, pictures: field.parameter.pictures.flatMap { folder?.appendingPathComponent($0, isDirectory: true).path }
+                    section: nil, icon: field.icon ?? Self.valueIcon, detail: detail(of: field), options: field.options, default: field.defaultValue, takes: field.parameter.takes, pictures: field.parameter.pictures.flatMap { folder?.appendingPathComponent($0, isDirectory: true).path }, writes: field.writes
                 )
         }
         let keptRows = kept(in: config).map { row($0.key, Manifest.Setting(id: $0.key).title, $0.value, ["true", "false"].contains($0.value) ? .toggle : .text, Self.valueIcon) }

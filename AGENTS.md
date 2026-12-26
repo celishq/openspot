@@ -102,9 +102,20 @@ Each part of what the key opens has one name, in words and in code.
 Each spot follows [Use the keys of a spot](docs/use/keys.md): Return does its main action, `⌘,` opens
 its Settings, `⌘` Return presses the main button where one shows or pastes a value, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes these for every spot, so a rule changes in one place.
 
-- Settings follow the level they change. openspot's Settings hold only the app's rows. Each spot's own Settings hold its
-  own fields first, then Open It with each place where it shows, then Actions with the key of each command, with the same Not set and
-  `⌘⌫` Remove on every key row. A key row shows only where a press does something.
+- Settings follow the level they change. openspot's Settings hold only the app's rows. A spot's page asks a person's
+  questions in their order: its on/off switch by its title, what blocks it with Allow…, its own Settings, Where It Shows, Search, Shortcuts, then
+  Permissions and About. Every key row has the same Not set and `⌘⌫` Remove. A key row shows only where a press does something.
+- A page of settings follows these principles, the first one first:
+  1. Split by object first and by task inside, ordered by how often it's used. Group by function only for an overview, such as
+     Keyboard, which may repeat a setting that lives elsewhere when both change the same value.
+  2. Show the result, not only the switch: a row that the pane can preview shows it there while the pointer is on it.
+  3. One page answers one question, which its name says.
+  4. What decides comes first, then what blocks, then everyday choices, then rare ones.
+  5. A name says what happens for the person, not which part of the app it is.
+  6. Each thing is set, shown and explained in one place.
+  7. Rows that a person decides together sit together under a title.
+  8. A problem and a risk are in sight, and every other explanation is behind an ⓘ.
+  9. Use the Mac's own form, unless ours shows something it can't.
 - A card's ⌘K menu goes from use, to change, to other spots, to away (`MenuSection`). `core/openspot.spot/spot.toml` gives the standard actions their section, and a rare one is found only by typing. An act on no card, such as Arrange, is a spot that search finds, not a row.
   `⌘K`, a right click and a force click open the menu of a card or a row, even when it holds only the rows the footer shows.
 - Making and changing a spot both go through one form: describe it, pick an agent, then Build (`⌘⏎`) or Copy prompt

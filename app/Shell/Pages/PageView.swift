@@ -48,7 +48,7 @@ extension PageView {
         }
     }
 
-    private func lineText(_ line: String, _ link: PageLink?) -> some View {
+    func lineText(_ line: String, _ link: PageLink? = nil) -> some View {
         let words: Text
         if let link {
             var title = AttributedString(link.title.replacingOccurrences(of: " ", with: "\u{00A0}"))
@@ -67,12 +67,12 @@ extension PageView {
             })
     }
 
-    func bare<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    func bare<Content: View>(gap: CGFloat = SpotTokens.pageHeadingGap, @ViewBuilder _ content: () -> Content) -> some View {
         Section {} header: {
             content()
                 .textCase(nil)
                 .foregroundStyle(.primary)
-                .padding(.bottom, SpotTokens.pageHeadingGap)
+                .padding(.bottom, gap)
         }
     }
 

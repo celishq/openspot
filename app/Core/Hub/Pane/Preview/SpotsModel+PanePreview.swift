@@ -36,7 +36,7 @@ extension SpotsModel {
     func takePanePreview() {
         if let pointed = hub.session.pointedPlace, pointed.spot != hub.pageItem?.id { hub.session.pointedPlace = nil }
         if shownPage != .look { hub.session.pointedLook = nil }
-        let next = isHubOpen ? PanePreview(of: hub.pageItem, pointed: hub.session.pointedPlace?.row, alias: (hub.pageItem?.id).flatMap(openedAlias), demo: demoType, look: hub.session.pointedLook) : nil
+        let next = isHubOpen ? PanePreview(of: hub.pageItem, pointed: hub.session.pointedPlace?.row, alias: (hub.pageItem?.id).flatMap { aliasWords[$0] }, takesAlias: hub.pageItem.map { isFound($0.id) } == true, demo: demoType, look: hub.session.pointedLook) : nil
         let last = panePreview
         guard next != last else { return takeDemoMenu() }
         panePreview = next

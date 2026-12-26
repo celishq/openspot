@@ -37,7 +37,7 @@ Return.
 ## Choose where a spot shows
 
 A spot can also show in the menu bar, on the desktop, in the search, or in a small window at the pointer, which is a float. To choose, press `⌘,`
-on its card, and turn on the places you want under Open It.
+on its card, and turn on the places you want under Where It Shows and Search. The shortcut of a float is under Shortcuts.
 
 To open a float, press its shortcut. To pick an item fast, hold the shortcut's modifier keys, press its last key until the item
 is selected, then let go.
@@ -53,7 +53,7 @@ To change its size, drag its bottom-right corner, or hold `⌘` and drag it anyw
 
 To keep it in front of your windows, right-click it and choose Move to Front. That menu has the card's other actions too.
 
-To take it off, choose Remove from Desktop. You can also turn Desktop on or off under Open It in the spot's Settings.
+To take it off, choose Remove from Desktop. You can also turn Desktop on or off under Where It Shows in the spot's Settings.
 
 ## Hide a spot's actions
 

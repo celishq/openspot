@@ -25,6 +25,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     public let turns: Bool?
     public let takes: [String]?
     public let pictures: String?
+    public let writes: Bool?
 
     public var pick: FilePick {
         FilePick(takes: takes ?? [])
@@ -42,7 +43,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         isPanelShortcut || key == ReservedSetting.enabled || SpotPlace(key: key)?.isToggle == true
     }
 
-    init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil, isChangeable: Bool = false, takesTurns: Bool = false, takes: [String] = [], pictures: String? = nil) {
+    init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil, isChangeable: Bool = false, takesTurns: Bool = false, takes: [String] = [], pictures: String? = nil, writes: Bool = false) {
         item = Self.item(key, of: spot)
         self.spot = spot
         self.name = name
@@ -59,6 +60,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         turns = takesTurns ? true : nil
         self.takes = takes.isEmpty ? nil : takes
         self.pictures = pictures
+        self.writes = writes ? true : nil
     }
 
     static func item(_ key: String, of spot: String) -> String {
@@ -83,6 +85,14 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
 
     func opens(_ act: GlobalKey.Act) -> Bool {
         kind == .key && key == act.setting
+    }
+
+    public var opensSpot: Bool {
+        opens(.open)
+    }
+
+    public var opensFloat: Bool {
+        opens(.float)
     }
 
     public var isOfApp: Bool {

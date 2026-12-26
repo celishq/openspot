@@ -35,12 +35,15 @@ extension SpotsModel {
         hub.session.pointer.leave(.alias, shown: hub.session.pointedPlace?.row) { [weak self] in self?.preview($0) }
     }
 
-    func openedAlias(of id: String) -> String? {
-        found(SearchRow(spot: id, title: id)) != nil ? aliasWords[id] : nil
+    func isFound(_ id: String) -> Bool {
+        found(SearchRow(spot: id, title: id)) != nil
     }
 
-    func aliasDemo(of word: String, for id: String) -> PlaceDemo? {
-        card(id: id).map { laidDemo(query: word, rows: [$0]) }
+    func aliasDemo(of word: String?, for id: String) -> PlaceDemo? {
+        guard let entry = card(id: id) else { return nil }
+        var demo = laidDemo(query: word ?? "Alias", rows: [entry])
+        demo.isPlaceholder = word == nil
+        return demo
     }
 
     func showPlacePreview(_ preview: SpotPlace, of id: String) {

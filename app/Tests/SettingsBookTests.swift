@@ -50,9 +50,9 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         let standing = try XCTUnwrap(book.spots.standing("tab"))
-        XCTAssertEqual(book.rows.openRows(of: "tab", hasPanel: false).first?.place, .attachment)
+        XCTAssertEqual(book.rows.searchRows(of: "tab").first?.place, .attachment)
         XCTAssertEqual(SpotPlace(rawValue: "attachment"), .attachment)
-        XCTAssertEqual(SpotPlace.attachment.name, "Search Field")
+        XCTAssertEqual(SpotPlace.attachment.name, "Offer in the search field")
         XCTAssertEqual(standing.accesses, [.accessibility, .automation])
         XCTAssertEqual(try row("tab/attachment").title, "Show beside the search field")
         XCTAssertNil(try row("tab/attachment").detail)
@@ -935,24 +935,21 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.value(of: try row("vault/place")).text, "/tmp/Vault")
     }
 
-    func testFloatIsAPlaceWithItsKeyUnderIt() async throws {
+    func testAFloatIsAShortcutBesideTheOneThatOpensTheSpot() async throws {
         try script("board", toml: "title = 'Board'\nplaces = ['card']", "printf 'item=a\\ntitle=A\\n'")
         await read()
 
-        let open = book.rows.openRows(of: "board", hasPanel: true)
-        XCTAssertEqual(open.map(\.place), [.panel, .desktop, .search, .float])
-        XCTAssertEqual(open.map(\.key?.key), ["open", nil, nil, "float"])
-        XCTAssertEqual(open[3].key?.title, "Float at the pointer")
+        XCTAssertEqual(book.rows.placeRows(of: "board", hasPanel: true).map(\.place), [.panel, .desktop])
+        XCTAssertEqual(book.rows.shortcutRows(of: "board").map(\.key), ["open", "float"])
+        XCTAssertEqual(try row("board/float").title, "Float at the pointer")
     }
 
     func testASpotWithOnlyACardHasASwitchForTheSearchButNoneForItsItems() async throws {
         try script("mug", toml: "title = 'Mug'\nplaces = ['card', 'menubar']", "")
         await read()
 
-        let open = book.rows.openRows(of: "mug", hasPanel: true)
-
-        XCTAssertEqual(open.map(\.place).prefix(4), [.panel, .desktop, .search, .menuBar])
-        XCTAssertEqual(try XCTUnwrap(open[2].toggle).value, "true")
+        XCTAssertEqual(book.rows.placeRows(of: "mug", hasPanel: true).map(\.place), [.panel, .desktop, .menuBar])
+        XCTAssertEqual(book.rows.searchRows(of: "mug").map(\.toggle?.value), ["true"])
         XCTAssertNil(book.rows.row("mug/search-items"))
     }
 
@@ -963,8 +960,8 @@ final class SettingsBookTests: PanelCase {
         let cups = try XCTUnwrap(book.spots.standing("cups"))
 
         XCTAssertEqual(book.rows.ownRows(of: "cups").map(\.key), ["city", "keep"])
-        XCTAssertEqual(book.rows.openRows(of: "cups", hasPanel: true).compactMap(\.toggle?.key), ["openspot.desktop", "search", "menubar"])
-        XCTAssertEqual(cups.banner?.title, "Cups needs permission")
+        XCTAssertEqual(book.rows.placeRows(of: "cups", hasPanel: true).compactMap(\.toggle?.key), ["openspot.desktop", "menubar"])
+        XCTAssertEqual(cups.banner?.title, "Cups needs Screen Recording")
         XCTAssertEqual(cups.banner?.line, "Takes screenshots and screen recordings")
         XCTAssertEqual(cups.lack, "Needs Screen Recording")
         XCTAssertEqual(book.access.needed.map(\.id), [.screen])

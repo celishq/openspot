@@ -8,7 +8,7 @@ extension SettingsPageView {
                 VStack(alignment: .leading, spacing: SpotTokens.pageTrailingGap) {
                     HStack(spacing: SpotTokens.pageValueGap) {
                         rowTile(row)
-                        titled(row.title, row.detail ?? "")
+                        described(row)
                     }
                     if row.kind == .files {
                         SettingsFolderTable(row: row, book: book)
@@ -22,7 +22,7 @@ extension SettingsPageView {
                 VStack(alignment: .leading, spacing: SpotTokens.pageTrailingGap) {
                     HStack(spacing: SpotTokens.pageValueGap) {
                         rowTile(row)
-                        titled(row.title, row.detail ?? "")
+                        described(row)
                     }
                     SettingsPictureChoice(row: row, chosen: choice(row))
                 }
@@ -31,6 +31,21 @@ extension SettingsPageView {
             }
         }
         .settingsTarget(row.item, of: book)
+    }
+
+    @ViewBuilder
+    private func described(_ row: SettingRow) -> some View {
+        if row.writes == true {
+            titled(row.title, row.detail ?? "")
+        } else {
+            HStack(spacing: SpotTokens.pageValueGap) {
+                Text(row.title)
+                    .lineLimit(1)
+                if let detail = row.detail {
+                    SettingsInfo(text: detail)
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -59,7 +74,7 @@ extension SettingsPageView {
     private func valueLine(_ row: SettingRow) -> some View {
         HStack(spacing: SpotTokens.pageValueGap) {
             rowTile(row)
-            titled(row.title, row.detail ?? "")
+            described(row)
                 .frame(minWidth: row.isSegmented ? SpotTokens.pageTitleMinWidth : nil, alignment: .leading)
             Spacer(minLength: SpotTokens.pageValueGap)
             if book.value(of: row) == .unread {
@@ -119,8 +134,15 @@ extension SettingsPageView {
             } else {
                 rowTile(row)
             }
-            titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.title, book.rows.keyNote(of: row.item) ?? "")
+            titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.shortcutTitle, book.rows.keyNote(of: row.item) ?? "")
             Spacer(minLength: SpotTokens.pageTrailingGap)
+            if !isOutOfSpot, row.opensSpot, book.spots.standing(row.spot)?.spot.opensSettings == false {
+                Button("Try") { model.openAsKey(row.spot) }
+                    .fixedSize()
+            } else if !isOutOfSpot, row.opensFloat {
+                Button("Try") { model.float(row.spot) }
+                    .fixedSize()
+            }
             keycaps(row)
         }
         .settingsTarget(row.item, of: book)

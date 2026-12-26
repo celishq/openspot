@@ -26,9 +26,9 @@ struct SettingTextField: View {
         TextField("", text: draft, prompt: Text(row.default ?? SettingValue.unset.word))
             .labelsHidden()
             .focused($isTyping)
-            .onSubmit {
-                submit(drafts.texts[row.item] ?? row.value ?? "")
-                isTyping = false
+            .onSubmit { isTyping = false }
+            .onChange(of: isTyping) {
+                if !isTyping, let typed = drafts.texts[row.item] { submit(typed) }
             }
             .onKeyPress(.escape) {
                 if drafts.texts[row.item] != nil { drafts.texts[row.item] = nil }
