@@ -21,6 +21,17 @@ final class ListReorderTests: PanelCase {
         try await wait("the open list") { self.model.openItems?.shown.count == (newRow ? 4 : 3) }
     }
 
+    override func runs(files: AppPlaces) -> SpotRuns {
+        let host = host!
+        return SpotRuns(environment: runEnvironment, opening: SheetOpening(motionLength: motionLength), clock: runClock, stopPause: stopPause, recent: { _ in ["b"] }, prepare: { await host.prepare($0, glyphs: $1) }, timeline: files.timeline)
+    }
+
+    func testAnItemOpenedLastStaysInItsPlace() async throws {
+        try await openOrderedList()
+
+        XCTAssertEqual(order, ["a", "b", "c"])
+    }
+
     private var order: [String]? {
         model.openItems?.shown.map(\.run)
     }
@@ -79,7 +90,7 @@ final class ListReorderTests: PanelCase {
     }
 
     func testAListWithNoReorderJumpsToItsEnd() async throws {
-        try await openOrderedList(reorder: "")
+        try await openOrderedList(reorder: "recents=false\\n")
 
         XCTAssertTrue(model.handlePanelKey(ActionKey(name: "down", isCommand: true)))
 

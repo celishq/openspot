@@ -92,7 +92,7 @@ extension SpotRun {
     }
 
     func shape(of lines: Frame) -> ListShape {
-        ListShape(search: Self.search(of: lines, in: spot), perLine: lines.columns, hotkeys: lines.hotkeys, opensPeek: lines.opensPeek, reorderAction: lines.reorderAction)
+        ListShape(search: Self.search(of: lines, in: spot), perLine: lines.columns, hotkeys: lines.hotkeys, opensPeek: lines.opensPeek, keepsRecent: lines.keepsRecent, reorderAction: lines.reorderAction)
     }
 
     static func search(of lines: Frame?, in spot: Spot) -> SearchMode {

@@ -6,6 +6,7 @@ public struct ItemList: Equatable, Sendable {
     private var typed: ListSearch
     public private(set) var prompt: String?
     public private(set) var recent: [String]
+    private var keepsRecent = true
     private(set) var weights: PickWeights
     public private(set) var shown: [SpotItem] = []
     private var topCount = 0
@@ -406,8 +407,21 @@ public struct ItemList: Equatable, Sendable {
         take(search: shape.search)
         take(perLine: shape.perLine)
         take(hotkeys: shape.hotkeys)
+        take(keepsRecent: shape.keepsRecent)
         if opensPeek != shape.opensPeek { opensPeek = shape.opensPeek }
         if reorderAction != shape.reorderAction { reorderAction = shape.reorderAction }
+    }
+
+    private mutating func take(keepsRecent: Bool) {
+        guard keepsRecent != self.keepsRecent else { return }
+        self.keepsRecent = keepsRecent
+        weigh()
+    }
+
+    private mutating func weigh() {
+        weights = PickWeights(keepsRecent ? recent : [])
+        narrowings = []
+        refresh()
     }
 
     public var isMovable: Bool {
@@ -506,9 +520,7 @@ public struct ItemList: Equatable, Sendable {
 
     public mutating func remember(_ item: SpotItem) {
         recent = Array(([item.run] + recent).prefix(Self.recentLimit))
-        weights = PickWeights(recent)
-        narrowings = []
-        refresh()
+        weigh()
     }
 
     private static func index(of items: [SpotItem], search: SearchMode) -> SearchIndex {
