@@ -12,6 +12,7 @@ network = "Reads the page of each link you add, for its title, description and i
 inputs.url = { type = "text", description = "example.com or ~/Downloads" }
 inputs.title = "text"
 inputs.description = "text"
+inputs.folder = "text"
 
 [actions.add]
 title = "Add to Links"
@@ -19,6 +20,18 @@ offers = ["attachments"]
 inputs.url = { type = "url", required = true, description = "The link to keep" }
 inputs.title = "text"
 inputs.description = "text"
+
+inputs.folder = "text"
+
+[actions.import]
+title = "Import Bookmarks"
+detail = "Adds them to Links with their folders"
+takes = ["html", "zip"]
+offers = ["attachments"]
+wait = "Adding your bookmarks"
+inputs.files = { type = "[file]", required = true, description = "The bookmarks that a browser exported" }
+
+[actions.how-to-import]
 
 [on]
 "openspot.panel.open" = true

@@ -26,6 +26,7 @@ def without($names):
   | (if $end.name | plain | IN($names[]) then $end.page else . end)
   | (capture("^(?<name>[^|·•–—:]+?)(\\s+[|·•–—-]|:)\\s+(?<page>.+)$") // {page: ., name: ""}) as $start
   | if $start.name | plain | IN($names[]) then $start.page else . end;
+def filled: map(select(. != ""))[0] // "";
 def named($url; $site): ($url | brand) as $label
   | (if ($site | length) > 0 and ($site | length) <= 30 then $site else $label end) as $service
   | [$service, $label, ($url | host) | plain | select(. != "")] as $names
@@ -33,6 +34,14 @@ def named($url; $site): ($url | brand) as $label
   | if ($page | says_nothing) or ($page | plain | IN($names[])) then $service
     elif $page | plain | startswith($service | plain) then $page
     else "\($service): \($page)" end;
+def described($first; $tab; $page):
+  ([$tab.title, $page.title] | (map(select(says_nothing | not)) + .) | filled) as $title
+  | ([$tab.site, $page.site] | filled) as $site
+  | (if $first != "" and .title == $first and (.url | is_web) then .url as $url | .title = ($title | named($url; $site)) else . end)
+  | (if (.description // "") == "" then .description = ([$tab.description, $page.description] | filled) else . end)
+  | (if $title != "" then .original = $title else . end);
+def in_folders: (reduce (.[] | .folder // "" | select(. != "")) as $name ([]; if index([$name]) then . else . + [$name] end)) as $names
+  | [.[] | select((.folder // "") == "")], ($names[] as $name | [.[] | select(.folder == $name)]);
 '
 
 # Makes the list once, with the folder shortcuts.
@@ -87,7 +96,7 @@ check_path() {
 
 # Prints the form values as one JSON object, with a full link. A path stays as it is.
 checked() {
-  jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" --arg description "$(value input.description)" '{$title, $url, $description}
+  jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" --arg description "$(value input.description)" --arg folder "$(value input.folder)" '{$title, $url, $description, $folder}
     | map_values(gsub("^\\s+|\\s+$"; "")) | .url |= if test("^[/~]") or test("^[a-zA-Z][a-zA-Z0-9+.-]*:") then . else "https://" + . end
     | if (.url | test("^[/~]") | not) and (.url | test("\\s")) then error("bad") else . end' 2>/dev/null || {
     echo "Enter a link with no spaces, or a path." >&2
@@ -108,13 +117,7 @@ read_link() {
 # Fills in the name and the description that the person left out, first from what the tab said and then from the page. A
 # name that changed since the save stays.
 describe() {
-  change --arg id "$1" --arg first "$2" --argjson tab "$3" --argjson page "$4" "$words"'map(if .id == $id then
-      ([$tab.title, $page.title] | map(select(. != "")) | (map(select(says_nothing | not)) + .)[0] // "") as $title
-      | ([$tab.site, $page.site] | map(select(. != ""))[0] // "") as $site
-      | (if $first != "" and .title == $first and (.url | is_web) then .url as $url | .title = ($title | named($url; $site)) else . end)
-      | (if (.description // "") == "" then .description = ([$tab.description, $page.description] | map(select(. != ""))[0] // "") else . end)
-      | (if $title != "" then .original = $title else . end)
-    else . end)'
+  change --arg id "$1" --arg first "$2" --argjson tab "$3" --argjson page "$4" "$words"'map(if .id == $id then described($first; $tab; $page) else . end)'
 }
 
 # Prints the icon that Openspot kept for each saved web link, as one JSON object by link, from one read that asks the
@@ -148,7 +151,12 @@ placeholder=From the page
 field=description
 title=Description
 value=\($v.description // "" | esc)
-placeholder=From the page"'
+placeholder=From the page
+
+field=folder
+title=Folder
+value=\($v.folder // "" | esc)
+placeholder=None"'
 }
 
 # Prints the name a link shows until its page is read.
@@ -166,13 +174,82 @@ keep_link() {
   change --arg id "$(uuidgen)" --arg title "$keep_title" --argjson v "$keep_values" "$words"'($v.url | key) as $key
     | if any(.[]; .url | key == $key) then map(if .url | key == $key then
           (if $v.title != "" then .title = $v.title else . end) | (if $v.description != "" then .description = $v.description else . end)
+          | (if $v.folder != "" then .folder = $v.folder else . end)
         else . end)
-      else . + [{id: $id, title: $title, url: $v.url, description: $v.description}] end' || exit 1
+      else . + [{id: $id, title: $title, url: $v.url, description: $v.description, folder: $v.folder}] end' || exit 1
   keep_id=$(load | jq -r --argjson v "$keep_values" "$words"'($v.url | key) as $key | first(.[] | select(.url | key == $key)) | .id')
   keep_page=$(read_link "$keep_values" </dev/null)
   describe "$keep_id" "$keep_first" "$1" "$keep_page" || exit 1
   [ -z "$route" ] || openspot route back
   openspot select "$keep_id"
+}
+
+# Prints the web links of an exported bookmarks file as a JSON list, each with its title and the path of its folder, and
+# leaves out the reading list, which is a queue and not a place to come back to.
+bookmarks() {
+  case "$1" in
+    *.[zZ][iI][pP]) unzip -p "$1" '*ookmarks*.html' 2>/dev/null ;;
+    *) cat "$1" ;;
+  esac | jq -Rsc "$words"'
+    def text: gsub("<[^>]*>"; "") | gsub("&lt;"; "<") | gsub("&gt;"; ">") | gsub("&quot;"; "\"") | gsub("&#0*39;|&apos;"; "\u0027") | gsub("&nbsp;"; " ") | gsub("&amp;"; "&") | gsub("^\\s+|\\s+$"; "");
+    reduce splits("\r?\n") as $line ({path: [], next: null, found: []};
+      if $line | test("<h3"; "i") then .next = ($line | {name: (capture("<h3[^>]*>(?<name>.*?)</h3>"; "i").name // "" | text), bar: test("PERSONAL_TOOLBAR_FOLDER|>Favorites<"; "i"), queue: test("com[.]apple[.]ReadingList"; "i")})
+      elif $line | test("<dl"; "i") then .path += [.next] | .next = null
+      elif $line | test("</dl"; "i") then .path |= .[:-1]
+      else ($line | capture("<a\\s[^>]*?href=\"(?<url>[^\"]*)\"[^>]*>(?<title>.*?)</a>"; "i") // null) as $link
+        | (.path | map(select(. != null))) as $path
+        | if $link == null or ($link.url | is_web | not) or any($path[]; .queue) then .
+          else .found += [{url: ($link.url | text), title: ($link.title | text), folder: ($path | if length > 1 and .[0].bar then .[1:] else . end | map(.name) | join(" › "))}] end
+      end) | .found'
+}
+
+# Adds each bookmark whose page has no link yet, then reads the pages in the background, eight at a time, so that a long
+# list shows at once.
+import_bookmarks() {
+  import_found=$(value input.files | while IFS= read -r file || [ -n "$file" ]; do bookmarks "$file"; done | jq -sc 'add // []')
+  if [ "$import_found" = '[]' ]; then
+    echo "Openspot found no bookmarks in this file. Export them from your browser again." >&2
+    exit 1
+  fi
+  import_before=$(load | jq length)
+  import_batch=$(uuidgen)
+  printf '%s' "$import_found" | change --arg batch "$import_batch" --slurpfile found /dev/stdin "$words"'
+    reduce ($found[0] | to_entries[]) as {key: $n, value: $new} ({list: ., keys: (map({key: (.url | key), value: true}) | from_entries)};
+      ($new.url | key) as $key
+      | if .keys[$key] then . else .keys[$key] = true
+          | .list += [$new + {id: "\($batch)-\($n)", title: ($new.title | . as $title | $new.url as $url | $title | named($url; "")), original: $new.title, description: ""}] end) | .list' || exit 1
+  import_added=$(($(load | jq length) - import_before))
+  case $import_added in
+    0) openspot notify "Links already has all of these bookmarks." ; return ;;
+    1) openspot notify "Added 1 link to Links." ;;
+    *) openspot notify "Added $import_added links to Links." ;;
+  esac
+  read_pages "$import_batch" </dev/null >/dev/null 2>&1 &
+}
+
+# Reads the page of each link of an import, and fills in what each batch of pages says with one change.
+read_pages() {
+  pages=$(mktemp -d) || exit 1
+  load | jq -c --arg batch "$1" '.[] | select(.id | startswith($batch)) | {id, title, original, url}' | {
+    count=0
+    while IFS= read -r link; do
+      { printf '%s' "$link" | jq -c --argjson page "$(read_link "$link")" '. + {page: $page}' > "$pages/$count.json"; } &
+      count=$((count + 1))
+      [ $((count % 8)) -ne 0 ] || { wait; keep_pages; }
+    done
+    wait
+    keep_pages
+  }
+  rm -rf "$pages"
+}
+
+# Fills in what the pages of one batch say, and clears them.
+keep_pages() {
+  set -- "$pages"/*.json
+  [ -e "$1" ] || return 0
+  jq -c . "$@" | change --slurpfile pages /dev/stdin "$words"'($pages | map({key: .id, value: .}) | from_entries) as $said
+    | map($said[.id] as $new | if $new then described($new.title; {title: $new.original, site: "", description: ""}; $new.page) else . end)'
+  rm -f "$@"
 }
 
 none='{"title":"","site":"","description":""}'
@@ -185,6 +262,13 @@ route=$(value openspot.route)
 case "$1" in
   show)
     case "$route" in
+      import)
+        printf 'frame=\n\nbox=guide\nrole=guide\ntitle=Bring your bookmarks to Links\n'
+        openspot_item export 'Export them from your browser' 'In Safari, choose File › Export Browsing Data to File' square.and.arrow.up parent=guide
+        openspot_item drop 'Drop the file on the Links card' 'Or press Tab in the panel, and pick Import Bookmarks' square.and.arrow.down parent=guide
+        openspot_item keep 'Your folders and their order stay' 'Each page is read once, for its name and description' folder parent=guide
+        exit 0
+        ;;
       new:*)
         form new "New link" "${route#new:}"
         exit 0
@@ -195,35 +279,44 @@ case "$1" in
         ;;
     esac
     printf 'box=list\nrole=list\nhotkeys=true\nnew=new\n\n'
-    printf 'button=copy\ntitle=Copy\nshortcut=cmd+return\n\n'
-    printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+r\n\n'
-    printf 'button=edit\ntitle=Edit\nshortcut=cmd+e\nclose=false\n\n'
-    printf 'button=delete\ntitle=Delete\nshortcut=cmd+backspace\nconfirm=Deleting the link.\nclose=false\n\n'
+    printf 'button=copy\ntitle=Copy\nshortcut=cmd+return\nscope=item\n\n'
+    printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+r\nscope=item\n\n'
+    printf 'button=edit\ntitle=Edit\nshortcut=cmd+e\nscope=item\nclose=false\n\n'
+    printf 'button=delete\ntitle=Delete\nshortcut=cmd+backspace\nscope=item\nconfirm=Deleting the link.\nclose=false\n\n'
     printf 'button=new\ntitle=New link\nshortcut=cmd+n\nscope=spot\nclose=false\nplaceholder=Link to add\n\n'
+    printf 'button=how-to-import\ntitle=Import Bookmarks…\nscope=spot\nclose=false\n\n'
     [ -s "$data" ] || exit 0
     set --
     kept=$(kept_icons)
     for icon in "$icons"/*.png; do [ -e "$icon" ] && set -- "$@" "${icon##*/}"; done
-    jq -r --arg icons "$icons" --arg home "$HOME" --argjson kept "$kept" "$esc$words"'$ARGS.positional as $found | .[]
+    jq -r --arg icons "$icons" --arg home "$HOME" --argjson kept "$kept" "$esc$words"'$ARGS.positional as $found | [in_folders] | to_entries[] | .key as $n | .value | (.[0].folder // "") as $folder
+      | (if $folder != "" then "text=folder-\($n)-head\nparent=list\nclass=font-section\nvalue=\($folder | esc)\n\nbox=folder-\($n)\nparent=list\n" else empty end),
+        (.[] | (if $folder != "" then "parent=folder-\($n)\n" else "parent=list\n" end) as $parent
       | if (.url | test("^[/~]")) then
-          "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\(.url | esc)\nicon=\(.url | if startswith("~") then $home + .[1:] else . end | esc)\n"
+          "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\(.url | esc)\nicon=\(.url | if startswith("~") then $home + .[1:] else . end | esc)\n\($parent)"
         else
           (.url | sub("^[a-zA-Z][a-zA-Z0-9+.-]*:(//)?"; "") | sub("[/?#].*$"; "")) as $host | (.url | place) as $place
           | (if (.description // "") != "" then .description else $place end) as $detail
-          | "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\($detail | esc)\nhides=reveal\n"
-          + ([$place, (.url | brand), .original // "" | select(. != "" and . != $detail) | "keywords=\(esc)\n"] | add // "")
+          | "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\($detail | esc)\nhides=reveal\n\($parent)"
+          + ([$place, (.url | brand), .original // "", $folder | select(. != "" and . != $detail) | "keywords=\(esc)\n"] | add // "")
           + (if $kept[.url] then "icon=\($kept[.url] | esc)\n" elif ($found | index($host + ".png")) then "icon=\("\($icons)/\($host).png" | esc)\n" else "icon=link\n" end)
-        end' "$data" --args "$@"
+        end)' "$data" --args "$@"
     ;;
   add)
     tab=$(jq -nc --arg title "$(value openspot.title)" --arg site "$(value openspot.site)" --arg description "$(value openspot.description)" \
       '{$title, $site, $description}')
     keep_link "$tab"
     ;;
+  how-to-import)
+    openspot route push import --title "Import Bookmarks"
+    ;;
+  import)
+    import_bookmarks
+    ;;
   new)
     # Asks on a page of its own, filled with what the call gave, until its form sends a link.
     if ! openspot_has title || [ -z "$(value input.url)" ]; then
-      openspot route push "new:$(jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" --arg description "$(value input.description)" '{$title, $url, $description}')" --title "New link"
+      openspot route push "new:$(jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" --arg description "$(value input.description)" --arg folder "$(value input.folder)" '{$title, $url, $description, $folder}')" --title "New link"
       exit 0
     fi
     keep_link "$none"
@@ -238,7 +331,7 @@ case "$1" in
     title=$(first_name "$values" "$none")
     first=
     [ -n "$(printf '%s' "$values" | jq -r .title)" ] || first=$title
-    change --arg id "$item" --arg title "$title" --argjson v "$values" 'map(if .id == $id then .title = $title | .url = $v.url | .description = $v.description else . end)' || exit 1
+    change --arg id "$item" --arg title "$title" --argjson v "$values" 'map(if .id == $id then .title = $title | .url = $v.url | .description = $v.description | .folder = $v.folder else . end)' || exit 1
     page=$(read_link "$values" </dev/null)
     describe "$item" "$first" "$none" "$page" || exit 1
     [ -z "$route" ] || openspot route back

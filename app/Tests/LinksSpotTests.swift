@@ -151,8 +151,8 @@ final class LinksSpotTests: RepoSpotsCase {
             for input in ["", "input.url=example.com\n"] {
                 let form = try await self.pushedForm(new, of: links, item: nil, input: input, in: folder).form
                 XCTAssertEqual(form.title, "New link")
-                XCTAssertEqual(form.fields.map(\.label), ["Link", "Name", "Description"])
-                XCTAssertEqual(form.fields.map { $0.required == true }, [true, false, false])
+                XCTAssertEqual(form.fields.map(\.label), ["Link", "Name", "Description", "Folder"])
+                XCTAssertEqual(form.fields.map { $0.required == true }, [true, false, false, false])
                 XCTAssertEqual(FormDraft(form: form).values["url"] ?? "", input.isEmpty ? "" : "example.com")
             }
         }
@@ -295,6 +295,64 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
 
+    private static let exported = """
+        <!DOCTYPE NETSCAPE-Bookmark-file-1>
+        <H1>Bookmarks</H1>
+        \t<DT><H3 FOLDED>Favorites</H3>
+        \t<DL><p>
+        \t\t<DT><A HREF="https://dash.cloudflare.com/">Home</A>
+        \t\t<DT><H3 FOLDED>Work &amp; Pay</H3>
+        \t\t<DL><p>
+        \t\t\t<DT><A HREF="https://dashboard.stripe.com/refunds?a=1&amp;b=2">Refunds | Stripe</A>
+        \t\t\t<DT><A HREF="https://pages.test/a">Home</A>
+        \t\t\t<DT><A HREF="javascript:void(0)">Script</A>
+        \t\t</DL><p>
+        \t</DL><p>
+        \t<DT><H3 FOLDED id="com.apple.ReadingList">Reading List</H3>
+        \t<DL><p>
+        \t\t<DT><A HREF="https://later.test/">Later</A>
+        \t</DL><p>
+        \t<DT><A HREF="https://dash.cloudflare.com">Again</A>
+        \t<DT><A HREF="https://loose.test/">Loose</A>
+        """
+
+    func testAnExportOfABrowserComesInWithItsFoldersAndEachPageOnce() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            let file = folder.appendingPathComponent("Bookmarks.html")
+            try Self.exported.write(to: file, atomically: true, encoding: .utf8)
+
+            try await links.perform("import", input: "input.files=\(file.path)\n", timeout: 60)
+            try await self.wait("the pages") { ((try? self.read("fetched", in: folder)) ?? "").split(separator: "\n").count == 4 }
+            var items = try await links.items(timeout: 60).items
+            for _ in 0..<100 where !items.contains(where: { $0.subtitle == "Keeps every page you write" }) { items = try await links.items(timeout: 60).items }
+
+            XCTAssertEqual(items.map(\.title), ["Downloads", "Documents", "Loose", "Cloudflare", "Stripe: Refunds", "Pages"])
+            XCTAssertEqual(items.map(\.section), [nil, nil, nil, "Favorites", "Work & Pay", "Work & Pay"])
+            XCTAssertEqual(items.last?.subtitle, "Keeps every page you write")
+            XCTAssertTrue(items.last?.keywords.contains("Work & Pay") == true)
+
+            try await links.perform("import", input: "input.files=\(file.path)\n", timeout: 60)
+            let again = try await links.items(timeout: 60).items
+            XCTAssertEqual(again.count, items.count)
+            XCTAssertEqual(try self.read("toasts", in: folder), "Added 4 links to Links.\nLinks already has all of these bookmarks.\n")
+        }
+    }
+
+    func testAnImportOfAFileWithNoBookmarksSaysSo() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            let file = folder.appendingPathComponent("page.html")
+            try "<p>Hello".write(to: file, atomically: true, encoding: .utf8)
+            do {
+                try await links.perform("import", input: "input.files=\(file.path)\n", timeout: 60)
+                XCTFail("expected a failure")
+            } catch let error as SpotError {
+                XCTAssertEqual(error.reason, "Openspot found no bookmarks in this file. Export them from your browser again.")
+            }
+        }
+    }
+
     func testLinksRefusesALinkWithSpaces() async throws {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
@@ -362,7 +420,7 @@ final class LinksSpotTests: RepoSpotsCase {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
             _ = try await links.items(timeout: 60)
-            try "#!/bin/sh\ncase \"$*\" in *'. + '*|*'map('*) echo 'jq: broken' >&2; exit 5 ;; esac\nexec /usr/bin/jq \"$@\"\n".writeScript(to: folder.appendingPathComponent("tools/jq"))
+            try "#!/bin/sh\ncase \"$*\" in -c*/links.json) echo 'jq: broken' >&2; exit 5 ;; esac\nexec /usr/bin/jq \"$@\"\n".writeScript(to: folder.appendingPathComponent("tools/jq"))
 
             for (word, input) in [("new", "input.title=Site\ninput.url=~/Site\n"), ("add", "input.url=~/Site\n"), ("edit", "input.openspot.item=downloads\ninput.title=B\ninput.url=~/B\n"), ("delete", "input.openspot.item=downloads\n")] {
                 do {
