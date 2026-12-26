@@ -2,7 +2,7 @@ Keeps your links and opens the one you need. Type a service, such as Stripe, or 
 
 To save the page you read, press Tab in the panel over your browser, and pick Add to Links. The link gets the name of its service and page, and the page's own description under it. A page you saved before stays one link. To change the words or the folder, press `⌘E`.
 
-To bring your bookmarks, export them from your browser, then drop the file on the card. In Safari, choose File › Export Browsing Data to File. Your folders become groups, in the same order.
+To bring your bookmarks from a browser, ask your coding agent to import them, or run `openspot spot run links import links=<JSON>` in a script. The JSON is a list, such as `[{"url": "https://stripe.com", "title": "Stripe", "folder": "Work"}]`. Each folder becomes a group, in the same order, and a page you saved before stays as it is. To add one link, run `openspot spot run links add url=<link> folder=<folder>`.
 
 To put the links in your own order, drag a row, or press `⌘↑` or `⌘↓`. A link you move into a folder joins it.
 

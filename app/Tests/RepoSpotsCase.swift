@@ -104,6 +104,8 @@ class RepoSpotsCase: XCTestCase {
           'browser open') echo "$3" > '\(folder.path)/opened' ;;
           'open '*) shift; printf '%s\\n' "$*" > '\(folder.path)/file-open'; [ "$1" = --reveal ] && shift; echo "$1" > '\(folder.path)/opened' ;;
           'file open') shift 2; printf '%s\\n' "$*" > '\(folder.path)/file-open'; [ "$1" = --reveal ] && shift; echo "$1" > '\(folder.path)/opened' ;;
+          'file read') case "$3" in /*) at=$3 ;; *) at=$OPENSPOT_DATA/$3 ;; esac; cat "$at" 2>/dev/null || { echo "Openspot cannot find $3." >&2; exit 1; } ;;
+          'file write') [ ! -f '\(folder.path)/write-fails' ] || { echo 'broken' >&2; exit 1; }; mkdir -p "$OPENSPOT_DATA"; cat > "$OPENSPOT_DATA/$3.$$" && mv "$OPENSPOT_DATA/$3.$$" "$OPENSPOT_DATA/$3" ;;
           'timeline list') cat '\(folder.path)/timeline' 2>/dev/null ;;
           'timeline add') printf '%s\\n' "$3" >> '\(folder.path)/timeline-added'; echo added ;;
           'timeline forget') printf '%s\\n' "$3" >> '\(folder.path)/forgotten' ;;

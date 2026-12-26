@@ -1,5 +1,5 @@
 id = "links"
-main = "links.sh"
+main = "links.js"
 icon = "link"
 keywords = ["bookmarks", "favorites", "saved pages", "websites"]
 detail = "Open your saved links"
@@ -20,18 +20,13 @@ offers = ["attachments"]
 inputs.url = { type = "url", required = true, description = "The link to keep" }
 inputs.title = "text"
 inputs.description = "text"
-
 inputs.folder = "text"
 
 [actions.import]
-title = "Import Bookmarks"
-detail = "Adds them to Links with their folders"
-takes = ["html", "zip"]
-offers = ["attachments"]
-wait = "Adding your bookmarks"
-inputs.files = { type = "[file]", required = true, description = "The bookmarks that a browser exported" }
-
-[actions.how-to-import]
+timeout = "2h"
+inputs.links = { type = "text", required = true, description = "A JSON list of links, each with url and, if you have them, title, description, folder and added, a date in seconds since 1970" }
+outputs.added = "number"
+outputs.skipped = { type = "number", description = "How many links Links had already, or could not keep" }
 
 [settings]
 order = { type = "choice", title = "Sort by", icon = "arrow.up.arrow.down", options = ["Your order", "Recently added", "Recently used"], default = "Your order" }
