@@ -394,6 +394,24 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(theme.layout.space.cell, 64)
     }
 
+    func testAThemeThatLeavesOutTheGlassTintKeepsTheGlassOfOpenspotUnlessItsBackgroundOrGlassDiffers() throws {
+        let copy = try temporaryFolder().appendingPathComponent("theme.toml")
+        let openspot = ThemeFolder.read(builtIn: Repo.theme).colours
+        func colours(_ text: String) throws -> Theme.Colours {
+            try text.write(to: copy, atomically: true, encoding: .utf8)
+            return ThemeFolder.read(builtIn: Repo.theme, copy: copy).colours
+        }
+
+        for same in ["[look]\ntype = 18\n", "[dark]\naccent = \"#BD93F9\"\nbackground = \"#000000\"\n"] {
+            let kept = try colours(same)
+            XCTAssertEqual([kept.dark.glassTint, kept.light.glassTint], [openspot.dark.glassTint, openspot.light.glassTint], same)
+            XCTAssertEqual([kept.dark.glass, kept.light.glass], [openspot.dark.glass, openspot.light.glass], same)
+        }
+        let night = try colours("[dark]\nbackground = \"#282A36\"\n")
+        XCTAssertEqual([night.dark.glassTint, night.light.glassTint], [ThemeColor(text: "#282A36E6"), openspot.light.glassTint])
+        XCTAssertEqual(try colours("[look]\nglass = \"clear\"\n").dark.glassTint, ThemeColor(text: "#00000073"))
+    }
+
     func testACopyThatCannotBeReadIsAFaultAndKeepsTheBuiltInLook() throws {
         let folder = try temporaryFolder()
         let builtIn = folder.appendingPathComponent("built-in.toml")
