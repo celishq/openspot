@@ -148,7 +148,7 @@ its Settings, `⌘` Return presses the main button where one shows or pastes a v
   the backdrop's resting shape changes. While its area moves, each frame's picture is cut from slices of one drawn picture (`BackdropFade.slices`), and drawn afresh only when the area has no straight band. The backdrop hides by opacity alone. The Hub's pane shows the panel on the system's inspector background, with no backdrop. A blur that covers the screen
   samples it at `SpotTokens.backdropCoverScale`, since the system blurs it again in each frame in which anything under it changes.
 - The Hub's list is the system's sidebar list in each tab, one `HubRow` for each item: the icon, the name and a short description. It draws no card of a spot, since the pane shows the
-  panel and a spot's page shows its card. A view that loads what it shows takes `spotLoad` in place of `task`, so a kept picture of it (`KeptIcon`) waits for the load.
+  panel and a spot's page shows its card. A page of Settings shows a plain symbol and a grey selection (`HubPlainSymbol`, `HubQuietSelection`); a spot keeps its coloured icon and the system's accent selection. A view that loads what it shows takes `spotLoad` in place of `task`, so a kept picture of it (`KeptIcon`) waits for the load.
 - Only a card on the panel, on its copy in the Hub's pane or carried over either is glass. Every other card, such as the stage of
   a spot's page, is flat: its stage sets `spotMaterial` to flat.
 - A picture drawn off screen cannot hold system glass. It goes through `SpotPicture`, which turns the glass off, and the

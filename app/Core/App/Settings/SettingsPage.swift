@@ -29,14 +29,14 @@ public enum SettingsPage: Hashable, Sendable {
             switch self {
             case .attention: "exclamationmark.triangle.fill"
             case .account: "person.crop.circle"
-            case .access: "checkmark.shield"
-            case .look: "circle.lefthalf.filled"
+            case .access: "hand.raised"
+            case .look: "paintpalette"
             case .general: "gearshape"
             case .keyboard: "keyboard"
-            case .contextMenu: "contextualmenu.and.cursorarrow"
+            case .contextMenu: "command"
             case .channels: "tray.and.arrow.down"
-            case .agents: "sparkles"
-            case .developer: "hammer"
+            case .agents: "terminal"
+            case .developer: "server.rack"
             }
         }
 
