@@ -33,6 +33,9 @@ inputs.files = { type = "[file]", required = true, description = "The bookmarks 
 
 [actions.how-to-import]
 
+[settings]
+order = { type = "choice", title = "Sort by", icon = "arrow.up.arrow.down", options = ["Your order", "Recently added", "Recently used"], default = "Your order" }
+
 [on]
 "openspot.panel.open" = true
 

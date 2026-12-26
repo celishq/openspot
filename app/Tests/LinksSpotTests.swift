@@ -339,6 +339,33 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
 
+    func testTheOrderFollowsTheSettingAndFoldersShowOnlyInYourOwn() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            let data = folder.appendingPathComponent("home/.config/openspot/data/links")
+            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+            try #"[{"id":"1","title":"Old","url":"~/Old"},{"id":"2","title":"Mid","url":"~/Mid","folder":"Work","added":10,"used":90},{"id":"3","title":"New","url":"~/New","added":20}]"#.write(to: data.appendingPathComponent("links.json"), atomically: true, encoding: .utf8)
+            for name in ["Old", "New"] { try FileManager.default.createDirectory(at: folder.appendingPathComponent("home/\(name)"), withIntermediateDirectories: true) }
+
+            let own = try await self.titles(of: links, order: "Your order")
+            let added = try await self.titles(of: links, order: "Recently added")
+            let used = try await self.titles(of: links, order: "Recently used")
+            try await links.perform("press", input: "input.openspot.item=3\n", timeout: 60)
+            let after = try await self.titles(of: links, order: "Recently used")
+
+            XCTAssertEqual(own.map(\.title), ["Old", "New", "Mid"])
+            XCTAssertEqual(own.map(\.section), [nil, nil, "Work"])
+            XCTAssertEqual(added.map(\.title), ["New", "Mid", "Old"])
+            XCTAssertEqual(added.map(\.section), [nil, nil, nil])
+            XCTAssertEqual(used.map(\.title), ["Mid", "Old", "New"])
+            XCTAssertEqual(after.map(\.title), ["New", "Mid", "Old"])
+        }
+    }
+
+    private func titles(of links: Spot, order: String) async throws -> [SpotItem] {
+        try await TestSettings.with(["order": order]) { try await links.items(timeout: 60).items }
+    }
+
     func testAnImportOfAFileWithNoBookmarksSaysSo() async throws {
         let links = try shipped("Links")
         try await withPrivateHome { folder in

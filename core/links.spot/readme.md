@@ -4,4 +4,6 @@ To save the page you read, press Tab in the panel over your browser, and pick Ad
 
 To bring your bookmarks, export them from your browser, then drop the file on the card. In Safari, choose File › Export Browsing Data to File. Your folders become groups, in the same order.
 
+To see the links you saved or opened last at the top, change Sort by in its Settings.
+
 It goes online only to read the page of a web link you add or import, for its title, description and icon. A page that asks to sign in tells it nothing, so save such a page from your browser.

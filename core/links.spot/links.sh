@@ -42,6 +42,10 @@ def described($first; $tab; $page):
   | (if $title != "" then .original = $title else . end);
 def in_folders: (reduce (.[] | .folder // "" | select(. != "")) as $name ([]; if index([$name]) then . else . + [$name] end)) as $names
   | [.[] | select((.folder // "") == "")], ($names[] as $name | [.[] | select(.folder == $name)]);
+def in_order($order):
+  if $order == "Recently added" then [sort_by(-(.added // 0))]
+  elif $order == "Recently used" then [sort_by(-(.used // 0))]
+  else [in_folders] end | .[];
 '
 
 # Makes the list once, with the folder shortcuts.
@@ -176,7 +180,7 @@ keep_link() {
           (if $v.title != "" then .title = $v.title else . end) | (if $v.description != "" then .description = $v.description else . end)
           | (if $v.folder != "" then .folder = $v.folder else . end)
         else . end)
-      else . + [{id: $id, title: $title, url: $v.url, description: $v.description, folder: $v.folder}] end' || exit 1
+      else . + [{id: $id, title: $title, url: $v.url, description: $v.description, folder: $v.folder, added: (now | floor)}] end' || exit 1
   keep_id=$(load | jq -r --argjson v "$keep_values" "$words"'($v.url | key) as $key | first(.[] | select(.url | key == $key)) | .id')
   keep_page=$(read_link "$keep_values" </dev/null)
   describe "$keep_id" "$keep_first" "$1" "$keep_page" || exit 1
@@ -196,10 +200,10 @@ bookmarks() {
       if $line | test("<h3"; "i") then .next = ($line | {name: (capture("<h3[^>]*>(?<name>.*?)</h3>"; "i").name // "" | text), bar: test("PERSONAL_TOOLBAR_FOLDER|>Favorites<"; "i"), queue: test("com[.]apple[.]ReadingList"; "i")})
       elif $line | test("<dl"; "i") then .path += [.next] | .next = null
       elif $line | test("</dl"; "i") then .path |= .[:-1]
-      else ($line | capture("<a\\s[^>]*?href=\"(?<url>[^\"]*)\"[^>]*>(?<title>.*?)</a>"; "i") // null) as $link
+      else ($line | capture("<a\\s[^>]*?href=\"(?<url>[^\"]*)\"(?:[^>]*?add_date=\"(?<added>[0-9]{1,10})\")?[^>]*>(?<title>.*?)</a>"; "i") // null) as $link
         | (.path | map(select(. != null))) as $path
         | if $link == null or ($link.url | is_web | not) or any($path[]; .queue) then .
-          else .found += [{url: ($link.url | text), title: ($link.title | text), folder: ($path | if length > 1 and .[0].bar then .[1:] else . end | map(.name) | join(" › "))}] end
+          else .found += [{url: ($link.url | text), title: ($link.title | text), added: ($link.added | if . then tonumber else null end), folder: ($path | if length > 1 and .[0].bar then .[1:] else . end | map(.name) | join(" › "))}] end
       end) | .found'
 }
 
@@ -213,11 +217,11 @@ import_bookmarks() {
   fi
   import_before=$(load | jq length)
   import_batch=$(uuidgen)
-  printf '%s' "$import_found" | change --arg batch "$import_batch" --slurpfile found /dev/stdin "$words"'
-    reduce ($found[0] | to_entries[]) as {key: $n, value: $new} ({list: ., keys: (map({key: (.url | key), value: true}) | from_entries)};
+  printf '%s' "$import_found" | change --arg batch "$import_batch" --slurpfile found /dev/stdin "$words"'(now | floor) as $now
+    | reduce ($found[0] | to_entries[]) as {key: $n, value: $new} ({list: ., keys: (map({key: (.url | key), value: true}) | from_entries)};
       ($new.url | key) as $key
       | if .keys[$key] then . else .keys[$key] = true
-          | .list += [$new + {id: "\($batch)-\($n)", title: ($new.title | . as $title | $new.url as $url | $title | named($url; "")), original: $new.title, description: ""}] end) | .list' || exit 1
+          | .list += [$new + {id: "\($batch)-\($n)", title: ($new.title | . as $title | $new.url as $url | $title | named($url; "")), original: $new.title, description: "", added: ($new.added // $now)}] end) | .list' || exit 1
   import_added=$(($(load | jq length) - import_before))
   case $import_added in
     0) openspot notify "Links already has all of these bookmarks." ; return ;;
@@ -289,7 +293,7 @@ case "$1" in
     set --
     kept=$(kept_icons)
     for icon in "$icons"/*.png; do [ -e "$icon" ] && set -- "$@" "${icon##*/}"; done
-    jq -r --arg icons "$icons" --arg home "$HOME" --argjson kept "$kept" "$esc$words"'$ARGS.positional as $found | [in_folders] | to_entries[] | .key as $n | .value | (.[0].folder // "") as $folder
+    jq -r --arg icons "$icons" --arg home "$HOME" --argjson kept "$kept" --arg order "$(value setting.order)" "$esc$words"'$ARGS.positional as $found | [in_order($order)] | to_entries[] | .key as $n | .value | (if $order == "" or $order == "Your order" then .[0].folder // "" else "" end) as $folder
       | (if $folder != "" then "text=folder-\($n)-head\nparent=list\nclass=font-section\nvalue=\($folder | esc)\n\nbox=folder-\($n)\nparent=list\n" else empty end),
         (.[] | (if $folder != "" then "parent=folder-\($n)\n" else "parent=list\n" end) as $parent
       | if (.url | test("^[/~]")) then
@@ -354,5 +358,6 @@ case "$1" in
     url=$(link "$item") || exit 1
     check_path "$url"
     open "$url"
+    change --arg id "$item" 'map(if .id == $id then .used = (now | floor) else . end)' 2>/dev/null || :
     ;;
 esac
