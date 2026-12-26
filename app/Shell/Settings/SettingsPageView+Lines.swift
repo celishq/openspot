@@ -127,7 +127,7 @@ extension SettingsPageView {
         Binding(get: { book.value(of: row).text }, set: { value in act { await $0.set(row, to: value) } })
     }
 
-    func keyLine(_ row: SettingRow, isOutOfSpot: Bool = false) -> some View {
+    func keyLine(_ row: SettingRow, isOutOfSpot: Bool = false, isAmongRemovable: Bool = false) -> some View {
         HStack(spacing: SpotTokens.pageValueGap) {
             if isOutOfSpot, let spot = book.spots.standing(row.spot)?.spot {
                 SpotIcon(spot: spot, side: SpotTokens.pageRowTile)
@@ -141,8 +141,13 @@ extension SettingsPageView {
                     .fixedSize()
             }
             keycaps(row)
+            if isAmongRemovable { removeMark.hidden() }
         }
         .settingsTarget(row.item, of: book)
+    }
+
+    var removeMark: some View {
+        Image(systemName: "minus.circle").foregroundStyle(.secondary)
     }
 
     private func canTry(_ act: GlobalKey.Act, of id: String) -> Bool {
