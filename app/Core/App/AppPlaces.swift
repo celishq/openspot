@@ -153,6 +153,10 @@ public struct AppPlaces: Sendable {
         configFolder.appendingPathComponent("checks", isDirectory: true)
     }
 
+    func check(of folder: String) -> URL {
+        checks.appendingPathComponent(SpotID(path: folder).name, isDirectory: true)
+    }
+
     var skills: URL {
         configFolder.appendingPathComponent(Agent.skillsName, isDirectory: true)
     }

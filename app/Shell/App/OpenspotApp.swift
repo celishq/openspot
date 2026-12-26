@@ -56,7 +56,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     #endif
     private var update: AppUpdate?
     private var spotsWatch: SpotsWatch?
-    private var reports: SpotReports?
+    private var checks: SpotChecks?
     private var showListener: NSObjectProtocol?
     private var appearanceWatch: NSKeyValueObservation?
     private var commandSocket: CommandSocket?
@@ -135,11 +135,10 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
                 .error("Openspot cannot listen for openspot calls for \(config.path, privacy: .public), so spots that ask the app fail.")
         }
         let spots = model.folder.url
-        reports = SpotReports(places: model.files, runs: model.runs, command: SpotPrompt.command())
-        spotsWatch = SpotsWatch(folder: spots, config: model.files.config.url) { [weak self] in
-            Task { await self?.model.spotsChanged() }
-        } onFiles: { [weak self] in
-            self?.reports?.take($0)
+        checks = SpotChecks(places: model.files, runs: model.runs, command: SpotPrompt.command())
+        spotsWatch = SpotsWatch(folder: spots, config: model.files.config.url) { [weak self] change in
+            if change.reloads { Task { await self?.model.spotsChanged() } }
+            self?.checks?.take(change.spots)
         }
         try? AgentNote(command: SpotPrompt.command()).write(in: spots)
         try? AgentAccess(places: model.files).renew()
@@ -202,7 +201,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
 
     func applicationWillTerminate(_ notification: Notification) {
         spotsWatch?.stop()
-        reports?.stop()
+        checks?.stop()
         commandSocket?.close()
         model.quit()
         Displays(mac: SpotDisplays(), file: model.files.displays).restore()

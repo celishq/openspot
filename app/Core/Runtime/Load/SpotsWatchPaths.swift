@@ -17,7 +17,11 @@ public struct SpotsWatchPaths: Sendable {
         path == config || folder.reads(path)
     }
 
-    public func changedSpots(in paths: [String]) -> Set<String> {
+    public func change(in paths: [String]) -> SpotsChange {
+        SpotsChange(reloads: paths.contains(where: reports), spots: spots(in: paths))
+    }
+
+    private func spots(in paths: [String]) -> Set<String> {
         let root = folder.url.path + "/"
         return Set(paths.compactMap { path in
             guard path.hasPrefix(root) else { return nil }

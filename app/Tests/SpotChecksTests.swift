@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SpotReportsTests: XCTestCase {
+final class SpotChecksTests: XCTestCase {
     private final class Drawn: @unchecked Sendable {
         private let lock = NSLock()
         private var calls: [[String]] = []
@@ -20,8 +20,8 @@ final class SpotReportsTests: XCTestCase {
         places = .test(in: root)
     }
 
-    private func reports() -> SpotReports {
-        SpotReports(places: places, callers: nil) { [drawn] in drawn.add($0); return nil }
+    private func checks() -> SpotChecks {
+        SpotChecks(places: places, callers: nil) { [drawn] in drawn.add($0); return nil }
     }
 
     private func write(_ body: String, toml: String = "title = 'Tea'\ndetail = 'Your tea'") throws {
@@ -30,76 +30,76 @@ final class SpotReportsTests: XCTestCase {
 
     func testAChangedSpotIsCheckedAndDrawnAndTheCommandReadsIt() async throws {
         try write("printf 'item=a\\ntitle=A\\n'")
-        let reports = reports()
+        let checks = checks()
 
-        reports.take(["tea.spot"])
-        let (report, folder) = try await CheckCall.report(of: "tea", in: places)
+        checks.take(["tea.spot"])
+        let (check, folder) = try await KeptCheck.awaited(of: "tea", in: places)
 
-        XCTAssertEqual(report.faults, [])
-        XCTAssertEqual(report.pictures, ["tea-card.png", "tea-sheet.png"])
+        XCTAssertEqual(check.faults, [])
+        XCTAssertEqual(check.pictures, ["tea-card.png", "tea-sheet.png"])
         XCTAssertEqual(Set(drawn.all), [["tea", "--card", "wide"], ["tea"]])
-        XCTAssertEqual(report.text(in: folder), "No faults.\nPicture: \(folder.path)/tea-card.png\nPicture: \(folder.path)/tea-sheet.png\n")
+        XCTAssertEqual(check.text(in: folder), "No faults.\nPicture: \(folder.path)/tea-card.png\nPicture: \(folder.path)/tea-sheet.png\n")
     }
 
     func testTheCommandWaitsForTheCheckOfTheLastChangeAndAFaultDrawsNothing() async throws {
         try write("printf 'item=a\\ntitle=A\\n'")
-        let reports = reports()
-        reports.take(["tea.spot"])
-        _ = try await CheckCall.report(of: "tea", in: places)
+        let checks = checks()
+        checks.take(["tea.spot"])
+        _ = try await KeptCheck.awaited(of: "tea", in: places)
         let count = drawn.all.count
 
         try write("echo broken", toml: "title = 'Tea'\nsize = 'huge'")
-        reports.take(["tea.spot"])
-        let (report, _) = try await CheckCall.report(of: "tea", in: places)
+        checks.take(["tea.spot"])
+        let (check, _) = try await KeptCheck.awaited(of: "tea", in: places)
 
-        XCTAssertEqual(report.faults.count, 1)
-        XCTAssertTrue(report.faults[0].contains("size"), report.faults[0])
-        XCTAssertEqual(report.pictures, [])
+        XCTAssertEqual(check.faults.count, 1)
+        XCTAssertTrue(check.faults[0].contains("size"), check.faults[0])
+        XCTAssertEqual(check.pictures, [])
         XCTAssertEqual(drawn.all.count, count)
     }
 
     func testAPictureThatCannotBeDrawnIsANoteAndNoFault() async throws {
         try write("printf 'item=a\\ntitle=A\\n'")
-        let reports = SpotReports(places: places, callers: nil) { $0.contains("--card") ? nil : "The sheet has no blocks." }
+        let checks = SpotChecks(places: places, callers: nil) { $0.contains("--card") ? nil : "The sheet has no blocks." }
 
-        reports.take(["tea.spot"])
-        let (report, _) = try await CheckCall.report(of: "tea", in: places)
+        checks.take(["tea.spot"])
+        let (check, _) = try await KeptCheck.awaited(of: "tea", in: places)
 
-        XCTAssertEqual(report.faults, [])
-        XCTAssertEqual(report.notes, ["tea-sheet.png: The sheet has no blocks."])
-        XCTAssertEqual(report.pictures, ["tea-card.png"])
+        XCTAssertEqual(check.faults, [])
+        XCTAssertEqual(check.notes, ["tea-sheet.png: The sheet has no blocks."])
+        XCTAssertEqual(check.pictures, ["tea-card.png"])
     }
 
     func testAProgramThatIsNotExecutableIsAFault() async throws {
         try write("printf 'item=a\\ntitle=A\\n'", toml: "main = 'tea.sh'\ntitle = 'Tea'")
         try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: places.spots.url.appendingPathComponent("tea.spot/tea.sh").path)
-        let reports = reports()
+        let checks = checks()
 
-        reports.take(["tea.spot"])
-        let (report, _) = try await CheckCall.report(of: "tea", in: places)
+        checks.take(["tea.spot"])
+        let (check, _) = try await KeptCheck.awaited(of: "tea", in: places)
 
-        XCTAssertEqual(report.faults, ["tea: Openspot found no program to run in tea.spot. Name it as main in its spot.toml, and make it executable with `chmod +x`."])
+        XCTAssertEqual(check.faults, ["tea: Openspot found no program to run in tea.spot. Name it as main in its spot.toml, and make it executable with `chmod +x`."])
     }
 
     func testOnlyTheChangedSpotIsChecked() async throws {
         try write("printf 'item=a\\ntitle=A\\n'")
         try "#!/bin/sh\n".writeScript(to: places.spots.url.appendingPathComponent("bad.spot/bad.sh"), toml: "size = 'huge'")
 
-        let reports = reports()
+        let checks = checks()
 
-        reports.take(["tea.spot"])
-        let (report, _) = try await CheckCall.report(of: "tea", in: places)
+        checks.take(["tea.spot"])
+        let (check, _) = try await KeptCheck.awaited(of: "tea", in: places)
 
-        XCTAssertEqual(report.faults, [])
-        XCTAssertNil(SpotReport(writtenIn: SpotReport.folder(of: "bad", in: places)))
+        XCTAssertEqual(check.faults, [])
+        XCTAssertNil(KeptCheck(writtenIn: places.check(of: "bad.spot")))
     }
 
     func testASpotThatNothingChecksEndsWithItsOwnCode() async throws {
         try write("echo")
 
         do {
-            _ = try await CheckCall.report(of: "tea", in: places, limit: 0)
-            XCTFail("a report came from nowhere")
+            _ = try await KeptCheck.awaited(of: "tea", in: places, limit: 0)
+            XCTFail("a check came from nowhere")
         } catch SpotError.failed(let code, let reason, _) {
             XCTAssertEqual(code, 5)
             XCTAssertTrue(reason.hasPrefix("Openspot has not checked tea."), reason)

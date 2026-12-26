@@ -32,6 +32,10 @@ public struct SpotDigest: Hashable, Sendable {
         self.init(files)
     }
 
+    init(ofSpot folder: URL) throws {
+        try self.init(walking: [folder.lastPathComponent], in: folder.deletingLastPathComponent())
+    }
+
     public var sorted: [Release.File] {
         files.sorted { $0.path < $1.path }
     }

@@ -40,8 +40,10 @@ final class SpotsWatchPathsTests: XCTestCase {
         let paths = SpotsWatchPaths(folder: folder.appendingPathComponent("config/spots"), config: folder.appendingPathComponent("config/config.toml"))
         let spots = real(folder.appendingPathComponent("config/spots"))
 
-        let changed = paths.changedSpots(in: [spots + "/tea.spot/samples/1-full.frame", spots + "/tea.spot/tea.sh", spots + "/mint.spot/.git/HEAD", spots + "/AGENTS.md", spots])
+        let changed = paths.change(in: [spots + "/tea.spot/samples/1-full.frame", spots + "/tea.spot/tea.sh", spots + "/mint.spot/.git/HEAD", spots + "/AGENTS.md", spots])
 
-        XCTAssertEqual(changed, ["tea.spot"])
+        XCTAssertEqual(changed.spots, ["tea.spot"])
+        XCTAssertEqual(paths.change(in: [spots + "/tea.spot/samples/1-full.frame"]), SpotsChange(reloads: false, spots: ["tea.spot"]))
+        XCTAssertTrue(paths.change(in: [spots + "/tea.spot/.git/HEAD"]).isEmpty)
     }
 }

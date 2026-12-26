@@ -1,12 +1,12 @@
 import Foundation
 
 @MainActor
-public final class SpotReports {
+public final class SpotChecks {
     public typealias Drawing = @Sendable (_ arguments: [String]) async -> String?
 
     static let pause: Duration = .milliseconds(700)
     private static let drawingLimit: TimeInterval = 30
-    private static let width = 3
+    private static let atOnce = 3
 
     private let places: AppPlaces
     private let callers: SpotCallers?
@@ -65,12 +65,12 @@ public final class SpotReports {
 
     private func check(_ folder: String) async {
         let spot = places.spots.url.appendingPathComponent(folder, isDirectory: true)
-        let kept = SpotReport.folder(of: SpotID(path: folder).name, in: places)
+        let kept = places.check(of: folder)
         guard FileManager.default.fileExists(atPath: spot.path) else {
             try? FileManager.default.removeItem(at: kept)
             return
         }
-        guard let hash = try? SpotReport.hash(of: spot), SpotReport(writtenIn: kept)?.hash != hash,
+        guard let hash = try? SpotDigest(ofSpot: spot).hash, KeptCheck(writtenIn: kept)?.hash != hash,
               (try? places.lock.entries())?.contains(where: { $0.hash == hash }) != true else { return }
         let check = SpotCheck(folder: SpotsFolder(url: places.spots.url), only: folder, callers: callers, environment: places.environment)
         let faults = await check.findings().map(\.line)
@@ -79,47 +79,13 @@ public final class SpotReports {
         guard !Task.isCancelled, (try? FileManager.default.createDirectory(at: kept, withIntermediateDirectories: true)) != nil else { return }
         var pictures: [String] = []
         if faults.isEmpty {
-            for (picture, fault) in await drawn(Self.drawings(of: check.readScripts()), in: kept) {
-                if let fault { notes.append("\(picture): \(fault)") } else { pictures.append(picture) }
+            let wanted = CheckPicture.all(of: check.readScripts())
+            let failures = await wanted.answers(atOnce: Self.atOnce) { [draw] in await draw($0.arguments + [kept.appendingPathComponent($0.name).path]) }
+            for (picture, failure) in zip(wanted, failures) {
+                if let reason = failure ?? nil { notes.append("\(picture.name): \(reason)") } else { pictures.append(picture.name) }
             }
         }
         guard !Task.isCancelled else { return }
-        try? SpotReport(hash: hash, faults: faults, notes: notes, pictures: pictures).write(in: kept)
-    }
-
-    private static func drawings(of scripts: [Spot]) -> [(name: String, arguments: [String])] {
-        scripts.flatMap { script -> [(String, [String])] in
-            let stem = SpotID(script.id).script
-            let own = [("\(stem)-card.png", [script.id, "--card", "wide"])] + (script.hasSheet ? [("\(stem)-sheet.png", [script.id])] : [])
-            guard SpotID(script.id).name == stem else { return own }
-            return own + SpotSample.read(in: script.folder, kinds: script.kinds).flatMap { sample in
-                let name = (sample.id as NSString).deletingPathExtension
-                return sample.sizes.map { size in
-                    switch size {
-                    case .card(let card): ("sample-\(name)-\(card.name).png", [script.id, "--sample", name, "--card", card.name])
-                    case .sheet: ("sample-\(name)-sheet.png", [script.id, "--sample", name])
-                    }
-                }
-            }
-        }
-    }
-
-    private func drawn(_ drawings: [(name: String, arguments: [String])], in folder: URL) async -> [(String, String?)] {
-        await withTaskGroup(of: (Int, String?).self) { [draw] group in
-            var faults = [String?](repeating: nil, count: drawings.count)
-            var next = 0
-            func add() {
-                guard next < drawings.count, !Task.isCancelled else { return }
-                let (index, drawing) = (next, drawings[next])
-                group.addTask { (index, await draw(drawing.arguments + [folder.appendingPathComponent(drawing.name).path])) }
-                next += 1
-            }
-            for _ in 0..<Self.width { add() }
-            while let (index, fault) = await group.next() {
-                faults[index] = fault
-                add()
-            }
-            return zip(drawings, faults).map { ($0.name, $1) }
-        }
+        try? KeptCheck(hash: hash, faults: faults, notes: notes, pictures: pictures).write(in: kept)
     }
 }

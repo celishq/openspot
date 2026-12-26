@@ -72,7 +72,7 @@ public struct SpotCheck: Sendable {
             }
         }
         let viewed = scan.scripts.flatMap { script in script.views.values.sorted().map { (spot: script.id, view: $0) } }
-        async let viewFaults = Self.each(viewed) { [views] pair -> String? in
+        async let viewFaults = viewed.answers { [views] pair -> String? in
             do {
                 _ = try await views.library(of: URL(fileURLWithPath: pair.view))
                 return nil
@@ -185,27 +185,6 @@ public struct SpotCheck: Sendable {
         ].compactMap { $0 }
         guard !ways.isEmpty else { return nil }
         return "\(script.id): it takes \(ways.dropLast().joined(separator: ", "))\(ways.count > 1 ? " and " : "")\(ways.last ?? ""). Say in your answer why a shell script could not do it."
-    }
-
-    private static func each<Item: Sendable, Answer: Sendable>(_ items: [Item], _ work: @escaping @Sendable (Item) async -> Answer) async -> [Answer?] {
-        await withTaskGroup(of: (Int, Answer).self) { group in
-            var answers = [Answer?](repeating: nil, count: items.count)
-            let width = max(1, ProcessInfo.processInfo.activeProcessorCount)
-            var next = 0
-            while next < min(width, items.count) {
-                let index = next
-                group.addTask { (index, await work(items[index])) }
-                next += 1
-            }
-            while let (index, answer) = await group.next() {
-                answers[index] = answer
-                guard next < items.count, !Task.isCancelled else { continue }
-                let added = next
-                group.addTask { (added, await work(items[added])) }
-                next += 1
-            }
-            return answers
-        }
     }
 
     static func sampleFaults(of text: String, named name: String, in script: Spot) -> [String] {
