@@ -55,6 +55,7 @@
 		0467F2C29F79CE9B2A0C5237 /* HubGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9A51F77696C4496DAED493E /* HubGrouping.swift */; };
 		047D42D1829C562319C00222 /* FocusLoss.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D8E0FABA510674BA9EA9DAA /* FocusLoss.swift */; };
 		04B892C3C4693C0740AC7A93 /* RelaySocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DC1CDAE8994907F8E2721F3 /* RelaySocket.swift */; };
+		04D2A2127E1DBB640323A6F7 /* OpenspotCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 41A4A1E517FF33B85F3AE1D2 /* OpenspotCore.framework */; };
 		04E11D013A0A9E1D931414AC /* SpotStandings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41E0EA924D592AD2EA77FD2E /* SpotStandings.swift */; };
 		04FA08D6BBDFCFE9EFC4CCB8 /* TimelineIntro.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E86328D9635DA8DEA4BBDF4 /* TimelineIntro.swift */; };
 		0559681607A63EFF9518805F /* SpotRun+Frames.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0E1C1B5FE820C1ED1C5A60D /* SpotRun+Frames.swift */; };
@@ -123,7 +124,6 @@
 		0A02E3A85BCD1DB52FD1004F /* MediaCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = B425C2EB86F3C4319BBB5C7A /* MediaCall.swift */; };
 		0A0E562F835D79BFC704C894 /* PanelOverlays.swift in Sources */ = {isa = PBXBuildFile; fileRef = B94BBC2052DCF6FBA1C85C06 /* PanelOverlays.swift */; };
 		0A1CDF9B9BA4BA7DF0EA0291 /* AgentNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = E545136B010C007FA18F8315 /* AgentNote.swift */; };
-		0A25A661610D38B40A8E1727 /* libOpenspotCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 04798119A31A08BDE55ED6D1 /* libOpenspotCore.a */; };
 		0A28E24C2EE8846E444638B5 /* EchoCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7567BEC473CB7493AA3537D4 /* EchoCall.swift */; };
 		0A34A543E6706E28E589A8A3 /* ThemesSpotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00714417444C03CF2BC23F9 /* ThemesSpotTests.swift */; };
 		0A43A35136EFE2219BAAF072 /* ThingFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5943FC59514D3D4E160A2DE9 /* ThingFacts.swift */; };
@@ -131,6 +131,7 @@
 		0A6C52B2E65A3EA5FC451F98 /* SpotsModel+CardKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C21B8BFF4D10DE0445F3DF9 /* SpotsModel+CardKeys.swift */; };
 		0A7A9914E2602A0822DA3359 /* HubPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 313F6DA5888C3F3C5F00400A /* HubPane.swift */; };
 		0A8E2048318FEB0B036B9FCE /* ScreenPlace+Mac.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCE66F66030A2669E2B8E269 /* ScreenPlace+Mac.swift */; };
+		0AA549AF6E788A5DB91FC776 /* OpenspotCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 41A4A1E517FF33B85F3AE1D2 /* OpenspotCore.framework */; };
 		0AAA6FCA54AB99ED5590B432 /* SiteReach+Pictures.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD24275617012AD45B9AEE74 /* SiteReach+Pictures.swift */; };
 		0AF6BB806B558EECB77B84A4 /* ChopFolder+Layers.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED8BD6196F4EC2EC1471AB36 /* ChopFolder+Layers.swift */; };
 		0B1ECE0E1012CA706D141D0A /* StateCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A1139BBE7EFF848EF36F889 /* StateCall.swift */; };
@@ -431,7 +432,6 @@
 		25BA78540E72E11526899E43 /* AppWindows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91857E6F434486C406F1BE79 /* AppWindows.swift */; };
 		25E6E739164E093B710D7EEB /* MovieSample+Buffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDE9159A1809D089E994AD80 /* MovieSample+Buffer.swift */; };
 		25E8BE1B4389CB6CD52D7356 /* RelayFrameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9745D4273DB821FD87C555AB /* RelayFrameTests.swift */; };
-		260823EDF2EB2D1BB495C3B4 /* libOpenspotCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 04798119A31A08BDE55ED6D1 /* libOpenspotCore.a */; };
 		2609ADF495B3C2FAB663176F /* StoreState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23A7CC2541F2567B2BA15CE6 /* StoreState.swift */; };
 		263E01251A9907C7E7043906 /* SpotSheetSearchRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7666A24795B77B58775EB83 /* SpotSheetSearchRow.swift */; };
 		266AF41E4C871F14103B6D3F /* HubPanelPlaceholder.swift in Sources */ = {isa = PBXBuildFile; fileRef = D63D9F8E6DE89B4CD88A504C /* HubPanelPlaceholder.swift */; };
@@ -494,6 +494,7 @@
 		2AC452AD41D17E40FF0F2300 /* BlockKind+Faults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C040BC13E3488ADC1264653 /* BlockKind+Faults.swift */; };
 		2AD341F5A88BAFF583DECA8A /* SpotsModel+SheetContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F926596E13E7096A28D6F87B /* SpotsModel+SheetContent.swift */; };
 		2B01E4E969C7CEEE0F7BD5C8 /* ArrangeControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C35C6078E8DC913FBF49207 /* ArrangeControls.swift */; };
+		2B888FEAAACDF4D401A56D3F /* OpenspotCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 41A4A1E517FF33B85F3AE1D2 /* OpenspotCore.framework */; };
 		2B8C3AB7456C24A5BD51A72A /* SpotsModel+Peek.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC88F6795393042A89EF977A /* SpotsModel+Peek.swift */; };
 		2B962C72E61AED17A18D0A60 /* SpotMotionProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84FD5E0A2962D925FF02807B /* SpotMotionProbe.swift */; };
 		2C002C4D7326B1735E6EDA6A /* ChopPictureKeyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A5A45181919C97CC31DDE6A /* ChopPictureKeyTests.swift */; };
@@ -616,6 +617,7 @@
 		369AB306BAC141119CF398E3 /* SpotTextWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2FFCFBB1DFC18C04D359225 /* SpotTextWidth.swift */; };
 		36A2E679C1A22618DE50F96D /* MetricReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5A5132DB52D26487435D95 /* MetricReading.swift */; };
 		36A53412AB3DE64DF6E67F8F /* AppWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4059285024941C8999325F25 /* AppWindowTests.swift */; };
+		36B547B88E275C634FE3FC59 /* OpenspotCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 41A4A1E517FF33B85F3AE1D2 /* OpenspotCore.framework */; };
 		36B8479FC2E75BDB2CB9F9E7 /* Agent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 273F01CFB10E2B38B08C1ED8 /* Agent.swift */; };
 		37029524E9612AE8A019A8DF /* StoreAbout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C839BD46052A401449ACF7 /* StoreAbout.swift */; };
 		370C082DB5F4E74AAC41A77A /* FootOffset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 605FC1830D6E042691C54F2A /* FootOffset.swift */; };
@@ -763,7 +765,6 @@
 		4605768C2D0A9C6A33F08DA7 /* Style+Classes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 719DEF5F59118984137CE81F /* Style+Classes.swift */; };
 		46060A3F087470FB1C6D76B5 /* SpotPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09293884216E1C8854E71BDC /* SpotPalette.swift */; };
 		4629B14CD43C0ED3434BC805 /* SheetMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C174EF822C3D64645EF90E53 /* SheetMotion.swift */; };
-		463C50295C4BBE795C13B0CA /* libOpenspotCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 04798119A31A08BDE55ED6D1 /* libOpenspotCore.a */; };
 		4642DB4F4D58012AC24B151B /* SettingsKeyMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51F882A117431F99EA48E450 /* SettingsKeyMenu.swift */; };
 		46713DEE3F8B07B4192ECB8D /* SiteProxy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 125070253D1F6989181845CB /* SiteProxy.swift */; };
 		4675AEC3DF3368DDB4039933 /* FileLockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 042764435F2F5B26A9F4A893 /* FileLockTests.swift */; };
@@ -782,6 +783,7 @@
 		480DDEA83BE93C4BEC035BCF /* IconBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90A3C324D4F201DF77CEC564 /* IconBody.swift */; };
 		4830054F3C2B20E746D8655B /* PrintedRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 138B8A82E570A071185CBCE2 /* PrintedRecord.swift */; };
 		48460057006AB841634273E6 /* AccountRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = A28B37D99B9504F122318786 /* AccountRecord.swift */; };
+		4871EE0A6B3C1F32EEA62ABD /* OpenspotCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 41A4A1E517FF33B85F3AE1D2 /* OpenspotCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		48ACEEBE5D328871574C6175 /* MacBluetooth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FDBF3D4C76BCD7B9FC6541E /* MacBluetooth.swift */; };
 		48B267A30A553DEC2758CCAC /* SpotPackage+Stage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A6E91EE4BA11979A239F37 /* SpotPackage+Stage.swift */; };
 		491B9BF338C19B6516B4768A /* HubBookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58CB76429CAA6E09F0E42E03 /* HubBookTests.swift */; };
@@ -821,6 +823,7 @@
 		4C370C75943051E7AA5DAEBF /* SpotStandingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 914F54D31AD53CE2070ED62C /* SpotStandingsTests.swift */; };
 		4C45299D5CB26EE4855BA047 /* PageSearchField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E758769690763176DA38E32 /* PageSearchField.swift */; };
 		4C94A68FC04DAD619D4EF59E /* SpotCall+Browse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23BD428F47B5819AA9BB79D1 /* SpotCall+Browse.swift */; };
+		4CC338959635CE28E073EAF8 /* OpenspotCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 41A4A1E517FF33B85F3AE1D2 /* OpenspotCore.framework */; };
 		4CE0AEBB04A71BD94BA03C49 /* Events.swift in Sources */ = {isa = PBXBuildFile; fileRef = 796DBC683BEDF5E93287C6CF /* Events.swift */; };
 		4D053AD512D7F4424C9B52E5 /* SheetTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4579D77083678C356E49D0DE /* SheetTransition.swift */; };
 		4D274DF7976B0DF745DD7D8D /* SetupsSpotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B2330D74F163D76D1FB5379 /* SetupsSpotTests.swift */; };
@@ -934,6 +937,7 @@
 		578DF9EB5FE5106844FBCDFE /* HubFoundSettingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2AC325465782A21BBA0F9D9 /* HubFoundSettingTests.swift */; };
 		57AC3D375974CC8D1DDCA2C1 /* NodeFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39079830F27B18E8F827EFAB /* NodeFace.swift */; };
 		57D26BB12D0B7FD53EA8336D /* SystemKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 543B1D3D6AA370FA3193179F /* SystemKeys.swift */; };
+		57DE911E9752F5670CB3B104 /* OpenspotCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 41A4A1E517FF33B85F3AE1D2 /* OpenspotCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		57E6DDCF0FB65E0EC23CF125 /* SettingsBook+Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = 212B25A805451E1CA69C7718 /* SettingsBook+Search.swift */; };
 		581DDCB8D592979B06D39379 /* FlowSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7019585A1B2CDFB9D1531E7C /* FlowSheet.swift */; };
 		5838D3EE16775AE94775A099 /* SpotPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0954917F36E916E72EDBABC /* SpotPicture.swift */; };
@@ -1079,7 +1083,6 @@
 		64335C280A796BCB4E0F34C0 /* SpotArrowScroll.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB92F40E134BD516AE4A8F35 /* SpotArrowScroll.swift */; };
 		648F61261452D5374441A712 /* RecordingDeskTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DC5F91271E9B9F5A6D5A1F5 /* RecordingDeskTests.swift */; };
 		64B340EB2E2F9D3E069A445F /* ChopKeyText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AAB73436588E884FF7310F7 /* ChopKeyText.swift */; };
-		64BFD6F141A2EBC2E473DE91 /* libOpenspotCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 04798119A31A08BDE55ED6D1 /* libOpenspotCore.a */; };
 		64C675DB5FB4EB1992FCF67F /* StayingPickTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B0126A685A64AF78C911631 /* StayingPickTests.swift */; };
 		64EA6512A6825C22CEFEE6C4 /* ChannelLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B66240AF7FF720517F62230 /* ChannelLine.swift */; };
 		6513E472C48FBF8A7C14FD82 /* PagePartsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C405F37AEEC65031BDEB4EF /* PagePartsTests.swift */; };
@@ -1332,7 +1335,6 @@
 		7F30D2644BFB0096CF5FF19A /* SignedHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ED6ACA1EF01EBD74F87A410 /* SignedHistoryTests.swift */; };
 		7F483FD4012C545F85DF267F /* RemarkLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3AB1E4B4B08175741B5F7A1 /* RemarkLine.swift */; };
 		7F63D931454E96C26BD1DE67 /* SocketOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = A275CEDDAA3CA4D1F91C7A0D /* SocketOption.swift */; };
-		7F95700707106EF3CCDEAB21 /* InlineScript.js in Resources */ = {isa = PBXBuildFile; fileRef = 070689AD0CD193B457332070 /* InlineScript.js */; };
 		7F9638D8E39B998D4DACF452 /* SettingsAgentsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 234926B94027B1BF739B5581 /* SettingsAgentsPage.swift */; };
 		7F9BC8F293EAA29570909FFF /* HubTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F6F7A8D59DF07F4B14787F7 /* HubTab.swift */; };
 		7FD3BA8C5AFFE723616FECDA /* StillSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F96CDAC9F6781D4BD4D44C1C /* StillSheet.swift */; };
@@ -2026,7 +2028,6 @@
 		BD31EE194700FD9616C41316 /* SharedFileLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 474352C0288EC4ABAE22C264 /* SharedFileLook.swift */; };
 		BD55469987163BFF037BDD98 /* CalendarSampleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AD58389CB05FA2631F6DC8 /* CalendarSampleTests.swift */; };
 		BD877D9CA7AF82E9B7E1E1FC /* FailureFixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB4E04619BF6C214E76148DA /* FailureFixTests.swift */; };
-		BD8F986578A1A1A5D5CFC57C /* libOpenspotCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 04798119A31A08BDE55ED6D1 /* libOpenspotCore.a */; };
 		BDA18ACCB361588860517AC2 /* BluetoothDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCBDFDEC257633C57B43F82F /* BluetoothDevice.swift */; };
 		BDA33BE664A0F577E2C10F7F /* PictureFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B057EB3A4EDEB4F56E3D633 /* PictureFormat.swift */; };
 		BDC41AC268D02BA58468EB3B /* SpotItemIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCE1C2435A9480877A530297 /* SpotItemIcon.swift */; };
@@ -2161,6 +2162,7 @@
 		CA74D5F2ABCAEFB1966A68AD /* SpotNumberView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8099C7F64EBAB43F7947F16 /* SpotNumberView.swift */; };
 		CA76A172DCE4A054BB01FFDF /* PublishStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC1D57B53BDBC88CA5B1D845 /* PublishStoreTests.swift */; };
 		CA7F7E2B1AACA4E77F2369E7 /* SettingsNoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CABE93B2F770AC4B96E651E /* SettingsNoteView.swift */; };
+		CA8E6D936FD4175C04163BB1 /* InlineScript.js in Resources */ = {isa = PBXBuildFile; fileRef = 070689AD0CD193B457332070 /* InlineScript.js */; };
 		CAA2F6DFFD029A5E9F219782 /* GuideCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0960588E5C8E206704C7E9A5 /* GuideCall.swift */; };
 		CAB19902787CA2849D7855D4 /* TimerSpotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A98389875BB8857F02933307 /* TimerSpotTests.swift */; };
 		CAB7CA12B4DFF6729BAB961C /* CommandAPI+Reads.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F13E969944B53FD9C350C9 /* CommandAPI+Reads.swift */; };
@@ -2188,6 +2190,7 @@
 		CCF9EB81292CEE022FBCBE5D /* LinksSpotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 422F920EDC6604D8738E717C /* LinksSpotTests.swift */; };
 		CD2566069A2787775D7C3AB8 /* CardMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9410AA3C306E7B28A368BB58 /* CardMarks.swift */; };
 		CD2D24EB0CBB298606FD4206 /* SpotRun+Acts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E1D3FB7871C78947BBFFF49 /* SpotRun+Acts.swift */; };
+		CD41C84FBBDFE280E4B726A9 /* P256K in Frameworks */ = {isa = PBXBuildFile; productRef = 726F059E2FD980EBD7858BF4 /* P256K */; };
 		CD4B91024BBD1F5D7307807A /* SpotFieldAreaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E42A76E3BB05D235375A46F8 /* SpotFieldAreaTests.swift */; };
 		CD740F1EDB91F7D0731928D3 /* KeyCodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68EFEFE50AB8FFF45095ABF8 /* KeyCodeTests.swift */; };
 		CDA2B8B61B81FA0CB52BB56D /* SpotSheetBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = A327631E320FEB8CEC1867B6 /* SpotSheetBody.swift */; };
@@ -2366,7 +2369,6 @@
 		DBE8740BEE28823EB5790B54 /* PressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D85292A8C878D26D74AD761D /* PressTests.swift */; };
 		DBEE2CC69777004329BCE469 /* nip44.vectors.json in Resources */ = {isa = PBXBuildFile; fileRef = 717C67E7A8D4C58CF0359CD5 /* nip44.vectors.json */; };
 		DC0C3EF038CEA7D6F8308C02 /* SpotSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E285B2BAD7FA837B3F572B /* SpotSlider.swift */; };
-		DC384F689E1E629262453573 /* InlineScript.js in Resources */ = {isa = PBXBuildFile; fileRef = 070689AD0CD193B457332070 /* InlineScript.js */; };
 		DC4730277D0D77F31F61C0AF /* Thing+Key.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AD91ECA26C818775352ACA0 /* Thing+Key.swift */; };
 		DC5B5172B8A62B8F1053C6C2 /* HubSpotPage+Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9AFF0705A70C6061B9DDBC0 /* HubSpotPage+Search.swift */; };
 		DC994DEC12D6ECCE87E3BC40 /* TextBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FE50C8FA9C6BDFDFD4650D5 /* TextBlock.swift */; };
@@ -2844,6 +2846,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		4C5FDE7D77FA3B0E1E5B8999 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				4871EE0A6B3C1F32EEA62ABD /* OpenspotCore.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		797CC0B01BBC42B0CE4E58E4 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -2853,6 +2866,17 @@
 				A3FB2991547F6DCDA87A5F85 /* OpenspotQuickLook.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7CE2CD7303524F2EA37F91D1 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				57DE911E9752F5670CB3B104 /* OpenspotCore.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -2896,7 +2920,6 @@
 		042764435F2F5B26A9F4A893 /* FileLockTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileLockTests.swift; sourceTree = "<group>"; };
 		043F7608C201D9CE419153DC /* HubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubView.swift; sourceTree = "<group>"; };
 		0449365AE45D86D40C1CCA0B /* StatsMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsMetrics.swift; sourceTree = "<group>"; };
-		04798119A31A08BDE55ED6D1 /* libOpenspotCore.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libOpenspotCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		048D4B105078E96BFFE72236 /* IncomingSpot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncomingSpot.swift; sourceTree = "<group>"; };
 		04C1C5D93D16023EEF90FC42 /* ToastAnchor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastAnchor.swift; sourceTree = "<group>"; };
 		04EAD151E5E058F2D0C0B967 /* SpotFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotFormView.swift; sourceTree = "<group>"; };
@@ -3503,6 +3526,7 @@
 		415ED7A6F77270858641C5F0 /* HubActsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubActsTests.swift; sourceTree = "<group>"; };
 		4198F5EE3DA9E8DAC8D413FB /* PublishStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublishStateTests.swift; sourceTree = "<group>"; };
 		419AA0D936002B9F8A8AD4F4 /* SpotRingShape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotRingShape.swift; sourceTree = "<group>"; };
+		41A4A1E517FF33B85F3AE1D2 /* OpenspotCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = OpenspotCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		41A712D3EA33D3E7FE92705E /* ToastCountdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastCountdown.swift; sourceTree = "<group>"; };
 		41B85D7B4A82102C82AC150D /* PictureFrames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PictureFrames.swift; sourceTree = "<group>"; };
 		41BAF6625407D19B9911C04D /* FlowMoveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowMoveTests.swift; sourceTree = "<group>"; };
@@ -5352,8 +5376,16 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0A25A661610D38B40A8E1727 /* libOpenspotCore.a in Frameworks */,
+				36B547B88E275C634FE3FC59 /* OpenspotCore.framework in Frameworks */,
 				29410418F72A9E4EBDBEC4BF /* P256K in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6DB186B87D9DD4ACEBFF4D98 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CD41C84FBBDFE280E4B726A9 /* P256K in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -5361,7 +5393,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				463C50295C4BBE795C13B0CA /* libOpenspotCore.a in Frameworks */,
+				2B888FEAAACDF4D401A56D3F /* OpenspotCore.framework in Frameworks */,
 				5FCC4C48AD8B2E6F2C1211D7 /* P256K in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -5370,7 +5402,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				260823EDF2EB2D1BB495C3B4 /* libOpenspotCore.a in Frameworks */,
+				4CC338959635CE28E073EAF8 /* OpenspotCore.framework in Frameworks */,
 				588F35D7533A33CE2F8AA40A /* P256K in Frameworks */,
 				3AEC47D31D7A4B8D303C07F6 /* Sparkle in Frameworks */,
 			);
@@ -5380,7 +5412,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BD8F986578A1A1A5D5CFC57C /* libOpenspotCore.a in Frameworks */,
+				0AA549AF6E788A5DB91FC776 /* OpenspotCore.framework in Frameworks */,
 				FC682E1AF5091566BE06CA9E /* P256K in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -5389,7 +5421,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				64BFD6F141A2EBC2E473DE91 /* libOpenspotCore.a in Frameworks */,
+				04D2A2127E1DBB640323A6F7 /* OpenspotCore.framework in Frameworks */,
 				B3BB0CBC2C6ADA98481E28E5 /* P256K in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -6334,9 +6366,9 @@
 		43F99A2A8426AD8DCB4DE46A /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				04798119A31A08BDE55ED6D1 /* libOpenspotCore.a */,
 				AEE6E5B4502E62959A3B47EE /* Openspot.app */,
 				259F05606A45352D1D8B5700 /* OpenspotClient */,
+				41A4A1E517FF33B85F3AE1D2 /* OpenspotCore.framework */,
 				E688C02C9D5208381EF35A4B /* OpenspotPower */,
 				91B8B2358D82F3192E9A5D0E /* OpenspotQuickLook.appex */,
 				907FD030E6A97CFF9983DE45 /* OpenspotStandIn */,
@@ -9778,6 +9810,7 @@
 				45EA41131230D384D6FC1213 /* Resources */,
 				9377494807D855EA77601A31 /* Frameworks */,
 				797CC0B01BBC42B0CE4E58E4 /* Embed Foundation Extensions */,
+				4C5FDE7D77FA3B0E1E5B8999 /* Embed Frameworks */,
 				9086F9D8FC997F4EEA3460DC /* Copy the openspot command */,
 				0F08555BC4F4539D8F830FE4 /* Copy the power helper and its launch daemon */,
 				813EB22882C100DD35B45532 /* Join the docs, and copy the frames and the themes */,
@@ -9813,6 +9846,7 @@
 				8F40F69EC7704AC1A7D139E2 /* Sources */,
 				506089DD95E71ABDC365C662 /* Resources */,
 				4207824EB5915E7EDA572BFC /* Frameworks */,
+				7CE2CD7303524F2EA37F91D1 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -9834,20 +9868,20 @@
 			buildConfigurationList = 4F479C9F9D300053C415DDCB /* Build configuration list for PBXNativeTarget "OpenspotCore" */;
 			buildPhases = (
 				49BD8C90A2B8E07986C49E34 /* Sources */,
-				034C06F305F2C03C90FA322D /* Copy Swift Objective-C Interface Header */,
+				F37A9E82D19E657598B7BC98 /* Resources */,
+				6DB186B87D9DD4ACEBFF4D98 /* Frameworks */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				5762E6FDD61B05103590DA9C /* PBXTargetDependency */,
 			);
 			name = OpenspotCore;
 			packageProductDependencies = (
 				726F059E2FD980EBD7858BF4 /* P256K */,
 			);
 			productName = OpenspotCore;
-			productReference = 04798119A31A08BDE55ED6D1 /* libOpenspotCore.a */;
-			productType = "com.apple.product-type.library.static";
+			productReference = 41A4A1E517FF33B85F3AE1D2 /* OpenspotCore.framework */;
+			productType = "com.apple.product-type.framework";
 		};
 		691DB204FAF28ABABBAFE7E2 /* OpenspotStandIn */ = {
 			isa = PBXNativeTarget;
@@ -10011,7 +10045,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				D4D2D213DA58080CE5691B80 /* Assets.xcassets in Resources */,
-				DC384F689E1E629262453573 /* InlineScript.js in Resources */,
 				31D9285916125E582B65BC0A /* Logos in Resources */,
 				1B5DA24E1ECAD2C543609822 /* SandboxCommands in Resources */,
 				D76F7916D5206BF1C167FCA1 /* openspot.sh in Resources */,
@@ -10022,7 +10055,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7F95700707106EF3CCDEAB21 /* InlineScript.js in Resources */,
 				BB6C27D7E3447B799F10712E /* authors.jsonl in Resources */,
 				19AF36E480B2F4EE0FCCDD00 /* cities.jsonl in Resources */,
 				4F3E3E4EC0E36385CAA47F4F /* gifts.jsonl in Resources */,
@@ -10031,25 +10063,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F37A9E82D19E657598B7BC98 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CA8E6D936FD4175C04163BB1 /* InlineScript.js in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		034C06F305F2C03C90FA322D /* Copy Swift Objective-C Interface Header */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"$(DERIVED_SOURCES_DIR)/$(SWIFT_OBJC_INTERFACE_HEADER_NAME)",
-			);
-			name = "Copy Swift Objective-C Interface Header";
-			outputPaths = (
-				"$(BUILT_PRODUCTS_DIR)/include/$(PRODUCT_MODULE_NAME)/$(SWIFT_OBJC_INTERFACE_HEADER_NAME)",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "ditto \"${SCRIPT_INPUT_FILE_0}\" \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-		};
 		0D4FDAB32F3B0E2B15E19EB2 /* Fill the dev state */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -13033,10 +13057,6 @@
 			target = 74DFE392996A67F152001EAA /* OpenspotClient */;
 			targetProxy = 7168467B292023FA7CAD2EF4 /* PBXContainerItemProxy */;
 		};
-		5762E6FDD61B05103590DA9C /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			productRef = 726F059E2FD980EBD7858BF4 /* P256K */;
-		};
 		57B3B2B4006D72FBB4888860 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 691DB204FAF28ABABBAFE7E2 /* OpenspotStandIn */;
@@ -13217,14 +13237,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
+				ENABLE_HARDENED_RUNTIME = NO;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path @executable_path/PackageFrameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.views;
 				PRODUCT_NAME = "openspot-views";
 				SDKROOT = macosx;
@@ -13243,10 +13257,6 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.tests;
 				SDKROOT = macosx;
 			};
@@ -13256,14 +13266,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
+				ENABLE_HARDENED_RUNTIME = NO;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path @executable_path/PackageFrameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.views;
 				PRODUCT_NAME = "openspot-views";
 				SDKROOT = macosx;
@@ -13274,8 +13278,15 @@
 		405D58E3B097903D70D0EB36 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
 				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -13283,6 +13294,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.core;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
 		};
@@ -13319,10 +13331,6 @@
 				);
 				OPENSPOT_DEV_STATE = "$(SRCROOT)/../.temp/openspot";
 				OPENSPOT_URL_SCHEME = "openspot-nightly";
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = openspot.celis.ai.dev;
 				PRODUCT_NAME = "Openspot Nightly";
 				SDKROOT = macosx;
@@ -13334,7 +13342,13 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -13342,6 +13356,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.core;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Preview;
 		};
@@ -13355,10 +13370,6 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.tests;
 				SDKROOT = macosx;
@@ -13376,10 +13387,6 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = openspot.celis.ai.dev.quicklook;
 				SDKROOT = macosx;
@@ -13402,10 +13409,6 @@
 				);
 				OPENSPOT_DEV_STATE = "$(SRCROOT)/../.temp/openspot";
 				OPENSPOT_URL_SCHEME = "openspot-nightly";
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = openspot.celis.ai.dev;
 				PRODUCT_NAME = "Openspot Nightly";
 				SDKROOT = macosx;
@@ -13426,10 +13429,6 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = openspot.celis.ai;
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(OPENSPOT_APP_CONDITIONS)";
@@ -13440,7 +13439,13 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -13448,6 +13453,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.core;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Debug;
 		};
@@ -13472,14 +13478,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
+				ENABLE_HARDENED_RUNTIME = NO;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path @executable_path/PackageFrameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.standin;
 				SDKROOT = macosx;
 			};
@@ -13497,10 +13497,6 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = openspot.celis.ai.quicklook;
 				SDKROOT = macosx;
 			};
@@ -13510,14 +13506,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
+				ENABLE_HARDENED_RUNTIME = NO;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path @executable_path/PackageFrameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.views;
 				PRODUCT_NAME = "openspot-views";
 				SDKROOT = macosx;
@@ -13620,14 +13610,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
+				ENABLE_HARDENED_RUNTIME = NO;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path @executable_path/PackageFrameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.standin;
 				SDKROOT = macosx;
 			};
@@ -13661,10 +13645,6 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.tests;
 				SDKROOT = macosx;
 			};
@@ -13674,14 +13654,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
+				ENABLE_HARDENED_RUNTIME = NO;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path @executable_path/PackageFrameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.standin;
 				SDKROOT = macosx;
 			};
@@ -13698,10 +13672,6 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = openspot.celis.ai.dev.quicklook;
 				SDKROOT = macosx;
