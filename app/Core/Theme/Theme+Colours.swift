@@ -10,10 +10,11 @@ extension Theme {
             self.init(choices: ThemeValues(), exact: ThemeValues())
         }
 
-        init(choices: ThemeValues, exact: ThemeValues) {
+        init(choices: ThemeValues, exact: ThemeValues, over base: Colours? = nil) {
             glass = choices.word("look", "glass") ?? .regular
-            dark = Appearance(isDark: true, glass: glass, choices: choices, exact: exact)
-            light = Appearance(isDark: false, glass: glass, choices: choices, exact: exact)
+            let sameGlass = base?.glass == glass ? base : nil
+            dark = Appearance(isDark: true, glass: glass, choices: choices, exact: exact, sameGlass: sameGlass?.dark)
+            light = Appearance(isDark: false, glass: glass, choices: choices, exact: exact, sameGlass: sameGlass?.light)
         }
     }
 
@@ -76,7 +77,7 @@ extension Theme {
         private static let textContrast = 4.5
         private static let lightestBackdrop = HexColor(red: 1, green: 1, blue: 1)
 
-        init(isDark: Bool, glass variant: Glass, choices: ThemeValues, exact values: ThemeValues) {
+        init(isDark: Bool, glass variant: Glass, choices: ThemeValues, exact values: ThemeValues, sameGlass base: Appearance?) {
             let section = isDark ? "dark" : "light"
             let anchor = isDark ? Self.openspot.dark : Self.openspot.light
             let chosen = { (key: String) in choices.colour(section, key) }
@@ -91,7 +92,8 @@ extension Theme {
             solid = exact("solid") ?? highlight
             onSolid = exact("on-solid") ?? solid.legible(background, or: ink)
             glyphOnSolid = exact("glyph-on-solid") ?? onSolid
-            glassTint = exact("glass-tint") ?? background.with(alpha: variant == .regular ? 0.9 : 0.45)
+            let keptTint = base?.background == background ? base?.glassTint : nil
+            glassTint = exact("glass-tint") ?? keptTint ?? background.with(alpha: variant == .regular ? 0.9 : 0.45)
             glass = variant == .regular ? glassTint : background.with(alpha: isDark ? 0 : 0.5)
             cornerFill = exact("corner-fill") ?? background.mixed(with: ink, by: isDark ? 0.2 : 0.02)
             window = exact("window") ?? background.mixed(with: ink, by: isDark ? 0.16 : 0.08)

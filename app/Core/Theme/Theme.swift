@@ -63,7 +63,7 @@ public struct Theme: Equatable, Sendable {
             }
         }
         choices = choices.merging(own)
-        colours = Colours(choices: choices, exact: exact)
+        colours = Colours(choices: choices, exact: exact, over: base.colours)
         layout = Layout(choices: choices, exact: exact)
     }
 }
