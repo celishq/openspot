@@ -4,11 +4,11 @@ import SwiftUI
 extension HubSpotPage {
     @ViewBuilder
     var shortcuts: some View {
-        let rows = book.rows.actionRows(of: standing.id)
-        let commands = book.rows.shortcutRows(of: standing.id)
+        let rows = settings.actions
+        let commands = settings.shortcuts
         let changer = standing.spot.changer
         if changer != nil || !rows.isEmpty || !commands.isEmpty {
-            group("Shortcuts") {
+            group(SpotSettings.Part.shortcuts.title) {
                 ForEach(commands) { keyLine($0) }
                 ForEach(rows) { actionLine($0, opens: changer != nil) }
                 if let changer {

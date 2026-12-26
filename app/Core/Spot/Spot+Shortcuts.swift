@@ -10,7 +10,7 @@ extension Spot {
         let commands = pressableCommands.filter { !$0.changes }.map { action in
             SpotRows.Key(act: .command(action.id), title: action.title ?? "", icon: action.icon ?? icon, isChangeable: isChangeable(action.id), takesTurns: action.takesTurns)
         }
-        let float = offers(.float) ? [SpotRows.Key(act: .float, title: self.floatsAtTextCursor ? "Float at the text cursor" : SpotPlace.float.title, icon: SpotPlace.float.icon)] : []
+        let float = self.floats ? [SpotRows.Key(act: .float, title: self.floatsAtTextCursor ? "Open at the text cursor" : "Open at the pointer", icon: "rectangle.on.rectangle")] : []
         return [SpotRows.Key(act: .open, title: "Open", icon: icon)] + commands + float
     }
 }

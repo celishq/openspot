@@ -16,26 +16,10 @@ struct SettingActionName: View {
                 .help("Rename \(row.title)")
         } else {
             TextField("", text: Binding(get: { drafts.texts[row.item] ?? row.title }, set: { drafts.texts[row.item] = $0 }))
-                .labelsHidden()
                 .textFieldStyle(.roundedBorder)
                 .frame(width: SpotTokens.pageFieldWidth)
-                .focused($isTyping)
+                .modifier(SettingDraft(item: row.item, isTyping: $isTyping) { typed in Task { await book.rename(row, to: typed.trimmingCharacters(in: .whitespaces)) } })
                 .task { isTyping = true }
-                .onSubmit { isTyping = false }
-                .onKeyPress(.escape) {
-                    drafts.texts[row.item] = nil
-                    isTyping = false
-                    return .handled
-                }
-                .onChange(of: isTyping) {
-                    if !isTyping { rename() }
-                }
         }
-    }
-
-    private func rename() {
-        guard let words = drafts.texts[row.item]?.trimmingCharacters(in: .whitespaces) else { return }
-        drafts.texts[row.item] = nil
-        Task { await book.rename(row, to: words) }
     }
 }

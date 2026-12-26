@@ -57,7 +57,7 @@ public struct ScanResult: Equatable, Sendable {
     func offers(_ act: GlobalKey.Act, of id: String) -> Bool {
         switch act {
         case .open: scripts.contains { $0.id == id && !$0.isOff }
-        case .float: scripts.contains { $0.id == id && !$0.isOff && $0.offers(.float) }
+        case .float: scripts.contains { $0.id == id && !$0.isOff && $0.floats }
         case .command(let command): scripts.contains { $0.id == id && !$0.isOff && $0.pressableCommands.contains { $0.id == command } }
         }
     }

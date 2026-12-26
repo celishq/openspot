@@ -5,11 +5,18 @@ struct SettingsAgentsPage: SettingsPageView {
     let model: SpotsModel
 
     var body: some View {
-        let rows = book.rows.rows(in: .agents)
-        let agents = rows.filter { $0.key == "agent-access" }
-        let terminal = rows.filter { $0.key != "agent-access" }
+        ForEach(book.rows.groups(in: .agents)) { part in
+            if let title = part.title {
+                group(title) { lines(part.rows) { settingLine($0) } }
+            } else {
+                agents(part.rows)
+            }
+        }
+    }
+
+    private func agents(_ rows: [SettingRow]) -> some View {
         Section {
-            lines(agents) { row in
+            lines(rows) { row in
                 VStack(alignment: .leading, spacing: SpotTokens.pageRowGap) {
                     if !book.agents.isEmpty {
                         HStack(spacing: SpotTokens.pageRowGap) {
@@ -31,9 +38,6 @@ struct SettingsAgentsPage: SettingsPageView {
                 }
                 .settingsTarget(row.item, of: book)
             }
-        }
-        if !terminal.isEmpty {
-            group("Terminal") { lines(terminal) { settingLine($0) } }
         }
     }
 }

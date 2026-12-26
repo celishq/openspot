@@ -8,7 +8,6 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     case attachment
     case menu
     case menuBar = "menubar"
-    case float
 
     public enum Source: Sendable {
         case manifest
@@ -16,16 +15,10 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case uses
         case items
         case offers
-        case sheet
-    }
-
-    public enum Control: Sendable {
-        case toggle
-        case key
     }
 
     public static let authored = Set(allCases.filter { $0.source == .manifest })
-    public static let tiles = allCases.filter(\.hasTile)
+    public static let settings = allCases.filter(\.isSetting)
 
     public var source: Source {
         switch self {
@@ -34,16 +27,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .searchItems: .items
         case .attachment: .uses
         case .menu: .offers
-        case .float: .sheet
         }
-    }
-
-    public var control: Control {
-        self == .float ? .key : .toggle
-    }
-
-    var isToggle: Bool {
-        hasTile && control == .toggle
     }
 
     var isOnByDefault: Bool {
@@ -54,11 +38,11 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         [.attachment, .menu].contains(self)
     }
 
-    var isInSearch: Bool {
+    var isOfSearch: Bool {
         [.search, .searchItems, .attachment].contains(self)
     }
 
-    public var hasTile: Bool {
+    public var isSetting: Bool {
         self != .panel
     }
 
@@ -89,11 +73,10 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .attachment: "Offer in the search field"
         case .menu: "Context Menu"
         case .menuBar: "Menu Bar"
-        case .float: "Open at the pointer"
         }
     }
 
-    var title: String {
+    public var title: String {
         switch self {
         case .panel: "Show on the panel"
         case .desktop: "Show on the desktop"
@@ -102,7 +85,6 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .attachment: "Show beside the search field"
         case .menu: "Show in context menus"
         case .menuBar: "Show in the menu bar"
-        case .float: "Float at the pointer"
         }
     }
 
@@ -114,7 +96,6 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .attachment: "the search field"
         case .menu: "context menus"
         case .menuBar: "the menu bar"
-        case .float: "how a spot opens"
         }
     }
 
@@ -127,7 +108,6 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .attachment: "paperclip"
         case .menu: "contextualmenu.and.cursorarrow"
         case .menuBar: "menubar.rectangle"
-        case .float: "rectangle.on.rectangle"
         }
     }
 
@@ -138,7 +118,6 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .attachment: "When you open the panel, what this spot reads appears in the search field. Press Tab to pass it to a spot."
         case .menu: "Press ⌘K on a link, a text or a file, and the spot’s actions show in its menu."
         case .search: "Type the name of the spot in the search to open it."
-        case .float: "The spot opens in a small window at the pointer."
         case .panel, .menuBar: nil
         }
     }

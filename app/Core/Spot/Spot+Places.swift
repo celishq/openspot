@@ -9,8 +9,11 @@ extension Spot {
         case .items: return self.showsRowsInSearch
         case .uses: return self.isAttachmentSource
         case .offers: return !self.isBuiltIn && !(header.takingActions.isEmpty && self.offeredActions.isEmpty)
-        case .sheet: return self.hasSheet
         }
+    }
+
+    var floats: Bool {
+        self.host == nil && self.hasSheet
     }
 
     func refusal(of place: SpotPlace) -> String? {

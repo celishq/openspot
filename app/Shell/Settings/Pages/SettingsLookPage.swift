@@ -8,7 +8,6 @@ struct SettingsLookPage: SettingsPageView {
 
     var body: some View {
         Group {
-            title(of: .look)
             bare {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SpotTokens.pageTileGap), count: SpotTokens.pageLookColumns), spacing: SpotTokens.pageTileGap) {
                     ForEach(book.looks) { tile($0) }

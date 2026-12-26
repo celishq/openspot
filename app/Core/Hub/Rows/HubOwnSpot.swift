@@ -34,7 +34,7 @@ public struct HubOwnSpot: Equatable, Sendable {
     }
 
     var offer: HubOffer? {
-        status.offer ?? publishState?.offer
+        status.hasUpdate ? .update : publishState?.offer
     }
 
     var mark: HubMark? {

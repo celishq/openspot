@@ -71,7 +71,7 @@ struct HubItemTitle: PageView {
 
     @ViewBuilder
     private var button: some View {
-        if let action = item.offer, !(item.own != nil && action.isAllow) {
+        if let action = item.offer {
             if action == .openInSpots {
                 Button(action.title) { model.takeOffer() }
                     .buttonStyle(.bordered)

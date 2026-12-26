@@ -68,7 +68,7 @@ final class HoverPointerTests: XCTestCase {
         enter(.search)
         try await pass()
 
-        enter(.float)
+        enter(.desktop)
         XCTAssertEqual(shown, .search)
         try await pass()
 

@@ -21,7 +21,7 @@ final class PlacePreviewTests: PanelCase {
     }
 
     func testEachPlaceGivesOnePreviewOnTheMacOrInThePane() {
-        XCTAssertEqual(SpotPlace.allCases.filter { !$0.hasPreview }, [.desktop, .float])
+        XCTAssertEqual(SpotPlace.allCases.filter { !$0.hasPreview }, [.desktop])
         XCTAssertEqual(Set(SpotPlace.allCases.filter(\.isPreviewInPane)), [.panel, .search, .searchItems, .attachment, .menu])
     }
 
@@ -228,7 +228,7 @@ final class PlacePreviewTests: PanelCase {
         try await openHub()
         host.raisesOverHub = true
 
-        model.openAsKey("fruit")
+        model.tryKey(.open, of: "fruit")
 
         try await wait("the sheet in the panel") { self.model.isPanelOverHub && self.model.openSheetID == "fruit" }
         for _ in 0..<2 {
@@ -237,7 +237,7 @@ final class PlacePreviewTests: PanelCase {
             XCTAssertTrue(model.isHubOpen)
             XCTAssertNil(model.openSheetID)
 
-            model.openAsKey("fruit")
+            model.tryKey(.open, of: "fruit")
 
             try await wait("the panel to show again") { self.model.isPanelOverHub && self.model.isShown }
             try await wait("the sheet again") { self.model.openSheetID == "fruit" }

@@ -137,7 +137,6 @@ It prints the rows of the app and of each spot, or of one spot, `openspot` for t
 - A choice also has `options=` and `default=`, and a file `takes=`, the kinds it takes. With `--json`, both are lists.
 - An action's key has `changeable=true` when people can change the action, and `turns=true` when it can share its key
   with other actions, which then run in turn.
-- A setting of folders has `writes=true` when the spot changes what they hold.
 
 </details>
 

@@ -7,7 +7,6 @@ struct SettingsAttentionPage: SettingsPageView {
     var body: some View {
         let waiting = book.spots.waiting
         return Group {
-            title(of: .attention)
             if waiting.isEmpty {
                 empty("checkmark.circle", "Nothing Needs You", "Each spot has the permissions and the settings it needs.")
             } else {

@@ -9,10 +9,6 @@ public enum HubOffer: Equatable, Sendable {
     case judged(StoreVerdict)
     case publish(Int?)
 
-    public var isAllow: Bool {
-        if case .allow = self { true } else { false }
-    }
-
     public var title: String {
         switch self {
         case .get: "Get"

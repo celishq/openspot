@@ -3,30 +3,44 @@ import XCTest
 
 @MainActor
 final class PagePartsTests: XCTestCase {
-    private func row(_ key: String, _ kind: SettingRow.Kind, title: String = "", writes: Bool = false) -> SettingRow {
-        SettingRow(spot: "cafe", name: "Cafe", key: key, title: title.isEmpty ? key : title, value: nil, kind: kind, section: nil, icon: "", writes: writes)
+    private func row(_ key: String, _ kind: SettingRow.Kind, title: String = "", in group: SettingRow.Group = .own) -> SettingRow {
+        SettingRow(spot: "cafe", name: "Cafe", key: key, title: title.isEmpty ? key : title, value: nil, kind: kind, section: nil, icon: "", group: group)
     }
 
     private var rows: SettingRows {
         SettingRows([
-            row("display", .toggle), row("open", .key, title: "Open"), row("command.toggle", .key, title: "Toggle"),
-            row("enabled", .toggle), row("folders", .files, writes: true), row("alias", .field),
-            row(SpotPlace.desktop.key, .toggle), row(SpotPlace.search.key, .toggle), row(SpotPlace.searchItems.key, .toggle), row(SpotPlace.attachment.key, .toggle),
-            row(SpotPlace.menuBar.key, .toggle), row(SpotPlace.float.key, .key),
-        ], taken: TakenKeys())
+            row("display", .toggle), row("open", .key, title: "Open", in: .shortcut), row("key.toggle", .key, title: "Toggle", in: .shortcut), row("key.note", .key, title: "Note", in: .action),
+            row("enabled", .toggle, in: .use), row("folders", .files, in: .reach), row("senders", .items, title: "Senders"), row("alias", .field, in: .alias),
+        ] + SpotPlace.settings.map { row($0.key, .toggle, in: .place($0)) } + [row("float", .key, title: "Open at the pointer", in: .shortcut)], taken: TakenKeys())
     }
 
     func testThePlacesTheSearchAndTheShortcutsAreGroupsOfTheirOwn() {
-        XCTAssertEqual(rows.placeRows(of: "cafe", hasPanel: true).map(\.title), ["Panel", "Desktop", "Menu Bar"])
-        XCTAssertEqual(rows.placeRows(of: "cafe", hasPanel: false).map(\.title), ["Desktop", "Menu Bar"])
-        XCTAssertEqual(rows.searchRows(of: "cafe").map(\.title), ["Find by name", "Find its items", "Offer in the search field"])
-        XCTAssertEqual(rows.shortcutRows(of: "cafe").map(\.shortcutTitle), ["Open Cafe", "Open at the pointer", "Toggle"])
+        let settings = rows.settings(of: "cafe")
+
+        XCTAssertEqual(settings.places.compactMap(\.place), [.desktop, .menu, .menuBar])
+        XCTAssertEqual(settings.search.compactMap(\.place?.name), ["Find by name", "Find its items", "Offer in the search field"])
+        XCTAssertEqual(settings.shortcuts.map(\.shortcutTitle), ["Open Cafe", "Open at the pointer", "Toggle"])
+        XCTAssertEqual(settings.actions.map(\.title), ["Note"])
     }
 
     func testTheSwitchOfASpotAndTheFoldersItChangesAreNoSettingsOfItsOwn() {
-        XCTAssertEqual(rows.useRow(of: "cafe")?.key, "enabled")
-        XCTAssertEqual(rows.reachRows(of: "cafe").map(\.key), ["folders"])
-        XCTAssertEqual(rows.ownRows(of: "cafe").map(\.key), ["display"])
+        let settings = rows.settings(of: "cafe")
+
+        XCTAssertEqual(settings.use?.key, "enabled")
+        XCTAssertEqual(settings.reach.map(\.key), ["folders"])
+        XCTAssertEqual(settings.own.map(\.title), ["Settings", "Senders"])
+    }
+
+    func testThePartsOfAPageStandInTheOrderOfAPersonsQuestions() {
+        XCTAssertEqual(SpotSettings.Part.allCases.map(\.title), ["Settings", "Where It Shows", "Search", "Shortcuts", "Hidden from Search", "Permissions"])
+    }
+
+    func testThePagesOfTheAppGroupTheirRowsByTitleWithTheUntitledFirst() {
+        let rows = SettingRows(AppSetting.rows(Dictionary(uniqueKeysWithValues: AppSetting.allCases.map { ($0, "") })), taken: TakenKeys())
+
+        XCTAssertEqual(rows.groups(in: .general).map(\.title), [nil, "Time Limits"])
+        XCTAssertEqual(rows.groups(in: .general).map { $0.rows.map(\.key) }, [["login", "auto-update", "slow"], ["restore-within", "undo-within"]])
+        XCTAssertEqual(rows.groups(in: .agents).map(\.title), [nil, "Terminal"])
     }
 
     func testAPickTakesAFileOrAFolderUntilTheSettingNamesItsKinds() {
@@ -40,9 +54,9 @@ final class PagePartsTests: XCTestCase {
     }
 
     func testEachRowOfASpotIsInOneGroupOfItsPage() {
-        let places = rows.placeRows(of: "cafe", hasPanel: true) + rows.searchRows(of: "cafe")
-        let shown = [rows.useRow(of: "cafe"), rows.aliasRow(of: "cafe")].compactMap(\.self) + rows.ownRows(of: "cafe") + rows.reachRows(of: "cafe")
-            + places.compactMap(\.toggle) + rows.shortcutRows(of: "cafe") + rows.actionRows(of: "cafe")
+        let settings = rows.settings(of: "cafe")
+        let shown = [settings.use, settings.alias].compactMap(\.self) + settings.own.flatMap(\.rows) + settings.places + settings.search
+            + settings.shortcuts + settings.actions + settings.reach
 
         XCTAssertEqual(shown.map(\.key).sorted(), rows.rows(of: "cafe").map(\.key).sorted())
     }
@@ -70,6 +84,8 @@ final class PagePartsTests: XCTestCase {
         yours.status.place = .onPanel
         XCTAssertNil(yours.offer)
         yours.status.hasUpdate = true
+        XCTAssertEqual(yours.offer, .update)
+        yours.status.fix = "Allow"
         XCTAssertEqual(yours.offer, .update)
 
         var store = HubStoreSpot(spot)

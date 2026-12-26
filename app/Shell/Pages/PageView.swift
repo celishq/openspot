@@ -7,18 +7,6 @@ extension PageView {
     @ViewBuilder
     func title<Icon: View, Actions: View>(_ style: PageTitle, _ icon: Icon, _ title: String, _ line: String, link: PageLink? = nil, @ViewBuilder actions: () -> Actions) -> some View {
         switch style {
-        case .heading:
-            bare {
-                VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
-                    Text(title)
-                        .font(SpotType.pageTitle)
-                    if !line.isEmpty {
-                        Text(line)
-                            .font(SpotType.pageLead)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
         case .lead:
             if !line.isEmpty || link != nil {
                 bare {

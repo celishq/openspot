@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotPlace {
     public var hasPreview: Bool {
-        self != .float && self != .desktop
+        self != .desktop
     }
 
     public var isPreviewInPane: Bool {

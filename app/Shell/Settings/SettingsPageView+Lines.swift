@@ -35,7 +35,7 @@ extension SettingsPageView {
 
     @ViewBuilder
     private func described(_ row: SettingRow) -> some View {
-        if row.writes == true {
+        if row.group == .reach {
             titled(row.title, row.detail ?? "")
         } else {
             HStack(spacing: SpotTokens.pageValueGap) {
@@ -136,16 +136,21 @@ extension SettingsPageView {
             }
             titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.shortcutTitle, book.rows.keyNote(of: row.item) ?? "")
             Spacer(minLength: SpotTokens.pageTrailingGap)
-            if !isOutOfSpot, row.opensSpot, book.spots.standing(row.spot)?.spot.opensSettings == false {
-                Button("Try") { model.openAsKey(row.spot) }
-                    .fixedSize()
-            } else if !isOutOfSpot, row.opensFloat {
-                Button("Try") { model.float(row.spot) }
+            if !isOutOfSpot, let act = row.act, canTry(act, of: row.spot) {
+                Button("Try") { model.tryKey(act, of: row.spot) }
                     .fixedSize()
             }
             keycaps(row)
         }
         .settingsTarget(row.item, of: book)
+    }
+
+    private func canTry(_ act: GlobalKey.Act, of id: String) -> Bool {
+        switch act {
+        case .open: book.spots.standing(id)?.spot.opensSettings == false
+        case .float: true
+        case .command: false
+        }
     }
 
     func keycaps(_ row: SettingRow) -> some View {

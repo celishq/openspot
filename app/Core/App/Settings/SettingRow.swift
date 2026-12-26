@@ -5,6 +5,10 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         case key, field, toggle, choice, secret, text, file, files, list, form, items, channels
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case item, spot, name, key, title, value, kind, section, icon, detail, options, `default`, changeable, turns, takes, pictures
+    }
+
     static let secretValue = "set"
     static let unreadValue = ""
     static let segmentedChoices = 3
@@ -25,7 +29,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     public let turns: Bool?
     public let takes: [String]?
     public let pictures: String?
-    public let writes: Bool?
+    public let group: Group
 
     public var pick: FilePick {
         FilePick(takes: takes ?? [])
@@ -40,10 +44,10 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     }
 
     var showsItsDefault: Bool {
-        isPanelShortcut || key == ReservedSetting.enabled || SpotPlace(key: key)?.isToggle == true
+        isPanelShortcut || group == .use || place != nil
     }
 
-    init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil, isChangeable: Bool = false, takesTurns: Bool = false, takes: [String] = [], pictures: String? = nil, writes: Bool = false) {
+    init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil, isChangeable: Bool = false, takesTurns: Bool = false, takes: [String] = [], pictures: String? = nil, group: Group = .own) {
         item = Self.item(key, of: spot)
         self.spot = spot
         self.name = name
@@ -60,7 +64,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         turns = takesTurns ? true : nil
         self.takes = takes.isEmpty ? nil : takes
         self.pictures = pictures
-        self.writes = writes ? true : nil
+        self.group = group
     }
 
     static func item(_ key: String, of spot: String) -> String {
@@ -81,18 +85,6 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
 
     public var action: String? {
         if case .command(let id)? = GlobalKey.Act(setting: key) { id } else { nil }
-    }
-
-    func opens(_ act: GlobalKey.Act) -> Bool {
-        kind == .key && key == act.setting
-    }
-
-    public var opensSpot: Bool {
-        opens(.open)
-    }
-
-    public var opensFloat: Bool {
-        opens(.float)
     }
 
     public var isOfApp: Bool {

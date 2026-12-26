@@ -6,7 +6,7 @@ public enum PanePreview: Equatable, Sendable {
     case menu(Thing.ContentType)
     case look(ListedTheme)
 
-    public init?(of item: HubListItem?, pointed row: PointedPlace.Row?, alias word: String?, takesAlias: Bool = true, demo type: Thing.ContentType, look: ListedTheme?) {
+    public init?(of item: HubListItem?, pointed row: PointedPlace.Row?, alias word: String?, demo type: Thing.ContentType, look: ListedTheme?) {
         guard let item else { return nil }
         switch item.kind {
         case .page(.look):
@@ -15,7 +15,7 @@ public enum PanePreview: Equatable, Sendable {
         case .page(.contextMenu):
             self = .menu(type)
         case .own:
-            if row == .alias, takesAlias {
+            if row == .alias {
                 self = .alias(spot: item.id, word: word)
                 return
             }

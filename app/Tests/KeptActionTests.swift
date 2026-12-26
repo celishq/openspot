@@ -141,8 +141,8 @@ final class KeptActionTests: PanelCase {
         await model.reload()
         let book = model.settingsBook
         await book.read()
-        let row = try XCTUnwrap(book.rows.actionRows(of: "notes").first)
-        XCTAssertFalse(book.rows.shortcutRows(of: "notes").contains(row))
+        let row = try XCTUnwrap(book.rows.settings(of: "notes").actions.first)
+        XCTAssertFalse(book.rows.settings(of: "notes").shortcuts.contains(row))
 
         await book.rename(row, to: "Journal")
         XCTAssertEqual(actions[1], "today|Journal|sun.max")
@@ -158,7 +158,7 @@ final class KeptActionTests: PanelCase {
         let calls = try saysEachCall()
         await model.reload()
         await model.settingsBook.read()
-        let row = try XCTUnwrap(model.settingsBook.rows.actionRows(of: "notes").first)
+        let row = try XCTUnwrap(model.settingsBook.rows.settings(of: "notes").actions.first)
 
         model.change(action: row, of: "notes")
         try await wait("the change") { calls() == "new|today|day\n" }
@@ -243,7 +243,7 @@ final class KeptActionTests: PanelCase {
         await book.read()
         let before = model.files.config.read()
 
-        await book.rename(try XCTUnwrap(book.rows.actionRows(of: "notes").first), to: "Journal")
+        await book.rename(try XCTUnwrap(book.rows.settings(of: "notes").actions.first), to: "Journal")
         XCTAssertNotEqual(model.files.config.read(), before)
         book.undo.undo()
 

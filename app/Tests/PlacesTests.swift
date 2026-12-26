@@ -129,7 +129,7 @@ final class PlacesTests: PanelCase {
         let spots = try SpotsFolder(url: spots).scan().spots
 
         XCTAssertEqual(spots.map(\.id), ["board", "move"])
-        XCTAssertEqual(spots.map { $0.offers(.float) }, [true, false])
+        XCTAssertEqual(spots.map { $0.floats }, [true, false])
     }
 
     func testASpotThatSaysSheetFalseHasNoSheetNoFloatAndNoKeyForOne() async throws {
@@ -138,7 +138,7 @@ final class PlacesTests: PanelCase {
 
         let desk = try entry("desk").spot
         XCTAssertFalse(desk.hasSheet)
-        XCTAssertFalse(desk.offers(.float))
+        XCTAssertFalse(desk.floats)
         XCTAssertNil(desk.floatKey)
         XCTAssertEqual(try XCTUnwrap(desk.rows).rows(in: model.config, secrets: [:]).map(\.key), ["open", "openspot.desktop", "search", "alias"])
         XCTAssertEqual(desk.unknownKeys, [])

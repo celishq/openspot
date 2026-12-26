@@ -91,6 +91,14 @@ enum AppSetting: String, CaseIterable {
         }
     }
 
+    var group: SettingRow.Group {
+        switch self {
+        case .restore, .undo: .titled("Time Limits")
+        case .link: .titled("Terminal")
+        default: .titled(nil)
+        }
+    }
+
     var options: [String] {
         switch self {
         case .restore: Config.restoreTimes.map(\.name)
@@ -102,7 +110,7 @@ enum AppSetting: String, CaseIterable {
     static func rows(_ values: [AppSetting: String]) -> [SettingRow] {
         allCases.compactMap { setting in
             values[setting].map {
-                SettingRow(spot: ReservedSetting.appSpot, name: name, key: setting.rawValue, title: setting.title, value: $0, kind: setting.kind, section: setting.section, icon: setting.icon, detail: setting.detail, options: setting.options)
+                SettingRow(spot: ReservedSetting.appSpot, name: name, key: setting.rawValue, title: setting.title, value: $0, kind: setting.kind, section: setting.section, icon: setting.icon, detail: setting.detail, options: setting.options, group: setting.group)
             }
         }
     }
