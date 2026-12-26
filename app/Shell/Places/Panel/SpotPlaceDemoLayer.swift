@@ -12,7 +12,7 @@ struct SpotPlaceDemoLayer: View {
             ZStack(alignment: .topLeading) {
                 Text(demo.query)
                     .font(SpotType.input)
-                    .foregroundStyle(SpotTheme.glassInk)
+                    .foregroundStyle(demo.isPlaceholder ? SpotTheme.glassSecondary : SpotTheme.glassInk)
                     .lineLimit(1)
                     .frame(height: SpotTokens.cell)
                     .offset(x: SpotFieldView.panelTextLeft, y: SpotTokens.halo)

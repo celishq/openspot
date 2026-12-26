@@ -88,7 +88,7 @@ extension SpotsModel {
     }
 
     func afterShowing(_ showingPanel: () -> Void, _ open: @escaping @MainActor () -> Void) {
-        let wasShown = isShown
+        let wasShown = isShown && !isHubOpen
         showingPanel()
         if wasShown { open() } else { host.nextFrame(open) }
     }

@@ -21,7 +21,7 @@ final class PlacePreviewTests: PanelCase {
     }
 
     func testEachPlaceGivesOnePreviewOnTheMacOrInThePane() {
-        XCTAssertEqual(SpotPlace.allCases.filter { !$0.hasPreview }, [.desktop, .float])
+        XCTAssertEqual(SpotPlace.allCases.filter { !$0.hasPreview }, [.desktop])
         XCTAssertEqual(Set(SpotPlace.allCases.filter(\.isPreviewInPane)), [.panel, .search, .searchItems, .attachment, .menu])
     }
 
@@ -212,13 +212,36 @@ final class PlacePreviewTests: PanelCase {
         try await openHub()
 
         model.previewAlias()
-        XCTAssertNil(model.placeDemo)
+        XCTAssertEqual(model.placeDemo?.query, "Alias")
+        XCTAssertEqual(model.placeDemo?.isPlaceholder, true)
+        XCTAssertEqual(model.placeDemo?.rows.map(\.id), ["fruit"])
         _ = try model.add(alias: "berry", to: "fruit", run: nil)
         XCTAssertEqual(model.placeDemo?.query, "berry")
         _ = try model.add(alias: "pear", to: "fruit", run: nil)
         XCTAssertEqual(model.placeDemo?.query, "pear")
+        XCTAssertEqual(model.placeDemo?.isPlaceholder, false)
         _ = try model.remove(alias: "pear")
-        XCTAssertNil(model.placeDemo)
+        XCTAssertEqual(model.placeDemo?.isPlaceholder, true)
+    }
+
+    func testTryingTheShortcutOfASpotOpensItsSheetInThePanelOverTheHub() async throws {
+        try await openHub()
+        host.raisesOverHub = true
+
+        model.tryKey(.open, of: "fruit")
+
+        try await wait("the sheet in the panel") { self.model.isPanelOverHub && self.model.openSheetID == "fruit" }
+        for _ in 0..<2 {
+            try await wait("the panel to show") { self.model.isShown }
+            model.endSession()
+            XCTAssertTrue(model.isHubOpen)
+            XCTAssertNil(model.openSheetID)
+
+            model.tryKey(.open, of: "fruit")
+
+            try await wait("the panel to show again") { self.model.isPanelOverHub && self.model.isShown }
+            try await wait("the sheet again") { self.model.openSheetID == "fruit" }
+        }
     }
 
     func testAnAliasOfASpotThatIsOutOfTheSearchShowsNoPreview() async throws {

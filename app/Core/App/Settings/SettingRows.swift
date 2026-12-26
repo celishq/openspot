@@ -5,12 +5,14 @@ public struct SettingRows: Equatable, Sendable {
     public private(set) var shortcutMap = ShortcutMap()
     private var uses: [String: KeyStatus] = [:]
     private var listed: Set<String>?
+    private var pages: [String: SpotSettings] = [:]
 
     public init() {}
 
     init(_ rows: [SettingRow], taken: TakenKeys, spots: Set<String>? = nil) {
         all = rows
         listed = spots
+        pages = Dictionary(grouping: rows.filter { !$0.isOfApp }, by: \.spot).mapValues { SpotSettings($0) }
         for key in taken.all {
             guard let item = key.item, let use = taken.status(of: key.trigger, by: item) else { continue }
             uses[item] = use
@@ -56,42 +58,17 @@ public struct SettingRows: Equatable, Sendable {
         all.filter { $0.spot == ReservedSetting.appSpot && $0.section == section }
     }
 
+    public func groups(in section: SettingsPage.Section) -> [SettingGroup] {
+        let titles = rows(in: section).compactMap { if case .titled(let title) = $0.group { title } else { nil } }
+        let named = titles.enumerated().filter { !titles.prefix($0.offset).contains($0.element) }.map(\.element)
+        return ([nil] + named).map { title in
+            SettingGroup(title: title, rows: rows(in: section).filter { $0.group == .titled(title) })
+        }.filter { !$0.rows.isEmpty }
+    }
 
-    public static let ownGroup = "Settings"
     public static let appName = AppSetting.name
 
-    public func ownRows(of spot: String) -> [SettingRow] {
-        rows(of: spot).filter { $0.group == .own }
-    }
-
-    public func ownGroups(of spot: String) -> [[SettingRow]] {
-        ownRows(of: spot).reduce(into: []) { groups, row in
-            if row.kind != .items, let last = groups.last?.last, last.kind != .items {
-                groups[groups.count - 1].append(row)
-            } else {
-                groups.append([row])
-            }
-        }
-    }
-
-    public func actionRows(of spot: String) -> [SettingRow] {
-        rows(of: spot).filter { $0.group == .action }
-    }
-
-    public func aliasRow(of spot: String) -> SettingRow? {
-        rows(of: spot).first { $0.group == .alias }
-    }
-
-    public func openRows(of spot: String, hasPanel: Bool) -> [SpotOpenRow] {
-        let all = rows(of: spot)
-        let panel = hasPanel ? [SpotOpenRow.panel(key: all.first { $0.opens(.open) })] : []
-        let places = SpotPlace.tiles.compactMap { place in
-            all.first { $0.group == .place(place) }.map { place == .float ? SpotOpenRow.float(key: $0) : .place(place, toggle: $0) }
-        }
-        return panel + places
-    }
-
-    public func commandRows(of spot: String, hasPanel: Bool) -> [SettingRow] {
-        rows(of: spot).filter { $0.group == .command && !(hasPanel && $0.opens(.open)) }
+    public func settings(of spot: String) -> SpotSettings {
+        pages[spot] ?? SpotSettings()
     }
 }

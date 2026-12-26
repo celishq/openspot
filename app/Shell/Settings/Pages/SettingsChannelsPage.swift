@@ -11,8 +11,7 @@ struct SettingsChannelsPage: SettingsPageView {
 
     var body: some View {
         let channels = book.channels
-        title(of: .channels)
-        group(nil) {
+        Section {
             SettingsTable(selected: Binding(get: { shownChannel?.id }, set: { channel = $0 }), add: "Add Channel", canAdd: !channelName.trimmingCharacters(in: .whitespaces).isEmpty, remove: "Remove Channel", onAdd: addChannel) { id in
                 guard let channel = channels.first(where: { $0.id == id }) else { return }
                 act { await $0.remove(channel) }
@@ -40,6 +39,8 @@ struct SettingsChannelsPage: SettingsPageView {
                     .padding(.horizontal, SpotTokens.pageTrailingGap)
                     .onSubmit(addChannel)
             }
+        } header: {
+            lead(of: .channels)
         }
         if let channel = shownChannel {
             group(channel.name) { channelLines(channel) }

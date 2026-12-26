@@ -13,7 +13,6 @@ struct SettingsServersPage: SettingsPageView {
     var body: some View {
         let rows = book.rows.rows(in: .servers)
         return Group {
-            title(of: .servers)
             ForEach(Self.serverGroups, id: \.key) { server in
                 if let row = rows.first(where: { $0.key == server.key }) {
                     SettingsListGroup(row: row, book: book, prompts: server.prompts, add: server.add)

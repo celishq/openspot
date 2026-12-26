@@ -54,7 +54,13 @@ final class HubWindow: AppWindow {
         if event.type == .flagsChanged { book.keyboard.hold(event.pressedModifiers) }
         if record(event) || take(event) { return }
         if isEscape(event), book.recording == nil { return }
+        if event.type == .leftMouseDown { endTyping(outside: event.locationInWindow) }
         super.sendEvent(event)
+    }
+
+    private func endTyping(outside point: NSPoint) {
+        guard let field = (firstResponder as? NSText)?.delegate as? NSTextField, !(field is NSSearchField) else { return }
+        if !field.bounds.contains(field.convert(point, from: nil)) { makeFirstResponder(nil) }
     }
 
     private func record(_ event: NSEvent) -> Bool {

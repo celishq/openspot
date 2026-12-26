@@ -40,8 +40,11 @@ final class FakeHost: SpotsHost {
         model?.panelDidHide()
     }
 
+    var raisesOverHub = false
+
     func show() {
         shows += 1
+        if raisesOverHub, model?.raisePanel() == true { return }
         model?.panelWillShow()
     }
 

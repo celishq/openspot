@@ -8,7 +8,7 @@ extension SettingsPageView {
                 VStack(alignment: .leading, spacing: SpotTokens.pageTrailingGap) {
                     HStack(spacing: SpotTokens.pageValueGap) {
                         rowTile(row)
-                        titled(row.title, row.detail ?? "")
+                        described(row)
                     }
                     if row.kind == .files {
                         SettingsFolderTable(row: row, book: book)
@@ -22,7 +22,7 @@ extension SettingsPageView {
                 VStack(alignment: .leading, spacing: SpotTokens.pageTrailingGap) {
                     HStack(spacing: SpotTokens.pageValueGap) {
                         rowTile(row)
-                        titled(row.title, row.detail ?? "")
+                        described(row)
                     }
                     SettingsPictureChoice(row: row, chosen: choice(row))
                 }
@@ -31,6 +31,21 @@ extension SettingsPageView {
             }
         }
         .settingsTarget(row.item, of: book)
+    }
+
+    @ViewBuilder
+    private func described(_ row: SettingRow) -> some View {
+        if row.group == .reach {
+            titled(row.title, row.detail ?? "")
+        } else {
+            HStack(spacing: SpotTokens.pageValueGap) {
+                Text(row.title)
+                    .lineLimit(1)
+                if let detail = row.detail {
+                    SettingsInfo(text: detail)
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -59,7 +74,7 @@ extension SettingsPageView {
     private func valueLine(_ row: SettingRow) -> some View {
         HStack(spacing: SpotTokens.pageValueGap) {
             rowTile(row)
-            titled(row.title, row.detail ?? "")
+            described(row)
                 .frame(minWidth: row.isSegmented ? SpotTokens.pageTitleMinWidth : nil, alignment: .leading)
             Spacer(minLength: SpotTokens.pageValueGap)
             if book.value(of: row) == .unread {
@@ -119,11 +134,23 @@ extension SettingsPageView {
             } else {
                 rowTile(row)
             }
-            titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.title, book.rows.keyNote(of: row.item) ?? "")
+            titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.shortcutTitle, book.rows.keyNote(of: row.item) ?? "")
             Spacer(minLength: SpotTokens.pageTrailingGap)
+            if !isOutOfSpot, let act = row.act, canTry(act, of: row.spot) {
+                Button("Try") { model.tryKey(act, of: row.spot) }
+                    .fixedSize()
+            }
             keycaps(row)
         }
         .settingsTarget(row.item, of: book)
+    }
+
+    private func canTry(_ act: GlobalKey.Act, of id: String) -> Bool {
+        switch act {
+        case .open: book.spots.standing(id)?.spot.opensSettings == false
+        case .float: true
+        case .command: false
+        }
     }
 
     func keycaps(_ row: SettingRow) -> some View {

@@ -7,9 +7,19 @@ struct HubItemStage: PageView {
     var wallpaper: CGImage?
 
     var body: some View {
-        bare {
-            stage
-                .padding(.horizontal, -SpotTokens.pageTileBleed)
+        if hasStage {
+            bare(gap: item.own == nil ? SpotTokens.pageHeadingGap : 0) {
+                stage
+                    .padding(.horizontal, -SpotTokens.pageTileBleed)
+            }
+        }
+    }
+
+    private var hasStage: Bool {
+        switch item.kind {
+        case .own(let own): own.stage(isPaneShown: model.hub.pane.isShown) != nil
+        case .store: true
+        case .page, .setting: false
         }
     }
 

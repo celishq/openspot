@@ -146,14 +146,14 @@ final class AliasesSpotTests: PanelCase {
     func testAnOpenSettingsPageShowsTheWordThatSetAliasKeeps() async throws {
         let book = model.settingsBook
         await book.read()
-        XCTAssertNil(try XCTUnwrap(book.rows.aliasRow(of: "calendar")).value)
+        XCTAssertNil(try XCTUnwrap(book.rows.settings(of: "calendar").alias).value)
         try await select("calendar", by: "calen")
         try chooseSetAlias()
 
         try await type("cal")
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
 
-        try await wait("the word in Settings") { book.rows.aliasRow(of: "calendar")?.value == "cal" }
+        try await wait("the word in Settings") { book.rows.settings(of: "calendar").alias?.value == "cal" }
     }
 
     func testASlashAliasGivesItsTextToASheet() async throws {

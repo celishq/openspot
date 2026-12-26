@@ -210,7 +210,7 @@ public struct Spot: Equatable, Sendable {
         spot.rows = SpotRows(
             spot: self.id,
             fields: self.settings,
-            tiles: SpotPlace.tiles.filter { $0.control == .toggle && offers($0) },
+            places: SpotPlace.settings.filter(offers),
             keys: shortcutKeys,
             defaults: defaults,
             name: self.name,

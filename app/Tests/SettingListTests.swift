@@ -55,7 +55,7 @@ final class SettingListTests: XCTestCase {
             Row(item: "weather/token", key: "token", title: "Token", value: "set", kind: "secret", section: "spot"),
             Row(item: "weather/open", key: "open", title: "Open", value: "ctrl+option+w", kind: "key", section: "spot"),
             Row(item: "weather/key.refresh", key: "key.refresh", title: "Refresh", value: nil, kind: "key", section: "spot"),
-            Row(item: "weather/float", key: "float", title: "Float at the pointer", value: nil, kind: "key", section: "spot"),
+            Row(item: "weather/float", key: "float", title: "Open at the pointer", value: nil, kind: "key", section: "spot"),
             Row(item: "weather/openspot.desktop", key: "openspot.desktop", title: "Show on the desktop", value: "false", kind: "toggle", section: "spot"),
             Row(item: "weather/search", key: "search", title: "Show in the search", value: "true", kind: "toggle", section: "spot"),
             Row(item: "weather/menubar", key: "menubar", title: "Show in the menu bar", value: "false", kind: "toggle", section: "spot"),
@@ -91,12 +91,12 @@ final class SettingListTests: XCTestCase {
         XCTAssertEqual(rows, [
             Row(item: "openspot/panel-key", key: "panel-key", title: "Open Openspot", value: "option+space", kind: "key", section: "keyboard"),
             Row(item: "openspot/fix-key", key: "fix-key", title: "Open a fix", value: "cmd+option+o", kind: "key", section: "keyboard"),
-            Row(item: "openspot/restore-within", key: "restore-within", title: "Keep your place", value: "90 seconds", kind: "choice", section: "general"),
-            Row(item: "openspot/undo-within", key: "undo-within", title: "Time to undo", value: "5 seconds", kind: "choice", section: "general"),
             Row(item: "openspot/login", key: "login", title: "Open at login", value: "true", kind: "toggle", section: "general"),
             Row(item: "openspot/auto-update", key: "auto-update", title: "Update automatically", value: "true", kind: "toggle", section: "general"),
+            Row(item: "openspot/restore-within", key: "restore-within", title: "Keep your place", value: "90 seconds", kind: "choice", section: "general"),
+            Row(item: "openspot/undo-within", key: "undo-within", title: "Time to undo", value: "5 seconds", kind: "choice", section: "general"),
             Row(item: "openspot/slow", key: "slow", title: "Slow motion", value: "false", kind: "toggle", section: "general"),
-            Row(item: "openspot/agent-access", key: "agent-access", title: "Use Openspot from your agents", value: "false", kind: "toggle", section: "agents"),
+            Row(item: "openspot/agent-access", key: "agent-access", title: "Let your agents make and change spots", value: "false", kind: "toggle", section: "agents"),
             Row(item: "openspot/theme", key: "theme", title: "Theme", value: ThemeFolder.builtInName, kind: "choice", section: "look"),
             Row(item: "openspot/registries", key: "registries", title: "Handle registries", value: nil, kind: "list", section: "developer"),
             Row(item: "openspot/stores", key: "stores", title: "Stores", value: nil, kind: "list", section: "developer"),
@@ -127,7 +127,7 @@ final class SettingListTests: XCTestCase {
 
     func testASpotThatCannotShowInTheMenuBarHasNoMenuBarOrWindowRow() throws {
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
-        let settings = SpotRows(spot: "notes", fields: [], tiles: [], keys: [], defaults: SpotChoices(), name: "")
+        let settings = SpotRows(spot: "notes", fields: [], places: [], keys: [], defaults: SpotChoices(), name: "")
 
         XCTAssertEqual(settings.rows(in: file.read(), secrets: [:]), [])
     }
@@ -135,7 +135,7 @@ final class SettingListTests: XCTestCase {
     func testTheSearchRowFollowsTheShippedDefaultsUntilThePersonChoosesAgain() throws {
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
         let defaults = SpotChoices(choices: [SpotChoices.Choice(id: "calc", isInSearch: false)])
-        let settings = SpotRows(spot: "calc", fields: [], tiles: [.search], keys: [], defaults: defaults, name: "")
+        let settings = SpotRows(spot: "calc", fields: [], places: [.search], keys: [], defaults: defaults, name: "")
         try "[[spots]]\nid = \"calc\"\nsearch = true\n".write(to: folder.appendingPathComponent("chosen.toml"), atomically: true, encoding: .utf8)
 
         XCTAssertEqual(settings.rows(in: file.read(), secrets: [:]).first { $0.key == "search" }?.value, "false")
@@ -205,7 +205,7 @@ final class SettingListTests: XCTestCase {
 
     func testAChoiceWithPicturesGivesTheFileOfEachOption() throws {
         let manifest = try Manifest(text: "[settings]\nlook = { type = 'choice', options = ['Paper', 'Ink/Wash'], default = 'Paper', pictures = 'looks' }", folder: "/spots")
-        var settings = SpotRows(spot: "notes", fields: manifest.settings, tiles: [], keys: [], defaults: SpotChoices(), name: "")
+        var settings = SpotRows(spot: "notes", fields: manifest.settings, places: [], keys: [], defaults: SpotChoices(), name: "")
         settings.folder = URL(fileURLWithPath: "/spots/notes.spot", isDirectory: true)
         let row = try XCTUnwrap(settings.rows(in: Config(), secrets: [:]).first { $0.key == "look" })
 

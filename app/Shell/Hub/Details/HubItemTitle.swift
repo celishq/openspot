@@ -4,28 +4,50 @@ import SwiftUI
 struct HubItemTitle: PageView {
     let model: SpotsModel
     let item: HubListItem
+    var use: SettingRow?
 
+    @ViewBuilder
     var body: some View {
-        bare {
-            VStack(alignment: .leading, spacing: SpotTokens.hubHeroGap) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: SpotTokens.hubHeroGap) {
-                        words
-                        Spacer(minLength: 0)
-                        button
-                    }
-                    VStack(alignment: .leading, spacing: SpotTokens.pageHeroGap) {
-                        words
-                        button
-                    }
+        if item.own == nil {
+            bare { content }
+        } else {
+            Section { content }
+        }
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: SpotTokens.hubHeroGap) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: SpotTokens.hubHeroGap) {
+                    words
+                    Spacer(minLength: 0)
+                    button
+                    useSwitch
                 }
-                if let note = item.note {
-                    Text(note)
-                        .font(SpotType.pageLine)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: SpotTokens.pageHeroGap) {
+                    words
+                    HStack(spacing: SpotTokens.hubHeroGap) {
+                        button
+                        useSwitch
+                    }
                 }
             }
+            if let note = item.note {
+                Text(note)
+                    .font(SpotType.pageLine)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var useSwitch: some View {
+        if let use {
+            let book = model.settingsBook
+            switchToggle(use.title, isOn: Binding(get: { book.value(of: use).isOn }, set: { isOn in Task { await book.set(use, on: isOn) } }))
+                .controlSize(.regular)
+                .settingsTarget(use.item, of: book)
         }
     }
 
