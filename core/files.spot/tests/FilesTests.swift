@@ -150,7 +150,7 @@ final class FilesTests: XCTestCase {
         for (name, age) in [("Q3 Report.pdf", 60.0), ("Report Q3.pdf", 600), ("report.txt", 6000), ("Passport.pdf", 1)] {
             disk.add("/Users/you/Documents/\(name)", added: age, before: now)
         }
-        let hidden = ["Library/Caches/report.txt", "Notes.app/Contents/report.txt", ".git/report", "node_modules/report.js"].map { "/Users/you/" + $0 }
+        let hidden = ["Library/Caches/report.txt", "Notes.app/Contents/report.txt", ".git/report"].map { "/Users/you/" + $0 }
         hidden.forEach { disk.add($0, added: 1, before: now) }
         index.found = ["Q3 Report.pdf", "Report Q3.pdf", "report.txt", "Passport.pdf"].map { "/Users/you/Documents/" + $0 } + hidden
 
@@ -159,6 +159,95 @@ final class FilesTests: XCTestCase {
 
         XCTAssertEqual(lines("title", in: listed), ["report.txt", "Report Q3.pdf", "Q3 Report.pdf"])
         XCTAssertEqual(index.asked, [["report"], ["q3", "rep*"]])
+    }
+
+    func testASearchPutsTheFoldersThatAProjectIgnoresLastAndAFileThatThePersonOpenedInItsPlace() throws {
+        let web = "/Users/you/Code/web"
+        disk.repos = [web]
+        disk.texts = [web + "/.gitignore": "# made\nbuild/\n/packages/*/out\nreport-draft.md\n!docs/build\n"]
+        find(["build/report.html", "packages/a/out/report.js", "node_modules/x/report.js", "docs/build/report.md", "report-draft.md", "src/report.ts", "build/report-opened.pdf"].map { web + "/" + $0 })
+        index.opens[web + "/build/report-opened.pdf"] = now
+
+        let listed = try answer("openspot.sheet.text", "input.openspot.value=repo*\nsetting.folders=/Users/you/Code")
+
+        let files = lines("file", in: listed).map { String($0.dropFirst(web.count + 1)) }
+        XCTAssertEqual(Set(files.prefix(4)), ["docs/build/report.md", "report-draft.md", "src/report.ts", "build/report-opened.pdf"])
+        XCTAssertEqual(Set(files.dropFirst(4)), ["build/report.html", "packages/a/out/report.js", "node_modules/x/report.js"])
+    }
+
+    func testAClutterFolderIsOneWithACacheMarkOrAnIgnoreFileOfItsOwnThatHoldsOnlyAStar() {
+        let code = "/Users/you/Code"
+        disk.caches = [code + "/rust/target"]
+        disk.texts = [code + "/py/env/.gitignore": "*\n", code + "/dots/.gitignore": "/*\n!/bin\n", code + "/repo/.gitignore": "*\n"]
+        disk.repos = [code + "/dots", code + "/repo"]
+        let clutter = Clutter(disk: disk, roots: [code])
+
+        XCTAssertTrue(clutter.holds(code + "/rust/target/debug/app"))
+        XCTAssertTrue(clutter.holds(code + "/py/env/lib/site.py"))
+        XCTAssertFalse(clutter.holds(code + "/py/main.py"))
+        XCTAssertFalse(clutter.holds(code + "/dots/config/a"))
+        XCTAssertFalse(clutter.holds(code + "/repo/a"))
+    }
+
+    func testARepoInsideAnIgnoredNameAndAFolderThatThePersonListedAreNoClutter() {
+        disk.repos = ["/Users/you/Code/web", "/Users/you/Code/web/vendor/lib"]
+        disk.texts = ["/Users/you/Code/web/.gitignore": "lib\nBuild\n"]
+
+        XCTAssertFalse(Clutter(disk: disk, roots: ["/Users/you/Code"]).holds("/Users/you/Code/web/vendor/lib/a.c"))
+        XCTAssertTrue(Clutter(disk: disk, roots: ["/Users/you/Code"]).holds("/Users/you/Code/web/build/a.o"))
+        XCTAssertFalse(Clutter(disk: disk, roots: ["/Users/you/Code/web/build"]).holds("/Users/you/Code/web/build/a.o"))
+    }
+
+    func testAnIgnoreFileFitsFoldersAsGitDoes() {
+        let ignore = Ignore("*.egg-info\n/dist\na/**/z\nlogs/**\nkeep [ab]\ntmp   \r\nout\n!sub/out\n\\!odd\n")
+        let answers: [(String, Bool?)] = [
+            ("x/my.egg-info", true), ("dist", true), ("x/dist", nil), ("a/z", true), ("a/b/c/z", true), ("logs", nil), ("logs/day", true),
+            ("keep a", true), ("keep c", nil), ("tmp", true), ("out", true), ("sub/out", false), ("!odd", true),
+        ]
+
+        for (path, answer) in answers { XCTAssertEqual(ignore.answer(for: path.components(separatedBy: "/")), answer, path) }
+    }
+
+    func testASearchReadsPastTheMatchesInClutter() throws {
+        find((0..<2000).map { "/Users/you/Code/web/node_modules/p\($0)/index.js" } + ["/Users/you/Code/web/index.html"])
+
+        let listed = try answer("openspot.sheet.text", "input.openspot.value=index\nsetting.folders=/Users/you/Code")
+
+        XCTAssertEqual(lines("title", in: listed).first, "index.html")
+        XCTAssertEqual(lines("title", in: listed).count, 50)
+    }
+
+    func testTheRecentFilesLeaveOutClutterThatThePersonNeverOpened() throws {
+        let web = "/Users/you/Code/web"
+        for name in ["target", "readme.md"] { disk.add(web + "/" + name, added: 60, before: now) }
+        disk.add(web + "/target/app", added: 60, before: now)
+        disk.caches = [web + "/target"]
+
+        XCTAssertEqual(lines("title", in: try answer("show", "setting.folders=" + web)), ["readme.md"])
+        index.opens[web + "/target"] = now
+        XCTAssertEqual(lines("title", in: try answer("show", "setting.folders=" + web)), ["target", "readme.md"])
+    }
+
+    func testTheDiskKnowsACacheByItsTagOrItsBackupMarkAndARepoByItsGit() throws {
+        let place = try folder()
+        let made = try ["tagged", "marked", "plain", "repo/.git"].map { name in
+            let folder = place.appendingPathComponent(name)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            return folder.path
+        }
+        try "Signature: 8a477f597d28d172789f06886806bc55\n".write(toFile: made[0] + "/CACHEDIR.TAG", atomically: true, encoding: .utf8)
+        XCTAssertEqual(setxattr(made[1], "com.apple.metadata:com_apple_backup_excludeItem", "x", 1, 0, 0), 0)
+
+        XCTAssertEqual(made.prefix(3).map(MacDisk().isCache), [true, true, false])
+        XCTAssertTrue(MacDisk().isRepo(place.path + "/repo"))
+        XCTAssertFalse(MacDisk().isRepo(made[2]))
+        XCTAssertTrue(MacDisk().isFolder(made[2]))
+        XCTAssertFalse(MacDisk().isFolder(made[0] + "/CACHEDIR.TAG"))
+    }
+
+    private func find(_ paths: [String]) {
+        paths.forEach { disk.add($0, added: 60, before: now) }
+        index.found = paths
     }
 
     func testAStarOrAQuestionMarkInsideAWordStandsForTheLettersBetween() throws {

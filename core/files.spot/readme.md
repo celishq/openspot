@@ -5,4 +5,4 @@ Finds a file, or shows the files you used lately, newest first.
 - **Put away a new file.** Open the panel within 2 minutes of a download or a screenshot, and it shows beside the search field. One that comes while the panel is open shows at once. Press Tab and pick where it goes.
 - **Choose where it looks.** In its Settings, add or remove a folder. It starts with Downloads, Desktop, Documents and your screenshots folder.
 
-It searches with Spotlight, reads only names and dates, and changes nothing. It sends nothing over the network.
+It searches with Spotlight, reads names, dates and the `.gitignore` files of your projects, and changes nothing. Files in build folders, dependencies and caches come last, unless you opened them. It sends nothing over the network.

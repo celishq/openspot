@@ -5,6 +5,9 @@ final class FakeDisk: Disk {
     var folders: [String: [String]] = [:]
     var stamps: [String: Stamp] = [:]
     var sources: [String: String] = [:]
+    var texts: [String: String] = [:]
+    var caches: Set<String> = []
+    var repos: Set<String> = []
 
     /// Adds a file to its folder, born and changed so many seconds before a moment.
     func add(_ path: String, added: Double, modified: Double? = nil, before now: Date) {
@@ -15,6 +18,10 @@ final class FakeDisk: Disk {
     func children(of folder: String) -> [String] { folders[folder] ?? [] }
     func stamp(of path: String) -> Stamp? { stamps[path] }
     func source(of path: String) -> String? { sources[path] }
+    func isFolder(_ path: String) -> Bool { stamps.keys.contains { $0.hasPrefix(path + "/") } }
+    func text(of path: String) -> String? { texts[path] }
+    func isCache(_ folder: String) -> Bool { caches.contains(folder) }
+    func isRepo(_ folder: String) -> Bool { repos.contains(folder) }
 }
 
 /// A Spotlight that answers from lists, and keeps each search it was asked.
@@ -26,9 +33,9 @@ final class FakeIndex: Index {
     var opens: [String: Date] = [:]
     private(set) var asked: [[String]] = []
 
-    func named(_ words: [String], in folders: [String], limit: Int) -> [Hit] {
+    func named(_ words: [String], in folders: [String]) -> AnySequence<Hit> {
         asked.append(words)
-        return isIndexing ? hits(found, in: folders) : []
+        return AnySequence(isIndexing ? hits(found, in: folders) : [])
     }
 
     func opened(withinDays days: Int, in folders: [String], limit: Int) -> [Hit] { isIndexing ? hits(recent, in: folders) : [] }

@@ -103,16 +103,18 @@ struct Files {
     }
 
     /// A notice when a search can't use Spotlight, and the 50 best files: the best fit of the search
-    /// first, then the newest, then the shortest path. With none to show, a row that adds a folder.
+    /// first, then the newest, then the shortest path, and clutter after all others. With none to show, a row that adds a folder.
     private func list(_ search: Search, folders: [String]) -> String {
         var rows = Rows()
+        let clutter = Clutter(disk: disk, roots: folders)
+        let isClutter = { (path: String, opened: Date?) in opened == nil && clutter.holds(path) }
         let found: [(path: String, stamp: Stamp)]
         if search.isEmpty {
             let recent = children(of: folders).sorted { max($0.stamp.added, $0.stamp.modified) > max($1.stamp.added, $1.stamp.modified) }.prefix(200)
             let downloaded = search.from == nil ? [] : index.downloaded(in: folders, limit: 300)
-            found = unique(opening(Array(recent)) + dated(index.opened(withinDays: 14, in: folders, limit: 300) + downloaded))
+            found = unique(opening(Array(recent)) + dated(index.opened(withinDays: 14, in: folders, limit: 300) + downloaded)).filter { !isClutter($0.path, $0.stamp.opened) }
         } else {
-            let named = index.named(search.spotlightTerms, in: folders, limit: 500)
+            let named = named(search, in: folders, isClutter: isClutter)
             if named.isEmpty, !index.isOn(for: folders.first ?? home) {
                 rows.notice("spotlight", title: "Spotlight indexing is off", detail: "Files searches only the top of your folders. Turn on indexing in System Settings.", icon: "exclamationmark.magnifyingglass")
                 found = opening(children(of: folders))
@@ -120,11 +122,12 @@ struct Files {
                 found = dated(named)
             }
         }
-        let ranked = found.filter { search.fits(source: disk.source(of: $0.path)) }.compactMap { file -> (path: String, rank: Int, latest: (word: String, date: Date))? in
+        let ranked = found.filter { search.fits(source: disk.source(of: $0.path)) }.compactMap { file -> (path: String, isLast: Bool, rank: Int, latest: (word: String, date: Date))? in
             guard let rank = search.rank((file.path as NSString).lastPathComponent) else { return nil }
-            return (file.path, rank, file.stamp.latest)
+            return (file.path, isClutter(file.path, file.stamp.opened), rank, file.stamp.latest)
         }
         let best = ranked.sorted {
+            if $0.isLast != $1.isLast { return $1.isLast }
             if $0.rank != $1.rank { return $0.rank > $1.rank }
             if $0.latest.date != $1.latest.date { return $0.latest.date > $1.latest.date }
             return $0.path.count < $1.path.count
@@ -136,6 +139,22 @@ struct Files {
             rows.file(file.path, detail: "\(file.latest.word) \(ago(file.latest.date)) · \(place(of: file.path))")
         }
         return rows.text
+    }
+
+    /// The first 500 files that fit a search, then up to 500 that lie in clutter. A folder of dependencies can hold most of
+    /// the matches of a common word, so it reads on past them.
+    private func named(_ search: Search, in folders: [String], isClutter: (String, Date?) -> Bool) -> [Hit] {
+        var first: [Hit] = []
+        var last: [Hit] = []
+        for hit in index.named(search.spotlightTerms, in: folders) where isKept(hit.path) {
+            if !isClutter(hit.path, hit.opened) {
+                first.append(hit)
+                if first.count == 500 { break }
+            } else if last.count < 500 {
+                last.append(hit)
+            }
+        }
+        return first + last
     }
 
     /// The files and folders right inside some folders that a person looks for, with their dates.
@@ -173,9 +192,9 @@ struct Files {
     }
 
     /// Whether a path is one a person looks for: none in ~/Library, in a hidden folder, inside a package such as an app,
-    /// in node_modules, and no download that is still coming.
+    /// and no download that is still coming.
     private func isKept(_ path: String) -> Bool {
-        let hidden = [home + "/Library/", "/.", ".app/", ".bundle/", ".framework/", "/node_modules/"]
+        let hidden = [home + "/Library/", "/.", ".app/", ".bundle/", ".framework/"]
         let coming = [".crdownload", ".download", ".part"]
         return !hidden.contains { path.contains($0) } && !coming.contains { path.hasSuffix($0) }
     }
