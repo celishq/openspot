@@ -3,4 +3,5 @@ public struct ListShape: Equatable, Sendable {
     public let perLine: Int
     public let hotkeys: Bool
     public var opensPeek = false
+    public var reorderAction: String?
 }

@@ -66,6 +66,11 @@ struct SheetHost: NodeHost, ItemsHost, @MainActor Equatable {
         model.dragOut(items, of: id)
     }
 
+    func move(_ move: RowMove) {
+        guard !isHeld else { return }
+        model.moveRow(move, of: id)
+    }
+
     var send: ((String, String) -> Void)? {
         { [content, model] id, value in
             if let part = content.panel?.tree.node(id)?.part { model.setPart(part, to: value) }

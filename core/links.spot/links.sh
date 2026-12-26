@@ -282,7 +282,9 @@ case "$1" in
         exit 0
         ;;
     esac
-    printf 'box=list\nrole=list\nhotkeys=true\nnew=new\n\n'
+    printf 'box=list\nrole=list\nhotkeys=true\nnew=new\n'
+    case $(value setting.order) in '' | 'Your order') printf 'reorder=move\n' ;; esac
+    printf '\n'
     printf 'button=copy\ntitle=Copy\nshortcut=cmd+return\nscope=item\n\n'
     printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+r\nscope=item\n\n'
     printf 'button=edit\ntitle=Edit\nshortcut=cmd+e\nscope=item\nclose=false\n\n'
@@ -340,6 +342,13 @@ case "$1" in
     describe "$item" "$first" "$none" "$page" || exit 1
     [ -z "$route" ] || openspot route back
     openspot select "$item"
+    ;;
+  move)
+    change --arg id "$item" --arg before "$(value openspot.before)" --arg after "$(value openspot.after)" "$words"'([in_folders] | add // []) as $all
+      | ($all[] | select(.id == $id)) as $moved
+      | [$all[] | select(.id != $id)
+        | if .id == $before then ($moved + {folder: (.folder // "")}), . elif .id == $after then ., ($moved + {folder: (.folder // "")}) else . end]
+      | if length == ($all | length) then . else $all end'
     ;;
   delete)
     change --arg id "$item" 'map(select(.id != $id))'

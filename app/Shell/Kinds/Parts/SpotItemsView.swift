@@ -6,6 +6,7 @@ struct SpotItemsView: View {
     private let host: any ItemsHost
     private let list: ItemList
     private let room: CGFloat
+    @State private var drag = SpotRowDrag()
 
     init(host: any ItemsHost, room: CGFloat = SpotTokens.listRoom) {
         self.host = host
@@ -122,7 +123,17 @@ struct SpotItemsView: View {
                 VStack(spacing: SpotTokens.listRowGap) { rows(of: group) }
             }
         }
-        .modifier(SpotPointerMove(over: { [host] place, moved in host.point(at: place.flatMap { group.item(at: $0.y) }, moved: moved) }))
+        .modifier(SpotPointerMove(over: { [host, drag] place, moved in
+            guard drag.run == nil else { return }
+            host.point(at: place.flatMap { group.item(at: $0.y) }, moved: moved)
+        }))
+        .simultaneousGesture(DragGesture(minimumDistance: SpotTokens.menuDragStart).onChanged { [list, drag] pull in
+            drag.follow(pull.translation.height) {
+                group.item(at: pull.startLocation.y).flatMap { $0.file == nil ? list.drag(of: $0.run) : nil }
+            }
+        }.onEnded { [host, drag] _ in
+            drag.land { host.move($0) }
+        }, isEnabled: group.place == .scrolling && list.isMovable)
     }
 
     private func rows(of group: RowGroup) -> some View {
@@ -135,11 +146,12 @@ struct SpotItemsView: View {
                         .modifier(SpotSecondaryText())
                         .padding(.horizontal, SpotTokens.padding)
                         .frame(maxWidth: .infinity, minHeight: SpotTokens.listSection, maxHeight: SpotTokens.listSection, alignment: .bottomLeading)
+                        .modifier(SpotRowShift(drag: drag, line: .head(item.run)))
                 }
                 Group {
                     if item.isSelectable {
                         Button {
-                            host.run(item)
+                            if drag.run == nil { host.run(item) }
                         } label: {
                             rowLabel(item)
                         }
@@ -149,9 +161,21 @@ struct SpotItemsView: View {
                     }
                 }
                 .modifier(SpotFileDragSource(items: [item], hasFiles: item.file != nil, onDrop: { [host] in host.dragOut($0) }))
+                .modifier(SpotRowShift(drag: drag, line: .row(item.run)))
+                .accessibilityActions {
+                    if list.isMovable, group.place == .scrolling {
+                        Button("Move Up") { step(item, by: -1) }
+                        Button("Move Down") { step(item, by: 1) }
+                    }
+                }
                 .onAppear { [host] in if item.run == nearEnd { host.nearsEnd() } }
             }
+            .modifier(SpotRowDepth(drag: drag, run: item.run))
         }
+    }
+
+    private func step(_ item: SpotItem, by step: Int) {
+        if let move = list.drag(of: item.run)?.stepped(by: step)?.move { host.move(move) }
     }
 
     private func rowLabel(_ item: SpotItem) -> some View {
@@ -168,6 +192,9 @@ struct SpotItemsView: View {
                 LiveKeyLabel(text: shortcut, recording: recording?.run == item.run ? recording : nil)
             }
             ItemFailureMark(failure: { [host, run = item.run] in host.failure(of: run) }, tips: host.tips, id: item.run)
+            if list.isMovable, !item.isPinned, !item.isNewRow, item.file == nil {
+                SpotRowHandle(drag: drag, run: item.run, isSelected: { [selectedRun, run = item.run] in selectedRun() == run })
+            }
             if item.isToggle {
                 ItemSwitch(isOn: item.isOn)
             } else if item.isOn {

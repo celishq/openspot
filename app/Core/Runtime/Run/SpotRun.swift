@@ -290,6 +290,7 @@ public final class SpotRun {
     @ObservationIgnored var sheetAgain = false
     @ObservationIgnored var moreAgain = false
     @ObservationIgnored var eventAgain: ShowEvent?
+    @ObservationIgnored var moves: [RowMove] = []
     @ObservationIgnored var pauses: [String: Task<Void, Never>] = [:]
     @ObservationIgnored var editing: String?
     @ObservationIgnored var typed: String?

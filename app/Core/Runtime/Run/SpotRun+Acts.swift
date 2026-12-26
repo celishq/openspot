@@ -82,7 +82,7 @@ extension SpotRun {
     }
 
     static let valueInput = "openspot.value"
-    static let itemInput = "openspot.item"
+    nonisolated static let itemInput = "openspot.item"
 
     static func key(part id: String) -> String {
         "part:\(id)"

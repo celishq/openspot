@@ -29,6 +29,8 @@ struct FormHost: ItemsHost {
         if moved, let item { model.point(at: .option(item)) }
     }
 
+    func move(_ move: RowMove) {}
+
     func dragOut(_ items: [SpotItem]) {}
 
     func nearsEnd() {}

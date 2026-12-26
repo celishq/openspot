@@ -311,6 +311,16 @@ extension SpotsModel {
         openSheet?.list.moveOrScroll(by: lines, toEdge: toEdge, isRepeat: isRepeat)
     }
 
+    public func moveRow(_ move: RowMove, of id: String) {
+        asOnePress { runsByID[id]?.move(move) }
+    }
+
+    func moveRow(by step: Int, in run: SpotRun?) -> Bool {
+        guard let run, let item = run.selectedItem, let drag = run.list.drag(of: item.run) else { return false }
+        if let move = drag.stepped(by: step)?.move { run.move(move) }
+        return true
+    }
+
     public func scrolledRows(in id: String, toTop: Bool, toEnd: Bool) {
         guard let run = runsByID[id], !run.list.isScrolled(toTop: toTop, toEnd: toEnd) else { return }
         run.list.scrolled(toTop: toTop, toEnd: toEnd)

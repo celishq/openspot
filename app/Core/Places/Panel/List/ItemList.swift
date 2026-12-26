@@ -16,6 +16,7 @@ public struct ItemList: Equatable, Sendable {
     public private(set) var perLine = 1
     private var hasHotkeys = false
     public private(set) var opensPeek = false
+    public private(set) var reorderAction: String?
     private var numbers: [String: Int] = [:]
     public static let hotkeyCount = 9
     public private(set) var isWhole = false
@@ -406,6 +407,29 @@ public struct ItemList: Equatable, Sendable {
         take(perLine: shape.perLine)
         take(hotkeys: shape.hotkeys)
         if opensPeek != shape.opensPeek { opensPeek = shape.opensPeek }
+        if reorderAction != shape.reorderAction { reorderAction = shape.reorderAction }
+    }
+
+    public var isMovable: Bool {
+        reorderAction != nil && query.isEmpty && perLine == 1
+    }
+
+    public func drag(of run: String) -> RowDrag? {
+        guard isMovable, let item = scrolling.first(where: { $0.run == run }), item.isSelectable, !item.isNewRow else { return nil }
+        return RowDrag(run: run, rows: scrollingRows)
+    }
+
+    mutating func apply(_ move: RowMove) {
+        guard let from = all.firstIndex(where: { $0.run == move.item }), all.contains(where: { $0.run == move.neighbour }) else { return }
+        let selection = selectedItem?.run
+        var items = all
+        let item = items.remove(at: from)
+        guard let place = items.firstIndex(where: { $0.run == move.neighbour }) else { return }
+        let end = if case .after = move.place { place + 1 } else { place }
+        items.insert(item.placed(in: items[place].section), at: end)
+        guard items != all else { return }
+        replace(items)
+        if let selection { select(run: selection) }
     }
 
     public mutating func take(hotkeys: Bool) {

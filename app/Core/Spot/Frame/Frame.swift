@@ -33,6 +33,7 @@ public struct Frame: Equatable, Sendable {
     public private(set) var hotkeys = false
     public private(set) var opensPeek = false
     public private(set) var recents = true
+    public private(set) var reorderAction: String?
     public private(set) var newActionID: String?
     public private(set) var ends: [String] = []
     public private(set) var start: String?
@@ -122,6 +123,7 @@ public struct Frame: Equatable, Sendable {
         hotkeys = list?.flag(BlockKind.hotkeysKey) == true
         opensPeek = list?.flag(BlockKind.opensPeekKey) == true
         recents = list?.flag(BlockKind.recentsKey) != false
+        reorderAction = list?.value(BlockKind.reorderKey)
         newActionID = list?.value(BlockKind.newKey)
         if let repeated, let style = tree.node(repeated)?.style.resolved(for: [.sheet]), style.arrangement == .grid {
             columns = style.columns ?? 1
@@ -275,7 +277,7 @@ public struct Frame: Equatable, Sendable {
     }
 
     public var keepsRecent: Bool {
-        !hotkeys && recents
+        !hotkeys && recents && reorderAction == nil
     }
 
     public var kind: SpotKind {

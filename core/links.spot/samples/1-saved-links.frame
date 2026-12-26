@@ -1,6 +1,7 @@
 box=list
 role=list
 hotkeys=true
+reorder=move
 
 button=copy
 title=Copy

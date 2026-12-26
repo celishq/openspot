@@ -168,7 +168,7 @@ extension SpotsModel {
     private func moveLine(by step: Int, toEdge: Bool, isRepeat: Bool) -> Bool {
         if openSheetID == nil {
             moveSelection(dx: 0, dy: step, toEdge: toEdge)
-        } else {
+        } else if !toEdge || !moveRow(by: step, in: openSheet) {
             moveItemLine(by: step, toEdge: toEdge, isRepeat: isRepeat)
         }
         return true

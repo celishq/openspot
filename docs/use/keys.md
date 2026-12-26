@@ -8,6 +8,7 @@ Every spot answers to the same keys, so you learn them once.
 | `⌘` Return | Presses the main button where one shows. Otherwise, pastes into the app you were in.  |
 | `⌘K`       | Opens the menu of all actions. A right click and a force click open it too.            |
 | `⌘P`       | Shows a peek of the selected item. Page Up and Page Down scroll it.                    |
+| `⌘↑`, `⌘↓` | Moves the selected item in a list that you put in order. Elsewhere, goes to the first or the last item. |
 | `⌘N`       | Makes a new entry, such as a link, in a spot that keeps them.                          |
 | `⌘Y`       | Opens the Timeline with only what this spot kept. `⇧⌘Y` opens all of it.              |
 | `⌘,`       | Opens the spot's page in Settings.                                                     |

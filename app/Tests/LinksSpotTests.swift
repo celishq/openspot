@@ -366,6 +366,24 @@ final class LinksSpotTests: RepoSpotsCase {
         try await TestSettings.with(["order": order]) { try await links.items(timeout: 60).items }
     }
 
+    func testAMovedLinkTakesItsNewPlaceAndTheFolderItLandsIn() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            let data = folder.appendingPathComponent("home/.config/openspot/data/links")
+            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+            try #"[{"id":"1","title":"One","url":"~/1","folder":"Work"},{"id":"2","title":"Two","url":"~/2","folder":"Home"},{"id":"3","title":"Three","url":"~/3","folder":"Work"}]"#.write(to: data.appendingPathComponent("links.json"), atomically: true, encoding: .utf8)
+
+            try await links.perform("move", input: "input.openspot.item=1\ninput.openspot.before=2\n", timeout: 60)
+            let crossed = try await self.titles(of: links, order: "Your order")
+            try await links.perform("move", input: "input.openspot.item=1\ninput.openspot.after=2\n", timeout: 60)
+            let passed = try await self.titles(of: links, order: "Your order")
+
+            XCTAssertEqual(crossed.map(\.title), ["Three", "One", "Two"])
+            XCTAssertEqual(crossed.map(\.section), ["Work", "Home", "Home"])
+            XCTAssertEqual(passed.map(\.title), ["Three", "Two", "One"])
+        }
+    }
+
     func testAnImportOfAFileWithNoBookmarksSaysSo() async throws {
         let links = try shipped("Links")
         try await withPrivateHome { folder in

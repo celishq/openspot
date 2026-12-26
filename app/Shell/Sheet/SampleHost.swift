@@ -58,6 +58,8 @@ struct SampleHost: NodeHost, ItemsHost {
         if moved, let item { onPick(item) }
     }
 
+    func move(_ move: RowMove) {}
+
     func dragOut(_ items: [SpotItem]) {}
 
     func nearsEnd() {}

@@ -48,7 +48,7 @@ public struct SpotItem: Equatable, Sendable {
         pin != nil
     }
     public let after: AfterPress
-    public let section: String?
+    public private(set) var section: String?
     public let showsWords: Bool
 
     public var hides: [String]? { extras?.hides }
@@ -97,6 +97,12 @@ public struct SpotItem: Equatable, Sendable {
 
     func sharesExtras(with other: SpotItem) -> Bool {
         extras != nil && extras === other.extras
+    }
+
+    func placed(in section: String?) -> SpotItem {
+        var item = self
+        item.section = section
+        return item
     }
 
     func sharing(_ other: SpotItem?) -> SpotItem {
