@@ -10,6 +10,7 @@ extension SpotRuns {
     }
 
     func took(job: ScriptProcess, of id: String, stamp: FileStamp?, turn: Int) {
+        noteJob(of: id, stamp: stamp, turn: turn)
         guard job.holdsJob, jobs[id]?.process !== job else { return }
         guard byID[id] != nil, stamp == stamps[id], turn > jobs[id]?.turn ?? 0 else { return clock.after(stopPause) { job.endJob() } }
         jobs[id]?.process.endJob()
@@ -26,11 +27,17 @@ extension SpotRuns {
         byID[id]?.hasJob = false
     }
 
-    func took(late frame: String, of id: String, turn: Int) async {
-        guard turn >= jobs[id]?.turn ?? 0, let run = byID[id] else { return }
+    func took(late frame: String, of id: String, stamp: FileStamp?, turn: Int) async {
+        noteJob(of: id, stamp: stamp, turn: turn)
+        guard turn >= newestJobs[id] ?? 0, let run = byID[id] else { return }
         let lines = await intake(frame, of: run.spot)
-        guard turn >= jobs[id]?.turn ?? 0 else { return }
+        guard turn >= newestJobs[id] ?? 0 else { return }
         await run.take(frame, lines)
+    }
+
+    private func noteJob(of id: String, stamp: FileStamp?, turn: Int) {
+        guard byID[id] != nil, stamp == stamps[id], turn > newestJobs[id] ?? 0 else { return }
+        newestJobs[id] = turn
     }
 
     private func keep(lateErrors errors: String, of spot: Spot) {
