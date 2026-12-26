@@ -65,7 +65,7 @@ final class SettingItemsTests: PanelCase {
     func testTheSpotPageListsTheItemsThatTheActionOfTheSettingPrints() async throws {
         try await wait("the rows") { self.book.rows.row("senders/senders") != nil }
 
-        XCTAssertEqual(book.rows.ownRows(of: "senders").map(\.key), ["city", "senders"])
+        XCTAssertEqual(book.rows.settings(of: "senders").own.flatMap(\.rows).map(\.key), ["city", "senders"])
         XCTAssertEqual(try row().kind, .items)
         XCTAssertEqual(try item("CI").subtitle, "Sends alerts")
         XCTAssertEqual(try item("CI").picture, .symbol("paperplane"))

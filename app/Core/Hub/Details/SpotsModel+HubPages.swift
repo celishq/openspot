@@ -55,7 +55,7 @@ extension SpotsModel {
         HubMeter.meter?.pageLoads += 1
         guard isHubOpen else { return }
         guard let item = hub.pageItem else { return }
-        if placement(of: item.id) != nil { select(item.id) } else if item.place == .offPanel { cardPick = .nothing }
+        if placement(of: item.id) != nil { select(item.id) } else { cardPick = .nothing }
         switch item.kind {
         case .page, .setting: break
         case .own:

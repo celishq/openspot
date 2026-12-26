@@ -33,9 +33,13 @@ extension SpotsModel {
     }
 
     private func run(_ key: GlobalKey, as press: Press = .stays) {
-        if key.act == .open { return entry(key.spot).map(open(byKey:)) ?? () }
-        guard case .command(let command) = key.act else { return float(key.spot) }
-        guard let run = runsByID[key.spot] else { return }
+        run(key.act, of: key.spot, as: press)
+    }
+
+    private func run(_ act: GlobalKey.Act, of id: String, as press: Press = .stays) {
+        if act == .open { return entry(id).map(open(byKey:)) ?? () }
+        guard case .command(let command) = act else { return float(id) }
+        guard let run = runsByID[id] else { return }
         run.pressKey(command, as: press)
         flash(run.spot.icon(of: command))
     }
@@ -43,6 +47,13 @@ extension SpotsModel {
     private func flash(_ icon: Icon) {
         flashIcon = icon
         flashWatch.after(flashPause, leeway: .zero) { [weak self] in self?.flashIcon = nil }
+    }
+
+    public func tryKey(_ act: GlobalKey.Act, of id: String) {
+        asOnePress {
+            use(id)
+            run(act, of: id)
+        }
     }
 
     private func open(byKey entry: Entry) {

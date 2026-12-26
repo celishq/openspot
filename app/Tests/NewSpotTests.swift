@@ -60,7 +60,7 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertEqual(build.after, .stay)
         XCTAssertEqual(output.tree.look(of: build.id), .strong)
         XCTAssertEqual(build.key, ActionKey(name: "return", isCommand: true))
-        XCTAssertEqual(output.actions.map(\.title), ["Clear", "Read the guide", "Open spots folder", "Use Openspot from your agents"])
+        XCTAssertEqual(output.actions.map(\.title), ["Clear", "Read the guide", "Open spots folder", "Let your agents make and change spots"])
     }
 
     func testAnAgentWhoseAppHasAnotherNameAndShipsItsCommandInsideWorksInOpenspotAndInItsApp() async throws {
@@ -436,7 +436,7 @@ final class NewSpotTests: BuiltInCase {
 
         let cleared = try await spot.answer("clear", input: "input.describe=A list of my repos\n", timeout: 60)
         XCTAssertEqual(cleared.parts.first?.value ?? "", "")
-        XCTAssertEqual(cleared.actions.map(\.title), ["Clear", "Read the guide", "Open spots folder", "Use Openspot from your agents"])
+        XCTAssertEqual(cleared.actions.map(\.title), ["Clear", "Read the guide", "Open spots folder", "Let your agents make and change spots"])
     }
 
     func testTheAgentAndTheAppOfTheFormStandOverThoseOfTheSettings() async throws {

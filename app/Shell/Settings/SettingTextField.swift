@@ -24,25 +24,10 @@ struct SettingTextField: View {
 
     private var field: some View {
         TextField("", text: draft, prompt: Text(row.default ?? SettingValue.unset.word))
-            .labelsHidden()
-            .focused($isTyping)
-            .onSubmit {
-                submit(drafts.texts[row.item] ?? row.value ?? "")
-                isTyping = false
-            }
-            .onKeyPress(.escape) {
-                if drafts.texts[row.item] != nil { drafts.texts[row.item] = nil }
-                isTyping = false
-                return .handled
-            }
+            .modifier(SettingDraft(item: row.item, isTyping: $isTyping) { typed in Task { await book.set(row, to: typed) } })
     }
 
     private var draft: Binding<String> {
         Binding(get: { drafts.texts[row.item] ?? row.value ?? "" }, set: { drafts.texts[row.item] = row.draft($0) })
-    }
-
-    private func submit(_ value: String) {
-        drafts.texts[row.item] = nil
-        Task { await book.set(row, to: value) }
     }
 }

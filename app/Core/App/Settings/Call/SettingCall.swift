@@ -76,7 +76,7 @@ public enum SettingCall: NounCall {
         if spot == ReservedSetting.appSpot, AppSetting(rawValue: key)?.isKey == true { return .appKey(name: key, key: nil) }
         if key == ReservedSetting.panelShortcut { return .panelShortcut(spot: spot, key: nil) }
         if key == ReservedSetting.alias { return .alias(spot: spot, word: nil) }
-        if let place = SpotPlace(key: key), place.isToggle { return .place(spot: spot, place: place, isOn: nil) }
+        if let place = SpotPlace(key: key), place.isSetting { return .place(spot: spot, place: place, isOn: nil) }
         return GlobalKey.Act(setting: key).map { .key(spot: spot, act: $0, key: nil) }
     }
 
@@ -132,7 +132,7 @@ public enum SettingCall: NounCall {
         case .login, .autoUpdate, .link, .agentAccess, .slow, nil: break
         }
         if let toggle = app?.toggle { return on(toggle.act) { .turn(toggle, isOn: $0) } }
-        if let place = SpotPlace(key: key), place.isToggle, !place.onlyHides {
+        if let place = SpotPlace(key: key), place.isSetting, !place.onlyHides {
             return on("changes \(place.change)") { .place(spot: spot, place: place, isOn: $0) }
         }
         if let place = SpotPlace(key: key), place.onlyHides {

@@ -5,8 +5,9 @@ struct SettingsGeneralPage: SettingsPageView {
     let model: SpotsModel
 
     var body: some View {
-        title(of: .general)
-        group(nil) { lines(book.rows.rows(in: .general)) { settingLine($0) } }
+        ForEach(book.rows.groups(in: .general)) { part in
+            group(part.title) { lines(part.rows) { settingLine($0) } }
+        }
         hiddenGroup
     }
 
@@ -14,7 +15,7 @@ struct SettingsGeneralPage: SettingsPageView {
     private var hiddenGroup: some View {
         let sources = model.hiddenSources
         if !sources.isEmpty {
-            group("Hidden from Search") {
+            group(SpotSettings.Part.hidden.title) {
                 ForEach(sources) { source in
                     ForEach(source.hidden) { hiddenLine($0, source.name) }
                 }

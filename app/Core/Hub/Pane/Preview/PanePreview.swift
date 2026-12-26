@@ -2,7 +2,7 @@ import Foundation
 
 public enum PanePreview: Equatable, Sendable {
     case place(spot: String, SpotPlace)
-    case alias(spot: String, word: String)
+    case alias(spot: String, word: String?)
     case menu(Thing.ContentType)
     case look(ListedTheme)
 
@@ -15,7 +15,7 @@ public enum PanePreview: Equatable, Sendable {
         case .page(.contextMenu):
             self = .menu(type)
         case .own:
-            if row == .alias, let word {
+            if row == .alias {
                 self = .alias(spot: item.id, word: word)
                 return
             }

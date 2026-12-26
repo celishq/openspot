@@ -19,6 +19,12 @@ extension SettingsPageView {
         title(.lead, EmptyView(), section.title, section.line) {}
     }
 
+    func lead(of section: SettingsPage.Section) -> some View {
+        lineText(section.line)
+            .font(SpotType.pageLead)
+            .textCase(nil)
+    }
+
     func row<Content: View>(open page: SettingsPage, @ViewBuilder _ content: () -> Content) -> some View {
         row(action: { model.openSettingsPage(page) }, content)
     }

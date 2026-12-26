@@ -196,17 +196,18 @@ public struct SpotChoices: Equatable, Sendable {
     }
 
     public func isOn(_ place: SpotPlace, of id: String, over defaults: SpotChoices, unchosen: Bool? = nil) -> Bool? {
-        guard place != .panel, let key = Self.key(of: place) else { return nil }
+        guard place != .panel else { return nil }
+        let key = Self.key(of: place)
         let chosen = choice(of: id)?[keyPath: key] ?? defaults.choice(of: id)?[keyPath: key]
         return chosen ?? unchosen ?? place.isOnByDefault
     }
 
     func chosen(_ place: SpotPlace, of id: String) -> Bool? {
-        Self.key(of: place).flatMap { choice(of: id)?[keyPath: $0] }
+        choice(of: id)?[keyPath: Self.key(of: place)]
     }
 
     public mutating func set(_ place: SpotPlace, isOn: Bool?, of id: String) {
-        guard let key = Self.key(of: place) else { return }
+        let key = Self.key(of: place)
         guard let isOn else { return clear(place, at: key, of: id) }
         change(id) { $0[keyPath: key] = isOn }
     }
@@ -221,7 +222,7 @@ public struct SpotChoices: Equatable, Sendable {
         if onlyHid, choice(of: id) == Choice(id: id) { choices.removeAll { $0.id == id } }
     }
 
-    private static func key(of place: SpotPlace) -> WritableKeyPath<Choice, Bool?>? {
+    private static func key(of place: SpotPlace) -> WritableKeyPath<Choice, Bool?> {
         switch place {
         case .panel: \.isOnPanel
         case .desktop: \.desktop.isOn
@@ -230,12 +231,11 @@ public struct SpotChoices: Equatable, Sendable {
         case .menuBar: \.isInMenuBar
         case .attachment: \.isInField
         case .menu: \.isInMenus
-        case .float: nil
         }
     }
 
     static var switches: [(key: String, field: WritableKeyPath<Choice, Bool?>)] {
-        [SpotPlace.panel, .search, .searchItems, .menuBar, .attachment, .menu].compactMap { place in key(of: place).map { (place.key, $0) } }
+        [SpotPlace.panel, .search, .searchItems, .menuBar, .attachment, .menu].map { (key: $0.key, field: key(of: $0)) }
     }
 
     private mutating func change(_ id: String, _ work: (inout Choice) -> Void) {

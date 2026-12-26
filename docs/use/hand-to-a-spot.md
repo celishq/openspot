@@ -36,8 +36,8 @@ your changes back.
 
 ## Hide the attachments of a spot
 
-To stop a spot from putting things beside the search field, press `⌘,` on its attachment, and turn off Search Field under
-Open It.
+To stop a spot from putting things beside the search field, press `⌘,` on its attachment, and turn off Offer in the
+search field under Search.
 
 ## Read another browser
 

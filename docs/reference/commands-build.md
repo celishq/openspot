@@ -313,7 +313,7 @@ It draws the panel with each installed spot on it, in dark, or in light with `--
 | `--fold`                     | Folds the sections it names, such as `Featured,New`.                                                                                 |
 | `--point`                    | Puts the pointer on the empty slot of the pane at a row and a column, such as `3,1`.                                                 |
 | `--zoom`                     | Draws the panel in the pane at `fit`, `half`, `threeQuarters` or `full` size.                                                        |
-| `--place`                    | Puts the pointer on the row of Open It that it names, such as `search` or `search-items`, and draws its preview.                     |
+| `--place`                    | Puts the pointer on the row of the spot's page that it names, such as `search` or `search-items`, and draws its preview.                     |
 
 </details>
 

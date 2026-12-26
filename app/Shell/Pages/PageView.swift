@@ -7,18 +7,6 @@ extension PageView {
     @ViewBuilder
     func title<Icon: View, Actions: View>(_ style: PageTitle, _ icon: Icon, _ title: String, _ line: String, link: PageLink? = nil, @ViewBuilder actions: () -> Actions) -> some View {
         switch style {
-        case .heading:
-            bare {
-                VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
-                    Text(title)
-                        .font(SpotType.pageTitle)
-                    if !line.isEmpty {
-                        Text(line)
-                            .font(SpotType.pageLead)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
         case .lead:
             if !line.isEmpty || link != nil {
                 bare {
@@ -48,7 +36,7 @@ extension PageView {
         }
     }
 
-    private func lineText(_ line: String, _ link: PageLink?) -> some View {
+    func lineText(_ line: String, _ link: PageLink? = nil) -> some View {
         let words: Text
         if let link {
             var title = AttributedString(link.title.replacingOccurrences(of: " ", with: "\u{00A0}"))
@@ -67,12 +55,12 @@ extension PageView {
             })
     }
 
-    func bare<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    func bare<Content: View>(gap: CGFloat = SpotTokens.pageHeadingGap, @ViewBuilder _ content: () -> Content) -> some View {
         Section {} header: {
             content()
                 .textCase(nil)
                 .foregroundStyle(.primary)
-                .padding(.bottom, SpotTokens.pageHeadingGap)
+                .padding(.bottom, gap)
         }
     }
 

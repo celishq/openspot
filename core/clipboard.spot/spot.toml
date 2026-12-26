@@ -22,7 +22,7 @@ search = true
 [settings]
 float = { default = "option+cmd+v" }
 keep = { type = "choice", title = "Keep history", icon = "calendar", options = ["Never", "1 day", "7 days", "30 days", "90 days", "365 days"], default = "30 days" }
-in-search = { type = "bool", title = "Show in search", icon = "magnifyingglass", default = false }
+in-search = { type = "bool", title = "Find your copies", icon = "magnifyingglass", default = false }
 
 [actions.restore]
 

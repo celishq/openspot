@@ -3,7 +3,7 @@
  * that opens at your text cursor. A password goes nowhere, and a copy of the same value moves its
  * entry to the top, since its key is the value's hash. The peek opens with the sheet, and the copy before your last one is selected, so Return puts it back
  * on the clipboard. Return copies a row, ⌘Return pastes it into the front app, ⌘1 to ⌘9 copy the first nine, ⌘⌫ forgets
- * one with a toast that puts it back, and the last row opens the older ones in the Timeline. With Show in search on,
+ * one with a toast that puts it back, and the last row opens the older ones in the Timeline. With Find your copies on,
  * the panel's search lists the three copies that match best. A row holds at most the start of a long text, so a copy
  * pipes the whole value that `timeline get` prints into `clipboard copy`. */
 

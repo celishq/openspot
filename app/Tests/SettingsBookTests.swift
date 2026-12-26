@@ -50,9 +50,9 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         let standing = try XCTUnwrap(book.spots.standing("tab"))
-        XCTAssertEqual(book.rows.openRows(of: "tab", hasPanel: false).first?.place, .attachment)
+        XCTAssertEqual(book.rows.settings(of: "tab").search.first?.place, .attachment)
         XCTAssertEqual(SpotPlace(rawValue: "attachment"), .attachment)
-        XCTAssertEqual(SpotPlace.attachment.name, "Search Field")
+        XCTAssertEqual(SpotPlace.attachment.name, "Offer in the search field")
         XCTAssertEqual(standing.accesses, [.accessibility, .automation])
         XCTAssertEqual(try row("tab/attachment").title, "Show beside the search field")
         XCTAssertNil(try row("tab/attachment").detail)
@@ -519,7 +519,7 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         XCTAssertEqual(try row("diary/books").kind, .form)
-        XCTAssertEqual(book.rows.ownRows(of: "diary").map(\.key), ["books"])
+        XCTAssertEqual(book.rows.settings(of: "diary").own.flatMap(\.rows).map(\.key), ["books"])
     }
 
     func testAListOfFilesThatTakesAppsIsARowThatPicksApps() async throws {
@@ -931,28 +931,25 @@ final class SettingsBookTests: PanelCase {
         await book.set(try row("vault/place"), to: "/tmp/Vault")
 
         XCTAssertEqual(try row("vault/place").kind, .file)
-        XCTAssertEqual(book.rows.ownRows(of: "vault").map(\.key), ["place"])
+        XCTAssertEqual(book.rows.settings(of: "vault").own.flatMap(\.rows).map(\.key), ["place"])
         XCTAssertEqual(book.value(of: try row("vault/place")).text, "/tmp/Vault")
     }
 
-    func testFloatIsAPlaceWithItsKeyUnderIt() async throws {
+    func testAFloatIsAShortcutBesideTheOneThatOpensTheSpot() async throws {
         try script("board", toml: "title = 'Board'\nplaces = ['card']", "printf 'item=a\\ntitle=A\\n'")
         await read()
 
-        let open = book.rows.openRows(of: "board", hasPanel: true)
-        XCTAssertEqual(open.map(\.place), [.panel, .desktop, .search, .float])
-        XCTAssertEqual(open.map(\.key?.key), ["open", nil, nil, "float"])
-        XCTAssertEqual(open[3].key?.title, "Float at the pointer")
+        XCTAssertEqual(book.rows.settings(of: "board").places.map(\.place), [.desktop])
+        XCTAssertEqual(book.rows.settings(of: "board").shortcuts.map(\.key), ["open", "float"])
+        XCTAssertEqual(try row("board/float").title, "Open at the pointer")
     }
 
     func testASpotWithOnlyACardHasASwitchForTheSearchButNoneForItsItems() async throws {
         try script("mug", toml: "title = 'Mug'\nplaces = ['card', 'menubar']", "")
         await read()
 
-        let open = book.rows.openRows(of: "mug", hasPanel: true)
-
-        XCTAssertEqual(open.map(\.place).prefix(4), [.panel, .desktop, .search, .menuBar])
-        XCTAssertEqual(try XCTUnwrap(open[2].toggle).value, "true")
+        XCTAssertEqual(book.rows.settings(of: "mug").places.map(\.place), [.desktop, .menuBar])
+        XCTAssertEqual(book.rows.settings(of: "mug").search.map(\.value), ["true"])
         XCTAssertNil(book.rows.row("mug/search-items"))
     }
 
@@ -962,9 +959,9 @@ final class SettingsBookTests: PanelCase {
         await read()
         let cups = try XCTUnwrap(book.spots.standing("cups"))
 
-        XCTAssertEqual(book.rows.ownRows(of: "cups").map(\.key), ["city", "keep"])
-        XCTAssertEqual(book.rows.openRows(of: "cups", hasPanel: true).compactMap(\.toggle?.key), ["openspot.desktop", "search", "menubar"])
-        XCTAssertEqual(cups.banner?.title, "Cups needs permission")
+        XCTAssertEqual(book.rows.settings(of: "cups").own.flatMap(\.rows).map(\.key), ["city", "keep"])
+        XCTAssertEqual(book.rows.settings(of: "cups").places.map(\.key), ["openspot.desktop", "menubar"])
+        XCTAssertEqual(cups.banner?.title, "Cups needs Screen Recording")
         XCTAssertEqual(cups.banner?.line, "Takes screenshots and screen recordings")
         XCTAssertEqual(cups.lack, "Needs Screen Recording")
         XCTAssertEqual(book.access.needed.map(\.id), [.screen])

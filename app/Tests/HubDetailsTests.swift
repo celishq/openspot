@@ -51,7 +51,7 @@ final class HubDetailsTests: PanelCase {
         item.own?.status.hasUpdate = true
         XCTAssertEqual(item.offer, .update)
         item.own?.status.fix = "Allow…"
-        XCTAssertEqual(item.offer, .allow("Allow…"))
+        XCTAssertEqual(item.offer, .update)
         model.setOnPanel(false, of: ["beta"])
         XCTAssertEqual(hub.pickedItem?.offer, .publish(nil))
         XCTAssertEqual(hub.pickedItem?.place, .offPanel)

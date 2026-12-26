@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppSetting: String, CaseIterable {
-    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", login, autoUpdate = "auto-update", slow, link, agentAccess = "agent-access", theme, registries, stores, channelsServer = "channels-server"
+    case panelKey = "panel-key", fixKey = "fix-key", login, autoUpdate = "auto-update", restore = "restore-within", undo = "undo-within", slow, link, agentAccess = "agent-access", theme, registries, stores, channelsServer = "channels-server"
 
     static let name = "Openspot"
 
@@ -30,8 +30,8 @@ enum AppSetting: String, CaseIterable {
         case .slow: "Slow motion"
         case .login: "Open at login"
         case .autoUpdate: "Update automatically"
-        case .link: "Use openspot in Terminal"
-        case .agentAccess: "Use Openspot from your agents"
+        case .link: "Use the openspot command"
+        case .agentAccess: "Let your agents make and change spots"
         case .theme: "Theme"
         case .registries: "Handle registries"
         case .stores: "Stores"
@@ -45,8 +45,7 @@ enum AppSetting: String, CaseIterable {
         case .restore: "How long Openspot remembers where you were after you click away"
         case .undo: "How long you have to undo a deletion"
         case .autoUpdate: "If this is off, Openspot only tells you about a new version"
-        case .link: "The command line tool"
-        case .agentAccess: "Your agents can make and change your spots without asking you"
+        case .agentAccess: "They won’t ask you first, so use only agents you trust"
         case .registries: "Domains that confirm a handle, in order, after the default"
         case .stores: "A relay lists the spots of a store, and a Blossom server holds their files. The Store shows each store in its own section"
         case .channelsServer: "Where your new channels take messages"
@@ -92,6 +91,14 @@ enum AppSetting: String, CaseIterable {
         }
     }
 
+    var group: SettingRow.Group {
+        switch self {
+        case .restore, .undo: .titled("Time Limits")
+        case .link: .titled("Terminal")
+        default: .titled(nil)
+        }
+    }
+
     var options: [String] {
         switch self {
         case .restore: Config.restoreTimes.map(\.name)
@@ -103,7 +110,7 @@ enum AppSetting: String, CaseIterable {
     static func rows(_ values: [AppSetting: String]) -> [SettingRow] {
         allCases.compactMap { setting in
             values[setting].map {
-                SettingRow(spot: ReservedSetting.appSpot, name: name, key: setting.rawValue, title: setting.title, value: $0, kind: setting.kind, section: setting.section, icon: setting.icon, detail: setting.detail, options: setting.options)
+                SettingRow(spot: ReservedSetting.appSpot, name: name, key: setting.rawValue, title: setting.title, value: $0, kind: setting.kind, section: setting.section, icon: setting.icon, detail: setting.detail, options: setting.options, group: setting.group)
             }
         }
     }

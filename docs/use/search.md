@@ -24,8 +24,7 @@ To rename or remove one, change `commands` in the config file; see [Spots](../re
 To hide an item, select it, press `⌘K`, and choose Hide from Search. The item stays in its own spot. To bring it back, click
 Show in Search in Settings › General.
 
-To hide a whole spot, turn off Spot in Search under Open It in its Settings. To hide only what it holds, turn off Items in
-Search.
+To hide a whole spot, turn off Find by name under Search in its Settings. To hide only what it holds, turn off Find its items.
 
 ## Order the search
 
