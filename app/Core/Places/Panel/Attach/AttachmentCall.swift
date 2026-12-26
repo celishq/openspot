@@ -52,7 +52,7 @@ enum AttachmentCall: NounCall {
         let words = form.rest
         guard words.isEmpty else {
             if let word = words.first(where: { TextBlock.Field(word: $0, keys: Self.keys) == nil }) {
-                return { CommandAnswer(errors: "`openspot attachment add` does not take \(word). Write file=, url= or text=, and title=, app= or icon=.\n", code: 2) }
+                return { CommandAnswer(errors: "`openspot attachment add` does not take \(word). Write file=, url= or text=, and title=, site=, description=, app= or icon=.\n", code: 2) }
             }
             return Self.add(words.compactMap { TextBlock.Field(word: $0, keys: Self.keys) }, id: id, lasts: lasts ?? nil, to: runs, from: caller)
         }
@@ -93,15 +93,15 @@ enum AttachmentCall: NounCall {
 
     static let previous = "previous"
     private static let addForm = CommandForm("[--id <id>] [--for <time>]")
-    private static let notes = ["title", "app", "icon"]
+    private static let notes = ["title", "site", "description", "app", "icon"]
     private static let keys = Thing.Kind.allCases.map(\.rawValue) + notes
 
     private static func add(_ given: [TextBlock.Field], id: String?, lasts: TimeInterval?, details: [TextBlock] = [], to runs: SpotRuns, from caller: SpotCaller) -> CommandAPI.Work {
         let reach = caller.spot.pictureSites
         let fields = reach.admitted(given)
-        let title = fields.last { $0.key == "title" }?.value
-        let app = fields.last { $0.key == "app" }?.value
-        let icon = Icon(text: fields.last { $0.key == "icon" }?.value)
+        let note = { key in fields.last { $0.key == key }?.value }
+        let (title, app, icon) = (note("title"), note("app"), Icon(text: note("icon")))
+        let page = LinkPage(site: note("site"), description: note("description"))
         guard let (kind, values) = Thing.Kind.value(in: fields) else {
             return { CommandAnswer(errors: "\(oneKind)\n", code: 2) }
         }
@@ -111,7 +111,7 @@ enum AttachmentCall: NounCall {
             case .text: .text(values[0])
             case .file: .files(FileKinds.Disk().read(values))
             }
-            let value = Thing(payload, title: title, app: app, icon: icon, details: reach.admitted(details))
+            let value = Thing(payload, title: title, app: app, icon: icon, page: page, details: reach.admitted(details))
             _ = await runs.take(SpotEffect.attachment(value, key: id ?? value.key, lasts: lasts), from: caller)
             return CommandAnswer()
         }

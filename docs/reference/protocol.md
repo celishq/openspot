@@ -92,7 +92,7 @@ Each input that Openspot adds comes under `input.openspot.`, so `query` below is
 | `drag`                     | act  | When people drag out items that have a `file`.               | `item`: once for each item               |
 | `command`                  | act  | At `/<word>` in the panel's search. A run that prints nothing closes the panel as it ends. | `name`: the word as `spot.toml` has it, also after people rename it; `text`: the rest of the line |
 | `schedule`                 | act  | At each cron line, and once at the wake for a line missed while the Mac slept. | `cron`: the line; `late`: the seconds since it was due |
-| `<action>`                 | act  | When people, a button, a field, an item, a view, a timer or another spot run it. A [dry run](spot-toml.md#dry-run) of it is a read. | Its own; `item`; `item.data.<key>`; `value`; `dry-run`; `title` and `app` of an attachment |
+| `<action>`                 | act  | When people, a button, a field, an item, a view, a timer or another spot run it. A [dry run](spot-toml.md#dry-run) of it is a read. | Its own; `item`; `item.data.<key>`; `value`; `dry-run`; `title`, `site`, `description` and `app` of an attachment |
 | `openspot.setting.change`  | act  | At `openspot setting change <name>`, for a setting not `secret` and with no `options`. | `name`: the setting |
 | `<binding>.<event>`        | act  | When a spot you bind sends the event.                        | The event's values, as its sender declares them in [`[events]`](spot-toml.md#eventsname) |
 
@@ -107,6 +107,7 @@ Openspot sends a word's inputs on stdin, then your settings as `setting.<name>=`
 | `item.data.<key>` | Each `data.*` key of that block, and of a [button](blocks.md#buttons).                          |
 | `value`           | In an action, the new value of a field, or the value of each action that [shares the pressed shortcut](spot-toml.md#actions-people-change). |
 | `title`, `app`    | The attachment's title, and the bundle ID of the app it came from, if any.                      |
+| `site`, `description` | What the page of an attachment says of itself, if anything.                                 |
 | `dry-run`         | `true`, only in a [dry run](spot-toml.md#dry-run).                                              |
 | `alt`             | Once for each query people may have meant, such as in another keyboard layout.                  |
 | `route`           | The sheet, with each word that a pushed sheet runs.                                             |

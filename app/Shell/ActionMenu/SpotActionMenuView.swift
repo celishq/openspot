@@ -13,7 +13,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     var onMove: (Int, Int) -> Void = { _, _ in }
     var showsHandles = false
     let selection: () -> Int
-    @State private var drag = SpotMenuDrag()
+    @State private var drag = SpotRowDrag<Int>()
 
     static var radius: CGFloat { SurfaceEdge.sheet.inner(by: SpotTokens.padding - SpotTokens.menuPadding).radius }
 
@@ -44,10 +44,11 @@ struct SpotActionMenuView: View, @MainActor Equatable {
         .frame(width: rect.width, height: rect.height, alignment: .topLeading)
         .simultaneousGesture(DragGesture(minimumDistance: SpotTokens.menuDragStart).onChanged { pull in
             let start = CGPoint(x: rect.minX + pull.startLocation.x, y: rect.minY + pull.startLocation.y)
-            guard let from = frame.row(at: start, of: menu), let next = MenuDrag(from: from, lift: pull.translation.height, rows: menu.movable) else { return }
-            drag.follow(next)
+            drag.follow(by: pull.translation.height) {
+                frame.row(at: start, of: menu).flatMap { RowDrag(from: $0, step: SpotTokens.menuRow + SpotTokens.menuRowGap, rows: menu.movable) }
+            }
         }.onEnded { _ in
-            drag.land { if $0.to != $0.from { onMove($0.from, $0.to) } }
+            drag.land { if let move = $0.move { onMove(move.from, move.to) } }
         })
     }
 

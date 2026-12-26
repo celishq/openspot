@@ -16,9 +16,33 @@ struct SpotLinkWeb: LinkWeb {
         return LinkPage(title: metadata.title, icon: await Self.picture(from: metadata.iconProvider, by: deadline))
     }
 
-    func picture(at url: URL, wait: TimeInterval) async throws -> Data? {
+    func head(of url: URL, wait: TimeInterval) async throws -> LinkPage {
+        let request = Self.request(url, wait: wait)
+        return try await URLSessionConfiguration.ephemeral.withSession { [request] in
+            let (bytes, response) = try await $0.bytes(for: request)
+            guard (response as? HTTPURLResponse)?.statusCode == 200, response.mimeType?.contains("html") == true else { return LinkPage() }
+            var data = Data()
+            for try await byte in bytes.prefix(LinkPage.byteLimit) { data.append(byte) }
+            return LinkPage(html: Self.text(of: data, encoding: response.textEncodingName))
+        }
+    }
+
+    private static func text(of data: Data, encoding name: String?) -> String {
+        let code = name.map { CFStringConvertIANACharSetNameToEncoding($0 as CFString) } ?? kCFStringEncodingInvalidId
+        guard code != kCFStringEncodingInvalidId, let text = String(data: data, encoding: String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(code))) else {
+            return String(decoding: data, as: UTF8.self)
+        }
+        return text
+    }
+
+    private static func request(_ url: URL, wait: TimeInterval) -> URLRequest {
         var request = URLRequest(url: url, timeoutInterval: wait)
         request.setValue("Mozilla/5.0 (Macintosh) Openspot", forHTTPHeaderField: "User-Agent")
+        return request
+    }
+
+    func picture(at url: URL, wait: TimeInterval) async throws -> Data? {
+        let request = Self.request(url, wait: wait)
         let (data, response) = try await URLSessionConfiguration.ephemeral.withSession { [request] in try await $0.data(for: request) }
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         return PictureFormat.png(of: data, side: Self.iconSide)

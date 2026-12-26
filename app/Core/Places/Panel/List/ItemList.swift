@@ -6,6 +6,7 @@ public struct ItemList: Equatable, Sendable {
     private var typed: ListSearch
     public private(set) var prompt: String?
     public private(set) var recent: [String]
+    private var keepsRecent = true
     private(set) var weights: PickWeights
     public private(set) var shown: [SpotItem] = []
     private var topCount = 0
@@ -16,6 +17,7 @@ public struct ItemList: Equatable, Sendable {
     public private(set) var perLine = 1
     private var hasHotkeys = false
     public private(set) var opensPeek = false
+    public private(set) var reorderAction: String?
     private var numbers: [String: Int] = [:]
     public static let hotkeyCount = 9
     public private(set) var isWhole = false
@@ -405,7 +407,43 @@ public struct ItemList: Equatable, Sendable {
         take(search: shape.search)
         take(perLine: shape.perLine)
         take(hotkeys: shape.hotkeys)
+        take(keepsRecent: shape.keepsRecent)
         if opensPeek != shape.opensPeek { opensPeek = shape.opensPeek }
+        if reorderAction != shape.reorderAction { reorderAction = shape.reorderAction }
+    }
+
+    private mutating func take(keepsRecent: Bool) {
+        guard keepsRecent != self.keepsRecent else { return }
+        self.keepsRecent = keepsRecent
+        weigh()
+    }
+
+    private mutating func weigh() {
+        weights = PickWeights(keepsRecent ? recent : [])
+        narrowings = []
+        refresh()
+    }
+
+    public var isMovable: Bool {
+        reorderAction != nil && query.isEmpty && perLine == 1
+    }
+
+    public func drag(of run: String) -> RowDrag<RowGroup.Line>? {
+        guard isMovable, let item = scrolling.first(where: { $0.run == run }), item.isSelectable, !item.isNewRow else { return nil }
+        return scrollingRows.drag(of: run)
+    }
+
+    mutating func apply(_ move: RowMove) {
+        guard let from = all.firstIndex(where: { $0.run == move.item }), all.contains(where: { $0.run == move.neighbour }) else { return }
+        let selection = selectedItem?.run
+        var items = all
+        let item = items.remove(at: from)
+        guard let place = items.firstIndex(where: { $0.run == move.neighbour }) else { return }
+        let end = if case .after = move.place { place + 1 } else { place }
+        items.insert(item.placed(in: items[place].section), at: end)
+        guard items != all else { return }
+        replace(items)
+        if let selection { select(run: selection) }
     }
 
     public mutating func take(hotkeys: Bool) {
@@ -482,9 +520,7 @@ public struct ItemList: Equatable, Sendable {
 
     public mutating func remember(_ item: SpotItem) {
         recent = Array(([item.run] + recent).prefix(Self.recentLimit))
-        weights = PickWeights(recent)
-        narrowings = []
-        refresh()
+        weigh()
     }
 
     private static func index(of items: [SpotItem], search: SearchMode) -> SearchIndex {

@@ -113,14 +113,20 @@ extension SpotsPanel {
         return true
     }
 
+    var searchEditor: NSTextView? {
+        guard let text = firstResponder as? NSTextView, let field = text.delegate as? NSTextField, field === searchField else { return nil }
+        return text
+    }
+
     func layOutSearch() {
         guard let model, model.showsSearch else { return }
-        (firstResponder as? NSTextView)?.keepsOneLine(model.openSheetID != nil)
+        searchEditor?.keepsOneLine(model.openSheetID != nil)
     }
 
     func showCaret() {
+        searchField = (firstResponder as? NSTextView)?.delegate as? NSTextField
         layOutSearch()
-        guard let model, model.showsSearch, let text = firstResponder as? NSTextView else { return }
+        guard let model, model.showsSearch, let text = searchEditor else { return }
         text.scrollRangeToVisible(text.selectedRange())
     }
 

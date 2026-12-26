@@ -4,6 +4,7 @@ import SwiftUI
 struct SheetPartsView: View {
     let panel: SheetParts
     let host: any NodeHost
+    @State private var scroll = ListScroll()
     @FocusState private var focus: String?
     @Environment(\.spotIsHeld) private var isHeld
 
@@ -31,7 +32,7 @@ struct SheetPartsView: View {
             .padding(SpotTokens.padding)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .modifier(SpotArrowScroll(nudge: { [host] in host.nudge }, searches: host.items?.list.landedSearches ?? 0))
+        .modifier(SpotArrowScroll(nudge: { [host] in host.nudge }, searches: host.items?.list.landedSearches ?? 0, scroll: scroll))
         .frame(width: SpotTokens.partsWidth + 2 * SpotTokens.padding, height: panel.height + 2 * SpotTokens.padding, alignment: .topLeading)
         .padding(-SpotTokens.padding)
     }

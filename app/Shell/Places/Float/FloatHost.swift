@@ -42,6 +42,10 @@ struct FloatHost: NodeHost, ItemsHost, @MainActor Equatable {
         model.scrolledRows(in: run.spot.id, toTop: toTop, toEnd: toEnd)
     }
 
+    func move(_ move: RowMove) {
+        model.moveRow(move, of: run.spot.id)
+    }
+
     func dragOut(_ items: [SpotItem]) {
         model.dragOut(items, of: run.spot.id)
     }

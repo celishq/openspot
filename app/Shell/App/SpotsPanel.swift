@@ -11,6 +11,7 @@ final class SpotsPanel: NSPanel, ClickWindow {
     var swipe = FlowSwipe()
     var pressStage = 0
     var isForceDragging = false
+    weak var searchField: NSTextField?
     private var screenBackdrop: SpotScreenBackdrop?
     var panelFrame = PanelFrame()
     private var isPlacing = false
@@ -36,6 +37,12 @@ final class SpotsPanel: NSPanel, ClickWindow {
     }
 
     override var canBecomeKey: Bool { true }
+
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+        let isTaken = super.makeFirstResponder(responder)
+        if let text = firstResponder as? NSTextView, text !== searchEditor { text.takesCaretRoom(false) }
+        return isTaken
+    }
 
     func warm(then done: @escaping () -> Void) {
         hold()

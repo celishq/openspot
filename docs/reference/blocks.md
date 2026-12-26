@@ -105,6 +105,7 @@ A `box` lays out its children in the order you print them.
 | `recents`    | bool             | `true`  | On a list, `true` puts the last pressed first, and `false` keeps your order. |
 | `hotkeys`    | `true`           | none    | On a list, keeps your order, and `⌘1` to `⌘9` press the first nine selectable blocks. The numbers show while `⌘` is held. An item that hides `press` takes none. |
 | `peek`       | `true`           | none    | On a list, opens the selected item's peek with the sheet. `⌘P` still closes it. |
+| `reorder`    | an action id     | none    | On a list, the [action that takes a moved item](#a-list-and-a-peek). |
 | `new`        | an action id     | none    | On a list, the [action that makes a new item](#a-list-and-a-peek). |
 | `selectable` | bool             | `false` | `true` lets people [select](#selected-blocks) the box. |
 | `action`     | a command        | none    | On a page of a stack, the `route push` Return runs. |
@@ -151,6 +152,7 @@ detail=postgres
 - The arrow keys move among a list's selectable children, but a list makes no child selectable.
 - With `class=grid grid-cols-4`, a list shows its children as tiles.
 - A `box` inside a list is a group.
+- A list with `reorder` keeps your order. While the search is empty, you drag an item by its row, or press `⌘↑` or `⌘↓` to move the selected one. The action gets the item in `input.openspot.item`, and the item it now stands next to in `input.openspot.before` or `input.openspot.after`. A moved item joins the group of that neighbor. An item with a `file` moves only by the keys, since a drag takes its file out. Save the order, and print it in the next frame. If the action fails, the item goes back.
 - While the search is empty, a list with `new` starts with an item titled by that action, selected, so Return runs it.
   When the search finds nothing and the action takes text, that action takes the place of the pinned items, and Return
   runs it with the search as its first text input.

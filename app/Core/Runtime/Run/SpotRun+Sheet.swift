@@ -32,6 +32,7 @@ extension SpotRun {
         sheetAgain = false
         runs.didClose(self)
         settle()
+        sendMovesNow()
         for (key, pause) in pauses where key != Self.levelKey {
             pause.cancel()
             pauses[key] = nil

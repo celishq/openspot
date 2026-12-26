@@ -47,7 +47,8 @@ required input is one of:
 [`pattern`](../reference/spot-toml.md#an-input) on the input shows it only for some links or words.
 
 When people pick the action, Openspot closes the panel, then runs it with the value and the attachment's title, such as
-`input.url=` and `input.openspot.title=`. A drop on your card runs it too, and so does the `⌘K` menu of any item whose value
+`input.url=` and `input.openspot.title=`. The tab of a browser also gives `input.openspot.site=` and
+`input.openspot.description=`, when its page names them. A drop on your card runs it too, and so does the `⌘K` menu of any item whose value
 it takes.
 
 ## Offer an action

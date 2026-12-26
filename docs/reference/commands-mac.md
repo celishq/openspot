@@ -674,8 +674,8 @@ Each QR code and barcode is a block, with its `code=` and its `kind=`, such as `
 
 `openspot link read [--cached] [--wait <seconds>] <url>...`
 
-Each link is a block, in the order you give them: its `url=`, its `title=`, and the path of a PNG of its site's `icon=`.
-It leaves out each line it doesn't find.
+Each link is a block, in the order you give them: its `url=`, its `title=`, the name of its `site=`, the `description=` its
+page gives of itself, and the path of a PNG of its site's `icon=`. It leaves out each line it doesn't find.
 
 ```text
 openspot link read https://www.youtube.com/watch?v=dQw4w9WgXcQ
@@ -684,7 +684,8 @@ openspot link read https://www.youtube.com/watch?v=dQw4w9WgXcQ
 - `url=` is the link you gave, also when its site redirects.
 - Openspot keeps what it reads, so a link it has read answers at once. It may remove a kept icon to make room; to keep
   one for good, copy the file into your spot's data.
-- A link of a known service has its [logo](logos.md), such as `icon=logo:github`, in place of a file.
+- A link of a known service has its [logo](logos.md), such as `icon=logo:github`, in place of a file, and
+  the service's name as its `site=`.
 - `--cached` answers only from what it kept and asks the network nothing, so it prints `url=`, and the site's icon when
   it's a logo or it has read the site before. Use it for a list that shows many links.
 - `--wait` is the most seconds it reads each link, its icon included, 10 by default.

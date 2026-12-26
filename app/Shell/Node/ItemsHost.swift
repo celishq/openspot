@@ -10,6 +10,7 @@ protocol ItemsHost {
     func run(_ item: SpotItem)
     func point(at item: SpotItem?, moved: Bool)
     func dragOut(_ items: [SpotItem])
+    func move(_ move: RowMove)
     func nearsEnd()
     func scrolled(toTop: Bool, toEnd: Bool)
     func failure(of run: String) -> String?
