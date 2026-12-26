@@ -61,6 +61,8 @@ press-bounce = 0
 | `backdrop-blur`, `halo-size`, `halo-padding`, `card-shadow-size`    | `[advanced]`        | The blur of the backdrop, how far its halo and the shadow reach. |
 | `backdrop-ease`, `halo-roundness`, `halo-inset`                     | `[advanced]`        | How slowly the blur starts across the halo, how fast its corner rounds, and how far under the tiles it reaches full strength. |
 
+A theme that keeps the `background` and the `glass` of `Openspot` also keeps its `glass-tint`.
+
 A value that follows another also follows an exact one. For example, an exact `solid` gives `on-solid` a colour that
 reads well on it.
 
