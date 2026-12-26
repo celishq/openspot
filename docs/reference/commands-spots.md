@@ -174,8 +174,7 @@ It records the spot in `spots.lock`.
 | Flag                       | Does                                                                                                                                                    |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--yes`                    | Adds a spot that no one signed, and allows an update that needs a new use.                                                                                                                  |
-| `--replace` | When your spots have its id, moves yours to the Trash first. |
-| `--keep-both` | When your spots have its id, adds the new one under a new id. Only a link to one spot or a `.setup` file takes it. |
+| `--replace`, `--keep-both` | When your spots have its id, moves yours to the Trash first, or adds the new one under a new id. Only a link to one spot or a `.setup` file takes them. |
 | `--name`                   | Names a remote spot. Its id comes from the name, so each name adds another one, and the same name again updates it.                                     |
 
 Openspot reads the `spot.toml` of a remote spot authorized as you only as [`spot browse`](#spot-browse) is.

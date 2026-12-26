@@ -21,7 +21,7 @@ final class SpotAddTests: XCTestCase {
 
     private func answer(_ arguments: [String]) async throws -> CommandAnswer {
         let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: environment))
-        let work = try XCTUnwrap(CommandAPI(mac: Mac(), places: .test(environment, trash: { try FileManager.default.removeItem(at: $0) })).work(for: call, request: .test(arguments, in: environment)))
+        let work = try XCTUnwrap(CommandAPI(mac: Mac(), places: .test(environment)).work(for: call, request: .test(arguments, in: environment)))
         return await work()
     }
 
@@ -163,7 +163,7 @@ final class SpotAddTests: XCTestCase {
         let answer = try await answer(["spot", "add", repo.url.path])
 
         XCTAssertEqual(answer.code, 1)
-        XCTAssertEqual(answer.errors, "The spots folder has coffee already. Add `--replace` to move yours to the Trash and take this one.\n")
+        XCTAssertEqual(answer.errors, "The spots folder has coffee already. Run `openspot spot remove coffee` first, or move it away.\n")
         XCTAssertEqual(try ids(), ["coffee"])
         XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("coffee.spot/coffee.sh"), encoding: .utf8), "#!/bin/sh\necho mine\n")
     }
@@ -229,44 +229,6 @@ final class SpotAddTests: XCTestCase {
             if read(connection, &buffer, buffer.count) <= 0 { return true }
         }
         return false
-    }
-
-    func testReplaceTakesAFolderInPlaceOfASpotThatAddDidNotAddAndMovesYoursToTheTrash() async throws {
-        try "#!/bin/sh\necho old\n".writeScript(to: spots.appendingPathComponent("tea.spot/tea.sh"), toml: "title = 'Tea'")
-        try "mine".write(to: spots.appendingPathComponent("tea.spot/note.txt"), atomically: true, encoding: .utf8)
-        try "#!/bin/sh\necho new\n".writeScript(to: root.appendingPathComponent("work/tea.spot/tea.sh"), toml: "title = 'Tea'")
-
-        let refused = try await answer(["spot", "add", "work/tea.spot"])
-        let replaced = try await answer(["spot", "add", "work/tea.spot", "--replace", "--yes"])
-
-        XCTAssertEqual(refused.code, 1)
-        XCTAssertEqual(refused.errors, "The spots folder has tea already. Add `--replace` to move yours to the Trash and take this one.\n")
-        XCTAssertEqual(replaced.code, 0, replaced.errors)
-        XCTAssertEqual(try ids(), ["tea"])
-        XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("tea.spot/tea.sh"), encoding: .utf8), "#!/bin/sh\necho new\n")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: spots.appendingPathComponent("tea.spot/note.txt").path))
-        XCTAssertEqual(try lock.entries().map(\.name), ["tea"])
-
-        try "main = 'tea.sh'\nuses = { network = '' }\n".write(to: root.appendingPathComponent("work/tea.spot/spot.toml"), atomically: true, encoding: .utf8)
-        let again = try await answer(["spot", "add", "work/tea.spot", "--replace", "--yes"])
-
-        XCTAssertEqual(again.code, 0, again.errors)
-        XCTAssertEqual(try lock.entries().map(\.uses), [[.network]])
-    }
-
-    func testReplaceAddsAFolderWhoseIDIsFree() async throws {
-        try "#!/bin/sh\n".writeScript(to: root.appendingPathComponent("work/tea.spot/tea.sh"), toml: "title = 'Tea'")
-
-        let added = try await answer(["spot", "add", "work/tea.spot", "--replace", "--yes"])
-
-        XCTAssertEqual(added.code, 0, added.errors)
-        XCTAssertEqual(added.output, "Added tea.\n")
-        XCTAssertEqual(try ids(), ["tea"])
-    }
-
-    func testReplaceNeedsASourceAndKeepBothTakesNoFolder() {
-        XCTAssertFalse(CommandLineCall(arguments: ["spot", "add", "--replace"], environment: environment)?.value is SpotCall)
-        XCTAssertFalse(CommandLineCall(arguments: ["spot", "add", "work/tea.spot", "--keep-both"], environment: environment)?.value is SpotCall)
     }
 
     func testRemoveMovesTheWholeFolderOfAnAddedSpotToTheTrash() async throws {
