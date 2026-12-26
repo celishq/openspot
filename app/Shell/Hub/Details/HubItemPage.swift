@@ -59,7 +59,7 @@ struct HubItemPage: View {
         case .top(.channels): SettingsChannelsPage(model: model)
         case .top(.agents): SettingsAgentsPage(model: model)
         case .top(.access): SettingsAccessPage(model: model, isAboutShown: $isAboutShown)
-        case .top(.developer): SettingsDeveloperPage(model: model)
+        case .top(.servers): SettingsServersPage(model: model)
         case .accessOf(let id): book.access.access(id).map { SettingsPermissionPage(model: model, access: $0) }
         case .spotOf(let id): book.spots.standing(id).map { HubSpotPage(model: model, item: item, standing: $0, wallpaper: wallpaper) }
         }

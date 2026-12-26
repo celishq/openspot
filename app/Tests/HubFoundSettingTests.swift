@@ -121,7 +121,7 @@ final class HubFoundSettingTests: PanelCase {
         XCTAssertEqual(hub.selection.picked, "cups")
         XCTAssertEqual(hub.page, .settings(.accessOf(.screen)))
         XCTAssertEqual(hub.pageItem?.id, SpotsModel.item(of: .access))
-        XCTAssertEqual(hub.shownTitle, "Privacy")
+        XCTAssertEqual(hub.shownTitle, "Permissions")
         model.pick("beta")
         model.pick("cups")
         XCTAssertEqual(hub.page, .settings(.spotOf("cups")))

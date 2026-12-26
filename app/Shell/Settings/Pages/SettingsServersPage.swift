@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct SettingsDeveloperPage: SettingsPageView {
+struct SettingsServersPage: SettingsPageView {
     let model: SpotsModel
 
     private static let serverGroups = [
@@ -11,13 +11,9 @@ struct SettingsDeveloperPage: SettingsPageView {
     ]
 
     var body: some View {
-        let rows = book.rows.rows(in: .developer)
-        let plain = rows.filter { row in !Self.serverGroups.contains { $0.key == row.key } }
+        let rows = book.rows.rows(in: .servers)
         return Group {
-            title(of: .developer)
-            if !plain.isEmpty {
-                group(nil) { lines(plain) { settingLine($0) } }
-            }
+            title(of: .servers)
             ForEach(Self.serverGroups, id: \.key) { server in
                 if let row = rows.first(where: { $0.key == server.key }) {
                     SettingsListGroup(row: row, book: book, prompts: server.prompts, add: server.add)

@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppSetting: String, CaseIterable {
-    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", slow, login, autoUpdate = "auto-update", link, agentAccess = "agent-access", theme, registries, stores, channelsServer = "channels-server"
+    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", login, autoUpdate = "auto-update", slow, link, agentAccess = "agent-access", theme, registries, stores, channelsServer = "channels-server"
 
     static let name = "Openspot"
 
@@ -86,9 +86,9 @@ enum AppSetting: String, CaseIterable {
         switch self {
         case .panelKey, .fixKey: .keyboard
         case .theme: .look
-        case .restore, .undo, .login, .autoUpdate, .link: .general
-        case .agentAccess: .agents
-        case .slow, .registries, .stores, .channelsServer: .developer
+        case .restore, .undo, .login, .autoUpdate, .slow: .general
+        case .link, .agentAccess: .agents
+        case .registries, .stores, .channelsServer: .servers
         }
     }
 

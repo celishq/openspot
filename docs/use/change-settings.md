@@ -36,7 +36,7 @@ Some spots need a permission from macOS, such as Screen Recording, and their car
   System Settings with −, and add it again.
 - When a spot tried something it didn't name, the card opens its page in Settings. Click Allow… only if you expect the spot to do that.
 
-You give a permission to Openspot, and only the spots that name it can use it. To see who uses what, choose Settings › Privacy.
+You give a permission to Openspot, and only the spots that name it can use it. To see who uses what, choose Settings › Permissions.
 
 ## Start over
 

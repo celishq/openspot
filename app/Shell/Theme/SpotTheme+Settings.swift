@@ -66,7 +66,7 @@ extension SpotTheme {
         case .contextMenu: .teal
         case .channels: .green
         case .agents: .purple
-        case .developer: .brown
+        case .servers: .brown
         }
     }
 

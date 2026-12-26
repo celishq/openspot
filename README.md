@@ -93,7 +93,7 @@ The [protocol](docs/reference/protocol.md#versions) is frozen at version 1, so a
 minor version only adds. Only a major version may break a spot.
 
 Spots are signed with Nostr keys, and the Store is a Nostr relay, so no one company decides what you can share. To add
-another relay, open Settings › Developer.
+another relay, open Settings › Servers.
 
 ## License
 
