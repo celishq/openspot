@@ -145,8 +145,8 @@ public struct Spot: Equatable, Sendable {
 
     func fence(in settings: [String: [String: String]], given message: Message? = nil) -> Sandbox? {
         guard !SpotUse.runsOutsideTheSandbox(self.uses) else { return nil }
-        var sandbox = Sandbox(uses: unlimitedUses(in: settings), folders: folders(in: settings))
-        sandbox.reads = [folder.path] + (message.map(given) ?? [])
+        var sandbox = Sandbox(uses: unlimitedUses(in: settings), folders: (writes(in: settings) ?? []) + picks(in: settings) { !$0.parameter.isReadOnly })
+        sandbox.reads = [folder.path] + picks(in: settings) { $0.parameter.isReadOnly } + (message.map(given) ?? [])
         sandbox.sites = self.listed[.network].map { $0.keys.sorted() }
         return sandbox
     }
@@ -156,8 +156,8 @@ public struct Spot: Equatable, Sendable {
         return writes(in: settings).map { $0 + picks } ?? (picks.isEmpty ? nil : picks)
     }
 
-    func picks(in settings: [String: [String: String]]) -> [String] {
-        self.settings.filter { $0.parameter.type.kind == .file && !$0.writes }.flatMap { field in
+    func picks(in settings: [String: [String: String]], where isKept: (Manifest.Setting) -> Bool = { _ in true }) -> [String] {
+        self.settings.filter { $0.parameter.type.kind == .file && !$0.writes && isKept($0) }.flatMap { field in
             Self.paths(in: settings[self.id]?[field.id] ?? field.defaultValue ?? "")
         }
     }

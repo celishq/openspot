@@ -6,11 +6,9 @@ icon = "doc.text.magnifyingglass"
 detail = "Find and open your files"
 places = ["card", "attachment"]
 
-files = ["~"]
-
 [settings]
-folders = { type = "[file]", takes = ["folder"], title = "Folders", description = "Their new files show beside the search field." }
-within = { type = "duration", title = "Offer new files for", description = "Seconds a new file stays beside the search field.", default = 120 }
+folders = { type = "[file]", takes = ["folder"], writes = false, title = "Folders", description = "Files looks only in these folders. A new file in one shows beside the search field." }
+within = { type = "choice", options = ["30 seconds", "1 minute", "2 minutes", "5 minutes", "10 minutes"], title = "Show new files for", description = "How long a new file stays beside the search field.", default = "2 minutes" }
 
 [on]
 "openspot.panel.open" = true

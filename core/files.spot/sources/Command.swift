@@ -5,6 +5,8 @@ protocol Programs {
     /// Runs a program to its end, and gives back whether it succeeded. What it writes to stderr goes to the log of Files.
     @discardableResult
     func run(_ program: String, _ arguments: [String], input: String?) -> Bool
+    /// What a program prints on stdout.
+    func output(of program: String, _ arguments: [String]) -> String
 }
 
 /// Starts each program with `posix_spawnp`, which keeps it in the spot's process group, the link that tells Openspot which
@@ -13,6 +15,10 @@ struct Command: Programs {
     @discardableResult
     func run(_ program: String, _ arguments: [String], input: String?) -> Bool {
         Self.spawn(program, arguments, input: input, keepsErrors: true).code == 0
+    }
+
+    func output(of program: String, _ arguments: [String]) -> String {
+        Self.output(of: program, arguments)
     }
 
     /// What a program prints on stdout.

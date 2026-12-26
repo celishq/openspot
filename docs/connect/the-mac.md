@@ -76,6 +76,13 @@ People see these folders when they add your spot, and only they change the list,
 as a [`setting.files=`](../reference/spot-toml.md#files) line. [The sandbox](../reference/sandbox.md) says what else your spot
 can reach.
 
+When people should choose the folders, ask with a setting. `writes = false` lets your spot read them and change nothing:
+
+```toml
+[settings]
+folders = { type = "[file]", takes = ["folder"], writes = false }
+```
+
 ## See also
 
 - [Fetch from the web](the-web.md) names the sites your spot reaches.

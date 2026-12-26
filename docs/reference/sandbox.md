@@ -16,7 +16,7 @@ Your spot runs in a sandbox, which limits what it reaches on the network and on 
 | A Bluetooth device             | None.                                              | `bluetooth`                                        |
 | Another app, by an Apple event | None: macOS refuses each one, such as from `osascript`. | `full-access`                                 |
 | The files it reads             | Those of the system, its own folder, its data and temporary folders, the folders on its `PATH`, a file or folder people pick in its Settings, and the files they give it, such as a drop. Nothing else in the home folder or on another disk. | [`files`](spot-toml.md#files), and the folders people list in its Settings |
-| The files it writes            | Its data folder, the temporary and cache folders of macOS, and a file or folder people pick in its Settings. | `files` adds its folders and the Trash, and `["~"]` lets it write anywhere. `screen` or `record` adds the Desktop, Movies and the screenshots folder. |
+| The files it writes            | Its data folder, the temporary and cache folders of macOS, and a file or folder people pick in its Settings, unless [that setting](spot-toml.md#an-input) has `writes = false`. | `files` adds its folders and the Trash, and `["~"]` lets it write anywhere. `screen` or `record` adds the Desktop, Movies and the screenshots folder. |
 | The data and temporary folder of another spot | None.                               | `full-access`                                      |
 | The vault                      | None.                                              | `full-access`                                      |
 

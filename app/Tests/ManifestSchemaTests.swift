@@ -100,6 +100,8 @@ final class ManifestSchemaTests: XCTestCase {
             ("[settings]\nzone = { type = \"choice\", options = [\"a\"], pictures = \"looks\" }", true),
             ("[settings]\nzone = { type = \"[choice]\", options = [\"a\"], pictures = \"looks\" }", false),
             ("[settings]\nzone = { type = \"text\", pictures = \"looks\" }", false),
+            ("[settings]\nzone = { type = \"[file]\", writes = false }", true),
+            ("[settings]\nzone = { type = \"[file]\", writes = \"no\" }", false),
             ("[settings]\nzone = \"pipe\"", false),
             ("[settings]\nzone = \"[attachment]\"", false),
             ("[settings]\nzone = \"channel\"", false),

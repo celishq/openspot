@@ -316,6 +316,23 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, "pictures ")
     }
 
+    func testAFolderPickedInASettingThatDoesNotWriteIsReadAndNotWritten() async throws {
+        let pictures = URL(fileURLWithPath: home).appendingPathComponent("Pictures", isDirectory: true)
+        try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
+        try "kept".write(to: pictures.appendingPathComponent("secret"), atomically: true, encoding: .utf8)
+        try script(toml: "[settings]\nkeep = { type = 'file', writes = false, default = '\(home)/Pictures' }", """
+        r=
+        cat "$HOME/Pictures/secret" >/dev/null 2>&1 && r="${r}read "
+        echo a > "$HOME/Pictures/w" 2>/dev/null && r="${r}pictures "
+        mkdir -p "$HOME/.Trash" 2>/dev/null && echo a > "$HOME/.Trash/w" 2>/dev/null && r="${r}trash"
+        printf 'text=t\\nvalue=%s\\n' "${r:-none}"
+        """)
+
+        let result = try await result(of: sheet())
+
+        XCTAssertEqual(result, "read ")
+    }
+
     func testOpenspotFileReadReadsOnlyWhatTheSpotMayRead() async throws {
         let sheet = try reading(toml: "files = ['\(home)/Documents']")
         let api = try api()

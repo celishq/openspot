@@ -2493,4 +2493,20 @@ final class SpotsModelTests: PanelCase {
         model.search("b")
         XCTAssertNil(model.openParts?.selectedPart)
     }
+
+    func testASpotThatChangesTheFoldersItReadsShowsAgainAndOneThatChangesAnotherSettingDoesNot() async throws {
+        try script("look", toml: "title = 'Look'\n[settings]\nfolders = { type = '[file]', writes = false }\nname = 'text'", "echo x >> \"$OPENSPOT_DATA/shows\"; echo item=a; echo title=$(($(wc -l < \"$OPENSPOT_DATA/shows\")))")
+        await model.reload()
+        XCTAssertTrue(model.open("look"))
+        let run = try XCTUnwrap(model.runs.byID["look"])
+        try await wait("the first show") { run.list.shown.first?.title == "1" && !run.link.isAsking }
+
+        try model.files.config.set(setting: "name", of: "look", to: "b")
+        model.configChanged(.value(spot: "look", caller: "look"), to: model.files.config.readKept())
+        XCTAssertFalse(run.link.isAsking)
+        try model.files.config.set(setting: "folders", of: "look", to: "/a")
+        model.configChanged(.value(spot: "look", caller: "look"), to: model.files.config.readKept())
+
+        try await wait("the show with the new folder") { run.list.shown.first?.title == "2" }
+    }
 }

@@ -26,16 +26,20 @@ final class FakeIndex: Index {
     var opens: [String: Date] = [:]
     private(set) var asked: [[String]] = []
 
-    func named(_ words: [String], in folder: String, limit: Int) -> [Hit] {
+    func named(_ words: [String], in folders: [String], limit: Int) -> [Hit] {
         asked.append(words)
-        return isIndexing ? found.map(hit) : []
+        return isIndexing ? hits(found, in: folders) : []
     }
 
-    func opened(withinDays days: Int, in folder: String, limit: Int) -> [Hit] { isIndexing ? recent.map(hit) : [] }
+    func opened(withinDays days: Int, in folders: [String], limit: Int) -> [Hit] { isIndexing ? hits(recent, in: folders) : [] }
 
-    func downloaded(in folder: String, limit: Int) -> [Hit] { isIndexing ? downloads.map(hit) : [] }
+    func downloaded(in folders: [String], limit: Int) -> [Hit] { isIndexing ? hits(downloads, in: folders) : [] }
     func lastOpened(_ path: String) -> Date? { opens[path] }
     func isOn(for folder: String) -> Bool { isIndexing }
+
+    private func hits(_ paths: [String], in folders: [String]) -> [Hit] {
+        paths.filter { path in folders.contains { path.hasPrefix($0 + "/") } }.map(hit)
+    }
 
     private func hit(_ path: String) -> Hit { Hit(path: path, opened: opens[path]) }
 }
@@ -43,9 +47,16 @@ final class FakeIndex: Index {
 /// Programs that only say what they were asked, one line each, with their stdin after a tab.
 final class FakePrograms: Programs {
     private(set) var said: [String] = []
+    var picked = ""
 
+    @discardableResult
     func run(_ program: String, _ arguments: [String], input: String?) -> Bool {
         said.append(([program] + arguments).joined(separator: " ") + (input.map { "\t" + $0 } ?? ""))
         return true
+    }
+
+    func output(of program: String, _ arguments: [String]) -> String {
+        run(program, arguments, input: nil)
+        return picked
     }
 }

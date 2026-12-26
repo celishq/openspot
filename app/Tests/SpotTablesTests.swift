@@ -116,6 +116,11 @@ final class SpotTablesTests: XCTestCase {
         )
     }
 
+    func testWritesIsAChoiceOfAFileSettingAlone() {
+        XCTAssertEqual(fault(of: "title = 'T'\n[settings]\nname = { type = 'text', writes = false }"), "Probe cannot load: spot.toml: [settings] name has writes, which only a file takes.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[settings]\nkeep = { type = 'file', writes = 'no' }"), "Probe cannot load: spot.toml: [settings] keep takes true or false in writes.")
+    }
+
     func testFilesNamesTheFoldersASpotWritesToAsARowOfItsSettings() throws {
         let manifest = Manifest(text: "title = 'T'\nfiles = ['/a', '/b']", folder: "/none")
         let row = try XCTUnwrap(manifest.settings.first)

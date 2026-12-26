@@ -30,6 +30,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     public let takes: [String]?
     public let pictures: String?
     public let group: Group
+    let isReadOnly: Bool
 
     public var pick: FilePick {
         FilePick(takes: takes ?? [])
@@ -47,7 +48,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         isPanelShortcut || group == .use || place != nil
     }
 
-    init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil, isChangeable: Bool = false, takesTurns: Bool = false, takes: [String] = [], pictures: String? = nil, group: Group = .own) {
+    init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil, isChangeable: Bool = false, takesTurns: Bool = false, takes: [String] = [], pictures: String? = nil, group: Group = .own, isReadOnly: Bool = false) {
         item = Self.item(key, of: spot)
         self.spot = spot
         self.name = name
@@ -65,6 +66,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         self.takes = takes.isEmpty ? nil : takes
         self.pictures = pictures
         self.group = group
+        self.isReadOnly = isReadOnly
     }
 
     static func item(_ key: String, of spot: String) -> String {

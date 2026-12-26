@@ -749,6 +749,9 @@
                 "[item]",
                 "[channel]"
               ]
+            },
+            "writes" : {
+              "type" : "boolean"
             }
           },
           "required" : [
@@ -801,6 +804,9 @@
                 "choice",
                 "[choice]"
               ]
+            },
+            "writes" : {
+              "type" : "boolean"
             }
           },
           "required" : [
@@ -856,6 +862,9 @@
               "enum" : [
                 "choice"
               ]
+            },
+            "writes" : {
+              "type" : "boolean"
             }
           },
           "required" : [
