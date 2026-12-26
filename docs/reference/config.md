@@ -102,7 +102,7 @@ A line for a browser that Openspot already reads changes its family.
 
 ## Servers
 
-Settings › Developer shows each server that Openspot reaches, and changes all of them but the default store.
+Settings › Servers shows each server that Openspot reaches, and changes all of them but the default store.
 
 - `registries` confirm a handle, after the default, `openspot.sh`. A handle typed without a domain takes the default.
 - `[[stores]]` adds a store by its `relay` and its `blossom` server. With `default = true`, it replaces Openspot's own.

@@ -17,7 +17,7 @@ struct StoreEmpty: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Manage Stores…") { model.openSettingsPage(.top(.developer)) }
+            Button("Manage Stores…") { model.openSettingsPage(.top(.servers)) }
                 .padding(.top, SpotTokens.pageHeroGap)
         }
         .frame(maxWidth: .infinity)

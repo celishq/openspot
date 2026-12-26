@@ -8,7 +8,7 @@ final class SettingRowsTests: XCTestCase {
 
     func testEachRowNamesThePageThatShowsIt() {
         let all = [
-            row(ReservedSetting.appSpot, "slow", .toggle, in: .developer),
+            row(ReservedSetting.appSpot, "slow", .toggle, in: .servers),
             row("cups", "alias", .field),
             row("cups", "key.fill", .key),
             row("openspot/updates", "key.update", .key),
@@ -16,7 +16,7 @@ final class SettingRowsTests: XCTestCase {
         ]
         let rows = SettingRows(all, taken: TakenKeys(all), spots: ["cups"])
 
-        XCTAssertEqual(all.map { rows.page(of: $0) }, [.top(.developer), .spotOf("cups"), .spotOf("cups"), .top(.keyboard), nil])
+        XCTAssertEqual(all.map { rows.page(of: $0) }, [.top(.servers), .spotOf("cups"), .spotOf("cups"), .top(.keyboard), nil])
         XCTAssertEqual(rows.shown.map(\.item), Array(all.map(\.item).dropLast()))
     }
 }

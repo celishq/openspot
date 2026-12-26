@@ -2,9 +2,9 @@ import Foundation
 
 public enum SettingsPage: Hashable, Sendable {
     public enum Section: String, CaseIterable, Encodable, Identifiable, Sendable {
-        case attention, account, general, keyboard, look, access, contextMenu = "context-menu", channels, agents, developer
+        case attention, account, general, keyboard, look, access, contextMenu = "context-menu", channels, agents, servers = "developer"
 
-        public static let groups: [[Section]] = [[.account], [.general, .look], [.keyboard, .contextMenu], [.channels, .agents, .access], [.developer]]
+        public static let groups: [[Section]] = [[.account], [.general, .look, .keyboard, .contextMenu], [.access, .agents, .channels], [.servers]]
 
         public var id: Self {
             self
@@ -14,14 +14,14 @@ public enum SettingsPage: Hashable, Sendable {
             switch self {
             case .attention: "Needs Attention"
             case .account: "Account"
-            case .access: "Privacy"
+            case .access: "Permissions"
             case .look: "Appearance"
             case .general: "General"
             case .keyboard: "Keyboard"
             case .contextMenu: "Context Menu"
             case .channels: "Channels"
-            case .agents: "Agents"
-            case .developer: "Developer"
+            case .agents: "Agents & Terminal"
+            case .servers: "Servers"
             }
         }
 
@@ -29,14 +29,14 @@ public enum SettingsPage: Hashable, Sendable {
             switch self {
             case .attention: "exclamationmark.triangle.fill"
             case .account: "person.crop.circle"
-            case .access: "checkmark.shield"
-            case .look: "circle.lefthalf.filled"
+            case .access: "hand.raised"
+            case .look: "paintpalette"
             case .general: "gearshape"
             case .keyboard: "keyboard"
-            case .contextMenu: "contextualmenu.and.cursorarrow"
+            case .contextMenu: "command"
             case .channels: "tray.and.arrow.down"
-            case .agents: "sparkles"
-            case .developer: "hammer"
+            case .agents: "terminal"
+            case .servers: "server.rack"
             }
         }
 
@@ -50,8 +50,8 @@ public enum SettingsPage: Hashable, Sendable {
             case .keyboard: "Keys for Openspot and spots"
             case .contextMenu: "Actions for ⌘K on a thing"
             case .channels: "Private addresses for your spots"
-            case .agents: "Spots from Claude Code, Codex and more"
-            case .developer: "Servers and slow motion"
+            case .agents: "Your agents and the openspot command"
+            case .servers: "Stores, handles and channels"
             }
         }
 
@@ -60,7 +60,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .access: "Spots use features of your Mac, such as your calendars or the screen, only after you allow it. Each spot gets only what it needs."
             case .attention, .account: ""
             case .look: ""
-            case .general, .developer: ""
+            case .general, .servers: ""
             case .agents: "Ask your coding agent for a spot in any folder, such as “make a spot that shows my open pull requests”."
             case .channels: "Anything sent to a channel comes to the spots that use it. Only your Mac can read what waits there."
             case .keyboard: "Shortcuts for Openspot and your spots. A key that two of them use shows in orange."

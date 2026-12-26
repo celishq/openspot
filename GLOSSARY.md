@@ -73,10 +73,10 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | setting     | A value that people choose for a spot in Settings.                                          |
 | view        | A SwiftUI file that draws a block of its own kind.                                          |
 | `.spot` file | One signed file that holds a spot, to share it.                                            |
-| server      | A web address that Openspot reaches for a store, a handle registry or your channels, such as `api.openspot.sh`. Settings › Developer names each one. A spot server is one that runs spots, such as `https://example.com`. |
+| server      | A web address that Openspot reaches for a store, a handle registry or your channels, such as `api.openspot.sh`. Settings › Servers names each one. A spot server is one that runs spots, such as `https://example.com`. |
 | authorize   | To send a request signed by your account, so its server knows it's you. A spot authorizes only to a site of its `[uses.network]` with `authorize = true`, and a read of a spot server only to one you added with Authorize as you. Not "sign in". |
 | remote spot | A spot of yours that runs on a spot server: its `main` is the address of a spot the server runs, `<server>/spots/<id>`. Each remote spot has its own name, settings and card, and sends each word to the server. |
-| store       | A relay and a Blossom server that hold the releases people publish. Openspot's own, the relay store, is the default, and you add others in Settings › Developer. The Store tab lists their spots, and only a store brings updates. |
+| store       | A relay and a Blossom server that hold the releases people publish. Openspot's own, the relay store, is the default, and you add others in Settings › Servers. The Store tab lists their spots, and only a store brings updates. |
 | import      | A one-time copy of spots from a GitHub link or a folder, which opens their review. Neither is a store, so an imported spot takes no update. |
 | release     | One signed version of a spot. A release in the relay store carries the spot's proof and its `spot.toml`. |
 | proposal    | A release that waits for an admin of the store. Only an admin and its author see it.       |

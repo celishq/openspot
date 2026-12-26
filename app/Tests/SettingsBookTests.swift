@@ -342,7 +342,7 @@ final class SettingsBookTests: PanelCase {
         try land("keys")
         XCTAssertEqual(model.openPage, .top(.keyboard))
         try land("developer")
-        XCTAssertEqual(model.openPage, .top(.developer))
+        XCTAssertEqual(model.openPage, .top(.servers))
         try land("spot")
         XCTAssertEqual(model.openPage, .general)
         try land("account")
@@ -351,12 +351,12 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(model.hub.search.query, "screen")
     }
 
-    func testTheKeysOfOpenspotAreOnTheKeyboardPageAndItsDeveloperRowsOnTheirOwnPage() async throws {
+    func testTheKeysOfOpenspotAreOnTheKeyboardPageAndItsServersOnTheirOwnPage() async throws {
         await read()
 
         XCTAssertEqual(book.rows.rows(in: .keyboard).map(\.key), ["panel-key", "fix-key"])
-        XCTAssertEqual(book.rows.rows(in: .developer).map(\.key), ["slow", "registries", "stores", "channels-server"])
-        XCTAssertFalse(book.rows.rows(in: .general).contains { ["slow", "registries", "stores", "channels-server"].contains($0.key) })
+        XCTAssertEqual(book.rows.rows(in: .servers).map(\.key), ["registries", "stores", "channels-server"])
+        XCTAssertFalse(book.rows.rows(in: .general).contains { ["registries", "stores", "channels-server"].contains($0.key) })
     }
 
     func testAStoreAddedInSettingsIsKeptInTheConfigAndRemovedAgain() async throws {
@@ -418,6 +418,8 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(SettingsPlace(place: "appearance"), .look)
         XCTAssertEqual(SettingsPlace(place: "context-menu"), .page(.top(.contextMenu)))
         XCTAssertEqual(SettingsPlace(place: "privacy"), .access)
+        XCTAssertEqual(SettingsPlace(place: "permissions"), .access)
+        XCTAssertEqual(SettingsPlace(place: "developer"), .page(.top(.servers)))
         XCTAssertEqual(SettingsPlace(place: "access"), .access)
         XCTAssertEqual(HubBook().page, .overview)
     }

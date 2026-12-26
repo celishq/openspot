@@ -11,11 +11,13 @@ struct HubItemIcon: View {
         case .page(.account):
             HubAccountIcon(model: model, side: side)
         case .page(let section):
-            IconTile(symbol: section.symbol, color: SpotTheme.settings(section), side: side)
+            HubPlainSymbol(symbol: section.symbol, side: side)
         case .spot(let spot):
             SpotIcon(spot: spot, side: side)
+        case .setting(let found) where found.row.isOfApp:
+            HubPlainSymbol(symbol: found.row.icon, side: side)
         case .setting(let found):
-            IconTile(symbol: found.row.icon, color: found.row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(found.row.spot, symbol: nil), side: side)
+            IconTile(symbol: found.row.icon, color: SpotTheme.settingsSpot(found.row.spot, symbol: nil), side: side)
         }
     }
 }

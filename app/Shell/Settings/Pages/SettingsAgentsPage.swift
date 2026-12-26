@@ -5,9 +5,12 @@ struct SettingsAgentsPage: SettingsPageView {
     let model: SpotsModel
 
     var body: some View {
+        let rows = book.rows.rows(in: .agents)
+        let agents = rows.filter { $0.key == "agent-access" }
+        let terminal = rows.filter { $0.key != "agent-access" }
         title(of: .agents)
         Section {
-            lines(book.rows.rows(in: .agents)) { row in
+            lines(agents) { row in
                 VStack(alignment: .leading, spacing: SpotTokens.pageRowGap) {
                     if !book.agents.isEmpty {
                         HStack(spacing: SpotTokens.pageRowGap) {
@@ -29,6 +32,9 @@ struct SettingsAgentsPage: SettingsPageView {
                 .font(SpotType.pageLine)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        if !terminal.isEmpty {
+            group("Terminal") { lines(terminal) { settingLine($0) } }
         }
     }
 }

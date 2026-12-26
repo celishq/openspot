@@ -28,6 +28,7 @@ extension SpotTheme {
     static let settingsAccountTile = Color.gray
     static let settingsBarFade = [Color.black, Color.clear]
     static let settingsSelection = Color(nsColor: .controlAccentColor)
+    static let settingsQuietSelection = Color(nsColor: .unemphasizedSelectedContentBackgroundColor)
     static let settingsLookWall = 0.35
 
     static let settingsSpotColours: [Color] = [.blue, .indigo, .purple, .pink, .red, .orange, .yellow, .green, .mint, .teal, .cyan, .brown, .gray]
@@ -65,7 +66,7 @@ extension SpotTheme {
         case .contextMenu: .teal
         case .channels: .green
         case .agents: .purple
-        case .developer: .brown
+        case .servers: .brown
         }
     }
 

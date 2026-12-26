@@ -4,16 +4,21 @@ import SwiftUI
 
 struct HubListOutline: NSViewRepresentable {
     let hub: HubBook
+    let isQuiet: Bool
 
     func makeNSView(context: Context) -> OutlineRows {
         OutlineRows(hub: hub)
     }
 
-    func updateNSView(_ view: OutlineRows, context: Context) {}
+    func updateNSView(_ view: OutlineRows, context: Context) {
+        view.isQuiet = isQuiet
+        view.highlight()
+    }
 
     final class OutlineRows: NSView {
         private let hub: HubBook
         private weak var found: NSOutlineView?
+        var isQuiet = false
 
         init(hub: HubBook) {
             self.hub = hub
@@ -52,6 +57,17 @@ struct HubListOutline: NSViewRepresentable {
                 place = here.superview
             }
             return nil
+        }
+
+        func highlight() {
+            let style: NSTableView.SelectionHighlightStyle = isQuiet ? .none : .regular
+            guard let outline, outline.selectionHighlightStyle != style else { return }
+            outline.selectionHighlightStyle = style
+        }
+
+        override func layout() {
+            super.layout()
+            highlight()
         }
 
         private func index(at point: CGPoint) -> Int? {

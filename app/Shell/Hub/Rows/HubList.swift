@@ -39,7 +39,7 @@ struct HubList: View {
         .contextMenu(forSelectionType: String.self) { _ in }
         .modifier(HubListHover(model: model))
         .modifier(HubScroll(hub: hub))
-        .background { HubListOutline(hub: hub) }
+        .background { HubListOutline(hub: hub, isQuiet: hub.tab == .settings) }
         .overlay {
             if hub.isEmpty, hub.elsewhere == nil {
                 Text(hub.search.isSearching ? "No results" : "No spots here")
@@ -49,7 +49,8 @@ struct HubList: View {
     }
 
     private func rows(of group: HubGroup) -> some View {
-        Group {
+        let hub = model.hub
+        return Group {
             if group.state == .empty {
                 StoreEmpty(model: model)
                     .selectionDisabled()
@@ -60,6 +61,7 @@ struct HubList: View {
             ForEach(group.items) { item in
                 HubRow(model: model, item: item)
                     .tag(item.id)
+                    .listRowBackground(hub.tab == .settings && hub.selection.chosen.contains(item.id) ? HubQuietSelection() : nil)
             }
             if let showAll = group.showAll {
                 Button { model.showAll(in: group.id) } label: {

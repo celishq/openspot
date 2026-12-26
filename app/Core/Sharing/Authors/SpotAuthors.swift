@@ -70,7 +70,7 @@ struct SpotAuthors: Sendable {
         let registries = places.readRegistries()
         guard let handle = AccountHandle(Self.bare(who), domain: registries.first?.domain) else { throw SpotError.failed(2, "Give a handle, such as @alice, or an account ID. \(AccountHandle.rule)") }
         guard let registry = registries.first(where: { $0.domain == handle.domain }) else {
-            throw SpotError.failed(1, "Openspot doesn't ask \(handle.domain ?? "that registry") for handles. Add it in Settings › Developer › Handle registries, or give the account ID.")
+            throw SpotError.failed(1, "Openspot doesn't ask \(handle.domain ?? "that registry") for handles. Add it in Settings › Servers › Handle registries, or give the account ID.")
         }
         switch await registry.entry(named: handle.name) {
         case .entry(let found, let chain?) where found == handle.text:

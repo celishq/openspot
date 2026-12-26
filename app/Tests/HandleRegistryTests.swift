@@ -247,7 +247,7 @@ final class HandleRegistryTests: XCTestCase {
 
         let refused = await reason { try await self.account.claim() }
 
-        XCTAssertEqual(refused, "example.com is not in your registries. Add it in Settings › Developer.")
+        XCTAssertEqual(refused, "example.com is not in your registries. Add it in Settings › Servers.")
         XCTAssertTrue(asked.isEmpty)
     }
 

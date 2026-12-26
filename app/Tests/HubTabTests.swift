@@ -131,14 +131,14 @@ final class HubTabTests: PanelCase {
 
     func testSettingsIsItsOwnTabOfTheAccountAndOpenspotsPagesAndOpenspotsSettingsOpenThereWhileASpotsOpensInSpots() async throws {
         try await openHub()
-        let pages = ["openspot:account", "openspot:general", "openspot:look", "openspot:keyboard", "openspot:context-menu", "openspot:channels", "openspot:agents", "openspot:access", "openspot:developer"]
+        let pages = ["openspot:account", "openspot:general", "openspot:look", "openspot:keyboard", "openspot:context-menu", "openspot:access", "openspot:agents", "openspot:channels", "openspot:developer"]
 
         XCTAssertEqual(HubTab.allCases, [.settings, .spots, .store])
         XCTAssertEqual(hub.groups.map(\.title), ["On the Panel"])
         XCTAssertFalse(hub.items.contains { pages.contains($0.id) })
         model.show(tab: .settings)
         XCTAssertEqual(hub.items.map(\.id), pages)
-        XCTAssertEqual(hub.groups.map(\.title), ["", "", "", "", ""])
+        XCTAssertEqual(hub.groups.map(\.title), ["", "", "", ""])
         model.show(tab: .spots)
         model.closeHub(givesPanel: true)
         XCTAssertTrue(model.openSettings())
