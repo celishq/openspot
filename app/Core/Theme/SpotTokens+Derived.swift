@@ -102,6 +102,8 @@ extension SpotTokens {
 
     public static var menuTextInset: CGFloat { padding - menuPadding + 4 }
     public static var wordsGap: CGFloat { layout.wordsGap }
+    public static var rowTextLeft: CGFloat { padding + listIconSize + wordsGap }
+    public static var cardTextLeft: CGFloat { padding + glyph + wordsGap }
     public static var formInset: CGFloat { padding - 5 }
     public static var arrowRowInset: CGFloat { padding - 6 }
 

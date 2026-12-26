@@ -38,12 +38,6 @@ final class SpotsPanel: NSPanel, ClickWindow {
 
     override var canBecomeKey: Bool { true }
 
-    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
-        let isTaken = super.makeFirstResponder(responder)
-        if let text = firstResponder as? NSTextView, text !== searchEditor { text.takesCaretRoom(false) }
-        return isTaken
-    }
-
     func warm(then done: @escaping () -> Void) {
         hold()
         Task { @MainActor [weak self] in

@@ -62,4 +62,17 @@ final class FieldLineTests: XCTestCase {
         text.moveToRightEndOfLine(nil)
         XCTAssertLessThan(text.selectedRange().location, link.utf16.count)
     }
+
+    func testAFocusedFieldKeepsItsTextWhereItWasOnOneLineAndOnMore() throws {
+        let text = try editor()
+        let start = NSRange(location: 0, length: 0)
+        text.setSelectedRange(start)
+        let place = text.firstRect(forCharacterRange: start, actualRange: nil).minX
+
+        text.keepsOneLine(true)
+        XCTAssertEqual(text.firstRect(forCharacterRange: start, actualRange: nil).minX, place)
+
+        text.keepsOneLine(false)
+        XCTAssertEqual(text.firstRect(forCharacterRange: start, actualRange: nil).minX, place)
+    }
 }
