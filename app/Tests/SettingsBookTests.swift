@@ -418,6 +418,8 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(SettingsPlace(place: "appearance"), .look)
         XCTAssertEqual(SettingsPlace(place: "context-menu"), .page(.top(.contextMenu)))
         XCTAssertEqual(SettingsPlace(place: "privacy"), .access)
+        XCTAssertEqual(SettingsPlace(place: "permissions"), .access)
+        XCTAssertEqual(SettingsPlace(place: "developer"), .page(.top(.servers)))
         XCTAssertEqual(SettingsPlace(place: "access"), .access)
         XCTAssertEqual(HubBook().page, .overview)
     }
