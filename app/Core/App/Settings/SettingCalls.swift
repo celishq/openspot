@@ -27,7 +27,7 @@ struct SettingCalls {
     func readFlags() async -> [AppSetting: String] {
         var flags: [AppSetting: String] = [:]
         for setting in AppSetting.allCases {
-            flags[setting] = await setting.toggle?.isOn(mac: mac, app: app).map(String.init)
+            flags[setting] = await setting.toggle?.isOn(mac: mac, places: places, app: app).map(String.init)
         }
         let theme = ThemeFolder(config: places.config, builtIn: mac.theme).readInUse()
         let config = places.config.read()

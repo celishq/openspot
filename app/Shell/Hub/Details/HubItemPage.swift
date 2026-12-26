@@ -57,6 +57,7 @@ struct HubItemPage: View {
         case .top(.keyboard): SettingsKeyboardPage(model: model)
         case .top(.contextMenu): SettingsContextMenuPage(model: model)
         case .top(.channels): SettingsChannelsPage(model: model)
+        case .top(.agents): SettingsAgentsPage(model: model)
         case .top(.access): SettingsAccessPage(model: model, isAboutShown: $isAboutShown)
         case .top(.developer): SettingsDeveloperPage(model: model)
         case .accessOf(let id): book.access.access(id).map { SettingsPermissionPage(model: model, access: $0) }

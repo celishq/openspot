@@ -149,6 +149,14 @@ public struct AppPlaces: Sendable {
             .handle
     }
 
+    var checks: URL {
+        configFolder.appendingPathComponent("checks", isDirectory: true)
+    }
+
+    var skills: URL {
+        configFolder.appendingPathComponent(Agent.skillsName, isDirectory: true)
+    }
+
     public var timers: URL {
         configFolder.appendingPathComponent("timers.json")
     }

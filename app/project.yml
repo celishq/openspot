@@ -65,9 +65,6 @@ targets:
       - path: Logos
         type: folder
         buildPhase: resources
-      - path: Skills
-        type: folder
-        buildPhase: resources
       - path: Core/Runtime/Run/InlineScript.js
         buildPhase: resources
       - path: Power/PowerService.swift

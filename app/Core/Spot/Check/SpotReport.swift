@@ -1,7 +1,6 @@
 import Foundation
 
 struct SpotReport: Codable, Equatable {
-    static let folderName = "checks"
     private static let name = "report.json"
 
     let hash: String
@@ -10,7 +9,7 @@ struct SpotReport: Codable, Equatable {
     let pictures: [String]
 
     static func folder(of name: String, in places: AppPlaces) -> URL {
-        places.configFolder.appendingPathComponent(folderName, isDirectory: true).appendingPathComponent(name, isDirectory: true)
+        places.checks.appendingPathComponent(name, isDirectory: true)
     }
 
     static func hash(of folder: URL) throws -> String {

@@ -105,7 +105,7 @@ The spot `openspot` keeps these:
 
 | Key                                    | Takes                                                                       |
 | -------------------------------------- | --------------------------------------------------------------------------- |
-| `login`, `auto-update`, `link`, `agent-skill`, `slow` | `true` or `false`. |
+| `login`, `auto-update`, `link`, `agent-access`, `slow` | `true` or `false`. |
 | `panel-key`, `fix-key`                 | A key.                                                                      |
 | `theme`                                | The name of a theme.                                                        |
 | `registries`                           | Domains, such as `openspot.sh`, split by commas.                            |

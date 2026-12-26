@@ -142,6 +142,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
             self?.reports?.take($0)
         }
         try? AgentNote(command: SpotPrompt.command()).write(in: spots)
+        try? AgentAccess(places: model.files).renew()
         showListener = SpotShowLink.listen { [weak self] id in await self?.model.reveal(id) ?? false }
         let isFirstLaunch = await Self.isFirstLaunch(model.folder, config: model.files.config)
         model.runs.launched()

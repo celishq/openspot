@@ -419,7 +419,7 @@ It opens as it was: its sheets, the sheet it showed and its text. It asks the sp
 `openspot app status [--json]`
 
 The block has `version`, `macos`, the version of macOS, `model`, the model of the Mac, `panel-key`, `fix-key`, `slow`,
-`login`, `link`, `agent-skill`, `update`, `calls` and `firstLaunch`.
+`login`, `link`, `agent-access`, `update`, `calls` and `firstLaunch`.
 
 </details>
 
@@ -432,7 +432,7 @@ The block has `version`, `macos`, the version of macOS, `model`, the model of th
 
 Without `--at`, it opens at General under Installed. A place is `access`, `access/<id>`, `spot/<id>`,
 `row/<spot>/<key>`, `add/<spot>/<key>`, the form that adds an item to a list setting, `attention`, `general`, `keys`,
-`look`, `account`, `context-menu`, `channels`, `developer` or `search/<words>`.
+`look`, `account`, `context-menu`, `channels`, `agents`, `developer` or `search/<words>`.
 
 </details>
 

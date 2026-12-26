@@ -9,6 +9,7 @@ public final class SettingsBook {
     public private(set) var rows = SettingRows()
     @ObservationIgnored private(set) var pictures: [String: URL] = [:]
     public private(set) var looks: [ListedTheme] = []
+    public private(set) var agents: [Agent] = []
     public private(set) var account: AccountStatus?
     public internal(set) var settingItems: [String: SettingItems] = [:]
     private(set) var listDefaults: [String: [SettingsListEntry]] = [:]
@@ -205,6 +206,7 @@ public final class SettingsBook {
         }
         hideChangedSecrets()
         if next.looks != looks { looks = next.looks }
+        if next.agents != agents { agents = next.agents }
         if next.account != account {
             account = next.account
             model?.storeWatch?.wake()

@@ -21,7 +21,7 @@ agent of your own, type its command in Your agent, in the Settings of New spot.
 
 ## Ask from your agent
 
-To make and change spots from any session of your agent, turn on Use Openspot from your agents in Settings › General. Then ask for
+To make and change spots from any session of your agent, turn on Use Openspot from your agents in Settings › Agents. Then ask for
 what you want, such as "Make a spot that shows my open pull requests", in any folder.
 
 It adds a skill for Claude Code, Codex, opencode, Pi and Gemini CLI. Claude Code and Codex then write to your spots

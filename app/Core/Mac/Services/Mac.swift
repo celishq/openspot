@@ -18,7 +18,6 @@ public struct Mac: Sendable {
     public var accesses: (any MacAccesses)?
     public var login: @Sendable () -> LoginItem?
     public var link: @Sendable () -> CommandLink?
-    public var skill: @Sendable () -> AgentSkill?
     public var pickColor: (@MainActor @Sendable () async -> HexColor?)?
     public var pickFolder: (@MainActor @Sendable () async -> URL?)?
     public var guide: URL?
@@ -47,7 +46,6 @@ public struct Mac: Sendable {
         accesses: (any MacAccesses)? = nil,
         login: @escaping @Sendable () -> LoginItem? = { nil },
         link: @escaping @Sendable () -> CommandLink? = { nil },
-        skill: @escaping @Sendable () -> AgentSkill? = { nil },
         pickColor: (@MainActor @Sendable () async -> HexColor?)? = nil,
         pickFolder: (@MainActor @Sendable () async -> URL?)? = nil,
         guide: URL? = Bundle.main.url(forResource: "DOCS", withExtension: "md"),
@@ -76,7 +74,6 @@ public struct Mac: Sendable {
         self.accesses = accesses
         self.login = login
         self.link = link
-        self.skill = skill
         self.pickColor = pickColor
         self.pickFolder = pickFolder
         self.guide = guide

@@ -109,7 +109,7 @@ sheet() {
   printf 'frame=\nclass=gap-section animate-layout\n'
   live=$(live_runs)
   if is_asked; then form '' "$2"; else form "$1" "$2"; fi
-  [ -n "$spot" ] || printf '\nbutton=folder\ntitle=Open spots folder\nscope=spot\n\nbutton=skill\ntitle=Use Openspot from your agents\nscope=spot\n'
+  [ -n "$spot" ] || printf '\nbutton=folder\ntitle=Open spots folder\nscope=spot\n\nbutton=agents\ntitle=Use Openspot from your agents\nscope=spot\n'
 }
 
 # Prints the prompt for the agent: to change the spot of this sheet, or to build a new one, as the words say.
@@ -219,8 +219,8 @@ case "$1" in
   folder)
     mkdir -p "$folder" && open "$folder"
     ;;
-  skill)
-    openspot app settings --at row/openspot/agent-skill
+  agents)
+    openspot app settings --at agents
     ;;
   *)
     echo 'New spot cannot do that.' >&2
