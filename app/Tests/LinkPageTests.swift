@@ -9,7 +9,7 @@ final class LinkPageTests: XCTestCase {
         private var time = Date(timeIntervalSince1970: 0)
         var takes: TimeInterval = 0
         var pages: [String: LinkPage] = [:]
-        var heads: [String: PageHead] = [:]
+        var heads: [String: LinkPage] = [:]
         var favicon: Result<Data?, any Error> = .success(nil)
 
         var asked: [String] { lock.withLock { kept } }
@@ -31,7 +31,7 @@ final class LinkPageTests: XCTestCase {
             return page
         }
 
-        func head(of url: URL, wait: TimeInterval) async throws -> PageHead {
+        func head(of url: URL, wait: TimeInterval) async throws -> LinkPage {
             guard let head = heads[url.absoluteString] else { throw URLError(.timedOut) }
             return head
         }
@@ -62,7 +62,7 @@ final class LinkPageTests: XCTestCase {
 
     func testAPageSaysItsSiteAndItsDescriptionWithOrWithoutItsIcon() async throws {
         web.pages = [deep: LinkPage(icon: small), home: LinkPage(title: "Cooks", icon: large)]
-        web.heads = [deep: PageHead(title: "Soup", site: "Cooks", description: "A soup for cold days")]
+        web.heads = [deep: LinkPage(title: "Soup", site: "Cooks", description: "A soup for cold days")]
         let page = try await read(deep)
         let bare = try await read(deep, icon: false)
 

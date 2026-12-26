@@ -61,27 +61,11 @@ struct Browser: Equatable, Sendable {
         "\"" + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
     }
 
-    var script: String {
-        """
-        tell application id "\(bundleID)"
-            set front_tab to \(family.tab) of front window
-            return {URL of front_tab, \(family.title) of front_tab}
-        end tell
-        """
-    }
-
-    var describedScript: String {
+    func script(described: Bool) -> String {
         let read = family == .safari ? "source of front_tab" : "execute front_tab javascript \"document.head.outerHTML\""
-        return """
-        tell application id "\(bundleID)"
-            set front_tab to \(family.tab) of front window
-            set page to ""
-            try
-                set page to \(read)
-            end try
-            return {URL of front_tab, \(family.title) of front_tab, page}
-        end tell
-        """
+        let page = described ? ["    set page to \"\"", "    try", "        set page to \(read)", "    end try"] : []
+        let head = ["tell application id \"\(bundleID)\"", "    set front_tab to \(family.tab) of front window"]
+        return (head + page + ["    return {URL of front_tab, \(family.title) of front_tab\(described ? ", page" : "")}", "end tell"]).joined(separator: "\n")
     }
 
     func source(window: String, tab: String) -> String {

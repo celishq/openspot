@@ -414,9 +414,9 @@ public struct ItemList: Equatable, Sendable {
         reorderAction != nil && query.isEmpty && perLine == 1
     }
 
-    public func drag(of run: String) -> RowDrag? {
+    public func drag(of run: String) -> RowDrag<RowGroup.Line>? {
         guard isMovable, let item = scrolling.first(where: { $0.run == run }), item.isSelectable, !item.isNewRow else { return nil }
-        return RowDrag(run: run, rows: scrollingRows)
+        return scrollingRows.drag(of: run)
     }
 
     mutating func apply(_ move: RowMove) {

@@ -45,12 +45,11 @@ struct ReadSources: Sendable {
     func tab(of bundleID: String, description: Bool, in browsers: [Browser], asks: Bool) async throws -> [TextBlock] {
         let browser = try find(bundleID, in: browsers)
         guard try await allows(browser.bundleID, named: name(of: browser), asks: asks),
-              let values = await mac.run(description ? browser.describedScript : browser.script), let url = values.first, !url.isEmpty
+              let values = await mac.run(browser.script(described: description)), let url = values.first, !url.isEmpty
         else { return [] }
         let title = values.dropFirst().first.flatMap { $0.isEmpty ? nil : $0 }
-        let head = values.count > 2 ? PageHead(html: String(values[2].prefix(PageHead.byteLimit))).named(by: URL(string: url)) : PageHead()
-        let about = [("site", head.site), ("description", head.description)].compactMap { key, value in value.map { (key, $0) } }
-        return [Self.record([("url", url)] + (title.map { [("title", $0)] } ?? []) + (description ? about : []) + [("app", browser.bundleID)])]
+        let page = values.count > 2 ? LinkPage(html: String(values[2].prefix(LinkPage.byteLimit))).named(by: URL(string: url)) : LinkPage()
+        return [Self.record([("url", url)] + (title.map { [("title", $0)] } ?? []) + page.about + [("app", browser.bundleID)])]
     }
 
     func close(of bundleID: String, url: String?, in browsers: [Browser], asks: Bool) async throws -> [TextBlock] {

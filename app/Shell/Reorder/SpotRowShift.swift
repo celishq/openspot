@@ -2,13 +2,14 @@ import OpenspotCore
 import SwiftUI
 
 struct SpotRowShift: ViewModifier {
-    let drag: SpotRowDrag
-    let line: RowDrag.Line
+    let drag: SpotRowDrag<RowGroup.Line>
+    let line: RowGroup.Line
 
     func body(content: Content) -> some View {
-        let shift = drag.offset(of: line)
+        let isHeld = drag.held == line
+        let shift = isHeld ? 0 : drag.offset(of: line)
         content
-            .opacity(drag.run.map { line == .row($0) } == true ? 0 : 1)
+            .spotShown(!isHeld)
             .visualEffect { effect, _ in effect.offset(y: shift) }
     }
 }

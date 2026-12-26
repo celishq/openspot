@@ -12,8 +12,7 @@ public enum Icon: Hashable, Sendable {
     private static let pictures: Set<String> = ["png", "jpg", "jpeg", "gif", "heic", "tif", "tiff", "webp", "bmp", "pdf", "icns", "svg"]
 
     public init?(text: String?) {
-        guard let given = text, !given.isEmpty else { return nil }
-        let text = given.hasPrefix("~/") ? (given as NSString).expandingTildeInPath : given
+        guard let text, !text.isEmpty else { return nil }
         if text.hasPrefix(Self.timelinePrefix), text.count > Self.timelinePrefix.count {
             self = .image(text)
         } else if let hex = Self.hex(of: text) {

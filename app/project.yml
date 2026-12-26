@@ -281,6 +281,7 @@ targets:
       - path: Shell/Pages
       - path: Shell/Readme
       - path: Shell/SpotPage
+      - path: Shell/Reorder
       - path: Shell/Surface
       - path: Shell/Theme
       - path: Shell/Mac/SpotClipboard.swift

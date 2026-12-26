@@ -23,15 +23,15 @@ public struct Thing: Equatable, Sendable {
     public let title: String?
     public let app: String?
     public let icon: Icon?
-    let page: PageHead
+    let page: LinkPage
     let details: [TextBlock]
     let rest: Rest?
 
-    public init(_ payload: Payload, type: ContentType? = nil, title: String? = nil, app: String? = nil, icon: Icon? = nil, page: PageHead = PageHead(), details: [TextBlock] = []) {
+    public init(_ payload: Payload, type: ContentType? = nil, title: String? = nil, app: String? = nil, icon: Icon? = nil, page: LinkPage = LinkPage(), details: [TextBlock] = []) {
         self.init(payload, type: type, title: title, app: app, icon: icon, page: page, details: details, rest: nil)
     }
 
-    init(_ payload: Payload, type: ContentType? = nil, title: String? = nil, app: String? = nil, icon: Icon? = nil, page: PageHead = PageHead(), details: [TextBlock] = [], rest: Rest? = nil) {
+    init(_ payload: Payload, type: ContentType? = nil, title: String? = nil, app: String? = nil, icon: Icon? = nil, page: LinkPage = LinkPage(), details: [TextBlock] = [], rest: Rest? = nil) {
         self.payload = payload
         self.type = type.flatMap { $0.kind == Self.kind(of: payload) ? $0 : nil } ?? ContentType(of: payload)
         self.title = title

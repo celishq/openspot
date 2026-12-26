@@ -99,10 +99,9 @@ enum AttachmentCall: NounCall {
     private static func add(_ given: [TextBlock.Field], id: String?, lasts: TimeInterval?, details: [TextBlock] = [], to runs: SpotRuns, from caller: SpotCaller) -> CommandAPI.Work {
         let reach = caller.spot.pictureSites
         let fields = reach.admitted(given)
-        let title = fields.last { $0.key == "title" }?.value
-        let page = PageHead(site: fields.last { $0.key == "site" }?.value, description: fields.last { $0.key == "description" }?.value)
-        let app = fields.last { $0.key == "app" }?.value
-        let icon = Icon(text: fields.last { $0.key == "icon" }?.value)
+        let note = { key in fields.last { $0.key == key }?.value }
+        let (title, app, icon) = (note("title"), note("app"), Icon(text: note("icon")))
+        let page = LinkPage(site: note("site"), description: note("description"))
         guard let (kind, values) = Thing.Kind.value(in: fields) else {
             return { CommandAnswer(errors: "\(oneKind)\n", code: 2) }
         }

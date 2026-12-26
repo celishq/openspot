@@ -4,7 +4,7 @@ import SwiftUI
 struct SettingsContextMenu: View {
     let model: SpotsModel
     let orders: [ContextMenuOrder]
-    @State private var drag = SpotMenuDrag()
+    @State private var drag = SpotRowDrag<Int>()
 
     var body: some View {
         if let order = orders.first(where: { $0.type == model.demoType }) ?? orders.first {
@@ -52,11 +52,11 @@ struct SettingsContextMenu: View {
             .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotActionMenuView.radius))
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: SpotTokens.menuDragStart).onChanged { pull in
-                let from = Int((pull.startLocation.y - SpotTokens.menuPadding) / step)
-                guard let next = MenuDrag(from: from, lift: pull.translation.height, rows: rows) else { return }
-                drag.follow(next)
+                drag.follow(by: pull.translation.height) {
+                    RowDrag(from: Int((pull.startLocation.y - SpotTokens.menuPadding) / step), step: step, rows: rows)
+                }
             }.onEnded { _ in
-                drag.land { if $0.to != $0.from { move(from: $0.from, to: $0.to, in: order) } }
+                drag.land { if let moved = $0.move { move(from: moved.from, to: moved.to, in: order) } }
             })
             footer(of: order)
         }

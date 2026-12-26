@@ -4,6 +4,12 @@ extension SpotRun {
     static let moveKey = "move"
     static let movePause: Duration = .milliseconds(300)
 
+    func moveLine(by step: Int, toEdge: Bool = false, isRepeat: Bool = false) {
+        guard toEdge, list.isMovable else { return list.moveOrScroll(by: step, toEdge: toEdge, isRepeat: isRepeat) }
+        guard let item = selectedItem, let drag = list.drag(of: item.run) else { return list.moveLine(by: step) }
+        if let move = drag.stepped(by: step)?.move { self.move(move) }
+    }
+
     func move(_ move: RowMove) {
         guard list.isMovable else { return }
         list.apply(move)

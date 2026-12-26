@@ -6,7 +6,7 @@ struct SpotItemsView: View {
     private let host: any ItemsHost
     private let list: ItemList
     private let room: CGFloat
-    @State private var drag = SpotRowDrag()
+    @State private var drag = SpotListDrag()
 
     init(host: any ItemsHost, room: CGFloat = SpotTokens.listRoom) {
         self.host = host
@@ -81,6 +81,10 @@ struct SpotItemsView: View {
         .padding(.vertical, -SpotTokens.padding)
     }
 
+    private var arrowScroll: SpotArrowScroll {
+        SpotArrowScroll(nudge: { [list] in list.nudge }, searches: 0, row: SpotTokens.listRow + SpotTokens.listRowGap, onEdges: { [host] in host.scrolled(toTop: $0, toEnd: $1) }, scroll: drag.scroll)
+    }
+
     private var bottomInset: CGFloat {
         list.lines.fits(in: room) ? SpotTokens.padding : Self.bottomFade
     }
@@ -89,7 +93,7 @@ struct SpotItemsView: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) { group(list.scrollingRows) }
                 .modifier(ItemsFollow(selection: selected, items: list.shown, proxy: proxy))
-                .modifier(SpotArrowScroll(nudge: { [list] in list.nudge }, searches: 0, row: SpotTokens.listRow + SpotTokens.listRowGap, onEdges: { [host] in host.scrolled(toTop: $0, toEnd: $1) }, shared: drag.scroll))
+                .modifier(arrowScroll)
                 .onChange(of: list.landedSearches) {
                     guard let run = list.scrollingRows.items.first?.run else { return }
                     DispatchQueue.main.async { proxy.scrollTo(run, anchor: .top) }
@@ -103,7 +107,7 @@ struct SpotItemsView: View {
                 .safeAreaPadding(.top, SpotTokens.padding)
                 .safeAreaPadding(.bottom, bottomInset)
                 .modifier(ItemsFollow(selection: selected, items: list.shown, proxy: proxy))
-                .modifier(SpotArrowScroll(nudge: { [list] in list.nudge }, searches: 0, row: SpotTokens.listRow + SpotTokens.listRowGap, onEdges: { [host] in host.scrolled(toTop: $0, toEnd: $1) }, shared: drag.scroll))
+                .modifier(arrowScroll)
                 .onChange(of: list.landedSearches) {
                     guard let run = list.shown.first?.run else { return }
                     DispatchQueue.main.async { proxy.scrollTo(run, anchor: .top) }
@@ -124,12 +128,12 @@ struct SpotItemsView: View {
             }
         }
         .modifier(SpotPointerMove(over: { [host, drag] place, moved in
-            guard drag.run == nil else { return }
+            guard drag.row.held == nil else { return }
             host.point(at: place.flatMap { group.item(at: $0.y) }, moved: moved)
         }))
         .overlay(alignment: .top) {
             if group.place == .scrolling {
-                SpotHeldRow(drag: drag) { run in
+                SpotHeldRow(drag: drag.row) { run in
                     if let item = group.items.first(where: { $0.run == run }) { rowLabel(item) }
                 }
             }
@@ -153,12 +157,12 @@ struct SpotItemsView: View {
                         .modifier(SpotSecondaryText())
                         .padding(.horizontal, SpotTokens.padding)
                         .frame(maxWidth: .infinity, minHeight: SpotTokens.listSection, maxHeight: SpotTokens.listSection, alignment: .bottomLeading)
-                        .modifier(SpotRowShift(drag: drag, line: .head(item.run)))
+                        .modifier(SpotRowShift(drag: drag.row, line: .head(item.run)))
                 }
                 Group {
                     if item.isSelectable {
                         Button {
-                            if drag.run == nil { host.run(item) }
+                            if drag.row.held == nil { host.run(item) }
                         } label: {
                             rowLabel(item)
                         }
@@ -168,7 +172,7 @@ struct SpotItemsView: View {
                     }
                 }
                 .modifier(SpotFileDragSource(items: [item], hasFiles: item.file != nil, onDrop: { [host] in host.dragOut($0) }))
-                .modifier(SpotRowShift(drag: drag, line: .row(item.run)))
+                .modifier(SpotRowShift(drag: drag.row, line: .row(item.run)))
                 .accessibilityActions {
                     if list.isMovable, group.place == .scrolling {
                         Button("Move Up") { step(item, by: -1) }
@@ -199,7 +203,7 @@ struct SpotItemsView: View {
             }
             ItemFailureMark(failure: { [host, run = item.run] in host.failure(of: run) }, tips: host.tips, id: item.run)
             if list.isMovable, !item.isPinned, !item.isNewRow, item.file == nil {
-                SpotRowHandle(drag: drag, run: item.run, isSelected: { [selectedRun, run = item.run] in selectedRun() == run })
+                SpotRowHandle(drag: drag.row, run: item.run, isSelected: { [selectedRun, run = item.run] in selectedRun() == run })
             }
             if item.isToggle {
                 ItemSwitch(isOn: item.isOn)

@@ -352,7 +352,7 @@ final class LinksSpotTests: RepoSpotsCase {
 
             XCTAssertEqual(items.map(\.title), ["Downloads", "Documents"])
             XCTAssertEqual(items.first?.subtitle, "~/Downloads")
-            XCTAssertTrue(items.first?.iconFile?.hasPrefix("/") == true && items.first?.iconFile?.hasSuffix("/Downloads") == true)
+            XCTAssertEqual(items.first?.iconFile, "~/Downloads")
             XCTAssertNil(items.first?.hides)
         }
     }
@@ -425,7 +425,7 @@ final class LinksSpotTests: RepoSpotsCase {
 
             try await links.perform("press", input: "input.openspot.item=\(item.run)\n", timeout: 60)
 
-            XCTAssertTrue(item.iconFile?.hasPrefix("/") == true && item.iconFile?.hasSuffix("/My Work") == true)
+            XCTAssertEqual(item.iconFile, "~/My Work")
             XCTAssertEqual(try self.read("file-open", in: folder), "~/My Work\n")
         }
     }

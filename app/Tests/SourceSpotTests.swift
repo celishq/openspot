@@ -67,7 +67,7 @@ final class SourceSpotTests: AttachmentCase {
         try await pick(over: "com.apple.Safari")
 
         try await wait("the tab") { self.chips.first?.value != nil }
-        XCTAssertEqual(state(of: "active-app"), .ready(Thing(.url("https://a.com/"), title: "A page", app: "com.apple.Safari", page: PageHead(site: "Site", description: "What it is"))))
+        XCTAssertEqual(state(of: "active-app"), .ready(Thing(.url("https://a.com/"), title: "A page", app: "com.apple.Safari", page: LinkPage(site: "Site", description: "What it is"))))
     }
 
     func testActiveAppOffersAllowWhenTheBrowserMayNotBeRead() async throws {

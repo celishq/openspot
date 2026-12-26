@@ -10,7 +10,7 @@ extension LinkPage {
         } catch {
             throw SpotError.fault("Openspot cannot read \(url.host() ?? url.absoluteString): \(error.localizedDescription)")
         }
-        let head = (await said ?? PageHead()).named(by: url)
+        let head = (await said ?? LinkPage()).named(by: url)
         page = LinkPage(title: page.title ?? head.title, icon: icon ? page.icon : nil, site: head.site, description: head.description)
         guard icon else { return page }
         guard let site = Site(of: url) else { return page }

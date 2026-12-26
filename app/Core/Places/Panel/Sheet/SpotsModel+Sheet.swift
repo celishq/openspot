@@ -308,21 +308,11 @@ extension SpotsModel {
     }
 
     public func moveItemLine(by lines: Int, toEdge: Bool = false, isRepeat: Bool = false) {
-        openSheet?.list.moveOrScroll(by: lines, toEdge: toEdge, isRepeat: isRepeat)
+        openSheet?.moveLine(by: lines, toEdge: toEdge, isRepeat: isRepeat)
     }
 
     public func moveRow(_ move: RowMove, of id: String) {
         asOnePress { runsByID[id]?.move(move) }
-    }
-
-    func moveRow(by step: Int, in run: SpotRun?) -> Bool {
-        guard let run, run.list.isMovable else { return false }
-        guard let item = run.selectedItem, let drag = run.list.drag(of: item.run) else {
-            run.list.moveLine(by: step)
-            return true
-        }
-        if let move = drag.stepped(by: step)?.move { run.move(move) }
-        return true
     }
 
     public func scrolledRows(in id: String, toTop: Bool, toEnd: Bool) {

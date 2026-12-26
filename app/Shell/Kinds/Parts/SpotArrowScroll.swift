@@ -6,46 +6,43 @@ struct SpotArrowScroll: ViewModifier {
     let searches: Int
     var row = SpotTokens.listRow + SpotTokens.partGap
     var onEdges: (_ toTop: Bool, _ toEnd: Bool) -> Void = { _, _ in }
+    let scroll: ListScroll
     @State private var position = ScrollPosition(edge: .top)
-    var shared: ListScroll?
-    @State private var own = ListScroll()
-
-    private var track: ListScroll { shared ?? own }
 
     func body(content: Content) -> some View {
         content
             .scrollPosition($position)
-            .onAppear { track.follow = { position.scrollTo(y: track.target) } }
+            .onAppear { scroll.follow = { position.scrollTo(y: scroll.target) } }
             .onScrollGeometryChange(for: ListScroll.Span.self, of: ListScroll.Span.init) { _, span in
-                track.span = span
-                guard !track.isNudging else { return }
-                track.aim = span.offset
+                scroll.span = span
+                guard !scroll.isNudging else { return }
+                scroll.aim = span.offset
                 report(at: span.offset)
             }
             .onChange(of: nudge()) { _, nudge in
-                let aim = track.aim(by: CGFloat(nudge.step) * row)
+                let aim = scroll.aim(by: CGFloat(nudge.step) * row)
                 report(at: aim)
-                guard aim != track.aim else { return }
-                track.aim = aim
-                track.isNudging = true
+                guard aim != scroll.aim else { return }
+                scroll.aim = aim
+                scroll.isNudging = true
                 withAnimation(SpotMotion.move, completionCriteria: .logicallyComplete) {
-                    position.scrollTo(y: track.target)
+                    position.scrollTo(y: scroll.target)
                 } completion: {
-                    track.isNudging = false
+                    scroll.isNudging = false
                 }
             }
             .onChange(of: searches) {
-                guard track.aim != track.span.top else { return }
-                track.aim = track.span.top
-                position.scrollTo(y: track.target)
+                guard scroll.aim != scroll.span.top else { return }
+                scroll.aim = scroll.span.top
+                position.scrollTo(y: scroll.target)
             }
     }
 
     private func report(at offset: CGFloat) {
-        let span = track.span
+        let span = scroll.span
         let edges = ListScroll.Edges(toTop: offset <= span.top + 0.5, toEnd: offset >= span.end - 0.5)
-        guard edges != track.edges else { return }
-        track.edges = edges
+        guard edges != scroll.edges else { return }
+        scroll.edges = edges
         onEdges(edges.toTop, edges.toEnd)
     }
 }

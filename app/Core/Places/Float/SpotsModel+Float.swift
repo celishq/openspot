@@ -39,15 +39,8 @@ extension SpotsModel {
         let selected = spotRun.selectedItem
         let item = spotRun.targetItem
         let entry = card(id: id)
-        let move = { [self] (step: Int) -> @MainActor (ActionKey) -> Void in
-            { [self] key in
-                if key.isCommand, moveRow(by: step, in: spotRun) { return }
-                if key.isCommand {
-                    spotRun.list.moveLine(by: step, toEdge: true)
-                } else {
-                    spotRun.list.moveOrScroll(by: step, isRepeat: key.isRepeat)
-                }
-            }
+        let move = { (step: Int) -> @MainActor (ActionKey) -> Void in
+            { key in spotRun.moveLine(by: step, toEdge: key.isCommand, isRepeat: key.isRepeat) }
         }
         return [
             .any { [self] key in

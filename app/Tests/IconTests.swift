@@ -2,6 +2,12 @@ import XCTest
 @testable import OpenspotCore
 
 final class IconTests: XCTestCase {
+    func testAFileIconOfAHomePathNamesTheWholePath() {
+        guard case .file(let path)? = Icon(text: "~/Notes")?.fileIcon else { return XCTFail("no file icon") }
+
+        XCTAssertTrue(path.hasPrefix("/") && path.hasSuffix("/Notes"), path)
+    }
+
     func testTheValueSaysWhatThePictureIs() {
         XCTAssertEqual(Icon(text: "wifi"), .symbol("wifi"))
         XCTAssertEqual(Icon(text: "arrow.up.circle.fill"), .symbol("arrow.up.circle.fill"))

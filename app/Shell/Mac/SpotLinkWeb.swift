@@ -16,14 +16,14 @@ struct SpotLinkWeb: LinkWeb {
         return LinkPage(title: metadata.title, icon: await Self.picture(from: metadata.iconProvider, by: deadline))
     }
 
-    func head(of url: URL, wait: TimeInterval) async throws -> PageHead {
+    func head(of url: URL, wait: TimeInterval) async throws -> LinkPage {
         let request = Self.request(url, wait: wait)
         return try await URLSessionConfiguration.ephemeral.withSession { [request] in
             let (bytes, response) = try await $0.bytes(for: request)
-            guard (response as? HTTPURLResponse)?.statusCode == 200, response.mimeType?.contains("html") == true else { return PageHead() }
+            guard (response as? HTTPURLResponse)?.statusCode == 200, response.mimeType?.contains("html") == true else { return LinkPage() }
             var data = Data()
-            for try await byte in bytes.prefix(PageHead.byteLimit) { data.append(byte) }
-            return PageHead(html: Self.text(of: data, encoding: response.textEncodingName))
+            for try await byte in bytes.prefix(LinkPage.byteLimit) { data.append(byte) }
+            return LinkPage(html: Self.text(of: data, encoding: response.textEncodingName))
         }
     }
 
