@@ -138,12 +138,28 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertFalse(self.calls(in: calls).contains("a-keep"))
     }
 
+    func testPointingAtARowTakesTheSelectionFromAButtonButNotFromATextField() async throws {
+        _ = try await open("frame=\\nclass=gap-inner\\n\\nfield=name\\ntitle=Name\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n\\nitem=b\\nparent=list\\ntitle=Banana\\n\\nbutton=add\\ntitle=Add\\nclose=false\\n")
+        try await wait("the items") { self.titles == ["Apple", "Banana"] }
+        let banana = try XCTUnwrap(model.openItems?.shown.last)
+
+        model.focusPart(try part("name"))
+        model.point(at: .item(banana, of: "tree", moved: true))
+        XCTAssertEqual(model.openParts?.selectedPart?.id, "name")
+        XCTAssertEqual(model.openItems?.selectedItem?.run, "a")
+
+        model.focusPart(try part("add"))
+        model.point(at: .item(banana, of: "tree", moved: true))
+        XCTAssertNil(model.openParts?.selectedPart)
+        XCTAssertEqual(model.openItems?.selectedItem?.run, "b")
+    }
+
     func testARightOrForceClickOnAnItemOfASheetOpensItsMenuAndOffAnItemOpensNone() async throws {
         _ = try await open(list)
         try await wait("the items") { self.titles == ["Apple", "Banana"] }
         let banana = try XCTUnwrap(model.openItems?.shown.last)
 
-        model.hoverItem(banana)
+        model.point(at: .item(banana, of: "tree", moved: false))
         model.openMenu(at: .zero)
 
         XCTAssertEqual(model.menuTarget?.item?.run, "b")
@@ -153,12 +169,12 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertEqual(model.openSheet?.calls.allSatisfy { $0.handler == ScriptEntry.show.name }, true)
 
         XCTAssertTrue(model.handleKey(escape))
-        model.hoverItem(nil)
+        model.point(at: .item(nil, of: "tree", moved: false))
         model.openMenu(at: .zero)
 
         XCTAssertNil(model.menu)
 
-        model.hoverItem(banana)
+        model.point(at: .item(banana, of: "tree", moved: false))
         XCTAssertTrue(model.handleKey(toPanel))
         try await wait("the panel") { self.model.openSheetID == nil }
         model.pushFirst("tree", moving: true)
@@ -177,7 +193,7 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertEqual(model.menuTarget?.item?.run, "a")
 
         XCTAssertTrue(model.handleKey(escape))
-        model.hoverItem(model.openItems?.shown.first)
+        model.point(at: .item(model.openItems?.shown.first, of: "tree", moved: false))
         model.openMenu(at: .zero)
         XCTAssertEqual(model.menuTarget?.item?.run, "a")
     }

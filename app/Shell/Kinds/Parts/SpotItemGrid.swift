@@ -4,13 +4,10 @@ import SwiftUI
 struct SpotItemGrid: View {
     @Environment(\.spotSurfaceEdge) private var surface
     let list: ItemList
+    let host: any ItemsHost
     let selection: () -> Int
     let bottomInset: CGFloat
     let bottomFade: CGFloat
-    let onRun: (SpotItem) -> Void
-    let onPoint: (SpotItem) -> Void
-    let onHover: (SpotItem?) -> Void
-    let onDragOut: ([SpotItem]) -> Void
     @State private var reading = GridReading()
     @State private var bandChanges = 0
 
@@ -37,7 +34,7 @@ struct SpotItemGrid: View {
                         let item = list.shown[index]
                         SpotGridCell(item: item, side: side, surface: surface)
                             .equatable()
-                            .accessibilityAction { onRun(item) }
+                            .accessibilityAction { host.run(item) }
                             .layoutValue(key: CellIndex.self, value: index)
                     }
                 }
@@ -46,16 +43,14 @@ struct SpotItemGrid: View {
             .overlay(alignment: .topLeading) { GridRing(selection: selection, count: count, perLine: perLine, side: side) }
             .contentShape(Rectangle())
             .onTapGesture { point in
-                if let item = item(at: point, step: step, side: side) { onRun(item) }
+                if let item = item(at: point, step: step, side: side) { host.run(item) }
             }
-            .modifier(SpotPointerMove(at: { point in
-                if let point, let item = item(at: point, step: step, side: side) { onPoint(item) }
-            }, hover: { point in
-                onHover(point.flatMap { item(at: $0, step: step, side: side) })
+            .modifier(SpotPointerMove(over: { point, moved in
+                host.point(at: point.flatMap { item(at: $0, step: step, side: side) }, moved: moved)
             }))
             .simultaneousGesture(DragGesture(minimumDistance: 4).onChanged { value in
                 guard !reading.isDragging, let item = item(at: value.startLocation, step: step, side: side), let file = item.file else { return }
-                reading.isDragging = SpotFileDrag.begin([file], onDrop: { onDragOut([item]) }, onEnd: { reading.isDragging = false })
+                reading.isDragging = SpotFileDrag.begin([file], onDrop: { host.dragOut([item]) }, onEnd: { reading.isDragging = false })
             }, isEnabled: list.hasFiles)
             .padding(.top, SpotTokens.padding)
             .padding(.bottom, bottomInset)
