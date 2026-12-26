@@ -202,7 +202,7 @@ final class SpotFloatTests: PanelCase {
         try await floatList()
         let row = try XCTUnwrap(model.runsByID["list"]?.list.shown.first { $0.run == "b" })
 
-        model.point(at: .floatItem("list", row))
+        model.point(at: .item(row, of: "list", moved: true))
 
         XCTAssertEqual(model.runsByID["list"]?.list.selectedItem?.run, "b")
     }

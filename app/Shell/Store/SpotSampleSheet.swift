@@ -11,7 +11,7 @@ struct SpotSampleSheet<Header: View>: View {
         let size = sheet.size
         VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
             header
-            SpotSheetBody(panel: sheet.panel, list: sheet.list, search: search, onPick: pick, onPoint: pick, selection: { [selected] in selected })
+            SpotSheetBody(panel: sheet.panel, host: SampleHost(sheet: sheet, picked: selected, onPick: pick), search: search)
         }
         .padding(SpotTokens.padding)
         .frame(width: size.width, height: size.height, alignment: .topLeading)

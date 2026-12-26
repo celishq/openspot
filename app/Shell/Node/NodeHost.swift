@@ -9,11 +9,6 @@ protocol NodeHost {
     func record(_ part: SpotPart)
     func focus(_ part: SpotPart)
     func act(of part: SpotPart) -> ScriptCall?
-    func run(_ item: SpotItem)
-    func hover(_ item: SpotItem?)
-    func dragOut(_ items: [SpotItem])
-    func nearsEnd()
-    func scrolled(toTop: Bool, toEnd: Bool)
     func setCardPart(_ id: String, to value: String)
     func pressCardPart(_ id: String)
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool
@@ -24,8 +19,7 @@ protocol NodeHost {
     var keys: KeyRecording? { get }
     var nudge: SheetParts.Nudge { get }
     var menuOpening: SheetParts.MenuOpening? { get }
-    var list: ItemList? { get }
-    var selection: (() -> Int)? { get }
+    var items: (any ItemsHost)? { get }
     var rows: [[String]] { get }
     var answers: Int { get }
     var isSettled: Bool { get }
@@ -36,28 +30,22 @@ protocol NodeHost {
 
 extension NodeHost {
     func part(of node: ViewNode) -> SpotPart? { node.part }
-    func nearsEnd() {}
-    func scrolled(toTop: Bool, toEnd: Bool) {}
     func set(_ part: SpotPart, to value: String) {}
     func press(_ part: SpotPart) {}
     func record(_ part: SpotPart) {}
     func focus(_ part: SpotPart) {}
     func act(of part: SpotPart) -> ScriptCall? { nil }
-    func run(_ item: SpotItem) {}
-    func hover(_ item: SpotItem?) {}
-    func dragOut(_ items: [SpotItem]) {}
     func setCardPart(_ id: String, to value: String) {}
     func pressCardPart(_ id: String) {}
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool { tree.isSelected(node) { selectedPart } }
-    func selectedRun() -> String? { list.flatMap { list in list.run(at: (selection ?? { list.selected })()) } }
+    func selectedRun() -> String? { items.flatMap { $0.list.run(at: $0.selectedRow()) } }
     var send: ((String, String) -> Void)? { nil }
     var selectedPart: String? { nil }
     var recordingPart: String? { nil }
     var keys: KeyRecording? { nil }
     var nudge: SheetParts.Nudge { .rest }
     var menuOpening: SheetParts.MenuOpening? { nil }
-    var list: ItemList? { nil }
-    var selection: (() -> Int)? { nil }
+    var items: (any ItemsHost)? { nil }
     var rows: [[String]] { [] }
     var answers: Int { 0 }
     var isSettled: Bool { true }
@@ -70,4 +58,8 @@ extension NodeHost where Self: Equatable {
     func isSame(as other: any NodeHost) -> Bool {
         (other as? Self) == self
     }
+}
+
+extension NodeHost where Self: ItemsHost {
+    var items: (any ItemsHost)? { self }
 }

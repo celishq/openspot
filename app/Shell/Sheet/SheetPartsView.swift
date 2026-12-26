@@ -31,7 +31,7 @@ struct SheetPartsView: View {
             .padding(SpotTokens.padding)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .modifier(SpotArrowScroll(nudge: { [host] in host.nudge }, searches: host.list?.landedSearches ?? 0))
+        .modifier(SpotArrowScroll(nudge: { [host] in host.nudge }, searches: host.items?.list.landedSearches ?? 0))
         .frame(width: SpotTokens.partsWidth + 2 * SpotTokens.padding, height: panel.height + 2 * SpotTokens.padding, alignment: .topLeading)
         .padding(-SpotTokens.padding)
     }

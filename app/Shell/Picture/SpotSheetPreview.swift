@@ -26,7 +26,7 @@ struct SpotSheetPreview: View {
                 Spacer()
                 SpotRoundButton(icon: .symbol("xmark"), label: "Close") {}
             }
-            SpotSheetBody(panel: sheet.panel, list: sheet.list, search: title, onSet: onSet, onPress: onPress)
+            SpotSheetBody(panel: sheet.panel, host: SampleHost(sheet: sheet, onSet: onSet, onPress: onPress), search: title)
         }
         .padding(SpotTokens.padding)
         .frame(width: frame.width, height: frame.height, alignment: .topLeading)

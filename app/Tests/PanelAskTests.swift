@@ -104,6 +104,8 @@ final class PanelAskTests: PanelCase {
         let field = try XCTUnwrap(model.form?.draft.form.fields.first)
         XCTAssertEqual(field.type, .choice)
         XCTAssertEqual(field.options.map(\.id), ["7:00", "8:00", "9:00"])
+        model.point(at: .option(SpotItem(title: "8:00", run: "8:00")))
+        XCTAssertEqual(model.form?.draft.choices?.selectedItem?.run, "8:00")
         model.chooseFormOption(SpotItem(title: "9:00", run: "9:00"))
         try await wait("the kept value") { self.model.files.config.read().setting("morning", of: "snooze") == "9:00" }
         XCTAssertFalse(FileManager.default.fileExists(atPath: called.path))
