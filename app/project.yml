@@ -39,12 +39,14 @@ settings:
       DEAD_CODE_STRIPPING: YES
 targets:
   OpenspotCore:
-    type: library.static
+    type: framework
     platform: macOS
     sources:
       - path: Core
         excludes:
           - "**/*.js"
+      - path: Core/Runtime/Run/InlineScript.js
+        buildPhase: resources
       - path: Shared
     dependencies:
       - package: secp256k1
@@ -53,6 +55,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.openspot.core
         DEFINES_MODULE: YES
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
+        DYLIB_INSTALL_NAME_BASE: '@rpath'
   Openspot:
     type: application
     platform: macOS
@@ -65,12 +70,11 @@ targets:
       - path: Logos
         type: folder
         buildPhase: resources
-      - path: Core/Runtime/Run/InlineScript.js
-        buildPhase: resources
       - path: Power/PowerService.swift
       - path: Power/PowerDaemon.swift
     dependencies:
       - target: OpenspotCore
+        embed: true
       - package: secp256k1
         product: P256K
       - package: Sparkle
@@ -289,6 +293,7 @@ targets:
       - path: Shell/Mac/SpotKeyLayouts.swift
     dependencies:
       - target: OpenspotCore
+        embed: false
       - package: secp256k1
         product: P256K
     info:
@@ -309,6 +314,7 @@ targets:
       path: QuickLook/OpenspotQuickLook.entitlements
       properties:
         com.apple.security.app-sandbox: true
+        com.apple.security.cs.disable-library-validation: true
         com.apple.security.files.user-selected.read-only: true
     settings:
       base:
@@ -363,6 +369,8 @@ targets:
       base:
         PRODUCT_NAME: openspot-views
         PRODUCT_BUNDLE_IDENTIFIER: dev.openspot.views
+        ENABLE_HARDENED_RUNTIME: NO
+        LD_RUNPATH_SEARCH_PATHS: '@executable_path @executable_path/PackageFrameworks'
         SKIP_INSTALL: YES
   OpenspotStandIn:
     type: tool
@@ -376,6 +384,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.openspot.standin
+        ENABLE_HARDENED_RUNTIME: NO
+        LD_RUNPATH_SEARCH_PATHS: '@executable_path @executable_path/PackageFrameworks'
   OpenspotTests:
     type: bundle.unit-test
     platform: macOS
@@ -405,8 +415,6 @@ targets:
       - path: Shell/Media/SpotMovieSession.swift
       - path: Shell/Media/MovieTrack+Format.swift
       - path: Shell/Media/MovieSample+Buffer.swift
-      - path: Core/Runtime/Run/InlineScript.js
-        buildPhase: resources
     dependencies:
       - target: OpenspotCore
       - package: secp256k1

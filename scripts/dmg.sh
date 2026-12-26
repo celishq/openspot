@@ -49,4 +49,4 @@ sync
 hdiutil detach "$mount" -quiet
 mount=
 rm -f "$dmg"
-hdiutil convert -quiet "$image" -format ULFO -o "$dmg"
+hdiutil convert -quiet "$image" -format ULMO -o "$dmg"
