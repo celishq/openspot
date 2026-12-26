@@ -17,7 +17,7 @@ struct SettingsFolderTable: View {
                     if pick.isApps {
                         SpotItemIcon(icon: .file(path), size: SpotTokens.listIconSize)
                     } else {
-                        Image(systemName: "folder.fill")
+                        Image(systemName: pick.isHome(path) ? "house.fill" : "folder.fill")
                             .foregroundStyle(.tint)
                     }
                     Text(pick.name(of: path))

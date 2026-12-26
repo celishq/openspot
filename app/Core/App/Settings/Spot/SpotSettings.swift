@@ -22,6 +22,7 @@ public struct SpotSettings: Equatable, Sendable {
     public let shortcuts: [SettingRow]
     public let actions: [SettingRow]
     public let reach: [SettingRow]
+    public let onlyReads: Bool
 
     init(_ rows: [SettingRow] = []) {
         let keys = rows.filter { $0.group == .shortcut }
@@ -33,6 +34,8 @@ public struct SpotSettings: Equatable, Sendable {
         shortcuts = keys.filter { $0.act == .open } + keys.filter { $0.act == .float } + keys.filter { $0.act != .open && $0.act != .float }
         actions = rows.filter { $0.group == .action }
         reach = rows.filter { $0.group == .reach }
+        let picks = rows.filter { $0.group == .own && ($0.kind == .files || $0.kind == .file) }
+        onlyReads = reach.isEmpty && !picks.isEmpty && picks.allSatisfy(\.isReadOnly)
     }
 
     private static func groups(of rows: [SettingRow]) -> [SettingGroup] {

@@ -9,6 +9,13 @@ protocol Disk {
     /// The app that saved a file it downloaded or took in, such as `Telegram` or `sharingd` for AirDrop, as macOS stamps
     /// it, or nil when no app stamped it.
     func source(of path: String) -> String?
+    func isFolder(_ path: String) -> Bool
+    /// The text of a small file, or nil when it is missing or can't be read.
+    func text(of path: String) -> String?
+    /// Whether a folder says that it can be made again: it holds a `CACHEDIR.TAG`, or Time Machine leaves it out.
+    func isCache(_ folder: String) -> Bool
+    /// Whether a folder is the top of a git repo.
+    func isRepo(_ folder: String) -> Bool
 }
 
 /// The Mac's own disk. A file's added date is the date it came into its folder, which a download, a move and a copy all
@@ -24,6 +31,24 @@ struct MacDisk: Disk {
         let values = try? URL(fileURLWithPath: path).resourceValues(forKeys: [.addedToDirectoryDateKey, .creationDateKey, .contentModificationDateKey])
         guard let values, let modified = values.contentModificationDate else { return nil }
         return Stamp(added: values.addedToDirectoryDate ?? values.creationDate ?? modified, modified: modified)
+    }
+
+    func isFolder(_ path: String) -> Bool {
+        var isFolder: ObjCBool = false
+        return FileManager.default.fileExists(atPath: path, isDirectory: &isFolder) && isFolder.boolValue
+    }
+
+    func text(of path: String) -> String? {
+        FileManager.default.contents(atPath: path).map { String(decoding: $0, as: UTF8.self) }
+    }
+
+    func isCache(_ folder: String) -> Bool {
+        getxattr(folder, "com.apple.metadata:com_apple_backup_excludeItem", nil, 0, 0, 0) > 0
+            || text(of: folder + "/CACHEDIR.TAG")?.hasPrefix("Signature: 8a477f597d28d172789f06886806bc55") == true
+    }
+
+    func isRepo(_ folder: String) -> Bool {
+        FileManager.default.fileExists(atPath: folder + "/.git")
     }
 
     func source(of path: String) -> String? {

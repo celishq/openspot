@@ -37,7 +37,12 @@ public struct FilePick: Equatable, Sendable {
         isApps ? "App" : takesFolders && takesFiles ? "Item" : takesFolders ? "Folder" : "File"
     }
 
-    public func name(of path: String) -> String {
+    public func isHome(_ path: String, home: String = NSHomeDirectory()) -> Bool {
+        path == Sandbox.home || path == home
+    }
+
+    public func name(of path: String, home: String = NSHomeDirectory()) -> String {
+        if isHome(path, home: home) { return "Home folder" }
         let last = (path as NSString).lastPathComponent
         return isApps ? (last as NSString).deletingPathExtension : last
     }

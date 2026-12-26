@@ -546,6 +546,27 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(pick.name(of: "/a/Downloads"), "Downloads")
     }
 
+    func testTheHomeFolderGoesByItsNameInAListOfFolders() {
+        let pick = FilePick(takes: ["folder"])
+
+        XCTAssertEqual(pick.name(of: "~"), "Home folder")
+        XCTAssertEqual(pick.name(of: "/Users/you", home: "/Users/you"), "Home folder")
+        XCTAssertTrue(pick.isHome("~"))
+        XCTAssertFalse(pick.isHome("/a/Downloads"))
+    }
+
+    func testOnlyASpotThatReadsItsPickedFoldersAndWritesNoneSaysSo() async throws {
+        let folders = "{ type = '[file]', takes = ['folder'], writes = false }"
+        try script("look", toml: "title = 'Look'\n[settings]\nfolders = \(folders)", "")
+        try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = '[file]'", "")
+        try script("both", toml: "title = 'Both'\nfiles = ['/a']\n[settings]\nfolders = \(folders)", "")
+        await read()
+
+        XCTAssertTrue(book.rows.settings(of: "look").onlyReads)
+        XCTAssertFalse(book.rows.settings(of: "shelf").onlyReads)
+        XCTAssertFalse(book.rows.settings(of: "both").onlyReads)
+    }
+
     func testAListOfFoldersIsARowOfPathsThatAFolderJoinsAndARemovalLeaves() async throws {
         try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = { type = '[file]', title = 'Folders' }", "")
         await read()

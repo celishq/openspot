@@ -3,7 +3,7 @@ import Foundation
 extension Manifest {
     public struct Parameter: Equatable, Sendable {
         static let inputKeys: Set<String> = ["type", "required", "default", "description", "options", "pattern"]
-        static let settingKeys: Set<String> = ["type", "options", "default", "title", "description", "icon", "takes", "pictures"]
+        static let settingKeys: Set<String> = ["type", "options", "default", "title", "description", "icon", "takes", "pictures", "writes"]
 
         public let name: String
         public let type: ValueType
@@ -17,6 +17,7 @@ extension Manifest {
         public let writes: Bool
         public var takes: [String] = []
         public private(set) var pictures: String?
+        public private(set) var isReadOnly = false
         var skipped: [String] = []
 
         init(name: String, value: ConfigDocument.Value?, keys: Set<String>, place: String) throws {
@@ -75,6 +76,13 @@ extension Manifest {
             if let value = fields["takes"] {
                 guard type.kind == .file else { throw fault("has takes, which only a file takes.") }
                 takes = try Self.takes(value, fault: fault)
+            }
+            switch fields["writes"] {
+            case nil: break
+            case .boolean(let flag):
+                guard type.kind == .file else { throw fault("has writes, which only a file takes.") }
+                isReadOnly = !flag
+            default: throw fault("takes true or false in writes.")
             }
             if let folder = try text("pictures") {
                 guard type == ValueType(.choice) else { throw fault("has pictures, which only a choice takes.") }

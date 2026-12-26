@@ -639,6 +639,7 @@ public final class SpotsModel {
 
     public func configChanged(_ change: ConfigChange, to sent: KeptConfig) {
         let next = files.config.readKept(unlessCurrent: sent)
+        let reached = runs.settings
         if next.config.stores != config.stores, let store = hubStore { Task { await store.read() } }
         if case .spots(let ids) = change {
             reload(patching: Set(ids), to: next)
@@ -655,7 +656,7 @@ public final class SpotsModel {
         }
         if case .value(let spot, _) = change { lightChange(of: spot) }
         if case .value(let spot, let caller) = change {
-            if caller != spot, let run = runsByID[spot], run.isWanted { run.show(need: .change) }
+            if let run = runsByID[spot], run.isWanted, caller != spot || run.spot.folders(in: reached) != run.spot.folders(in: runs.settings) { run.show(need: .change) }
         }
         runs.showSearchRows()
     }

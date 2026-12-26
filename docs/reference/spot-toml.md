@@ -317,6 +317,7 @@ keys:
 | `icon`        | A setting | The icon of its row.                                                    |
 | `pictures`    | A setting | For a `choice`: a folder of your spot with a picture of each option, named by the option, such as `looks/Sticker.jpg`, with `-` for a `/`. One beside it named `.dark`, such as `looks/Sticker.dark.jpg`, shows while the Mac is dark. |
 | `takes`       | A setting | The kinds of file that a `file` or `[file]` setting takes, in the words of [`takes`](#takes) of an action. `["app"]` picks apps, starting in Applications, and `["folder"]` only folders. Default: any file or folder. |
+| `writes`      | A setting | For a `file` or `[file]`: `false` lets your spot only read what people pick, and its page says so. Default: `true`, which lets it change the files too. |
 | `required`    | An input  | `true` when each call must give it. Default: `false`.                   |
 | `pattern`     | An input  | A regular expression that each value of a `url` or a `text` matches.    |
 
