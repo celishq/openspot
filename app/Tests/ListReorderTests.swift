@@ -5,20 +5,20 @@ import XCTest
 final class ListReorderTests: PanelCase {
     private var calls: URL { folder.appendingPathComponent("calls") }
 
-    private func openOrderedList(reorder: String = "reorder=order\\n", isRefused: Bool = false) async throws {
-        try script("list", toml: "title = 'List'\n\n\(TestSpot.sheet)", """
+    private func openOrderedList(reorder: String = "reorder=order\\n", newRow: Bool = false, isRefused: Bool = false) async throws {
+        try script("list", toml: "title = 'List'\n\n\(TestSpot.sheet)\(newRow ? "\n[actions.add]" : "")", """
         case "$1" in
           order)
             input=$(cat)
             field() { printf '%s\\n' "$input" | sed -n "s/^input\\.openspot\\.$1=//p"; }
             printf '%s,%s,%s\\n' "$(field item)" "$(field before)" "$(field after)" >> '\(calls.path)'
             \(isRefused ? "echo 'The order stays.' >&2; exit 1" : ":") ;;
-          *) printf 'box=list\\nrole=list\\n\(reorder)\\nitem=a\\nparent=list\\ntitle=A\\n\\nitem=b\\nparent=list\\ntitle=B\\n\\ntext=head\\nparent=list\\nclass=font-section\\nvalue=Work\\n\\nbox=work\\nparent=list\\n\\nitem=c\\nparent=work\\ntitle=C\\n' ;;
+          *) printf 'box=list\\nrole=list\\n\(newRow ? "new=add\\n" : "")\(reorder)\\nitem=a\\nparent=list\\ntitle=A\\n\\nitem=b\\nparent=list\\ntitle=B\\n\\ntext=head\\nparent=list\\nclass=font-section\\nvalue=Work\\n\\nbox=work\\nparent=list\\n\\nitem=c\\nparent=work\\ntitle=C\\n' ;;
         esac
         """)
         await openPanel()
         model.press("list")
-        try await wait("the open list") { self.model.openItems?.shown.count == 3 }
+        try await wait("the open list") { self.model.openItems?.shown.count == (newRow ? 4 : 3) }
     }
 
     private var order: [String]? {
@@ -65,6 +65,17 @@ final class ListReorderTests: PanelCase {
         model.closeSheet(moving: false)
 
         try await wait("the move") { self.sent() == ["a,,b"] }
+    }
+
+    func testCommandAndAnArrowStepOffARowThatCannotMove() async throws {
+        try await openOrderedList(reorder: "reorder=order\\n\\nbutton=add\\ntitle=New\\nscope=spot\\n", newRow: true)
+        XCTAssertEqual(model.openItems?.selectedItem?.isNewRow, true)
+
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "down", isCommand: true)))
+        XCTAssertEqual(model.openItems?.selectedItem?.run, "a")
+
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "down", isCommand: true)))
+        XCTAssertEqual(order?.suffix(3), ["b", "a", "c"])
     }
 
     func testAListWithNoReorderJumpsToItsEnd() async throws {

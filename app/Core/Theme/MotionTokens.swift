@@ -43,6 +43,8 @@ public enum MotionTokens {
     public static let answerPause = 0.15
     public static let searchPause: TimeInterval = 0.2
     public static let scrollRest: TimeInterval = 0.1
+    public static let edgeScrollPause: TimeInterval = 1 / 60
+    public static let edgeScrollStep = 6.0
     public static var hoverIntent: TimeInterval { 0.12 * slow }
 
     public static let cardShare = 0.5

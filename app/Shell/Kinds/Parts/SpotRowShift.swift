@@ -6,6 +6,9 @@ struct SpotRowShift: ViewModifier {
     let line: RowDrag.Line
 
     func body(content: Content) -> some View {
-        content.modifier(SpotRowLift(isLifted: drag.run.map { line == .row($0) } == true, shift: drag.offset(of: line)))
+        let shift = drag.offset(of: line)
+        content
+            .opacity(drag.run.map { line == .row($0) } == true ? 0 : 1)
+            .visualEffect { effect, _ in effect.offset(y: shift) }
     }
 }

@@ -89,7 +89,7 @@ struct SpotItemsView: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) { group(list.scrollingRows) }
                 .modifier(ItemsFollow(selection: selected, items: list.shown, proxy: proxy))
-                .modifier(SpotArrowScroll(nudge: { [list] in list.nudge }, searches: 0, row: SpotTokens.listRow + SpotTokens.listRowGap, onEdges: { [host] in host.scrolled(toTop: $0, toEnd: $1) }))
+                .modifier(SpotArrowScroll(nudge: { [list] in list.nudge }, searches: 0, row: SpotTokens.listRow + SpotTokens.listRowGap, onEdges: { [host] in host.scrolled(toTop: $0, toEnd: $1) }, shared: drag.scroll))
                 .onChange(of: list.landedSearches) {
                     guard let run = list.scrollingRows.items.first?.run else { return }
                     DispatchQueue.main.async { proxy.scrollTo(run, anchor: .top) }
@@ -103,7 +103,7 @@ struct SpotItemsView: View {
                 .safeAreaPadding(.top, SpotTokens.padding)
                 .safeAreaPadding(.bottom, bottomInset)
                 .modifier(ItemsFollow(selection: selected, items: list.shown, proxy: proxy))
-                .modifier(SpotArrowScroll(nudge: { [list] in list.nudge }, searches: 0, row: SpotTokens.listRow + SpotTokens.listRowGap, onEdges: { [host] in host.scrolled(toTop: $0, toEnd: $1) }))
+                .modifier(SpotArrowScroll(nudge: { [list] in list.nudge }, searches: 0, row: SpotTokens.listRow + SpotTokens.listRowGap, onEdges: { [host] in host.scrolled(toTop: $0, toEnd: $1) }, shared: drag.scroll))
                 .onChange(of: list.landedSearches) {
                     guard let run = list.shown.first?.run else { return }
                     DispatchQueue.main.async { proxy.scrollTo(run, anchor: .top) }
@@ -127,9 +127,16 @@ struct SpotItemsView: View {
             guard drag.run == nil else { return }
             host.point(at: place.flatMap { group.item(at: $0.y) }, moved: moved)
         }))
-        .simultaneousGesture(DragGesture(minimumDistance: SpotTokens.menuDragStart).onChanged { [list, drag] pull in
-            drag.follow(pull.translation.height) {
-                group.item(at: pull.startLocation.y).flatMap { $0.file == nil ? list.drag(of: $0.run) : nil }
+        .overlay(alignment: .top) {
+            if group.place == .scrolling {
+                SpotHeldRow(drag: drag) { run in
+                    if let item = group.items.first(where: { $0.run == run }) { rowLabel(item) }
+                }
+            }
+        }
+        .simultaneousGesture(DragGesture(minimumDistance: SpotTokens.menuDragStart, coordinateSpace: .scrollView).onChanged { [list, drag] pull in
+            drag.follow(pull) { y in
+                group.item(at: y).flatMap { $0.file == nil ? list.drag(of: $0.run) : nil }
             }
         }.onEnded { [host, drag] _ in
             drag.land { host.move($0) }
@@ -170,7 +177,6 @@ struct SpotItemsView: View {
                 }
                 .onAppear { [host] in if item.run == nearEnd { host.nearsEnd() } }
             }
-            .modifier(SpotRowDepth(drag: drag, run: item.run))
         }
     }
 

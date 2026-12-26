@@ -26,6 +26,11 @@ final class RowDragTests: XCTestCase {
         XCTAssertEqual(drag.offset(of: .head("c")), -row)
     }
 
+    func testAHeldRowIsDrawnFromItsOwnPlace() throws {
+        XCTAssertEqual(try drag("b", by: 0).top, row)
+        XCTAssertEqual(try drag("c", by: 0).top, 2 * row + head)
+    }
+
     func testADragStaysInsideTheList() throws {
         XCTAssertEqual(try drag("b", by: -10 * row).rest, -row)
         XCTAssertEqual(try drag("a", by: 100 * row).move, RowMove(item: "a", place: .after("d")))

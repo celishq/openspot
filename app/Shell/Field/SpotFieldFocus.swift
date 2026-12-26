@@ -45,7 +45,9 @@ struct SpotFieldFocus: View {
     }
 
     private func showCaret() {
-        DispatchQueue.main.async { (NSApp.keyWindow as? SpotsPanel)?.showCaret() }
+        DispatchQueue.main.async {
+            if isFocused.wrappedValue { (NSApp.keyWindow as? SpotsPanel)?.showCaret() }
+        }
     }
 
     private func takeKeys() {

@@ -64,6 +64,10 @@ public struct RowDrag: Equatable, Sendable {
         to
     }
 
+    public var top: CGFloat {
+        slots[from].middle - SpotTokens.listRow / 2
+    }
+
     public var rest: CGFloat {
         travel(to: to)
     }
@@ -78,8 +82,7 @@ public struct RowDrag: Equatable, Sendable {
     }
 
     public func offset(of line: Line) -> CGFloat {
-        if line == .row(run) { return lift }
-        guard to != from, let index = slots.firstIndex(where: { $0.line == line }) else { return 0 }
+        guard to != from, line != .row(run), let index = slots.firstIndex(where: { $0.line == line }) else { return 0 }
         if index > from, index <= to { return -slots[from].step }
         if index >= to, index < from { return slots[from].step }
         return 0

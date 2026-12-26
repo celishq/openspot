@@ -316,7 +316,11 @@ extension SpotsModel {
     }
 
     func moveRow(by step: Int, in run: SpotRun?) -> Bool {
-        guard let run, let item = run.selectedItem, let drag = run.list.drag(of: item.run) else { return false }
+        guard let run, run.list.isMovable else { return false }
+        guard let item = run.selectedItem, let drag = run.list.drag(of: item.run) else {
+            run.list.moveLine(by: step)
+            return true
+        }
         if let move = drag.stepped(by: step)?.move { run.move(move) }
         return true
     }
