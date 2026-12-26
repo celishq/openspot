@@ -2,7 +2,8 @@ import Foundation
 
 extension SpotsModel {
     public func press(_ key: GlobalKey, isHeld: Bool = false) {
-        if key.act == .float, isHeld, floatHold?.spot == key.spot, tapFloat() { return }
+        if key.act == .float, isHeld, floatHold?.spot == key.spot, tapFloat() { return cycleFloat() }
+        liftFloatKey()
         floatHold = nil
         defer { if key.act == .float, isHeld { holdFloat(key) } }
         asOnePress {

@@ -443,6 +443,7 @@ public final class SpotsModel {
     @ObservationIgnored public let settingsBook = SettingsBook()
     @ObservationIgnored private(set) var assignedKeys = SharedKeys()
     @ObservationIgnored var floatHold: FloatHold?
+    @ObservationIgnored var floatCycle: Task<Void, Never>?
 
     public init(host: SpotsHost, files: AppPlaces = .standard, runs: SpotRuns? = nil) {
         self.host = host

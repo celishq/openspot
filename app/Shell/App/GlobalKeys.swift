@@ -67,9 +67,11 @@ final class GlobalKeys {
         var faults: [String] = []
         for key in wanted where held[key] == nil {
             guard case .key(let shortcut) = key.trigger else { continue }
-            let registration = HotKey.register(shortcut) { [weak self] in
+            let registration = HotKey.register(shortcut, release: { [model] in
+                MainActor.assumeIsolated { model.liftFloatKey() }
+            }, action: { [weak self] in
                 MainActor.assumeIsolated { self?.press(key, holding: shortcut) }
-            }
+            })
             if let registration {
                 held[key] = registration
             } else {

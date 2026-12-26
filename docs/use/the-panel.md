@@ -40,7 +40,7 @@ A spot can also show in the menu bar, on the desktop, in the search, or in a sma
 on its card, and turn on the places you want under Where It Shows and Search. The shortcut of a float is under Shortcuts.
 
 To open a float, press its shortcut. To pick an item fast, hold the shortcut's modifier keys, press its last key until the item
-is selected, then let go.
+is selected, then let go. If you keep the last key down too, the selection moves by itself until you let go of that key.
 
 ## Put a card on the desktop
 

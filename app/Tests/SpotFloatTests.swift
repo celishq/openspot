@@ -64,6 +64,30 @@ final class SpotFloatTests: PanelCase {
         XCTAssertEqual(host.landings, ["picker"])
     }
 
+    func testAKeyThatStaysDownMovesThePickByItselfAndLoopsUntilItIsLetGo() async throws {
+        try await floatPicker()
+        let picked = { self.model.runsByID["picker"]?.list.selectedItem?.title }
+
+        model.press(try key("picker"), isHeld: true)
+        try await wait("the floating picker") { model.runsByID["picker"]?.list.shown.count == 3 }
+        for (pause, title) in [(FloatHold.cycleDelay, "B"), (FloatHold.cyclePause, "C"), (FloatHold.cyclePause, "A"), (FloatHold.cyclePause, "B")] {
+            try await wait("the pause before \(title)") { clock.isSleeping(for: pause) }
+            clock.advance(by: pause)
+            try await wait("the pick of \(title)") { picked() == title }
+        }
+        try await wait("the next pause") { clock.isSleeping(for: FloatHold.cyclePause) }
+        model.liftFloatKey()
+        try await wait("the end of the cycle") { !clock.isSleeping(for: FloatHold.cyclePause) }
+        XCTAssertEqual(picked(), "B")
+        XCTAssertEqual(host.confirms, [])
+
+        model.press(try key("picker"), isHeld: true)
+        XCTAssertEqual(picked(), "C")
+        model.releaseFloatKey()
+        try await wait("the paste") { host.confirms == ["Pasted c"] }
+        try await wait("no cycle after the release") { !clock.isSleeping(for: FloatHold.cycleDelay) }
+    }
+
     func testAHeldKeyStopsOnEachRowAndLoopsFromTheLastBackToTheFirst() async throws {
         try script("picker", toml: "", """
         \(TestSpot.event)
