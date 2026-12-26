@@ -119,6 +119,7 @@ extension SpotsModel {
         await reload()
         runsByID[SharedSpot.id]?.show(need: .change)
         if openSheetID != SharedSpot.id { open(SharedSpot.id) }
+        await runs.opening.waitForStart(of: SharedSpot.id)
     }
 
     @concurrent

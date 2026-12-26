@@ -15,6 +15,10 @@ class PanelCase: XCTestCase, FolderCase {
         0.2
     }
 
+    var answerPause: TimeInterval {
+        MotionTokens.answerPause
+    }
+
     var motionLength: TimeInterval? {
         nil
     }
@@ -75,7 +79,7 @@ class PanelCase: XCTestCase, FolderCase {
 
     func runs(files: AppPlaces) -> SpotRuns {
         let host = host!
-        return SpotRuns(environment: runEnvironment, opening: SheetOpening(motionLength: motionLength), clock: runClock, stopPause: stopPause, prepare: { await host.prepare($0, glyphs: $1) }, timeline: files.timeline)
+        return SpotRuns(environment: runEnvironment, opening: SheetOpening(answerPause: answerPause, motionLength: motionLength), clock: runClock, stopPause: stopPause, prepare: { await host.prepare($0, glyphs: $1) }, timeline: files.timeline)
     }
 
     func launch() {

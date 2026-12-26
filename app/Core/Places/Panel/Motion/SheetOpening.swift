@@ -13,7 +13,15 @@ public final class SheetOpening {
     }
     private var frameWaits: [CheckedContinuation<Void, Never>] = []
     private var motionSerial = 0
-    private var held: (id: String, start: () -> Void)?
+    private var held: (id: String, start: () -> Void)? {
+        didSet {
+            guard held?.id != oldValue?.id else { return }
+            let waits = startWaits
+            startWaits = []
+            waits.forEach { $0.resume() }
+        }
+    }
+    private var startWaits: [CheckedContinuation<Void, Never>] = []
     private var pause: Task<Void, Never>?
 
     public init(answerPause: TimeInterval = MotionTokens.answerPause, motionLength: TimeInterval? = nil) {
@@ -23,6 +31,10 @@ public final class SheetOpening {
 
     var waitingFrames: Int {
         frameWaits.count
+    }
+
+    var waitingStarts: Int {
+        startWaits.count
     }
 
     public var motionLength: TimeInterval {
@@ -52,6 +64,12 @@ public final class SheetOpening {
         pause?.cancel()
         pause = nil
         return held.start
+    }
+
+    func waitForStart(of id: String) async {
+        while held?.id == id {
+            await withCheckedContinuation { startWaits.append($0) }
+        }
     }
 
     func waitForMotion(of id: String) async {

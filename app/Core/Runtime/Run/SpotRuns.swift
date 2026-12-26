@@ -103,6 +103,7 @@ public final class SpotRuns {
     @ObservationIgnored private(set) var processes: [ScriptProcess] = []
     @ObservationIgnored var jobs: [String: (process: ScriptProcess, stamp: FileStamp?, turn: Int)] = [:]
     @ObservationIgnored var turns: [String: Int] = [:]
+    @ObservationIgnored var newestJobs: [String: Int] = [:]
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
     @ObservationIgnored var searchRowsChange = 0
@@ -240,6 +241,7 @@ public final class SpotRuns {
         let id = run.spot.id
         byID[id] = nil
         turns[id] = nil
+        newestJobs[id] = nil
         if run.isOpen { onReport(id, .closed) }
         hung.remove(id)
         if floating.remove(id) != nil { onReport(id, .landed) }
@@ -557,7 +559,7 @@ public final class SpotRuns {
         let turn = (turns[spot] ?? 0) + 1
         turns[spot] = turn
         process.onLateFrame { [weak self] frame in
-            Task { @MainActor in await self?.took(late: frame, of: spot, turn: turn) }
+            Task { @MainActor in await self?.took(late: frame, of: spot, stamp: stamp, turn: turn) }
         }
         process.onJob { [weak self, weak process] in
             Task { @MainActor in if let process { self?.took(job: process, of: spot, stamp: stamp, turn: turn) } }

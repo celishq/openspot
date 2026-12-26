@@ -98,7 +98,7 @@ final class AlertsChannelTests: PanelCase {
 
         try await wait("the answer") { self.answers() == ["button=approve\n"] }
         try await wait("the empty card") { self.pages().isEmpty }
-        XCTAssertEqual(waitingAnswers(), 0)
+        try await wait("the empty outbox") { self.waitingAnswers() == 0 }
     }
 
     func testAPlainTextTellsWithItsFirstLineAsTheTitle() async throws {
@@ -249,7 +249,7 @@ final class AlertsChannelTests: PanelCase {
         try await press("return", isCommand: true)
 
         try await wait("the words") { self.toasts.contains { $0.hasPrefix("Your answer to CI wasn't sent.") } }
-        XCTAssertEqual(waitingAnswers(), 0)
+        try await wait("the empty outbox") { self.waitingAnswers() == 0 }
     }
 
     func testAnAnswerThatCannotReachTheServerWaitsAndGoesAgain() async throws {

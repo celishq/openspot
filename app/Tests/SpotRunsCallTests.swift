@@ -188,6 +188,37 @@ final class SpotRunsCallTests: SpotRunsCase {
         try await wait("the rows of the second job") { sheet.list.shown.map(\.title) == ["B2"] }
     }
 
+    func testAnOlderJobThatPrintsAfterTheNewestOneEndedLeavesItsCard() async throws {
+        try script(toml: "", """
+        case "$1" in
+          show) printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press)
+            if [ "$(grep -c '^press' '\(path("log"))')" = 1 ]; then
+              ( trap '' TERM; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'frame=\\ntitle=2\\n\\nitem=b\\ntitle=B1\\n---\\n'; echo done >> '\(path("log"))' ) &
+            else
+              ( sleep 0.3; printf 'frame=\\ntitle=2\\n\\nitem=b\\ntitle=B2\\n---\\n' ) &
+            fi ;;
+        esac
+        """)
+        runs = SpotRuns(environment: environment, stopPause: 60)
+        let sheet = try sheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the first job") { self.runs.hasJob(sheet.spot.id) }
+        let first = try XCTUnwrap(runs.jobs[sheet.spot.id]?.process)
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the end of the second job") { sheet.list.shown.map(\.title) == ["B2"] && !self.runs.hasJob(sheet.spot.id) }
+        let end = expectation(description: "the end of the first job")
+        first.onGroupEnd { end.fulfill() }
+
+        FileManager.default.createFile(atPath: path("gate"), contents: nil)
+
+        await fulfillment(of: [end], timeout: 30)
+        XCTAssertEqual(log().last, "done")
+        XCTAssertEqual(sheet.list.shown.map(\.title), ["B2"])
+    }
+
     func testWhatAJobWritesToStderrAfterItsAnswerGoesToTheTimelineOfItsSpot() async throws {
         try script(toml: "", """
         case "$1" in
