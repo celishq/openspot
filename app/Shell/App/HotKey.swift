@@ -10,6 +10,7 @@ enum HotKey {
     private struct Held {
         let shortcut: Shortcut
         let action: () -> Void
+        let release: () -> Void
         var reference: EventHotKeyRef?
     }
 
@@ -19,13 +20,13 @@ enum HotKey {
     nonisolated(unsafe) private static var pausedMode: UnsafeMutableRawPointer?
     nonisolated(unsafe) private(set) static var isPaused = false
 
-    static func register(_ shortcut: Shortcut, action: @escaping () -> Void) -> Registration? {
+    static func register(_ shortcut: Shortcut, release: @escaping () -> Void = {}, action: @escaping () -> Void) -> Registration? {
         installHandler()
         let id = nextID
         nextID += 1
         let reference = isPaused ? nil : add(shortcut, id: id)
         guard isPaused || reference != nil else { return nil }
-        held[id] = Held(shortcut: shortcut, action: action, reference: reference)
+        held[id] = Held(shortcut: shortcut, action: action, release: release, reference: reference)
         return Registration(id: id)
     }
 
@@ -71,7 +72,7 @@ enum HotKey {
     private static func installHandler() {
         guard !isInstalled else { return }
         isInstalled = true
-        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        let specs = [kEventHotKeyPressed, kEventHotKeyReleased].map { EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32($0)) }
         InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
             var id = EventHotKeyID()
             GetEventParameter(
@@ -83,8 +84,9 @@ enum HotKey {
                 nil,
                 &id
             )
-            HotKey.held[id.id]?.action()
+            let key = HotKey.held[id.id]
+            if GetEventKind(event) == UInt32(kEventHotKeyReleased) { key?.release() } else { key?.action() }
             return noErr
-        }, 1, &spec, nil, nil)
+        }, specs.count, specs, nil, nil)
     }
 }

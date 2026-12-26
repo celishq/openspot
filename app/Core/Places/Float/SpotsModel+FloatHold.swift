@@ -15,9 +15,28 @@ extension SpotsModel {
 
     func holdFloat(_ key: GlobalKey) {
         floatHold = runs.floating.contains(key.spot) ? FloatHold(spot: key.spot, since: runs.clock.now()) : nil
+        if floatHold != nil { cycleFloat() }
+    }
+
+    func cycleFloat() {
+        floatCycle?.cancel()
+        floatCycle = Task { [weak self, sleep = runs.clock.sleep] in
+            var pause = FloatHold.cycleDelay
+            while (try? await sleep(.seconds(pause), nil)) != nil, !Task.isCancelled, let self, let hold = floatHold {
+                pause = FloatHold.cyclePause
+                if runs.floating.contains(hold.spot), runsByID[hold.spot]?.list.shown.isEmpty == true { continue }
+                guard tapFloat() else { return }
+            }
+        }
+    }
+
+    public func liftFloatKey() {
+        floatCycle?.cancel()
+        floatCycle = nil
     }
 
     public func releaseFloatKey() {
+        liftFloatKey()
         guard let hold = floatHold else { return }
         floatHold = nil
         guard runs.floating.contains(hold.spot), hold.pastes(at: runs.clock.now()) else { return }
