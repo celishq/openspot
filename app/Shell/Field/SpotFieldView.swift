@@ -151,9 +151,9 @@ struct SpotFieldView: View {
         SpotTokens.halo + top.fieldY - (SpotTokens.cell - SpotTokens.listRow) / 2
     }
     static var sheetGlyphLeft: CGFloat { SpotTokens.halo + 2 * SpotTokens.padding + (SpotTokens.listIconSize - SpotTokens.glyph) / 2 }
-    static var sheetTextLeft: CGFloat { SpotTokens.halo + 2 * SpotTokens.padding + SpotTokens.listIconSize + SpotTokens.fieldTextGap }
+    static var sheetTextLeft: CGFloat { SpotTokens.halo + SpotTokens.padding + SpotTokens.rowTextLeft }
     static var sheetRadius: CGFloat { SurfaceEdge.sheet.inner().radius }
-    static var fieldTextWidth: CGFloat { SpotTokens.panelWidth - 4 * SpotTokens.padding - SpotTokens.listIconSize - SpotTokens.fieldTextGap }
+    static var fieldTextWidth: CGFloat { SpotTokens.panelWidth - 3 * SpotTokens.padding - SpotTokens.rowTextLeft }
 
     private var lines: Int {
         isInSheet ? 1 : SpotTokens.fieldLineLimit
@@ -167,7 +167,7 @@ struct SpotFieldView: View {
         rect.maxX - SpotTokens.attachmentEdge - SpotTokens.attachmentStack(count: AttachmentStack.pile)
     }
 
-    static var panelTextLeft: CGFloat { SpotTokens.halo + SpotTokens.padding + SpotTokens.glyph + SpotTokens.fieldTextGap }
+    static var panelTextLeft: CGFloat { SpotTokens.halo + SpotTokens.cardTextLeft }
 
     private var fieldTextLeft: CGFloat {
         isInSheet ? Self.sheetTextLeft : Self.panelTextLeft
@@ -181,15 +181,13 @@ struct SpotFieldView: View {
                     if !isInSheet { model.takeFieldRoom(max(0, height - SpotType.inputLine)) }
                 }
                 .focused($isFocused)
-                .padding(.horizontal, isInSheet && isFocused ? -SpotTokens.fieldCaretRoom : 0)
     }
 
     private var promptLayer: some View {
         let top = isInSheet ? Self.sheetTop(top: model.fieldTop) : SpotTokens.halo
-        let left = fieldTextLeft + SpotTokens.fieldPromptGap
         return promptWords
             .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
-            .offset(x: left, y: top)
+            .offset(x: fieldTextLeft, y: top)
             .frame(width: SpotTokens.windowWidth, height: SpotTokens.sevenRowHeight, alignment: .topLeading)
             .morph(showsField ? 1 : 0, opacity: { SheetMorph.sheetOpacity(at: $0) })
             .modifier(SpotShownFade(

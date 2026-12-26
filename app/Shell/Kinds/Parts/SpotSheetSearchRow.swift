@@ -6,7 +6,7 @@ struct SpotSheetSearchRow: View {
     let word: String
 
     var body: some View {
-        HStack(spacing: SpotTokens.fieldTextGap) {
+        HStack(spacing: SpotTokens.wordsGap) {
             Image(systemName: "magnifyingglass")
                 .modifier(SpotSecondaryText())
                 .frame(width: SpotTokens.listIconSize)

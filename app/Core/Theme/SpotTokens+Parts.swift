@@ -5,7 +5,6 @@ extension SpotTokens {
     public static let aliasGap: CGFloat = 6
     public static let fieldTextGap: CGFloat = 8
     public static let fieldCaretRoom: CGFloat = 3
-    public static let fieldPromptGap: CGFloat = 1
     public static let tipGap: CGFloat = 4
     public static let tipWidth: CGFloat = 280
     public static let tipLines = 4
@@ -178,7 +177,7 @@ extension SpotTokens {
     }
 
     public static var attachmentFit: Int {
-        let room = panelWidth - 2 * padding - glyph - fieldTextGap + attachmentSpreadGap
+        let room = panelWidth - padding - cardTextLeft + attachmentSpreadGap
         return max(AttachmentStack.pile, min(AttachmentStack.limit, Int(room / (attachmentCard + attachmentSpreadGap))))
     }
 
