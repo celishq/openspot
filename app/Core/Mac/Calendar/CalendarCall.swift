@@ -20,12 +20,29 @@ enum CalendarCall: NounCall {
     ])
 
     func work(in context: CallContext) -> CommandAPI.Work? {
-        let calendar = context.calendar
-        return switch self {
-        case .events(let days, let hidden, let isAll): calendar.events(days: days, hiding: hidden, isAll: isAll, isInShow: context.isInShow)
-        case .calendars: calendar.calendars(isInShow: context.isInShow)
-        case .add(let words, let isDry): calendar.add(words, isDry: isDry, isInShow: context.isInShow)
-        case .show(let id): calendar.show(id, isInShow: context.isInShow)
+        let (mac, store, isInShow) = (context.mac, context.events, context.isInShow)
+        return CommandAnswer.work {
+            let events = { try Events(store: store.open(), isInShow: isInShow) }
+            switch self {
+            case .events(let days, let hidden, let isAll): return try await events().events(days: days, hiding: hidden, isAll: isAll)
+            case .calendars: return try await events().calendars()
+            case .add(let words, let isDry): return try await events().add(words, isDry: isDry)
+            case .show(let id):
+                let day = try await events().day(of: id)
+                do {
+                    try await Mac.part(mac.calendar, "calendar").show(day)
+                } catch {
+                    throw Self.refusal(of: SpotError.reason(of: error))
+                }
+                return ""
+            }
         }
+    }
+
+    private static let refusedAutomation = "(-1743)"
+
+    private static func refusal(of said: String) -> SpotError {
+        guard said.contains(refusedAutomation) else { return .failed(1, "Openspot cannot open Calendar. \(said)") }
+        return .failed(1, "Openspot cannot open Calendar. Allow Openspot to control Calendar in \(MacAccess.automation.place), then try again.", fix: MacAccess.automation.pane)
     }
 }

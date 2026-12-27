@@ -33,11 +33,14 @@ final class CalendarShowTests: XCTestCase {
         let event = Event(id: "daily", title: "Standup", start: start, end: start.addingTimeInterval(900), isAllDay: false, calendar: work, location: nil, url: nil, notes: nil)
         let id = try id(try await events(FakeEventStore(events: [event])).events(days: 3, hiding: []))
         let answer = { (said: String) in
-            await CalendarCalls(mac: FakeCalendar(made: { FakeEventStore(events: [event]) }, shown: { _ in throw SpotError.failed(1, said) })).show(id, isInShow: false)()
+            let mac = Mac(calendar: FakeCalendar(made: { FakeEventStore(events: [event]) }, shown: { _ in throw SpotError.failed(1, said) }))
+            let words = ["calendar", "show", id]
+            let call = try XCTUnwrap(CommandLineCall(arguments: words, environment: [:]))
+            return try await XCTUnwrap(CommandAPI(mac: mac, places: .test()).work(for: call, request: .test(words)))()
         }
 
-        let refused = await answer("590:599: execution error: Not authorized to send Apple events to Calendar. (-1743)")
-        let broken = await answer("590:599: execution error: Calendar got an error: Application isn’t running. (-600)")
+        let refused = try await answer("590:599: execution error: Not authorized to send Apple events to Calendar. (-1743)")
+        let broken = try await answer("590:599: execution error: Calendar got an error: Application isn’t running. (-600)")
 
         XCTAssertEqual(refused.errors, "Openspot cannot open Calendar. Allow Openspot to control Calendar in Privacy & Security › Automation, then try again.\n")
         XCTAssertEqual(refused.output, "link=\(MacAccess.automation.pane?.absoluteString ?? "")\n")

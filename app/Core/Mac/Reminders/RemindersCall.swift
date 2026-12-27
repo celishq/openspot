@@ -39,17 +39,26 @@ enum RemindersCall: NounCall {
         CommandVerb("show", "[<id>]", rule: CallRule(use: .reminders, used: "opened Reminders", inShow: .changes("opens Reminders"))) { $0.none ? Self.show(id: nil) : $0.one.map { Self.show(id: $0) } }
     ])
 
+    private static let app = URL(string: "x-apple-reminderkit://")!
+
     func work(in context: CallContext) -> CommandAPI.Work? {
-        let reminders = context.reminders
-        return switch self {
-        case .due(let days, let hidden): reminders.due(days: days, hiding: hidden, isInShow: context.isInShow)
-        case .lists: reminders.lists(isInShow: context.isInShow)
-        case .add(let words, let isDry, let fields): reminders.add(words, isDry: isDry, fields: fields, isInShow: context.isInShow)
-        case .open(let list): reminders.open(in: list, isInShow: context.isInShow)
-        case .remove(let id): reminders.remove(id, isInShow: context.isInShow)
-        case .done(let id, let isDone): reminders.done(id, isDone, isInShow: context.isInShow)
-        case .move(let id, let words, let isDry, let isAlerted): reminders.move(id, to: words, isDry: isDry, isAlerted: isAlerted, isInShow: context.isInShow)
-        case .show(let id): reminders.show(id, isInShow: context.isInShow)
+        let (mac, store, isInShow) = (context.mac, context.reminders, context.isInShow)
+        return CommandAnswer.work {
+            let reminders = { try Reminders(store: store.open(), isInShow: isInShow) }
+            switch self {
+            case .due(let days, let hidden): return try await reminders().due(days: days, hiding: hidden)
+            case .lists: return try await reminders().lists()
+            case .add(let words, let isDry, let fields): return try await reminders().add(words, isDry: isDry, fields: fields)
+            case .open(let list): return try await reminders().open(in: list)
+            case .remove(let id): return try await reminders().remove(id)
+            case .done(let id, let isDone): return try await reminders().done(id, isDone)
+            case .move(let id, let words, let isDry, let isAlerted): return try await reminders().move(id, to: words, isDry: isDry, isAlerted: isAlerted)
+            case .show(let id):
+                var link = Self.app
+                if let id { link = try await reminders().link(of: id) }
+                guard try await Mac.part(mac.reminders, "reminders").open(link) else { throw SpotError.failed(1, "Openspot cannot open Reminders, so it cannot show \(id ?? "your lists").") }
+                return ""
+            }
         }
     }
 }

@@ -10,8 +10,8 @@ public final class CommandAPI: @unchecked Sendable {
     let places: AppPlaces
     let account: Account?
     private(set) weak var runs: SpotRuns?
-    private let calendar: CalendarCalls
-    private let reminders: RemindersCalls
+    private let events: KeptStore<any EventStore>
+    private let reminders: KeptStore<any ReminderStore>
     let nouns: [CommandNoun]
 
     public init(mac: Mac, places: AppPlaces, raise: (@Sendable (AppSignal) async -> Void)? = nil, app: (any RunningApp)? = nil, runs: SpotRuns? = nil, nouns: [CommandNoun] = CommandNoun.all) {
@@ -22,8 +22,8 @@ public final class CommandAPI: @unchecked Sendable {
         self.raise = raise
         self.app = app
         self.nouns = nouns
-        calendar = CalendarCalls(mac: mac.calendar)
-        reminders = RemindersCalls(mac: mac.reminders)
+        events = KeptStore({ try Mac.part(mac.calendar, "calendar").store() }, access: { $0.access() })
+        reminders = KeptStore({ try Mac.part(mac.reminders, "reminders").store() }, access: { $0.access() })
     }
 
     public func request(_ request: CommandRequest, from peer: pid_t) -> CommandRequest {
@@ -109,7 +109,7 @@ public final class CommandAPI: @unchecked Sendable {
         let (spot, reason) = values(of: request)
         let work = call.call.work(in: CallContext(
             mac: mac, api: self, request: request, places: places, app: app, runs: runs, account: account, secrets: places.secrets, trash: places.trash, raise: raise, caller: caller,
-            spot: spot, isInShow: reason != nil, stdin: stdin, output: output, calendar: calendar, reminders: reminders, nouns: nouns
+            spot: spot, isInShow: reason != nil, stdin: stdin, output: output, events: events, reminders: reminders, nouns: nouns
         ))
         guard let work, let spotCaller = request.caller, caller != nil else { return work }
         let limit = call.rule.waitsOnPerson ? spotCaller.limit : nil
