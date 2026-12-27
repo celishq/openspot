@@ -147,7 +147,7 @@ struct Toolbar: View {
             }
         }
         .padding(5)
-        .glassEffect(.regular, in: Capsule())
+        .glass(in: Capsule())
         .shadow(color: .black.opacity(0.14), radius: 10, y: 3)
     }
 }
@@ -181,7 +181,7 @@ struct Corner: View {
             step("arrow.uturn.forward", "Redo  ⇧⌘Z", enabled: studio.canRedo) { studio.redo() }
         }
         .padding(.horizontal, 3)
-        .glassEffect(.regular.interactive(), in: Capsule())
+        .glass(in: Capsule(), interactive: true)
         .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
     }
 
@@ -387,7 +387,7 @@ struct Latch: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .glassEffect(drawer.open ? .identity : .regular.interactive(), in: Capsule())
+        .glass(in: Capsule(), interactive: true, shown: !drawer.open)
         .shadow(color: .black.opacity(drawer.open ? 0 : 0.08), radius: 6, y: 2)
         .tip(drawer.open ? "Hide boards  ⌃⌘S" : "Show boards  ⌃⌘S", below: true)
     }
@@ -397,7 +397,7 @@ struct Latch: View {
 struct Raised: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .glass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .shadow(color: .black.opacity(0.14), radius: 10, y: 3)
     }
 }

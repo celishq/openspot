@@ -2,7 +2,7 @@ name: Openspot
 options:
   bundleIdPrefix: dev.openspot
   deploymentTarget:
-    macOS: "26.0"
+    macOS: "15.0"
 configs:
   Debug: debug
   Release: release
@@ -95,7 +95,7 @@ targets:
         CFBundleDisplayName: $(PRODUCT_NAME)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        LSMinimumSystemVersion: "26.0"
+        LSMinimumSystemVersion: "15.0"
         LSUIElement: true
         LSEnvironment:
           MallocLargeCache: "0"
@@ -282,6 +282,7 @@ targets:
           - NodeSpotView.swift
       - path: Shell/Media
       - path: Shell/Node
+      - path: Shell/OlderMac
       - path: Shell/Pages
       - path: Shell/Readme
       - path: Shell/SpotPage
@@ -302,7 +303,7 @@ targets:
         CFBundleDisplayName: Openspot
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        LSMinimumSystemVersion: "26.0"
+        LSMinimumSystemVersion: "15.0"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.quicklook.preview
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SpotFilePreview

@@ -3,6 +3,7 @@ title = "Liquid battery"
 icon = "battery.100"
 detail = "Your battery as a liquid"
 views = ["liquid.swift"]
+macos = "15"
 
 [on]
 "openspot.panel.open" = true

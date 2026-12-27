@@ -3,6 +3,7 @@ title = "Doom"
 icon = "gamecontroller"
 detail = "Play the first episode of Doom"
 views = ["screen.swift"]
+macos = "15"
 
 [uses]
 network = "Downloads the first episode once."

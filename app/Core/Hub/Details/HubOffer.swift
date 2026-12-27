@@ -2,6 +2,7 @@ import Foundation
 
 public enum HubOffer: Equatable, Sendable {
     case get
+    case needs(MacVersion)
     case openInSpots
     case update
     case allow(String)
@@ -9,9 +10,17 @@ public enum HubOffer: Equatable, Sendable {
     case judged(StoreVerdict)
     case publish(Int?)
 
+    public var isShownOnly: Bool {
+        switch self {
+        case .needs, .judged: true
+        default: false
+        }
+    }
+
     public var title: String {
         switch self {
         case .get: "Get"
+        case .needs(let macOS): "Needs macOS \(macOS)"
         case .openInSpots: "Open in Spots"
         case .update: "Update"
         case .allow(let title): title

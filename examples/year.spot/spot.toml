@@ -3,6 +3,7 @@ title = "Year"
 icon = "calendar"
 detail = "Your year at a glance"
 views = ["year.swift"]
+macos = "15"
 
 [on]
 "openspot.panel.open" = true

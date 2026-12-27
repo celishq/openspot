@@ -637,6 +637,8 @@ When it can't translate, it prints one of these:
 
 `openspot translate languages`
 
+On macOS 15, this and `translate text` fail, since translation needs macOS 26 or later.
+
 </details>
 
 <details>

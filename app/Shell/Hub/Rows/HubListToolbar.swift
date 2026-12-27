@@ -8,6 +8,6 @@ struct HubListToolbar: ToolbarContent {
         ToolbarItem {
             HubSideToggle(model: model, edge: .leading)
         }
-        .sharedBackgroundVisibility(.hidden)
+        .bare()
     }
 }

@@ -1112,7 +1112,7 @@ final class RelayStoreTests: XCTestCase {
 
     func testAChangedProgramOfAViewIsAnEditAndAViewBuiltOnThisMacIsNone() async throws {
         let source = Data("struct Cup {}\n".utf8)
-        let program = ViewLibrary.path(beside: "cup.swift", text: source)
+        let program = ViewSource(path: "cup.swift", text: source).libraryPath
         try source.write(to: spots(of: "author").appendingPathComponent("cups.spot/cup.swift"))
         try Data("built".utf8).write(to: spots(of: "author").appendingPathComponent("cups.spot").appendingPathComponent(program))
         let release = try await approve(publish())
@@ -1122,7 +1122,7 @@ final class RelayStoreTests: XCTestCase {
         let copy = { try await self.call(["store", "list"], on: "reader").output.split(separator: "\n").first { $0.hasPrefix("copy=") }.map(String.init) }
 
         let fresh = try await copy()
-        try Data("mine".utf8).write(to: folder.appendingPathComponent(ViewLibrary.path(beside: "cup.swift", text: Data("other".utf8))))
+        try Data("mine".utf8).write(to: folder.appendingPathComponent(ViewSource(path: "cup.swift", text: Data("other".utf8)).libraryPath))
         let built = try await copy()
         try Data("changed".utf8).write(to: folder.appendingPathComponent(program))
         let changed = try await copy()

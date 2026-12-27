@@ -8,6 +8,8 @@ public struct TranslatedText: Equatable, Sendable {
         case unsupported
     }
 
+    static let needsNewerMac = "Translation needs macOS 26 or later."
+
     public let text: String?
     public let status: Status?
     public let from: String?

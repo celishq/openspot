@@ -5,10 +5,10 @@ struct HubPaneToolbar: ToolbarContent {
     let model: SpotsModel
 
     var body: some ToolbarContent {
-        ToolbarSpacer(.flexible)
+        SpotToolbarSpace()
         ToolbarItem {
             HubSideToggle(model: model, edge: .trailing)
         }
-        .sharedBackgroundVisibility(.hidden)
+        .bare()
     }
 }

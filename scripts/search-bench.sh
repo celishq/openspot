@@ -36,7 +36,7 @@ import PackageDescription
 
 let package = Package(
     name: "SearchBench",
-    platforms: [.macOS("26.0")],
+    platforms: [.macOS("15.0")],
     dependencies: [.package(url: "https://github.com/21-DOT-DEV/swift-secp256k1", exact: "0.24.0")],
     targets: [.executableTarget(name: "OpenspotCore", dependencies: [.product(name: "P256K", package: "swift-secp256k1")])]
 )

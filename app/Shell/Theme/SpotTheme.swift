@@ -11,16 +11,7 @@ enum SpotTheme {
 
     static let pictureRim = ThemeColor(text: "#FFFFFF40")!.color
 
-    @MainActor static var glassVariant: Glass {
-        glass(loaded.glassVariant)
-    }
-
-    static func glass(_ variant: Theme.Glass) -> Glass {
-        switch variant {
-        case .clear: .clear
-        case .regular: .regular
-        }
-    }
+    @MainActor static var glassVariant: Theme.Glass { loaded.glassVariant }
 
     @MainActor static func glassStrength(at fade: Double) -> Double {
         min(fade * glassFadeReach, 1)

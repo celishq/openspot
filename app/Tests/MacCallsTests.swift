@@ -369,14 +369,16 @@ final class MacCallsTests: XCTestCase {
         let copied = try await answer(["clipboard", "copy", "a.txt"])
         let sources = try await answer(["screen", "sources"])
         let translated = try await answer(["translate", "text"])
+        let languages = try await answer(["translate", "languages"])
         let read = try await answer(["image", "text", "a.png"])
         let events = try await answer(["calendar", "events"])
         let colour = try await answer(["color", "pick"])
 
         XCTAssertEqual(frame.output, "10 20 300 400 0 33 1728 1084\n")
-        XCTAssertEqual([copied.errors, sources.errors, translated.errors, events.errors], ["This Mac has no clipboard.\n", "This Mac has no screen.\n", "This Mac cannot translate.\n", "This Mac has no calendar.\n"])
+        XCTAssertEqual([copied.errors, sources.errors, translated.errors, events.errors], ["This Mac has no clipboard.\n", "This Mac has no screen.\n", "Translation needs macOS 26 or later.\n", "This Mac has no calendar.\n"])
         XCTAssertEqual([colour.output, colour.errors], ["", ""])
         XCTAssertEqual(read.errors, "This Mac cannot read pictures.\n")
+        XCTAssertEqual(languages.errors, translated.errors)
     }
 
 

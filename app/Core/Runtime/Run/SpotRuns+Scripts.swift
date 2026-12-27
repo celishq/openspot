@@ -3,6 +3,7 @@ import Foundation
 extension SpotRuns {
     func mode(of spot: Spot) -> any ScriptMode.Type {
         if spot.host != nil { return HostMode.self }
+        if spot.lackedMacOS != nil { return NewerMacMode.self }
         return switch spot.mode {
         case .inline: InlineMode.self
         case .stay: StayMode.self

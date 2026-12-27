@@ -119,6 +119,7 @@ public struct SpotFile: Equatable, Sendable {
         command.places = commands.isEmpty && triggers.showsNothing && (triggers.search || !offeredActions.isEmpty) ? places.subtracting([.panel]) : places
         command.manifestNotes = Self.manifestNotes(of: manifest)
         command.unknownKeys = unknownKeys
+        command.neededMacOS = manifest.neededMacOS
         command.localKeys = manifest.localKeys
         command.remoteSpot = manifest.remoteSpot
         command.shipsOff = manifest.enabled == false

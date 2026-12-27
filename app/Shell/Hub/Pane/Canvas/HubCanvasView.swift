@@ -29,7 +29,7 @@ struct HubCanvasView: View {
                 }
                 .frame(minWidth: canvas.pane.width, minHeight: canvas.pane.height, alignment: .top)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .spotSoftTop()
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] in model.keepCanvas(pane: $0) }
         .gesture(MagnifyGesture().onEnded { [model] in
             guard abs($0.magnification - 1) > SpotTokens.hubPinchStep else { return }

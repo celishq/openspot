@@ -82,10 +82,15 @@ public struct SpotPackage: Equatable, Sendable {
         guard let folder = Self.folder(of: spot, in: scan) else { throw SpotError.fault("This file holds no spot.") }
         var total = 0
         let files = try Self.files(at: folder, path: folder.lastPathComponent, total: &total, limit: Self.shareLimit)
-        let sources = files.filter { $0.path.hasSuffix(".\(ViewLibrary.sourceExtension)") }
-        try self.init(files: files.filter { file in
-            !ViewLibrary.isLibrary(file.path) || sources.contains { ViewLibrary.path(beside: $0.path, text: $0.contents) == file.path }
-        })
+        let whole = try SpotPackage(files: files)
+        let libraries = Set(files.filter { $0.path.hasSuffix(".\(ViewLibrary.sourceExtension)") }.map { whole.view($0).libraryPath })
+        try self.init(files: files.filter { !ViewLibrary.isLibrary($0.path) || libraries.contains($0.path) })
+    }
+
+    private func view(_ file: File) -> ViewSource {
+        let root = Self.root(of: file.path) ?? ""
+        let manifest = Manifest(text: text(of: Manifest.fileName, in: root), folder: root)
+        return ViewSource(path: file.path, text: file.contents, macOS: manifest.neededMacOS(ofView: String(file.path.dropFirst(root.count + 1))))
     }
 
     init(paths: [String], in folder: URL) throws {
@@ -103,20 +108,17 @@ public struct SpotPackage: Equatable, Sendable {
 
     public func compiled(views: ViewLibrary = .standard()) async throws -> SpotPackage {
         var all = files
-        for (file, path) in unbuiltViews {
-            let name = URL(fileURLWithPath: file.path).lastPathComponent
-            all.append(File(path: path, isExecutable: false, contents: try await views.universal(source: file.contents, named: name)))
+        for view in unbuiltViews {
+            all.append(File(path: view.libraryPath, isExecutable: false, contents: try await views.universal(view)))
         }
         return try SpotPackage(files: all)
     }
 
-    private var unbuiltViews: [(file: File, path: String)] {
+    private var unbuiltViews: [ViewSource] {
         let roles = SpotFiles(package: self)
         return roles.scripts.flatMap(roles.views(of:)).compactMap { source in
-            guard let file = files.first(where: { $0.path == source }) else { return nil }
-            let path = ViewLibrary.path(beside: source, text: file.contents)
-            return files.contains(where: { $0.path == path }) ? nil : (file, path)
-        }
+            files.first { $0.path == source }.map(view)
+        }.filter { view in !files.contains { $0.path == view.libraryPath } }
     }
 
     public var roots: [String] {

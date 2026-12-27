@@ -43,7 +43,7 @@ final class SpotPicture {
         seed = URL(fileURLWithPath: path).lastPathComponent
         photo = SpotWallpaper.readPhoto(seed: seed)
         let root = content
-            .spotStill(Self.isOnScreen ? .glass : .flat)
+            .spotStill(Self.isOnScreen ? .ofThisMac : .flat)
             .preferredColorScheme(Self.isLight ? .light : .dark)
         let view = NSHostingView(rootView: root)
         self.view = view

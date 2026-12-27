@@ -9,7 +9,7 @@ cat <<FEED
       <pubDate>$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')</pubDate>
       <sparkle:version>$2</sparkle:version>
       <sparkle:shortVersionString>$1</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <enclosure url="$3" type="application/x-apple-diskimage" $4 />
     </item>
   </channel>

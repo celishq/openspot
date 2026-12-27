@@ -55,7 +55,11 @@ final class SpotMotionProbe: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.begin() }
     }
 
-    nonisolated static let drawsGlass = ProcessInfo.processInfo.environment["OPENSPOT_GLASS"] != "off"
+    nonisolated static let material = switch ProcessInfo.processInfo.environment["OPENSPOT_GLASS"] {
+    case "off": SpotMaterial.flat
+    case "frost": SpotMaterial.frost
+    default: SpotMaterial.ofThisMac
+    }
 
     static func takeAppearance(environment: [String: String] = ProcessInfo.processInfo.environment) {
         switch environment["OPENSPOT_APPEARANCE"] {

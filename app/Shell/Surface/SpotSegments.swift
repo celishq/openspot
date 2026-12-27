@@ -24,7 +24,9 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSSegmentedControl {
         let control = SpotSegmentedControl(labels: titles, trackingMode: .selectOne, target: context.coordinator, action: #selector(Pick.pick(_:)))
-        control.borderShape = .capsule
+        if #available(macOS 26.0, *) {
+            control.borderShape = .capsule
+        }
         if #available(macOS 27.0, *), SpotMaterial.isSystemGlassDrawn {
             control.role = .tabs
         }
@@ -71,7 +73,7 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
         case .mini: .mini
         case .small: .small
         case .large: .large
-        case .extraLarge: .extraLarge
+        case .extraLarge: if #available(macOS 26.0, *) { .extraLarge } else { .large }
         default: .regular
         }
     }

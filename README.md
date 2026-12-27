@@ -31,7 +31,8 @@ agent, and the tool appears on your panel. To change it, ask again. To share it,
 
 - **Made for agents.** A spot is text in and text out, so your coding agent can write it and check it from the terminal.
 - **Any language.** Shell, JavaScript, Swift, Rust, or anything else that prints lines.
-- **Liquid Glass for free.** You get native cards, search and keyboard navigation, with no UI code.
+- **Liquid Glass for free.** You get native cards, search and keyboard navigation, with no UI code. On macOS 15, the
+  cards are frosted.
 - **The Mac as commands.** A spot reads the clipboard, calendar, screen and windows through `openspot`, and reaches only
   what it declares.
 - **One set of permissions.** You grant them once, to Openspot, not to each tool.
@@ -41,7 +42,8 @@ agent, and the tool appears on your panel. To change it, ask again. To share it,
 
 ## Download
 
-1. Download the [latest release](https://github.com/celishq/openspot/releases/latest). It needs macOS 26 or later.
+1. Download the [latest release](https://github.com/celishq/openspot/releases/latest). It needs macOS 15 or later.
+   Translation needs macOS 26.
 2. Open the disk image and drag Openspot to Applications.
 3. Open it and press `⌃Space`.
 
@@ -87,7 +89,7 @@ Openspot is in beta, and any feedback is valuable.
 |  6  | Imports from a folder or GitHub                         |   ✅   |
 |  7  | A stable protocol                                       |   ✅   |
 |  8  | A store on Nostr                                        |   ✅   |
-|  9  | macOS before 26                                         |   ❌   |
+|  9  | macOS 15                                                |   🚧   |
 
 The [protocol](docs/reference/protocol.md#versions) is frozen at version 1, so a spot you write today keeps working. A
 minor version only adds. Only a major version may break a spot.

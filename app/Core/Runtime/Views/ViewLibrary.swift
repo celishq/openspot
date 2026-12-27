@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 public struct ViewLibrary: Sendable {
@@ -403,10 +402,6 @@ public struct ViewLibrary: Sendable {
         ViewLibrary(cache: cache.appendingPathComponent("checked-views", isDirectory: true))
     }
 
-    static func path(beside source: String, text: Data) -> String {
-        (source as NSString).deletingPathExtension + "." + name(of: text) + "." + libraryExtension
-    }
-
     static func isLibrary(_ path: String) -> Bool {
         (path as NSString).pathExtension == libraryExtension
     }
@@ -419,32 +414,31 @@ public struct ViewLibrary: Sendable {
     }
 
     public func library(of source: URL) async throws -> URL {
-        guard let text = try? Data(contentsOf: source) else {
-            throw SpotError.fault("Openspot cannot find the view \(source.lastPathComponent).")
-        }
-        return try await library(of: source, text: text)
+        try await library(of: ViewSource(contentsOf: source))
     }
 
-    func kept(of source: URL, text: Data) -> URL? {
-        let built = cache.appendingPathComponent("\(Self.name(of: text)).dylib")
+    func kept(_ source: ViewSource) -> URL? {
+        let built = cache.appendingPathComponent("\(source.hash).dylib")
         return FileManager.default.fileExists(atPath: built.path) ? built : nil
     }
 
-    func carried(of source: URL, text: Data) -> URL? {
-        let carried = URL(fileURLWithPath: Self.path(beside: source.path, text: text))
+    func carried(_ source: ViewSource) -> URL? {
+        let carried = URL(fileURLWithPath: source.libraryPath)
         return FileManager.default.fileExists(atPath: carried.path) ? carried : nil
     }
 
-    func library(of source: URL, text: Data) async throws -> URL {
-        if let kept = kept(of: source, text: text) { return kept }
-        let name = Self.name(of: text)
-        let built = cache.appendingPathComponent("\(name).dylib")
-        let data = try await build(source: text, named: source.lastPathComponent, kinds: [Self.thisMac])
-        try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
-        let part = cache.appendingPathComponent("\(name).\(UUID().uuidString).part")
-        try data.write(to: part)
-        _ = try FileManager.default.replaceItemAt(built, withItemAt: part)
+    func library(of source: ViewSource) async throws -> URL {
+        if let kept = kept(source) { return kept }
+        let built = cache.appendingPathComponent("\(source.hash).dylib")
+        try keep(try await build(source, kinds: [Self.thisMac]), at: built)
         return built
+    }
+
+    private func keep(_ data: Data, at file: URL) throws {
+        try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+        let part = cache.appendingPathComponent("\(file.lastPathComponent).\(UUID().uuidString).part")
+        try data.write(to: part)
+        _ = try FileManager.default.replaceItemAt(file, withItemAt: part)
     }
 
     public func buildViews(under folder: URL) async throws -> [URL] {
@@ -452,17 +446,16 @@ public struct ViewLibrary: Sendable {
         let scripts = (FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? [])
             .filter { FileManager.default.isExecutableFile(atPath: $0.path) && !$0.hasDirectoryPath }
             .sorted { $0.path < $1.path }
-        let names = scripts.flatMap { script in
-            ((try? Manifest(beside: script).script(script))?.views ?? []).filter { !$0.hasPrefix("/") }.map { (script, $0) }
+        let files = scripts.flatMap { script in
+            ((try? Manifest(beside: script).script(script))?.views ?? []).filter { !$0.hasPrefix("/") }.map { script.deletingLastPathComponent().appendingPathComponent($0) }
         }
         var seen = Set<URL>()
-        for (script, name) in names {
-            let source = script.deletingLastPathComponent().appendingPathComponent(name)
-            guard seen.insert(source.standardizedFileURL).inserted, let data = try? Data(contentsOf: source) else { continue }
-            let library = URL(fileURLWithPath: Self.path(beside: source.path, text: data))
-            if !FileManager.default.fileExists(atPath: library.path) { try await build(source: data, named: name, kinds: SwiftBuild.kinds).write(to: library) }
-            let folder = source.deletingLastPathComponent()
-            for old in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where old != library.lastPathComponent && Self.isLibrary(old, of: source.lastPathComponent) {
+        for file in files {
+            guard seen.insert(file.standardizedFileURL).inserted, let source = try? ViewSource(contentsOf: file) else { continue }
+            let library = URL(fileURLWithPath: source.libraryPath)
+            if !FileManager.default.fileExists(atPath: library.path) { try await build(source, kinds: SwiftBuild.kinds).write(to: library) }
+            let folder = file.deletingLastPathComponent()
+            for old in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where old != library.lastPathComponent && Self.isLibrary(old, of: source.name) {
                 try FileManager.default.removeItem(at: folder.appendingPathComponent(old))
             }
             built.append(library)
@@ -470,27 +463,25 @@ public struct ViewLibrary: Sendable {
         return built
     }
 
-    func universal(source: Data, named name: String) async throws -> Data {
-        let kept = cache.appendingPathComponent("\(Self.name(of: source)).\(Self.libraryExtension)")
+    func universal(_ source: ViewSource) async throws -> Data {
+        let kept = cache.appendingPathComponent("\(source.hash).\(Self.libraryExtension)")
         if let data = try? Data(contentsOf: kept) { return data }
-        let data = try await build(source: source, named: name, kinds: SwiftBuild.kinds)
-        try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
-        let part = cache.appendingPathComponent("\(kept.lastPathComponent).\(UUID().uuidString).part")
-        try data.write(to: part)
-        _ = try FileManager.default.replaceItemAt(kept, withItemAt: part)
+        let data = try await build(source, kinds: SwiftBuild.kinds)
+        try keep(data, at: kept)
         return data
     }
 
-    public func build(source: Data, named name: String, kinds: [String]) async throws -> Data {
-        let module = "View\(Self.name(of: source).prefix(16))"
+    func build(_ source: ViewSource, kinds: [String]) async throws -> Data {
+        let name = source.name
+        let module = "View\(source.hash.prefix(16))"
         let flags = ["-emit-library", "-parse-as-library", "-O", "-module-name", module, "-Xfrontend", "-import-module", "-Xfrontend", "SwiftUI", "-Xfrontend", "-import-module", "-Xfrontend", "AppKit"]
-        let files = [SwiftBuild.File(name: Self.preludeName, data: Data(Self.prelude.utf8)), SwiftBuild.File(name: name, data: source)]
+        let files = [SwiftBuild.File(name: Self.preludeName, data: Data(Self.prelude.utf8)), SwiftBuild.File(name: name, data: source.text)]
         let build = SwiftBuild(tools: tools)
         guard await build.hasTools() else { throw SpotError.fault(Self.toolsFault) }
-        if let word = ViewSymbols.refused(source: String(decoding: source, as: UTF8.self)) { throw SpotError.fault("\(Self.drawFault) \(name) uses \(word).") }
+        if let word = ViewSymbols.refused(source: String(decoding: source.text, as: UTF8.self)) { throw SpotError.fault("\(Self.drawFault) \(name) uses \(word).") }
         let found = try await build.symbols(of: files, checking: name, flags: flags.filter { $0 != "-emit-library" }, fault: Self.sourceFault)
         if let call = ViewSymbols(module: module).refused(names: found.names, demangled: found.demangled) { throw SpotError.fault("\(Self.drawFault) \(name) calls \(call).") }
-        return try await build.output(of: files, flags: flags, kinds: kinds, toolsFault: nil, fault: Self.sourceFault)
+        return try await build.output(of: files, flags: flags, kinds: kinds, toolsFault: nil, fault: Self.sourceFault, macOS: source.macOS)
     }
 
     private static var thisMac: String {
@@ -499,9 +490,5 @@ public struct ViewLibrary: Sendable {
         #else
         "x86_64"
         #endif
-    }
-
-    static func name(of source: Data) -> String {
-        SHA256.hash(data: Data(prelude.utf8) + source).map { String(format: "%02x", $0) }.joined()
     }
 }

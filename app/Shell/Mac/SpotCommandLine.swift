@@ -54,7 +54,8 @@ enum SpotCommandLine {
             PlaygroundPicture.run(path: path, at: at, isLight: isLight)
         case RenderCall.timeline(let path, let isLight) as RenderCall:
             TimelinePicture.run(path: path, isLight: isLight)
-        case HelperCall.capability(SpotTranslation.capability.name) as HelperCall:
+        case HelperCall.capability(Capability.translation.name) as HelperCall:
+            guard #available(macOS 26.0, *) else { exit(1) }
             SpotTranslation.serve()
         case HelperCall.capability(SpotImages.capability.name) as HelperCall:
             SpotImages.serve()

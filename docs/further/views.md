@@ -67,6 +67,8 @@ may not do, such as read a file or reach a site.
 To have your editor check each member, run `openspot types cups`, which writes `Openspot.swift` beside the views. When a view
 fails to build, `openspot check` says why.
 
+A view is built for macOS 26. To let it run on an older one, set [`macos`](../reference/spot-toml.md#the-macos-a-spot-needs).
+
 ## Take a click in a sheet
 
 On a card, a view only draws. In a sheet, it takes clicks and keys. To run an action from a click, call `spot.send(value)`,

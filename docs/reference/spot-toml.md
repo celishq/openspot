@@ -76,6 +76,7 @@ These keys go at the top of the file, before the first table. Only `main` is req
 | <a id="float-at"></a>`float-at`  | Text         | `"pointer"`       | Where your spot's float opens: `"pointer"`, or `"text-cursor"`, beside the text cursor of the front app, or at the pointer when the app doesn't say where its cursor is. |
 | <a id="enabled"></a>`enabled`    | Bool         | `true`            | `false` installs your spot turned off, so it runs nothing and shows only in the Hub, marked Off, until people turn on Use in its Settings. Give it to a spot that keeps what people do, such as what they copy. |
 | <a id="menubar"></a>`menubar`    | Bool         | `false`           | `true` starts your spot in the menu bar, where it shows only while its frame has a [`menubar:flex`](classes.md#prefixes) block, such as while a timer runs. Needs `"menubar"` in `places`. People can turn it off in Settings. |
+| <a id="macos"></a>`macos`        | Text         | `"15"`, or `"26"` with `build` or `views` | The oldest macOS your spot runs on, such as `"26"` or `"15.4"`. See [The macOS a spot needs](#the-macos-a-spot-needs). |
 | <a id="id"></a>`id`              | Text         | The folder's name | Openspot writes it on the first share, and it stays when you rename the folder. See [The .spot file](spot-file.md). |
 | <a id="protocol"></a>`protocol`  | Number       | `1`               | The [version of the protocol](protocol.md#versions) the spot speaks.             |
 
@@ -127,6 +128,24 @@ build = "make"
 
 Openspot builds each view itself, with Apple's Command Line Tools, when it first shows and when it changes. A view that
 fails to build shows its block's title and detail, and the fault goes to `openspot check` and the spot's log.
+
+### The macOS a spot needs
+
+`macos` names the oldest macOS your spot runs on. On an older Mac, the Store shows "Needs macOS 26" in place of Get, and
+Openspot neither adds nor runs the spot.
+
+```toml
+main = "ports"
+build = "make"
+macos = "15"
+```
+
+- With no `macos`, a spot with `build` or `views` needs macOS 26, and any other spot needs macOS 15.
+- Openspot builds each view for this version, so a call to a newer macOS fails to build. To use one and still run on the
+  older version, put it in `if #available(macOS 26, *)`.
+- `openspot check spots` and a share fail when the program in `main` needs a newer macOS than this. The `-target` of its
+  build sets what it needs.
+- Openspot can't tell which macOS a script needs, so name it when your script runs a tool that an older one lacks.
 
 ### Tests
 

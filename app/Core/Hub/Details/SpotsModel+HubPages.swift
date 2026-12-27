@@ -30,7 +30,7 @@ extension SpotsModel {
                 let account = account
                 Task { await store.publish(item.id, by: account) }
             case .openInSpots: openPage(ofSpot: item.id)
-            case .judged, nil: break
+            case .needs, .judged, nil: break
             }
         }
     }

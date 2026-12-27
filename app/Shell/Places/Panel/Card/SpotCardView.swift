@@ -169,7 +169,7 @@ struct SpotCardView: View, @MainActor Equatable {
         )
         .controlSize(.small)
         .tint(SpotTheme.highlight)
-        .sliderThumbVisibility(.hidden)
+        .spotBareThumb()
     }
 
     @ViewBuilder

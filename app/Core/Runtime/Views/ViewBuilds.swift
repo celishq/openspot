@@ -30,21 +30,19 @@ public actor ViewBuilds {
     public func built(of source: URL) async throws -> (library: URL, reads: ViewReads) {
         let path = source.standardizedFileURL.path
         guard places.contains(where: { path == $0 || path.hasPrefix($0 + "/") }) else { throw SpotError.fault(Self.placeFault) }
-        guard let text = try? Data(contentsOf: source) else {
-            throw SpotError.fault("Openspot cannot find the view \(source.lastPathComponent).")
-        }
-        return (try await library(of: source, text: text), ViewReads(source: text))
+        let view = try ViewSource(contentsOf: source)
+        return (try await library(of: view), ViewReads(source: view.text))
     }
 
-    private func library(of source: URL, text: Data) async throws -> URL {
-        let name = ViewLibrary.name(of: text)
+    private func library(of source: ViewSource) async throws -> URL {
+        let name = source.hash
         if let fault = faults[name] { throw fault }
         if let build = building[name] { return try await build.value }
-        if let kept = library.kept(of: source, text: text) { return kept }
-        let carried = library.carried(of: source, text: text)
+        if let kept = library.kept(source) { return kept }
+        let carried = library.carried(source)
         if let carried, trusted.contains(where: { source.path == $0 || source.path.hasPrefix($0 + "/") }) { return carried }
         if let toolsFault { if let carried { return carried } else { throw toolsFault } }
-        let build = Task { [library] in try await library.library(of: source, text: text) }
+        let build = Task { [library] in try await library.library(of: source) }
         building[name] = build
         defer { building[name] = nil }
         do {
@@ -54,7 +52,7 @@ public actor ViewBuilds {
                 toolsFault = fault
                 if let carried { return carried }
             }
-            if fault.reason.hasPrefix("\(ViewLibrary.sourceFault) \(source.lastPathComponent):"), fault.reason.contains("error:") { keep(fault, of: name) }
+            if fault.reason.hasPrefix("\(ViewLibrary.sourceFault) \(source.name):"), fault.reason.contains("error:") { keep(fault, of: name) }
             throw fault
         }
     }
