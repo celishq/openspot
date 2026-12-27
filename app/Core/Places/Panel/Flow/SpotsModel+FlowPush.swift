@@ -6,13 +6,13 @@ extension SpotsModel {
     }
 
     func waitPush(moving: Bool) {
-        waitingPush = moving
+        flowStep.waitsForPush = moving
         if !moving { showEdges() }
     }
 
     func takeWaitingPush(_ swap: () -> Void) -> Bool {
-        guard waitingPush else { return false }
-        waitingPush = false
+        guard flowStep.waitsForPush else { return false }
+        flowStep.waitsForPush = false
         step {
             swap()
             return nil
@@ -21,18 +21,18 @@ extension SpotsModel {
     }
 
     func dropWaitingPush() {
-        guard waitingPush else { return }
-        waitingPush = false
+        guard flowStep.waitsForPush else { return }
+        flowStep.waitsForPush = false
         showEdges()
         showQueued()
     }
 
     var isStepping: Bool {
-        waitingPush || (flowEdges.from != nil && landedStep != edgeStep)
+        flowStep.waitsForPush || (flowEdges.from != nil && !flowStep.hasLanded)
     }
 
     func showEdges() {
-        edgeStep += 1
+        flowStep.start()
         let next = FlowEdges(flow: flow, title: title(of:))
         if next != flowEdges { flowEdges = next }
     }
@@ -44,11 +44,11 @@ extension SpotsModel {
             standEdges()
             loading = swap()
         }
-        let step = edgeStep
+        let step = flowStep.number
         let move: () -> Void = { [weak self] in
             guard let self else { return }
             host.nextFrame { [weak self] in
-                guard let self, step == edgeStep else { return }
+                guard let self, step == flowStep.number else { return }
                 host.change(.grow(isOpen: true), { moveEdges(to: target) }, completion: { [weak self] in self?.land(step) }, removal: { [weak self] in self?.settleEdges(step) })
             }
         }
@@ -56,13 +56,13 @@ extension SpotsModel {
     }
 
     private func land(_ step: Int) {
-        guard step == edgeStep else { return }
-        landedStep = step
+        guard step == flowStep.number else { return }
+        flowStep.land()
         showQueued()
     }
 
     private func settleEdges(_ step: Int) {
-        guard step == edgeStep else { return }
+        guard step == flowStep.number else { return }
         if flowEdges.settled != flowEdges { snap { flowEdges = flowEdges.settled } }
         showQueued()
     }
@@ -73,7 +73,7 @@ extension SpotsModel {
     }
 
     private func standEdges() {
-        edgeStep += 1
+        flowStep.start()
         guard flowEdges.shown != nil, let open = openSheetID, let run = runsByID[open], let rect = shownSheetRect else { return }
         let page = formPane.rect == nil ? SheetPage(run: run, rect: rect, query: searchText, recording: recording, keyStatus: keys.status) : nil
         flowEdges = flowEdges.standing(at: rect, holding: page, in: flow, title: title(of:))

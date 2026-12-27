@@ -174,7 +174,7 @@ extension SpotsModel {
         noteMiss()
         finishPick()
         for entry in entries where entry.spot.answersSearch { runsByID[entry.id]?.answer("") }
-        runs.panelClosed(keepsAnswers: park.isParked)
+        runs.panelClosed(keepsAnswers: sessions.park.isParked)
         if isFirstLaunch, !isWarming { isFirstLaunch = false }
         endHostedSheets(atHide: true)
         if let heldLayout { lay(heldLayout) }

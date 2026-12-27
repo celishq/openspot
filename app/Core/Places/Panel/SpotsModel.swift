@@ -163,16 +163,11 @@ public final class SpotsModel {
             noteFlow(from: oldValue)
         }
     }
-    @ObservationIgnored var park = Park()
-    @ObservationIgnored var session: Session?
-    @ObservationIgnored var window = SessionWindow()
-    @ObservationIgnored var sessionRead = SessionRead.idle
+    @ObservationIgnored var sessions = PanelSessions()
     public internal(set) var textSelections = 0
     public internal(set) var flowEdges = FlowEdges()
     public internal(set) var closingSheet: ClosingSheet?
-    @ObservationIgnored var edgeStep = 0
-    @ObservationIgnored var landedStep = -1
-    @ObservationIgnored var waitingPush = false
+    @ObservationIgnored var flowStep = FlowStep()
     public internal(set) var transition = SheetTransition() {
         didSet {
             if transition.id != nil, transition.id != oldValue.id || (transition.phase == .closing && oldValue.phase != .closing), cardScroll != panelScroll { cardScroll = panelScroll }
