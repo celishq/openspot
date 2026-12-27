@@ -9,7 +9,7 @@ extension SpotsModel {
 
     func enterArrange(motion: PanelMotion?, _ mode: () -> Void) {
         leaveMenu()
-        missedSearch.drop()
+        searchPane.missed.drop()
         letGo = nil
         change(motion) {
             mode()

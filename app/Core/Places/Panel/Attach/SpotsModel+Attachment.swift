@@ -216,7 +216,7 @@ extension SpotsModel {
     func takeTab(back: Bool) -> Bool? {
         if handRow() { return true }
         guard openSheetID == nil, !isArranging else { return nil }
-        if slash != nil { return completeSlash() }
+        if searchPane.slash != nil { return completeSlash() }
         if handSearchRow() { return true }
         guard !attachments.stack.chips.isEmpty else { return nil }
         turnAttachment(by: back ? -1 : 1)

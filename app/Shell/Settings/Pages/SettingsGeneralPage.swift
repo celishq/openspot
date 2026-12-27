@@ -13,7 +13,7 @@ struct SettingsGeneralPage: SettingsPageView {
 
     @ViewBuilder
     private var hiddenGroup: some View {
-        let sources = model.hiddenSources
+        let sources = model.searchPane.hiddenSources
         if !sources.isEmpty {
             group(SpotSettings.Part.hidden.title) {
                 ForEach(sources) { source in

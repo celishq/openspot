@@ -47,7 +47,7 @@ public final class SpotsModel {
             entryPlaces = Dictionary(entries.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
             takeCards()
             takeDesktop()
-            spotListIsStale = true
+            searchPane.makeStale()
             askAnswers()
             showVisible()
             prepareCardGlyphs()
@@ -69,22 +69,12 @@ public final class SpotsModel {
     @ObservationIgnored private var cardGlyphs: [String] = []
     @ObservationIgnored var growingSheet: String?
     @ObservationIgnored public var changeAtQuit: StateChange?
-    @ObservationIgnored var spotList = ItemList()
-    @ObservationIgnored var spotListIsStale = true
     @ObservationIgnored var hoveredItem: String?
-    @ObservationIgnored var holdsRows = false
     @ObservationIgnored var leavingCards: Set<String> = []
-    @ObservationIgnored var commands = CommandIndex()
-    public internal(set) var slash: SlashCommand?
-    @ObservationIgnored var content = PanelContent.cards
+    @ObservationIgnored public let searchPane = SearchPane()
     @ObservationIgnored public let attachments: AttachmentPane
     public let peekPane = PeekPane()
     public let incomingDrop = IncomingDrop()
-    @ObservationIgnored var spotListBuilds = 0
-    @ObservationIgnored var visibleUpdates = 0
-    @ObservationIgnored var missedSearch = MissedSearch()
-    @ObservationIgnored var panelSearch = PanelSearch()
-    @ObservationIgnored var foundSpots: [Entry] = []
     public internal(set) var placements: [SpotPlacement] = [] {
         didSet { takePlacements() }
     }
@@ -116,7 +106,7 @@ public final class SpotsModel {
         let open = drag?.openRows.around(own) ?? OpenRows(in: panel, under: own)
         if open != openRows { openRows = open }
         let shown = SpotPlacement.height(of: placements)
-        let cards = content.isFixed && isArranging ? max(open.height, shown) : shown
+        let cards = searchPane.content.isFixed && isArranging ? max(open.height, shown) : shown
         let height = PanelHeight(cards: cards, fieldRoom: roomAboveCards, in: heightPlace)
         if height != panelHeight { panelHeight = height }
         if isHubOpen, gesture == nil { hub.pane.take(panel: CGSize(width: panel.width, height: height.window - 2 * SpotTokens.halo)) }
@@ -125,7 +115,7 @@ public final class SpotsModel {
 
     private var heightPlace: PanelHeight.Place {
         if isHubOpen { return .hub }
-        return content.isFixed ? .panel(roomBelow: roomBelow) : .search(roomBelow: roomBelow)
+        return searchPane.content.isFixed ? .panel(roomBelow: roomBelow) : .search(roomBelow: roomBelow)
     }
 
     @ObservationIgnored var cardPick = CardPick.first {
@@ -375,10 +365,6 @@ public final class SpotsModel {
     @ObservationIgnored public private(set) var defaultArrangement = SpotChoices()
     @ObservationIgnored private(set) var defaultSearchOrder: [String] = []
     @ObservationIgnored private(set) var defaultActionOrder = ActionOrder()
-    public internal(set) var searchSources: [SearchSource] = []
-    public internal(set) var aliasWords: [String: String] = [:]
-    @ObservationIgnored var answersBelow: Set<String> = []
-    public internal(set) var hiddenSources: [SearchSource] = []
     public internal(set) var flashIcon: Icon?
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
     @ObservationIgnored let flashWatch = Delay()
@@ -773,17 +759,17 @@ public final class SpotsModel {
         case .dropToast(let toast): toasts.drop(toast, of: id)
         case .listChange:
             asOnePress {
-                markFound(id)
+                searchPane.note(card(id: id), id: id)
                 if mayMove(id) { updateVisible() }
             }
         case .cacheChange:
             if settingsBook.isOpen { settingsBook.readSettingItems(of: id) }
         case .answered:
-            if holdsRows { asOnePress { updateVisible() } }
+            if searchPane.holdsRows { asOnePress { updateVisible() } }
         case .parts:
             if id == openSheetID { recordAskedField() }
         case .frame:
-            markFound(id)
+            searchPane.note(card(id: id), id: id)
             takeShape(of: id)
             if id == openSheetID { takeKeyField() }
             if runs.hangsEmpty(id) { land(id) }

@@ -19,8 +19,8 @@ extension SpotsModel {
     }
 
     func takeVisible(_ next: [Entry]) {
-        holdsRows = false
-        let isFixed = content.isFixed
+        searchPane.holdsRows = false
+        let isFixed = searchPane.content.isFixed
         if isPanelFixed != isFixed { isPanelFixed = isFixed }
         if isFixed, let placed = gesture?.placed {
             let shown = Set(visible.map(\.id))

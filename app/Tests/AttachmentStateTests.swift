@@ -196,15 +196,15 @@ final class AttachmentStateTests: AttachmentCase {
         try script("echo", toml: "title = 'Echo'\n\n[on]\nsearch = true", "printf 'item=x\\ntitle=Echo\\n'")
         try await openWithTab(takers: ["keep", "save"])
         XCTAssertTrue(model.handleKey(tab))
-        let builds = model.spotListBuilds
-        let fits = model.commands.fits
+        let builds = model.searchPane.builds
+        let fits = model.searchPane.commands.fits
 
         for text in ["s", "sa", "sav"] {
             model.searchMenu(text)
         }
 
-        XCTAssertEqual(model.spotListBuilds, builds)
-        XCTAssertEqual(model.commands.fits, fits)
+        XCTAssertEqual(model.searchPane.builds, builds)
+        XCTAssertEqual(model.searchPane.commands.fits, fits)
         XCTAssertEqual(model.menu?.head?.label, "A")
         XCTAssertEqual(shown, ["save"])
         XCTAssertEqual(model.menu?.selected, 0)

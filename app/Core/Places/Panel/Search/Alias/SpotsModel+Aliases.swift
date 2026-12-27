@@ -14,7 +14,7 @@ extension SpotsModel {
     }
 
     private func isUnread(_ row: SearchRow) -> Bool {
-        guard row.run != nil, let source = searchSources.first(where: { $0.id == row.source }), source.isOn, !source.hiddenRuns.contains(row.item) else { return false }
+        guard row.run != nil, let source = searchPane.sources.first(where: { $0.id == row.source }), source.isOn, !source.hiddenRuns.contains(row.item) else { return false }
         return showsItems(of: source) && list(of: source).all.isEmpty
     }
 
