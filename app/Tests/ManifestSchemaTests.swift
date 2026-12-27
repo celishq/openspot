@@ -28,6 +28,15 @@ final class ManifestSchemaTests: XCTestCase {
         XCTAssertEqual(copy, ManifestSchema.text, "Run `openspot schema > \(ManifestSchema.repoPath)` with a Debug build")
     }
 
+    func testTheRepoCopyOfTheWordsIsTheOneThatOpenspotSchemaWordsPrints() async throws {
+        let printed = try await answer(["schema", "words"])
+
+        XCTAssertEqual(printed.code, 0, printed.errors)
+        XCTAssertEqual(printed.output, SpotWords.text)
+        let copy = try String(contentsOf: Repo.root.appendingPathComponent(SpotWords.repoPath), encoding: .utf8)
+        XCTAssertEqual(copy, SpotWords.text, "Run `openspot schema words > \(SpotWords.repoPath)` with a Debug build")
+    }
+
     func testTheSchemaNamesEachKeyThatTheParserTakes() throws {
         let schema = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(ManifestSchema.text.utf8)) as? [String: Any])
         let properties = try XCTUnwrap(schema["properties"] as? [String: Any])

@@ -31,6 +31,7 @@ openspot check spots
 | `version`           | None    | Works     | Any spot |
 | `batch`             | None    | Works     | Any spot |
 | `schema`            | None    | Works     | Any spot |
+| `schema words`      | None    | Works     | Any spot |
 | `types`             | None    | Works     | Any spot |
 | `spot new`          | `spots` | Works     | Any spot |
 | `spot build`        | `spots` | Works     | Any spot |
@@ -113,6 +114,17 @@ fails, and takes only a call that the app answers.
 `openspot schema`
 
 An editor checks the file with it.
+
+</details>
+
+<details>
+<summary><code>schema words</code> — Prints the words of each use and event.</summary>
+
+## schema words
+
+`openspot schema words`
+
+It prints them as JSON, which openspot.sh shows on the page of a spot.
 
 </details>
 
