@@ -10,7 +10,7 @@ struct NodeField: View {
         if let part = context.host.part(of: node) {
             let host = context.host
             NodePartFrame(node: node, part: part, look: look) { size in
-                FieldDrawing(part: part, size: size, isCard: context.isCard, call: context.call(of: part), isRecording: host.recordingPart == part.id, keys: host.keys, focus: context.focus, onRecord: { host.record(part) }) { context.set(part, to: $0) }
+                FieldDrawing(part: part, size: size, isCard: context.isCard, call: context.call(of: part), isRecording: host.recordingPart == part.id, keys: host.keys, focus: context.focus, onRecord: { host.record(part) }) { context.host.set(part, to: $0) }
             }
         }
     }

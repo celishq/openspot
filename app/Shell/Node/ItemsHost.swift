@@ -16,3 +16,14 @@ protocol ItemsHost {
     func failure(of run: String) -> String?
     func refusals(of run: String) -> Int
 }
+
+extension ItemsHost {
+    var recordingRow: RowRecording? { nil }
+    var tips: SpotsModel? { nil }
+    func dragOut(_ items: [SpotItem]) {}
+    func move(_ move: RowMove) {}
+    func nearsEnd() {}
+    func scrolled(toTop: Bool, toEnd: Bool) {}
+    func failure(of run: String) -> String? { nil }
+    func refusals(of run: String) -> Int { 0 }
+}

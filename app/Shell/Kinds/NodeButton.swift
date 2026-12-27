@@ -12,7 +12,7 @@ struct NodeButton: View {
         if let part = context.host.part(of: node) {
             NodePartFrame(node: node, part: part, look: look, hasLabel: label != nil) { size in
                 if let label {
-                    NodePressable(action: { context.press(part) }) {
+                    NodePressable(action: { context.host.press(part) }) {
                         if context.isCard {
                             label
                         } else {
@@ -22,7 +22,7 @@ struct NodeButton: View {
                         }
                     }
                 } else {
-                    ButtonDrawing(part: part, look: look, size: size, isCard: context.isCard, isFilled: node.isFilled(in: context.variants, part: part), call: context.call(of: part), keepsIconColumn: context.keepsIconColumn(part)) { context.press(part) }
+                    ButtonDrawing(part: part, look: look, size: size, isCard: context.isCard, isFilled: node.isFilled(in: context.variants, part: part), call: context.call(of: part), keepsIconColumn: context.keepsIconColumn(part)) { context.host.press(part) }
                 }
             }
         }
