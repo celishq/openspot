@@ -440,7 +440,7 @@ final class Timeline: Sendable {
         guard !kept.isRead else { return }
         kept.isRead = true
         if let choices = KeptFile<Choices>(url: folder.appendingPathComponent("choices.json")).read(or: Choices()) { kept.choices = choices }
-        for (old, new) in Self.moved { move(old, to: new) }
+        for (old, new) in Self.deprecatedSpots { move(old, to: new) }
         var found: [String: TimelineEntry] = [:]
         var plain: Set<[String]> = []
         for spotFolder in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] {
@@ -560,7 +560,7 @@ final class Timeline: Sendable {
         calendar.startOfDay(for: date).addingTimeInterval(Double(days) * 86_400)
     }
 
-    private static let moved = ["clipboard-history": "clipboard"]
+    private static let deprecatedSpots = ["clipboard-history": "clipboard"]
     static let secretAge: TimeInterval = 3_600
     static let lockAfter: TimeInterval = 900
 

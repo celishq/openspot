@@ -45,16 +45,16 @@ public struct Config: Equatable, Sendable {
         faults = ["config.toml: \(reason)"]
     }
 
-    private static let gone = ["left_panel", "right_panel"]
+    private static let deprecatedKeys = ["left_panel", "right_panel"]
 
     public init(document: ConfigDocument) {
         kept = document
         kept.tables = []
-        Self.gone.forEach { kept.remove($0) }
+        Self.deprecatedKeys.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", KeptAction.table, KeptSpotServer.table, Wallpaper.table, "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
         let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", Self.columnsKey, SearchChoices.orderKey, ActionOrder.section, Self.setupKey, Alias.section]
-        for key in names.sorted() where !(values + Self.gone + known).contains(key) {
+        for key in names.sorted() where !(values + Self.deprecatedKeys + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
         arrangement = SpotChoices(choices: document.tables(named: "spots").compactMap { choice(of: $0) })
@@ -73,8 +73,8 @@ public struct Config: Equatable, Sendable {
             guard let store = store(of: table) else { continue }
             if case .boolean(true)? = table["default"] { defaultStore = store } else { stores.append(store) }
         }
-        for (old, new) in Self.merged { merge(old, into: new) }
-        moveHiddenPlaces()
+        for (old, new) in Self.deprecatedSpots { merge(old, into: new) }
+        moveDeprecatedPlaces()
         search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
         actionOrder = ActionOrder(document: document, faults: &faults)
         kept.tables += document.tables.filter { !known.contains($0.name) }
@@ -134,9 +134,10 @@ public struct Config: Equatable, Sendable {
         kept.tables.removeAll { Setup.tables.contains($0.name) }
     }
 
-    static let oldMenuBar = "tray"
+    static let deprecatedMenuBar = "tray"
+    private static let deprecatedChoices = [deprecatedMenuBar, "window", "letter", "side"]
 
-    private mutating func moveHiddenPlaces() {
+    private mutating func moveDeprecatedPlaces() {
         for place in SpotPlace.allCases where place.onlyHides {
             for setting in settings where setting.key == place.key && setting.value == "false" && arrangement.chosen(place, of: setting.spot) == nil {
                 arrangement.set(place, isOn: false, of: setting.spot)
@@ -145,7 +146,7 @@ public struct Config: Equatable, Sendable {
         }
     }
 
-    private static let merged = ["clipboard-history": "clipboard"]
+    private static let deprecatedSpots = ["clipboard-history": "clipboard"]
 
     private mutating func merge(_ old: String, into new: String) {
         guard settings.contains(where: { $0.spot == old }) || keys.contains(where: { $0.spot == old }) || arrangement.choices.contains(where: { $0.id == old }) || actions.contains(where: { $0.spot == old }) else { return }
@@ -345,7 +346,7 @@ public struct Config: Equatable, Sendable {
                 keep(value, as: "size", "\(id) cannot use the size \(value.word).")
             }
         }
-        if case .boolean(let isOn)? = table[Self.oldMenuBar] { choice.isInMenuBar = isOn }
+        if case .boolean(let isOn)? = table[Self.deprecatedMenuBar] { choice.isInMenuBar = isOn }
         for (key, field) in SpotChoices.switches {
             guard let value = table[key] else { continue }
             if case .boolean(let isOn) = value { choice[keyPath: field] = isOn } else {
@@ -390,7 +391,7 @@ public struct Config: Equatable, Sendable {
             }
             if let rest { keep(rest, as: "commands", "\(id) commands takes a word for each command, such as commands = { snooze = \"sz\" }, or \"\" to remove it.") }
         }
-        for key in table.keys.sorted() where !ReservedSetting.choiceKeys.union(["id", "size", Self.oldMenuBar, "window", "letter", "key", "side", "places", "commands", "desktop"]).contains(key) {
+        for key in table.keys.sorted() where !ReservedSetting.choiceKeys.union(["id", "size", "key", "places", "commands", "desktop"] + Self.deprecatedChoices).contains(key) {
             if let value = table[key] { keep(value, as: key, "\(key) is not a setting of a spot.") }
         }
         return choice

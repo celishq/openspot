@@ -99,7 +99,7 @@ public struct SpotLock: Equatable, Sendable {
     private static let name = "spots.lock"
     private static let changed = SpotError.fault("The file changed after you looked at it, so Openspot added nothing. Open it again to see it.")
 
-    static let formerStore = "openspot:"
+    static let deprecatedStore = "openspot:"
 
     public let url: URL
     public let environment: [String: String]
@@ -216,7 +216,7 @@ public struct SpotLock: Equatable, Sendable {
         for (index, entry) in entries.enumerated() where !FileManager.default.fileExists(atPath: folder.appendingPathComponent(entry.paths.first ?? "").path) {
             do {
                 let found = relaySpot(of: entry)
-                guard found != nil || !entry.source.hasPrefix(Self.formerStore) else { throw SpotSource.unlisted }
+                guard found != nil || !entry.source.hasPrefix(Self.deprecatedStore) else { throw SpotSource.unlisted }
                 let origin = found?.source ?? origin(of: entry)
                 var facts: Facts?
                 _ = try await origin.add(to: folder, at: entry.commit, base: environment, relay: relayStore(for: origin), network: network, fetch: fetch, account: account, authorize: nil, landing: .add(entry.paths.first), check: { work, paths in
@@ -314,18 +314,18 @@ public struct SpotLock: Equatable, Sendable {
         if case .relay(let event, _) = origin, let store = relayStore(for: origin) {
             return update(of: entry, in: store) ?? store.listing(event: event).map { RelaySpot(store: store, listing: $0) }
         }
-        guard entry.source.hasPrefix(Self.formerStore), let path = entry.paths.first, let config else { return nil }
+        guard entry.source.hasPrefix(Self.deprecatedStore), let path = entry.paths.first, let config else { return nil }
         let store = RelayStore.defaultStore(environment: environment, config: config.read(), servers: servers, keptIn: config.keptStores)
         return store.listing(named: path).map { RelaySpot(store: store, listing: $0) }
     }
 
     func release(of entry: Entry, in installed: SpotProof?) -> Release? {
-        guard entry.source.hasPrefix(Self.formerStore) else { return installed?.releases.first { $0.id == entry.release } }
+        guard entry.source.hasPrefix(Self.deprecatedStore) else { return installed?.releases.first { $0.id == entry.release } }
         return relaySpot(of: entry).flatMap { SpotProof(installedIn: $0.folder)?.last }
     }
 
     func revision(of entry: Entry) -> SpotRevision? {
-        guard entry.source.hasPrefix(Self.formerStore) else { return entry.revision.flatMap(SpotRevision.init(text:)) }
+        guard entry.source.hasPrefix(Self.deprecatedStore) else { return entry.revision.flatMap(SpotRevision.init(text:)) }
         return relaySpot(of: entry)?.readRevision()
     }
 
