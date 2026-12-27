@@ -76,5 +76,6 @@ file, such as `main = "snooze.sh"`, and it takes the keys and tables of the top 
 `scripts/breaks/spot-parts.txt` list today's breaks. The comment and motion checks scan only `app/` and `scripts/`.
 
 `make verify` runs [the tests of each core spot](../docs/reference/spot-toml.md#tests) through `scripts/spot-tests.sh`. A test
-that drives a core spot through Openspot stays in `app/Tests`. Those of a store spot run at its signing, from
-`app/Tests/Store/<id>`.
+that needs only the spot's own files goes in its `tests/`, which ships with it. A test that needs the app's code goes in
+`app/Tests`, or in `app/Tests/Store/<id>` for a store spot. `make store-test S=<id>` runs both kinds for a store spot, and so
+does its signing.

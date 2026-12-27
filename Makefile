@@ -78,9 +78,12 @@ test:
 	$(GENERATE)
 	($(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) -only-testing:OpenspotTests/$(T) test) || { sh scripts/test-faults.sh; exit 1; }
 
+store-test: IDS = $(or $(S),$(patsubst store/%.spot,%,$(wildcard store/*.spot)))
 store-test:
+	@sh scripts/store-tests.sh only $(IDS) >/dev/null
+	sh scripts/spot-tests.sh . $(patsubst %,store/%.spot,$(IDS))
 	$(GENERATE)
-	flags=$$(sh scripts/store-tests.sh only $(or $(S),$(patsubst store/%.spot,%,$(wildcard store/*.spot)))) && $(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) $$flags test
+	flags=$$(sh scripts/store-tests.sh only $(IDS)) && $(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) $$flags test
 
 perf:
 	sh scripts/motion-perf.sh $(N)

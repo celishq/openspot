@@ -43,7 +43,7 @@
   `make samples` writes the samples of each spot of `store/` and `admin/` that has a recipe, such as `store/words.spot/tests/samples.sh`, from what the spot prints
   for each made-up state, and `SpotSamplesTests` fails when they differ. The recipe of a signed spot stays in
   `scripts/samples/` until its next version, since a move changes what was signed.
-  The tests of a store spot are in `app/Tests/Store/<id>/`. `make store-sign` runs those of each spot it is about to sign,
+  [Checks](core/AGENTS.md#checks) says where the tests of a store spot are. `make store-sign` runs those of each spot it is about to sign,
   and signs nothing when one fails. `make verify` and a release skip them.
 - `examples/` holds spots that show a feature, such as a view. The app does not ship them, and a test checks them.
   `make examples` copies them into the spots of a Debug build.
