@@ -6,7 +6,7 @@ public struct SpotLock: Equatable, Sendable {
         public let commit: String?
         public let paths: [String]
         public let hash: String?
-        public let uses: [SpotUse]
+        public var uses: [SpotUse]
         public var canDo: [String]
         public var spot: String?
         public var account: String?
@@ -41,33 +41,28 @@ public struct SpotLock: Equatable, Sendable {
         }
 
         private enum CodingKeys: String, CodingKey {
-            case source, commit, paths, hash, uses, canDo, spot, account, release, revision, version
+            case source, commit, paths, hash, uses, canDo, spot, account, release, revision
+        }
+
+        private enum DeprecatedKeys: String, CodingKey {
+            case version
+        }
+
+        fileprivate init(source: String, commit: String?, paths: [String], facts: Facts?, revision: String?) {
+            self.init(source: source, commit: commit, paths: paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [], spot: facts?.proof?.last.spot, account: facts?.proof?.owner.id, release: facts?.proof?.last.id, revision: revision)
         }
 
         public init(from decoder: Decoder) throws {
             let values = try decoder.container(keyedBy: CodingKeys.self)
+            let deprecated = try decoder.container(keyedBy: DeprecatedKeys.self)
             try self.init(
                 source: values.decode(String.self, forKey: .source), commit: values.decodeIfPresent(String.self, forKey: .commit),
                 paths: values.decode([String].self, forKey: .paths), hash: values.decodeIfPresent(String.self, forKey: .hash),
                 uses: values.decode([SpotUse].self, forKey: .uses), canDo: values.decodeIfPresent([String].self, forKey: .canDo) ?? [],
                 spot: values.decodeIfPresent(String.self, forKey: .spot), account: values.decodeIfPresent(String.self, forKey: .account),
                 release: values.decodeIfPresent(String.self, forKey: .release),
-                revision: values.decodeIfPresent(String.self, forKey: .revision) ?? values.decodeIfPresent(String.self, forKey: .version)
+                revision: values.decodeIfPresent(String.self, forKey: .revision) ?? deprecated.decodeIfPresent(String.self, forKey: .version)
             )
-        }
-
-        public func encode(to encoder: Encoder) throws {
-            var values = encoder.container(keyedBy: CodingKeys.self)
-            try values.encode(source, forKey: .source)
-            try values.encodeIfPresent(commit, forKey: .commit)
-            try values.encode(paths, forKey: .paths)
-            try values.encodeIfPresent(hash, forKey: .hash)
-            try values.encode(uses, forKey: .uses)
-            try values.encode(canDo, forKey: .canDo)
-            try values.encodeIfPresent(spot, forKey: .spot)
-            try values.encodeIfPresent(account, forKey: .account)
-            try values.encodeIfPresent(release, forKey: .release)
-            try values.encodeIfPresent(revision, forKey: .revision)
         }
 
         var addedLine: String {
@@ -79,7 +74,7 @@ public struct SpotLock: Equatable, Sendable {
         }
     }
 
-    private struct Facts {
+    fileprivate struct Facts {
         let hash: String
         let uses: [SpotUse]
         let review: Result<SpotCanDo, SpotError>
@@ -187,10 +182,7 @@ public struct SpotLock: Equatable, Sendable {
                 }
                 facts = new
             }
-            let entry = Entry(
-                source: source.text, commit: commit, paths: paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [], spot: facts?.proof?.last.spot,
-                account: facts?.proof?.owner.id, release: facts?.proof?.last.id, revision: try source.revision(in: relayStore(for: source))?.text
-            )
+            let entry = Entry(source: source.text, commit: commit, paths: paths, facts: facts, revision: try source.revision(in: relayStore(for: source))?.text)
             try write(try entries().filter { Set($0.paths).isDisjoint(with: paths) && (landing.folder != nil || $0.source != source.text) } + [entry])
             keepChops(of: facts)
             return old == nil ? entry.addedLine : entry.updatedLine
@@ -199,11 +191,11 @@ public struct SpotLock: Equatable, Sendable {
 
     public func allow(_ use: SpotUse, for id: String) async throws -> String {
         try await FileLock(beside: url).hold {
-            guard let entry = try entries().first(where: { $0.holds(id) }) else {
+            guard var entry = try entries().first(where: { $0.holds(id) }) else {
                 throw SpotError.fault("`openspot spot add` did not add \(id), so spots.lock holds no record of it. Add `\(use.rawValue)` to `uses` in its spot.toml.")
             }
-            let uses = SpotUse.allCases.filter { entry.uses.contains($0) || $0 == use }
-            try record(Entry(source: entry.source, commit: entry.commit, paths: entry.paths, hash: entry.hash, uses: uses, canDo: entry.canDo, spot: entry.spot, account: entry.account, release: entry.release, revision: entry.revision))
+            entry.uses = SpotUse.allCases.filter { entry.uses.contains($0) || $0 == use }
+            try record(entry)
             return "Allowed \(entry.name) to use \(use.rawValue).\n"
         }
     }
@@ -234,11 +226,7 @@ public struct SpotLock: Equatable, Sendable {
                     }
                     facts = new
                 })
-                entries[index] = Entry(
-                    source: found?.source.text ?? entry.source, commit: entry.commit, paths: entry.paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [],
-                    spot: facts?.proof?.last.spot, account: facts?.proof?.owner.id, release: facts?.proof?.last.id,
-                    revision: try origin.revision(in: relayStore(for: origin))?.text
-                )
+                entries[index] = Entry(source: found?.source.text ?? entry.source, commit: entry.commit, paths: entry.paths, facts: facts, revision: try origin.revision(in: relayStore(for: origin))?.text)
                 changed[entry.paths.first ?? entry.source] = entries[index]
                 keepChops(of: facts)
                 added += entry.addedLine
