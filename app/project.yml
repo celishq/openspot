@@ -282,6 +282,7 @@ targets:
           - NodeSpotView.swift
       - path: Shell/Media
       - path: Shell/Node
+      - path: Shell/OlderMac
       - path: Shell/Pages
       - path: Shell/Readme
       - path: Shell/SpotPage

@@ -15,7 +15,7 @@ struct HubDetailsToolbar: ToolbarContent {
             }
         }
         .bare()
-        HubToolbarSpace()
+        SpotToolbarSpace()
         ToolbarItem {
             HubPageActions(model: model)
         }

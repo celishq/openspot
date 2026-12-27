@@ -5,7 +5,7 @@ struct HubPaneToolbar: ToolbarContent {
     let model: SpotsModel
 
     var body: some ToolbarContent {
-        HubToolbarSpace()
+        SpotToolbarSpace()
         ToolbarItem {
             HubSideToggle(model: model, edge: .trailing)
         }

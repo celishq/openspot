@@ -1,19 +1,8 @@
 import CoreText
 import SwiftUI
 
-struct NodeFit: ViewModifier {
-    let lines: Int
-
-    func body(content: Content) -> some View {
-        if #available(macOS 26.0, *) {
-            return content.modifier(NodeFontFit(lines: lines))
-        }
-        return content.lineLimit(lines).minimumScaleFactor(SpotType.leastValueScale)
-    }
-}
-
 @available(macOS 26.0, *)
-private struct NodeFontFit: ViewModifier {
+struct NodeFontFit: ViewModifier {
     let lines: Int
     @Environment(\.font) private var font
     @Environment(\.fontResolutionContext) private var context
