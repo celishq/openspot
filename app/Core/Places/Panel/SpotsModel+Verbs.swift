@@ -37,7 +37,7 @@ extension SpotsModel {
             do {
                 _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/env"), arguments: ["open", "-t", path], base: runs.environment)
             } catch {
-                toast(.failure("Openspot cannot open \(path). \(Self.reason(error))"))
+                toast(.failure("Openspot cannot open \(path). \(SpotError.reason(of: error))"))
             }
         }
     }
@@ -50,7 +50,7 @@ extension SpotsModel {
             do {
                 toast(ToastNote(words: try await prompt.copy(text, base: runs.environment)))
             } catch {
-                toast(.failure("The prompt for \(entry.spot.name) was not copied. \(Self.reason(error))"))
+                toast(.failure("The prompt for \(entry.spot.name) was not copied. \(SpotError.reason(of: error))"))
             }
         }
     }
@@ -98,7 +98,7 @@ extension SpotsModel {
             try setups.forget { ids.contains($0) }
             return nil
         } catch {
-            return reason(error)
+            return SpotError.reason(of: error)
         }
     }
 }

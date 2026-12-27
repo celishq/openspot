@@ -29,6 +29,10 @@ public enum SpotError: Error, Equatable, Sendable {
         return .failed(code, message, fix: fix ?? given)
     }
 
+    public static func reason(of error: Error) -> String {
+        (error as? SpotError)?.reason ?? error.localizedDescription
+    }
+
     public static func line(of error: Error, by name: String) -> String {
         switch error as? SpotError {
         case .failed(_, let message, _) where !message.isEmpty: message

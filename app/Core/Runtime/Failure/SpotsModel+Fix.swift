@@ -30,7 +30,7 @@ extension SpotsModel {
             let next = try files.config.change { config in ids.forEach { config.set(setting: ReservedSetting.enabled, of: $0, to: "true") } }
             configChanged(.spots(ids), to: next)
         } catch {
-            toast(.failure(Self.reason(error)))
+            toast(.failure(SpotError.reason(of: error)))
         }
     }
 }

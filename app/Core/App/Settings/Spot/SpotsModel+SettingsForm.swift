@@ -64,7 +64,7 @@ extension SpotsModel {
             do {
                 if case .form(let form) = try await ask() { show(form, of: entry, for: action, item: item) }
             } catch {
-                toast(.failure("\(action.title) failed. \(Self.reason(error))"))
+                toast(.failure("\(action.title) failed. \(SpotError.reason(of: error))"))
             }
         }
     }
@@ -115,7 +115,7 @@ extension SpotsModel {
                     settingsForm = nil
                 }
             } catch {
-                toast(.failure("\(form.action.title) failed. \(Self.reason(error))"))
+                toast(.failure("\(form.action.title) failed. \(SpotError.reason(of: error))"))
             }
         }
     }

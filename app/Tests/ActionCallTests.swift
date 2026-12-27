@@ -85,7 +85,7 @@ final class ActionCallTests: SpotRunsCase {
                     let took = try await sheet.call("take", inputs: inputs)
                     XCTFail("\(mode) \(inputs) should fail, and gave \(took)")
                 } catch {
-                    XCTAssertTrue(SpotsModel.reason(error).contains(inputs.last?.key ?? "code"), "\(mode) \(SpotsModel.reason(error))")
+                    XCTAssertTrue(SpotError.reason(of: error).contains(inputs.last?.key ?? "code"), "\(mode) \(SpotError.reason(of: error))")
                 }
             }
             XCTAssertFalse(log("called-\(mode)").contains("take"), "\(mode)")
@@ -101,7 +101,7 @@ final class ActionCallTests: SpotRunsCase {
                     let given = try await sheet.call(action)
                     XCTFail("\(mode) \(action) should fail, and gave \(given)")
                 } catch {
-                    XCTAssertTrue(SpotsModel.reason(error).contains(reason), "\(mode) \(SpotsModel.reason(error))")
+                    XCTAssertTrue(SpotError.reason(of: error).contains(reason), "\(mode) \(SpotError.reason(of: error))")
                 }
             }
         }

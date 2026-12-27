@@ -29,7 +29,7 @@ public final class SpotChecks {
                 _ = try await ScriptProcess.output(url: URL(fileURLWithPath: command), arguments: ["render", "spot"] + arguments, limit: Self.drawingLimit)
                 return nil
             } catch {
-                return (error as? SpotError)?.reason ?? error.localizedDescription
+                return SpotError.reason(of: error)
             }
         }
     }

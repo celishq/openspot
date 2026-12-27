@@ -12,7 +12,7 @@ struct ShellCommand: Sendable {
         do {
             for try await _ in process.start() {}
         } catch {
-            var line = SpotRuns.reason(error)
+            var line = SpotError.reason(of: error)
             if case SpotError.failed = error { line = process.errors.split(separator: "\n").last.map(String.init) ?? line }
             throw SpotError.failed(1, "\(what) failed: \(line)")
         }

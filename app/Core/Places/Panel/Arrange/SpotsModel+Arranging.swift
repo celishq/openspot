@@ -61,7 +61,7 @@ extension SpotsModel {
                 next = try files.config.change(from: kept) { $0.arrangement.set(isOnPanel: false, of: id) }
             } catch {
                 if carry != nil { change(.move) { carry = nil } }
-                return toast(.failure("\(entry.spot.name) stays on the panel. \(Self.reason(error))"))
+                return toast(.failure("\(entry.spot.name) stays on the panel. \(SpotError.reason(of: error))"))
             }
             change(.move, {
                 reload(patching: nil, to: next)
@@ -123,7 +123,7 @@ extension SpotsModel {
             do {
                 try write(.columns) { $0.set(columns: columns) }
             } catch {
-                return toast(.failure("Openspot could not save the columns. \(Self.reason(error))"))
+                return toast(.failure("Openspot could not save the columns. \(SpotError.reason(of: error))"))
             }
             panel = next
             if selectedEntry == nil { cardPick = .first }
@@ -151,7 +151,7 @@ extension SpotsModel {
         do {
             try write(.spots) { edit(&$0.arrangement) }
         } catch {
-            toast(.failure("Openspot could not save the spots. \(Self.reason(error))"))
+            toast(.failure("Openspot could not save the spots. \(SpotError.reason(of: error))"))
             return false
         }
         keepUndo(of: before, as: change)

@@ -163,7 +163,7 @@ public struct SpotLock: Equatable, Sendable {
                     do {
                         review = try ReviewSpot(spot: SpotPackage(paths: paths, in: work), folder: folder, core: SpotsFolder.core(environment: environment), chains: chains(beside: folder))
                     } catch {
-                        throw SpotError.fault("Openspot cannot review it: \((error as? SpotError)?.reason ?? error.localizedDescription)\n\(confirm)")
+                        throw SpotError.fault("Openspot cannot review it: \(SpotError.reason(of: error))\n\(confirm)")
                     }
                     if !review.trust.isEmpty { throw SpotError.fault("\(review.summary)\(confirm)") }
                     if new.proof == nil, asking != nil || source.isPublished || source.isFile { throw SpotError.fault("No one signed it, so add it only if you trust where it came from.\n\(confirm)") }
@@ -243,7 +243,7 @@ public struct SpotLock: Equatable, Sendable {
                 keepChops(of: facts)
                 added += entry.addedLine
             } catch {
-                faults += "\(entry.name): \((error as? SpotError)?.reason ?? error.localizedDescription)\n"
+                faults += "\(entry.name): \(SpotError.reason(of: error))\n"
             }
         }
         if !changed.isEmpty { try write(try self.entries().map { changed[$0.paths.first ?? $0.source] ?? $0 }) }
@@ -282,7 +282,7 @@ public struct SpotLock: Equatable, Sendable {
             guard let spot else { throw unread ?? SpotError.fault("This file holds no spot.") }
             review = .success(try ReviewSpot(spot: spot, folder: nil).canDo)
         } catch {
-            review = .failure(.fault("Cannot review it: \((error as? SpotError)?.reason ?? error.localizedDescription)"))
+            review = .failure(.fault("Cannot review it: \(SpotError.reason(of: error))"))
         }
         let proof = try spot.flatMap { $0.proof == nil ? nil : try $0.checkedProof(by: chains) }
         let digest = try spot.map { SpotDigest($0.files) } ?? SpotDigest(walking: paths, in: folder)

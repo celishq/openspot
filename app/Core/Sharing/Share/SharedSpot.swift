@@ -35,7 +35,7 @@ public struct SharedSpot: Equatable, Sendable {
             let said = try await publication.publish(package, to: publication.places.defaultStore(in: publication.places.config.read()))
             return HostAnswer(frame: frame, effects: [.toast(ToastNote(words: said.trimmingCharacters(in: .newlines)))])
         } catch {
-            return HostAnswer(frame: frame, effects: [.toast(.failure("Openspot didn't publish it. \(SpotsModel.reason(error))"))])
+            return HostAnswer(frame: frame, effects: [.toast(.failure("Openspot didn't publish it. \(SpotError.reason(of: error))"))])
         }
     }
 

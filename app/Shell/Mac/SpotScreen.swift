@@ -70,8 +70,7 @@ struct SpotScreen: MacScreen {
         let desktop = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop", isDirectory: true)
         guard let location = UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location") else { return desktop }
         let folder = URL(fileURLWithPath: (location as NSString).expandingTildeInPath, isDirectory: true)
-        var isFolder: ObjCBool = false
-        return FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder) && isFolder.boolValue ? folder : desktop
+        return folder.isFolder() ? folder : desktop
     }
 
     private static func write(_ picture: ScreenPicture, as format: PictureFormat, to url: URL) throws {

@@ -49,7 +49,7 @@ extension SpotsModel {
                     config.set(columns: snapshot.columns)
                 }
             } catch {
-                return toast(.failure("Openspot could not undo. \(Self.reason(error))"))
+                return toast(.failure("Openspot could not undo. \(SpotError.reason(of: error))"))
             }
             change(.move) {
                 reload(patching: nil, to: next)

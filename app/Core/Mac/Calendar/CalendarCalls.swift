@@ -27,7 +27,7 @@ final class CalendarCalls: @unchecked Sendable {
             do {
                 try await Mac.part(self.mac, "calendar").show(day)
             } catch {
-                throw Self.refusal(of: (error as? SpotError)?.reason ?? error.localizedDescription)
+                throw Self.refusal(of: SpotError.reason(of: error))
             }
             return ""
         }

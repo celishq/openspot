@@ -76,7 +76,7 @@ enum SpotRecording {
         } catch let SpotError.failed(_, fault, fix: link?) {
             block = TextBlock(fields: [.init(key: "fault", value: fault), .init(key: "link", value: link.absoluteString)])
         } catch {
-            block = TextBlock(fields: [.init(key: "fault", value: (error as? SpotError)?.reason ?? error.localizedDescription)])
+            block = TextBlock(fields: [.init(key: "fault", value: SpotError.reason(of: error))])
         }
         return Data(block.text.utf8)
     }

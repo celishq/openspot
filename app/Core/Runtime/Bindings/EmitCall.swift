@@ -10,7 +10,7 @@ enum EmitCall: NounCall {
             do {
                 return Self.emit(event: event, values: try Manifest.InputCheck.fields(of: Array(words.rest.dropFirst()), as: .value))
             } catch {
-                return CallFault.refused(SpotRuns.reason(error))
+                return CallFault.refused(SpotError.reason(of: error))
             }
         }
     ])
@@ -27,7 +27,7 @@ enum EmitCall: NounCall {
         do {
             values = try event.check.checked(given)
         } catch {
-            return { CommandAnswer(errors: SpotRuns.reason(error) + "\n", code: 2) }
+            return { CommandAnswer(errors: SpotError.reason(of: error) + "\n", code: 2) }
         }
         let caller = context.request.caller
         return {

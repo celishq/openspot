@@ -222,7 +222,7 @@ extension SpotsModel {
             } catch {
                 if pendingAsk == ask { pendingAsk = nil }
                 closeMenu()
-                toast(.failure("\(action.title) failed. \(Self.reason(error))"))
+                toast(.failure("\(action.title) failed. \(SpotError.reason(of: error))"))
             }
         }
     }
@@ -322,7 +322,7 @@ extension SpotsModel {
             closeSheet(moving: true)
             configChanged(.value(spot: spot, caller: nil), to: next)
         } catch {
-            toast(.failure("\(form.action.title) failed. \(Self.reason(error))"))
+            toast(.failure("\(form.action.title) failed. \(SpotError.reason(of: error))"))
         }
     }
 
@@ -359,7 +359,7 @@ extension SpotsModel {
             try secrets.keep(value, key: key, of: spot)
             return nil
         } catch {
-            return reason(error)
+            return SpotError.reason(of: error)
         }
     }
 
@@ -382,7 +382,7 @@ extension SpotsModel {
                     break
                 }
             } catch {
-                toast(.failure("\(form.action.title) failed. \(Self.reason(error))"))
+                toast(.failure("\(form.action.title) failed. \(SpotError.reason(of: error))"))
             }
         }
     }

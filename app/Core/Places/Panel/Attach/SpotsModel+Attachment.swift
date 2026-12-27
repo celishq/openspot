@@ -190,7 +190,7 @@ extension SpotsModel {
                 guard holds() else { return }
                 switch whole {
                 case .success(let (whole, stream)): hand(whole, stream: stream, to: id, by: offer)
-                case .failure(let error): failing((error as? SpotError)?.reason ?? error.localizedDescription)
+                case .failure(let error): failing(SpotError.reason(of: error))
                 }
             }
         }

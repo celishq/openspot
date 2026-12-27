@@ -21,7 +21,7 @@ extension SpotsModel {
                 host.present()
                 pushFirst(SetupReview.id, moving: moves)
             } catch {
-                toast(.failure("Openspot cannot open \(url.lastPathComponent). \(Self.reason(error))"))
+                toast(.failure("Openspot cannot open \(url.lastPathComponent). \(SpotError.reason(of: error))"))
             }
         }
     }

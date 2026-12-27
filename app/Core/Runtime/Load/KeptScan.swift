@@ -92,12 +92,7 @@ public final class KeptScan: Sendable {
     }
 
     private static func spotFolders(in entries: [URL]) -> [URL] {
-        entries.filter { $0.pathExtension == SpotPackage.fileExtension && isFolder($0) }
-    }
-
-    private static func isFolder(_ url: URL) -> Bool {
-        var isFolder: ObjCBool = false
-        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue
+        entries.filter { $0.pathExtension == SpotPackage.fileExtension && $0.isFolder() }
     }
 
     private static func state(of path: String) -> FileStamp {

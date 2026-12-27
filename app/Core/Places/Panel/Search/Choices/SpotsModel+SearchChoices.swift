@@ -64,7 +64,7 @@ extension SpotsModel {
             do {
                 try saveChange(change)
             } catch {
-                toast(.failure(Self.reason(error)))
+                toast(.failure(SpotError.reason(of: error)))
             }
         }
     }
@@ -91,7 +91,7 @@ extension SpotsModel {
             do {
                 try work()
             } catch {
-                throw SpotError.failed(1, "Openspot could not save the search. \(Self.reason(error))")
+                throw SpotError.failed(1, "Openspot could not save the search. \(SpotError.reason(of: error))")
             }
             takeSearchSources()
             searchRowsChanged()

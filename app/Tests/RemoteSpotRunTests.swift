@@ -40,7 +40,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
         do {
             return "answered \(try await runs.answer(of: spot, word, limit: 60))"
         } catch {
-            return SpotRuns.reason(error)
+            return SpotError.reason(of: error)
         }
     }
 
@@ -208,7 +208,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
 
             switch await call.outcome() {
             case .frame(let text): XCTAssertEqual(text, vector.frame, vector.body)
-            case .failed(let error): XCTAssertEqual("error=\(SpotRuns.reason(error))\n", vector.frame, vector.body)
+            case .failed(let error): XCTAssertEqual("error=\(SpotError.reason(of: error))\n", vector.frame, vector.body)
             case .dropped: XCTFail("\(vector.body) was dropped")
             }
         }
@@ -269,7 +269,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
         for text in ["http://example.com/spots/a", "http://localhost/spots/a", "ftp://example.com/a", "https://me:pass@example.com/a", "https://"] {
             let manifest = Manifest(text: "main = '\(text)'", folder: "a.spot")
             XCTAssertNil(manifest.remoteSpot, text)
-            XCTAssertThrowsError(try manifest.script("a.sh"), text) { XCTAssertTrue(SpotRuns.reason($0).contains("takes an https address"), "\($0)") }
+            XCTAssertThrowsError(try manifest.script("a.sh"), text) { XCTAssertTrue(SpotError.reason(of: $0).contains("takes an https address"), "\($0)") }
         }
     }
 

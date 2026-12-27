@@ -155,7 +155,7 @@ extension SpotsModel {
             closeSheet(moving: isShown)
             show(review)
         } catch {
-            toast(.failure(Self.reason(error)))
+            toast(.failure(SpotError.reason(of: error)))
         }
         return true
     }

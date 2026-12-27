@@ -17,7 +17,7 @@ extension SpotRuns {
             try action.check.refuse(unknown: run.inputs.map(\.key) + (run.stdin.map { [$0] } ?? []))
             pipe = try run.pipe(for: action)
         } catch {
-            return .refused(Self.reason(error))
+            return .refused(SpotError.reason(of: error))
         }
         if let out = run.out, !action.outputs.contains(where: { $0.name == out }) {
             return .refused("\(name) has no output \(out). Its outputs are: \(action.outputs.map(\.name).joined(separator: ", ")).")
@@ -45,13 +45,13 @@ extension SpotRuns {
         do {
             inputs = try action.check.checked(await run.given(for: action))
         } catch {
-            return .refused(Self.reason(error))
+            return .refused(SpotError.reason(of: error))
         }
         let frame: Frame?
         do {
             frame = try await spotRun.answer(to: Message(name, inputs: inputs), key: "run:\(UUID().uuidString)", chain: chain, isPressed: call?.isByPerson ?? false, pipe: pipe)
         } catch {
-            return .failed(error as? SpotError ?? .fault(Self.reason(error)))
+            return .failed(error as? SpotError ?? .fault(SpotError.reason(of: error)))
         }
         guard let frame else { return .unanswered("\(run.name) stopped before it answered.") }
         if frame.isOut { return pipe?.output == nil ? .values(frame.outputs) : .piped(frame.outputs) }
@@ -123,9 +123,5 @@ extension SpotRuns {
                 if run.spot.triggers.bindings.contains(heard), join(of: spot, and: run.spot) == nil { run.trigger(Message(heard.key, inputs: values), key: "\(Manifest.Triggers.table).\(heard.key)", isPressed: isByPerson, chain: chain) }
             }
         }
-    }
-
-    nonisolated static func reason(_ error: Error) -> String {
-        (error as? SpotError)?.reason ?? error.localizedDescription
     }
 }

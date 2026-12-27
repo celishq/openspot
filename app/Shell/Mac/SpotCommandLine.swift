@@ -114,7 +114,7 @@ enum SpotCommandLine {
         }
         while answer == nil { RunLoop.main.run(mode: .default, before: .distantFuture) }
         guard case .success(let text)? = answer, !text.isEmpty else {
-            let reason = if case .failure(let error)? = answer { SpotsModel.reason(error) } else { "\(spot.name) printed no sheet." }
+            let reason = if case .failure(let error)? = answer { SpotError.reason(of: error) } else { "\(spot.name) printed no sheet." }
             FileHandle.standardError.write(Data("\(reason)\n".utf8))
             exit(1)
         }

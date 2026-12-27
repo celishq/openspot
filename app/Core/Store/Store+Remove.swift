@@ -14,7 +14,7 @@ extension Store {
         listed()
         switch result {
         case .success(let said): toast(ToastNote(words: said.trimmingCharacters(in: .newlines)))
-        case .failure(let error): toast(.failure("Openspot didn't remove it. \(SpotsModel.reason(error))"))
+        case .failure(let error): toast(.failure("Openspot didn't remove it. \(SpotError.reason(of: error))"))
         }
     }
 }

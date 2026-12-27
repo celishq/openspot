@@ -525,13 +525,13 @@ public final class SpotsModel {
             try files.config.begin(naming: starting.all)
             seePanel()
         } catch {
-            toast(.failure("Openspot could not save the spots. \(Self.reason(error))"))
+            toast(.failure("Openspot could not save the spots. \(SpotError.reason(of: error))"))
         }
         await reload()
         do {
             try keepStartingPanel()
         } catch {
-            toast(.failure("Openspot could not save the panel. \(Self.reason(error))"))
+            toast(.failure("Openspot could not save the panel. \(SpotError.reason(of: error))"))
         }
     }
 
@@ -848,9 +848,5 @@ public final class SpotsModel {
         guard let run = runsByID[id], run.spot.takesDrops else { return false }
         host.chooseFiles(for: run.spot) { run.drop(Thing(files: FileKinds.Disk().read($0))) }
         return true
-    }
-
-    public nonisolated static func reason(_ error: Error) -> String {
-        (error as? SpotError)?.reason ?? error.localizedDescription
     }
 }

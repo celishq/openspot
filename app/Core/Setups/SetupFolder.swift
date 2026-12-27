@@ -193,7 +193,7 @@ public struct SetupFolder: Sendable {
         do {
             return Config(document: try ConfigDocument(text: try String(contentsOf: file(of: name), encoding: .utf8))).setup
         } catch {
-            throw SpotError.failed(1, "The setup \(name) cannot be read, so Openspot changed nothing. \((error as? SpotError)?.reason ?? error.localizedDescription)")
+            throw SpotError.failed(1, "The setup \(name) cannot be read, so Openspot changed nothing. \(SpotError.reason(of: error))")
         }
     }
 

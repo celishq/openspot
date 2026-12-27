@@ -13,8 +13,7 @@ struct RelaySpot: Equatable {
     }
 
     func find() -> URL? {
-        var isFolder: ObjCBool = false
-        return FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder) && isFolder.boolValue ? folder : nil
+        folder.isFolder() ? folder : nil
     }
 
     func readRevision() -> SpotRevision? {
