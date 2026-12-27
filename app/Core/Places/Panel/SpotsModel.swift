@@ -77,18 +77,9 @@ public final class SpotsModel {
     @ObservationIgnored var commands = CommandIndex()
     public internal(set) var slash: SlashCommand?
     @ObservationIgnored var content = PanelContent.cards
-    public internal(set) var attachments = AttachmentStack() {
-        didSet {
-            let covered = attachments.layout.spreadCount > AttachmentStack.pile
-            if isFieldCovered != covered { isFieldCovered = covered }
-        }
-    }
-    public internal(set) var isAttachmentHidden = false
-    @ObservationIgnored var isAttachmentOpen = false
-    public private(set) var isFieldCovered = false
+    @ObservationIgnored public let attachments: AttachmentPane
     public let peekPane = PeekPane()
     public let incomingDrop = IncomingDrop()
-    @ObservationIgnored let attachmentWatch = Delay()
     @ObservationIgnored var spotListBuilds = 0
     @ObservationIgnored var visibleUpdates = 0
     @ObservationIgnored var missedSearch = MissedSearch()
@@ -231,12 +222,7 @@ public final class SpotsModel {
             if isShown, !oldValue { startShowMotion() }
         }
     }
-    @ObservationIgnored let showMotion = Delay()
-    @ObservationIgnored var showLength: TimeInterval?
-    @ObservationIgnored var heldArrivals: [(value: Thing, id: String, until: Date?)] = []
-    @ObservationIgnored let attachmentEnd: Delay
     @ObservationIgnored let landingEnd: Delay
-    @ObservationIgnored let attachmentPose: DueWatch
     public var isWarming = false
     public var isAsking = false
 
@@ -468,9 +454,8 @@ public final class SpotsModel {
         panelSeen = files.readPanelSeen()
         toasts = Toasts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
-        attachmentEnd = Delay(clock: runs.clock)
+        attachments = AttachmentPane(clock: runs.clock)
         landingEnd = Delay(clock: runs.clock)
-        attachmentPose = DueWatch(clock: runs.clock)
         self.runs.secrets = files.secrets
         self.runs.fetch = runs.fetch.sharing(files.fetch.choice)
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
@@ -740,7 +725,7 @@ public final class SpotsModel {
             dropPeekNow()
             holdCommand(false)
             endSpread()
-            if attachments.spreads { attachments.fold() }
+            if attachments.stack.spreads { attachments.stack.fold() }
             hideAttachments()
             pendingAsk = nil
             stopRecording()

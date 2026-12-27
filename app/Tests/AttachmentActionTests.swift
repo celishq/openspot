@@ -119,7 +119,7 @@ final class AttachmentActionTests: AttachmentCase {
         try await openMovie()
         pressReturn()
         try await wait("the chip's file") { self.log("keep-drops").count == 1 }
-        XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.stack.isOn)
 
         host.draggedPaths = [movie]
         model.followDrag()
@@ -137,7 +137,7 @@ final class AttachmentActionTests: AttachmentCase {
 
         try await wait("the action") { self.log("review-log").count == 3 }
         XCTAssertEqual(log("review-log"), ["approve", "input.url=\(pull)", "input.openspot.title=Fix"])
-        XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.stack.isOn)
         XCTAssertEqual(host.dismissals, 1)
     }
 
@@ -237,7 +237,7 @@ final class AttachmentActionTests: AttachmentCase {
 
         try await wait("the sheet open") { self.model.openSheetID == "later" && self.model.transition.phase == .open }
         XCTAssertFalse(host.motions.dropFirst(before).contains(.grow(isOpen: false)), "\(host.motions.dropFirst(before))")
-        XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.stack.isOn)
     }
 
     func testEachChipThatOpensTheSheetShowsItsOwnValueAndTheCardAfterItShowsNone() async throws {
@@ -297,12 +297,12 @@ final class AttachmentActionTests: AttachmentCase {
         try await openPull()
 
         XCTAssertEqual(Set(shown), ["Save page", "Pin page"])
-        XCTAssertTrue(model.attachments.isOn)
+        XCTAssertTrue(model.attachments.stack.isOn)
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
 
         XCTAssertNil(model.menu)
-        XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.stack.isOn)
     }
 
     func testARightClickOnTheChipsOpensTheMenuOfTheFrontChip() async throws {
@@ -314,7 +314,7 @@ final class AttachmentActionTests: AttachmentCase {
 
         model.openMenu(at: CGPoint(x: chips.midX, y: chips.midY))
 
-        XCTAssertTrue(model.attachments.isOn)
+        XCTAssertTrue(model.attachments.stack.isOn)
         XCTAssertEqual(shown, ["Save page"])
         XCTAssertEqual(model.menuTarget?.thing?.texts, [pull])
     }

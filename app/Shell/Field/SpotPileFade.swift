@@ -19,7 +19,7 @@ struct SpotPileFade: ViewModifier {
             ], startPoint: .leading, endPoint: .trailing)
             SpotTheme.mask
                 .animation(model.isShown ? SpotMotion.fade(isShown: true) : nil) {
-                    $0.spotShown(model.isAttachmentHidden)
+                    $0.spotShown(model.attachments.isHidden)
                 }
             SpotTheme.mask
                 .padding(.horizontal, -SpotTokens.fieldCaretRoom)

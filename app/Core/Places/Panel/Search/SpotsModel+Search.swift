@@ -135,7 +135,7 @@ extension SpotsModel {
     }
 
     func takeQuery(_ text: String) {
-        hideAttachments(for: text)
+        attachments.hide(for: text)
         query = text
     }
 

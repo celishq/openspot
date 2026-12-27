@@ -95,8 +95,8 @@ extension SpotsModel {
     public func openMenu(at point: CGPoint) {
         asOnePress {
             if openSheetID != nil { return openMenuOnHoveredItem() }
-            if !isArranging, !attachments.chips.isEmpty, AttachmentLayout.area.contains(point) {
-                return attachments.isOn ? showChipMenu() : turnAttachment(by: 1)
+            if !isArranging, !attachments.stack.chips.isEmpty, AttachmentLayout.area.contains(point) {
+                return attachments.stack.isOn ? showChipMenu() : turnAttachment(by: 1)
             }
             guard !isArranging, let id = card(at: inPanel(point)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
             selection = .card(index)
@@ -285,7 +285,7 @@ extension SpotsModel {
 
     public func leaveMenu() {
         asOnePress {
-            let leaves = isChipMenu && attachments.isOn
+            let leaves = isChipMenu && attachments.stack.isOn
             closeMenu()
             if leaves { leaveAttachment() }
         }

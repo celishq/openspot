@@ -288,7 +288,7 @@ final class FakeHost: SpotsHost {
     func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void) {
         motions.append(motion)
         let hint = model.map { ($0.panelHint, $0.sheetHint) }
-        let hidden = model?.isAttachmentHidden
+        let hidden = model?.attachments.isHidden
         let query = model?.query
         let locks = model?.locks.keys.sorted()
         let menuFoot = model?.menuContentHeight
@@ -297,7 +297,7 @@ final class FakeHost: SpotsHost {
         body()
         if model?.locks.keys.sorted() != locks { lockMotions.append(motion) }
         changeDepth -= 1
-        if let hidden, hidden != model?.isAttachmentHidden { hiddenWrites.append((motion, changeDepth, query)) }
+        if let hidden, hidden != model?.attachments.isHidden { hiddenWrites.append((motion, changeDepth, query)) }
         if let model, menuFoot != model.menuContentHeight { menuFootWrites.append((motion, changeDepth)) }
         if let model, showsDrop != model.incomingDrop.showsField { fieldDropWrites.append((motion, changeDepth)) }
         if let model, let hint, hint != (model.panelHint, model.sheetHint) { hintWrites.append((motion, changeDepth)) }

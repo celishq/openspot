@@ -18,8 +18,8 @@ final class RowTakingActionTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        try await wait("the panel with the row's value") { self.model.openSheetID == nil && self.model.attachments.isOn }
-        XCTAssertEqual(model.attachments.selectedChip?.value, Thing(url: "https://a.com", title: "A page"))
+        try await wait("the panel with the row's value") { self.model.openSheetID == nil && self.model.attachments.stack.isOn }
+        XCTAssertEqual(model.attachments.stack.selectedChip?.value, Thing(url: "https://a.com", title: "A page"))
         try await wait("the menu of the row's value") { self.actions == ["keep", "Settings"] }
 
         pressReturn()
@@ -34,8 +34,8 @@ final class RowTakingActionTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        try await wait("the panel with the row's value") { self.model.attachments.isOn }
-        XCTAssertEqual(model.attachments.selectedChip?.value, Thing(text: "two\nlines", title: "Note"))
+        try await wait("the panel with the row's value") { self.model.attachments.stack.isOn }
+        XCTAssertEqual(model.attachments.stack.selectedChip?.value, Thing(text: "two\nlines", title: "Note"))
     }
 
     func testTabOnARowWithNoValueDoesNothingToTheSheet() async throws {
@@ -45,7 +45,7 @@ final class RowTakingActionTests: AttachmentCase {
         _ = model.handleKey(tab)
 
         XCTAssertEqual(model.openSheetID, "history")
-        XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.stack.isOn)
     }
 
     func testARowNoSpotTakesGetsNothingFromTabNorFromTheMenu() async throws {
@@ -55,7 +55,7 @@ final class RowTakingActionTests: AttachmentCase {
         _ = model.handleKey(tab)
 
         XCTAssertEqual(model.openSheetID, "history")
-        XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.stack.isOn)
         XCTAssertFalse(try menuOnTheRow().contains("keep"))
     }
     func testTabOnARowOfAPictureHandsAnImageWithTheAppItCameFrom() async throws {
@@ -64,9 +64,9 @@ final class RowTakingActionTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        try await wait("the panel with the row's value") { self.model.attachments.isOn }
-        XCTAssertEqual(model.attachments.selectedChip?.value?.type, .image)
-        XCTAssertEqual(model.attachments.selectedChip?.value?.app, "com.figma.Desktop")
+        try await wait("the panel with the row's value") { self.model.attachments.stack.isOn }
+        XCTAssertEqual(model.attachments.stack.selectedChip?.value?.type, .image)
+        XCTAssertEqual(model.attachments.stack.selectedChip?.value?.app, "com.figma.Desktop")
     }
 
     func testTabOnARowWhoseTextIsCutHandsTheWholeTextOfItsFile() async throws {
@@ -76,7 +76,7 @@ final class RowTakingActionTests: AttachmentCase {
         try await openHistory("item=a\\ntitle=Long\\ntext=the start\\ntext.file=\(whole)\\n")
 
         XCTAssertTrue(model.handleKey(tab))
-        try await wait("the menu of the row's value") { self.model.attachments.isOn && self.model.menu != nil }
+        try await wait("the menu of the row's value") { self.model.attachments.stack.isOn && self.model.menu != nil }
         pressReturn()
 
         try await wait("the hand-off") { self.log("keep-drops").count == 2 }
@@ -190,8 +190,8 @@ final class RowTakingActionTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        try await wait("the row's value") { self.model.attachments.isOn }
-        XCTAssertEqual(model.attachments.selectedChip?.value?.payload, .url("https://apple.com"))
+        try await wait("the row's value") { self.model.attachments.stack.isOn }
+        XCTAssertEqual(model.attachments.stack.selectedChip?.value?.payload, .url("https://apple.com"))
         XCTAssertEqual(model.query, "")
         XCTAssertEqual(model.visible.map(\.state.title), ["keep"])
     }

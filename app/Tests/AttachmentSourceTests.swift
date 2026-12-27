@@ -210,13 +210,13 @@ final class AttachmentSourceTests: AttachmentCase {
     }
 
     func testAValueThatArrivesWhileThePanelShowsLandsAtTheEndOfTheShowInAFade() async throws {
-        model.showLength = 600
+        model.attachments.showLength = 600
         try taker(takes: "'url'")
         try source(adds: "url=https://example.com/a")
 
         await openPanel()
 
-        try await wait("the value") { !self.model.heldArrivals.isEmpty || !self.chips.isEmpty }
+        try await wait("the value") { !self.model.attachments.held.isEmpty || !self.chips.isEmpty }
         XCTAssertTrue(chips.isEmpty)
         let changes = host.motions.count
         model.endShowMotion()

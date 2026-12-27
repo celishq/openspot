@@ -5,7 +5,7 @@ extension SpotsModel {
         [
             KeyRow("tab", shift: nil, does: { [self] key in turnAttachment(by: key.isShift ? -1 : 1) }),
             KeyRow(",", command: true) { [self] _ in
-                guard let source = attachments.selectedChip?.spot else { return nil }
+                guard let source = attachments.stack.selectedChip?.spot else { return nil }
                 leaveMenu()
                 return openSettings(at: .spotOf(source)) || true
             },

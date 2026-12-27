@@ -197,7 +197,7 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
 
         XCTAssertEqual(host.motions.dropFirst(motions).filter { $0 == .grow(isOpen: false) }.count, 2, "\(host.motions.dropFirst(motions))")
-        XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.stack.isOn)
         host.heldEnds?.forEach { $0() }
         XCTAssertNil(model.menuSession)
     }
@@ -250,7 +250,7 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertEqual(shown, ["keep", "save"])
         XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
         XCTAssertNil(model.menu)
-        XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.stack.isOn)
     }
 
     func testAnOrderOfAnUnknownTypeIsAFaultOfTheConfig() {

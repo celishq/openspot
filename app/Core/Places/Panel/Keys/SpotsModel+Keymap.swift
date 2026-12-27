@@ -118,7 +118,7 @@ extension SpotsModel {
         rows += [
             KeyRow("tab", shift: nil) { [self] key in takeTab(back: key.isShift) },
             KeyRow("escape") { [self] _ in
-                guard attachments.isOn, openSheetID == nil else { return nil }
+                guard attachments.stack.isOn, openSheetID == nil else { return nil }
                 leaveAttachment()
                 return true
             },

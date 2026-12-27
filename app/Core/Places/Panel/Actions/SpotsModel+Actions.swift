@@ -155,7 +155,7 @@ extension SpotsModel {
             let chip = target.chip.map { _ in target.entry.id }
             guard let value = target.thing,
                   let offer = entry(spot)?.spot.takingActions.first(where: { $0.name == name && $0.fits(value) }) else { return }
-            give(value, to: spot, by: offer, while: { [weak self] in chip == nil || self?.attachments.selectedChip?.spot == chip }) { [weak self] failure in
+            give(value, to: spot, by: offer, while: { [weak self] in chip == nil || self?.attachments.stack.selectedChip?.spot == chip }) { [weak self] failure in
                 if let chip { self?.failAttachment(Failure(failure), of: chip) } else { self?.toast(.failure(failure)) }
             }
         } else if action.kind == .playback {
