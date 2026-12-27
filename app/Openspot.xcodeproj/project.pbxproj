@@ -1728,6 +1728,7 @@
 		A0ED6D40032CEDAE98F121F5 /* TranslationTargetsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98DF19CC5B909FFF6AFC9A88 /* TranslationTargetsTests.swift */; };
 		A10435BC62D79905DD79124C /* AppUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 204B849DCF9A8474A8AA4B90 /* AppUpdate.swift */; };
 		A10E11E89C85E8A609EDA424 /* ThemeCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D6558BC26F2198BE9499995 /* ThemeCall.swift */; };
+		A1131DA8BFB7C8027DC5CB51 /* RunGrants.swift in Sources */ = {isa = PBXBuildFile; fileRef = E64920D3AEF24958849DE387 /* RunGrants.swift */; };
 		A11C7A89562B32479CFE3470 /* RouteFormTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F83A2B935E01A273D1491A8 /* RouteFormTests.swift */; };
 		A13260871EE70C0CE829E16D /* SheetAnswerHeaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE95D0331FEDA075EF518F27 /* SheetAnswerHeaderTests.swift */; };
 		A1374AF4FE9D27BB623E815B /* SpotsModel+Channels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102C70293E783B79B8A27B6F /* SpotsModel+Channels.swift */; };
@@ -5138,6 +5139,7 @@
 		E620A1B1A24082E73E69338C /* ActionMenu+Lines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ActionMenu+Lines.swift"; sourceTree = "<group>"; };
 		E63C8158E402FCAD2460BDD2 /* SocketPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocketPath.swift; sourceTree = "<group>"; };
 		E63DBCAD07A724225167B899 /* CommandLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandLinkTests.swift; sourceTree = "<group>"; };
+		E64920D3AEF24958849DE387 /* RunGrants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunGrants.swift; sourceTree = "<group>"; };
 		E6574796DA8EE0FC71F50F15 /* SpotSearchText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotSearchText.swift; sourceTree = "<group>"; };
 		E688C02C9D5208381EF35A4B /* OpenspotPower */ = {isa = PBXFileReference; includeInIndex = 0; path = OpenspotPower; sourceTree = BUILT_PRODUCTS_DIR; };
 		E68CD1BCAB5BFE0802DCE1A4 /* DueWatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DueWatchTests.swift; sourceTree = "<group>"; };
@@ -8027,6 +8029,7 @@
 				E1EA92981F7E96276D95C9CC /* DropKinds.swift */,
 				FDD5CB35CF5190F5A3F41BA0 /* DueWatch.swift */,
 				2857C015B02259FDA3098D5D /* Manifest+Triggers.swift */,
+				E64920D3AEF24958849DE387 /* RunGrants.swift */,
 				218EE68A1EF92229C48B537D /* ScriptEntry.swift */,
 				49680214F5906BA37B20AB0F /* SpotRuns+Clock.swift */,
 				88DDE8AD014D2D2CBD4B248D /* SpotRuns+Schedule.swift */,
@@ -10912,6 +10915,7 @@
 				8485EB0BB08050CCB5713587 /* RunCall.swift in Sources */,
 				86F424B5DC4DB453E5E8C2D6 /* RunClock.swift in Sources */,
 				377E3362E153E3CD68A8455D /* RunEnd.swift in Sources */,
+				A1131DA8BFB7C8027DC5CB51 /* RunGrants.swift in Sources */,
 				2ED84CA66E8C3CF833791BA7 /* RunLimit.swift in Sources */,
 				B7262927169D2549724AD812 /* RunMeter.swift in Sources */,
 				8FC13DAF21465DD5525981D3 /* RunningApp.swift in Sources */,

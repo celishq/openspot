@@ -86,17 +86,15 @@ extension SpotRuns {
 
     func join(of spot: Spot, and other: Spot) -> String? {
         guard !SpotReach(binding: spot).joins(SpotReach(binding: other)) else { return nil }
-        if !schedule.isRead { schedule.read() }
+        grants.schedule.readOnce()
         let key = SpotSchedule.key(joining: spot.id, and: other.id)
-        guard !schedule.isAllowed(key) else { return nil }
-        if joinAsks.insert(key).inserted { onJoin(spot, other) }
+        guard !grants.schedule.isAllowed(key) else { return nil }
+        if grants.asksForJoin(key) { onJoin(spot, other) }
         return "\(spot.name) and \(other.name) wait for you to let them work together, since together they can read your data and send it."
     }
 
     func allowJoin(of one: String, and other: String) {
-        if !schedule.isRead { schedule.read() }
-        schedule.allow(SpotSchedule.key(joining: one, and: other), at: clock.now())
-        schedule.write()
+        grants.allow(SpotSchedule.key(joining: one, and: other), at: clock.now())
     }
 
     func waitsInRun(_ id: String) -> Bool {

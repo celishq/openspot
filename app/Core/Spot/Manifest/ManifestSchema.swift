@@ -91,7 +91,7 @@ public enum ManifestSchema {
     }
 
     private static func uses(_ shape: (SpotUse) -> [String: Any]) -> [String: Any] {
-        ["type": "object", "additionalProperties": false, "properties": Dictionary(uniqueKeysWithValues: SpotUse.allCases.map { ($0.rawValue, SpotUse.free.contains($0) ? old(shape($0)) : shape($0)) } + SpotUse.renamed.map { ($0.key, old(shape($0.value))) })]
+        ["type": "object", "additionalProperties": false, "properties": Dictionary(uniqueKeysWithValues: SpotUse.allCases.map { ($0.rawValue, SpotUse.free.contains($0) ? old(shape($0)) : shape($0)) } + SpotUse.deprecatedWords.map { ($0.key, old(shape($0.value))) })]
     }
 
     private static func typed(_ types: [ValueType], _ keys: Set<String>, from fields: [String: [String: Any]]) -> [String: Any] {

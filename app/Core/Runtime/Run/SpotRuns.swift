@@ -74,13 +74,9 @@ public final class SpotRuns {
     @ObservationIgnored let timelineWatch: DueWatch
     @ObservationIgnored var timelineUse: Date?
     @ObservationIgnored let timerWatch: DueWatch
-    @ObservationIgnored var schedule: SpotSchedule
+    @ObservationIgnored var grants: RunGrants
     @ObservationIgnored let scheduleWatch: DueWatch
-    @ObservationIgnored var unreviewed: Set<String> = []
-    @ObservationIgnored var scheduleAsks: Set<String> = []
-    @ObservationIgnored var heldAsks: Set<String> = []
     @ObservationIgnored private(set) lazy var sleep = MacSleep(clock: clock, source: { [weak self] in self?.source }, tell: { [weak self] in self?.tell($0) })
-    @ObservationIgnored var joinAsks: Set<String> = []
     @ObservationIgnored var onJoin: (Spot, Spot) -> Void = { _, _ in }
     @ObservationIgnored public var onHeldRun: (String) -> Void = { _ in }
     @ObservationIgnored var onChannelChange: (ChannelChange) -> Void = { _ in }
@@ -161,7 +157,7 @@ public final class SpotRuns {
         self.log = log
         usage = StatsLog(folder: stats, at: clock.now(), now: clock.now)
         self.timers = SpotTimers(file: timers)
-        self.schedule = SpotSchedule(file: schedule)
+        grants = RunGrants(file: schedule)
         self.inlineIdle = inlineIdle
         self.frameWait = frameWait
         self.showLimit = showLimit
@@ -184,7 +180,7 @@ public final class SpotRuns {
 
     public func take(_ scan: ScanResult, menuBar: Set<String> = [], desktop: Set<String> = [], stamps: [String: FileStamp] = [:], unreviewed: Set<String> = [], off: Set<String> = []) {
         let scripts = scan.scripts
-        self.unreviewed = unreviewed
+        grants.unreviewed = unreviewed
         self.stamps = stamps
         for (id, kept) in loaded where kept.stamp != stamps[id] { dropScript(of: id) }
         self.menuBar = menuBar

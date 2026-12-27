@@ -111,7 +111,7 @@ final class SleepEventsTests: SpotRunsCase {
 
         mac.lit = []
         mac.heard?(.displays)
-        try await wait("the look at the dark displays") { self.runs.heldAsks == ["script"] }
+        try await wait("the look at the dark displays") { self.runs.grants.held == ["script"] }
         XCTAssertEqual(asked(), [])
         mac.lit = [builtIn]
         mac.heard?(.displays)
