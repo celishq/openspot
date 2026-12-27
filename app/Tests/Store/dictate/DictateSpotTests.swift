@@ -2,7 +2,7 @@ import AppKit
 import XCTest
 @testable import OpenspotCore
 
-final class DictateExampleTests: RepoSpotsCase {
+final class DictateSpotTests: RepoSpotsCase {
     private static let model = "ggml-large-v3-turbo.bin"
     private static let program = Task { () throws -> URL in
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-dictate-\(UUID().uuidString)/dictate.spot", isDirectory: true)

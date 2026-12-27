@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class ShelfExampleTests: RepoSpotsCase {
+final class ShelfSpotTests: RepoSpotsCase {
     private var shelf: Spot {
         get throws {
             try spot(named: "Shelf")

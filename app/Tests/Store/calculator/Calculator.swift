@@ -1,5 +1,6 @@
 import Foundation
 import JavaScriptCore
+@testable import OpenspotCore
 
 final class Calculator {
     static let now = 1_794_402_300_000.0
@@ -30,15 +31,11 @@ final class Calculator {
 
     init() throws {
         context = JSContext()
-        var failure: String?
-        context.exceptionHandler = { _, value in failure = value?.toString() }
         let read: @convention(block) (String) -> String = { words in
-            DateRead.block(of: words, now: Date(timeIntervalSince1970: Self.now / 1000), zone: TimeZone(identifier: "Europe/Berlin")!).replacingOccurrences(of: "\n$", with: "", options: .regularExpression)
+            DateCall.block(of: words, now: Date(timeIntervalSince1970: Self.now / 1000), zone: TimeZone(identifier: "Europe/Berlin")!, languages: ["en"], locale: Locale(identifier: "en_US"))
         }
         context.setObject(read, forKeyedSubscript: "dateRead" as NSString)
-        let text = try String(contentsOf: Repo.spot("calculator").appendingPathComponent("calculator.js"), encoding: .utf8)
-            .replacingOccurrences(of: "export default", with: "globalThis.handlers =")
-        context.evaluateScript(text)
+        try SpotScript.load("calculator", into: context)
         context.evaluateScript("""
         var checked = ""
         function check(text, locale, zone, currency, rates, failure) {
@@ -51,7 +48,7 @@ final class Calculator {
           } }).then((answer) => { checked = JSON.stringify({ answer, asks }) })
         }
         """)
-        if let failure { throw NSError(domain: "Calculator", code: 1, userInfo: [NSLocalizedDescriptionKey: failure]) }
+        if let exception = context.exception { throw SpotError.fault("calculator.js: \(exception)") }
     }
 
     func solve(_ text: String, locale: String = "en-US", zone: String = "Europe/Berlin", currency: String = "USD", rates: String? = nil, failure: String = "offline") -> (answer: Answer?, asks: Int) {
