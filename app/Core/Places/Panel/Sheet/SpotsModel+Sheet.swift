@@ -145,7 +145,7 @@ extension SpotsModel {
                 runsByID[id].map { ClosingSheet(id: id, page: SheetPage(run: $0, rect: $0.sheetRect, query: searchText), entry: sheetEntry(id)) }
             } : nil
             if closing != closingSheet { closingSheet = closing }
-            pendingAsk = nil
+            formPane.pendingAsk = nil
             keys.status = nil
             askedAnswer = nil
             stopRecording()

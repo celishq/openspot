@@ -212,15 +212,15 @@ extension SpotsModel {
 
     func ask(_ action: CommandAction, on target: Target, prefill: String = "", whileShown: Bool = false, _ call: @escaping @MainActor () async throws -> CallAnswer?) {
         let ask = UUID()
-        pendingAsk = ask
+        formPane.pendingAsk = ask
         Task {
             do {
-                guard let answer = try await call(), pendingAsk == ask else { return }
-                pendingAsk = nil
+                guard let answer = try await call(), formPane.pendingAsk == ask else { return }
+                formPane.pendingAsk = nil
                 if whileShown, !isShown, case .form = answer { return }
                 show(answer, of: action, on: target, prefill: prefill)
             } catch {
-                if pendingAsk == ask { pendingAsk = nil }
+                if formPane.pendingAsk == ask { formPane.pendingAsk = nil }
                 closeMenu()
                 toast(.failure("\(action.title) failed. \(SpotError.reason(of: error))"))
             }
@@ -292,7 +292,7 @@ extension SpotsModel {
     }
 
     public func cancelForm() {
-        pendingAsk = nil
+        formPane.pendingAsk = nil
         guard let form else { return }
         if !form.openedSheet, form.route != nil, popPage() { return }
         self.form = nil
@@ -307,7 +307,7 @@ extension SpotsModel {
     }
 
     public func submitForm() {
-        guard let form, formSaving == nil else { return }
+        guard let form, formPane.saving == nil else { return }
         asOnePress {
             if let missing = form.draft.missing { return toast(.failure("Enter a value for \(missing.label).")) }
             send(form, form.draft)
@@ -366,9 +366,9 @@ extension SpotsModel {
     func send(_ form: FormSession, _ draft: FormDraft) {
         if case .secret(let key) = form.action.kind { return keepSecret(key, form, draft) }
         if case .option(let key) = form.action.kind { return keepOption(key, form, draft) }
-        formSaving = "\(draft.form.wait ?? form.action.wait ?? "Saving")…"
+        formPane.saving = "\(draft.form.wait ?? form.action.wait ?? "Saving")…"
         Task {
-            defer { formSaving = nil }
+            defer { formPane.saving = nil }
             do {
                 switch try await runsByID[form.entry.id]?.submit(form.action, item: form.item, draft: draft) {
                 case .done? where self.form?.id == form.id:

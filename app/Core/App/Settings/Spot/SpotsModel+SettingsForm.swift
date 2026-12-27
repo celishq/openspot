@@ -70,31 +70,31 @@ extension SpotsModel {
     }
 
     private func show(_ form: ItemForm, of entry: Entry, for action: CommandAction, item: SpotItem?) {
-        settingsForm = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: item, openedSheet: false)
+        formPane.settings = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: item, openedSheet: false)
     }
 
     public func setSettingsFormValue(_ text: String, for name: String) {
-        settingsForm?.draft.set(text, for: name)
+        formPane.settings?.draft.set(text, for: name)
     }
 
     public func tapSettingsForm(_ id: String) {
-        guard var draft = settingsForm?.draft else { return }
+        guard var draft = formPane.settings?.draft else { return }
         asOnePress {
             let sends = draft.tap(id)
-            settingsForm?.draft = draft
-            if sends { send(settingsForm, keeping: draft.isMultiple) }
+            formPane.settings?.draft = draft
+            if sends { send(formPane.settings, keeping: draft.isMultiple) }
         }
     }
 
     public func cancelSettingsForm() {
         asOnePress {
-            settingsForm = nil
+            formPane.settings = nil
         }
     }
 
     public func submitSettingsForm() {
         asOnePress {
-            guard let form = settingsForm else { return }
+            guard let form = formPane.settings else { return }
             if let missing = form.draft.missing { return toast(.failure("Enter a value for \(missing.label).")) }
             send(form, keeping: false)
         }
@@ -108,11 +108,11 @@ extension SpotsModel {
                     try await run.submit(form.action, item: form.item, draft: form.draft)
                 }
                 settingsBook.readSettingItems(of: form.entry.id)
-                guard settingsForm?.id == form.id else { return }
+                guard formPane.settings?.id == form.id else { return }
                 if case .form(let next) = answer {
-                    settingsForm?.draft = FormDraft(form: next, after: form.draft)
+                    formPane.settings?.draft = FormDraft(form: next, after: form.draft)
                 } else if !keeping {
-                    settingsForm = nil
+                    formPane.settings = nil
                 }
             } catch {
                 toast(.failure("\(form.action.title) failed. \(SpotError.reason(of: error))"))

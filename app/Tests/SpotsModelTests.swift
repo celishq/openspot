@@ -454,7 +454,7 @@ final class SpotsModelTests: PanelCase {
 
         model.setFormValue("45", for: "minutes")
         model.submitForm()
-        try await wait("the end of the submit") { model.formSaving == nil }
+        try await wait("the end of the submit") { model.formPane.saving == nil }
 
         XCTAssertEqual(try? String(contentsOfFile: given, encoding: .utf8), "45\n")
         openGate()
@@ -1090,12 +1090,12 @@ final class SpotsModelTests: PanelCase {
         try await wait("the form") { model.form != nil && model.waitLine.shown == nil }
 
         model.submitForm()
-        XCTAssertEqual(model.formSaving, "Keeping the wish…")
+        XCTAssertEqual(model.formPane.saving, "Keeping the wish…")
         try await wait("the sent form") { sends() == 1 }
         XCTAssertNil(model.waitLine.shown)
         model.submitForm()
         FileManager.default.createFile(atPath: gate, contents: nil)
-        try await wait("the end of the save") { model.formSaving == nil }
+        try await wait("the end of the save") { model.formPane.saving == nil }
 
         XCTAssertEqual(sends(), 1)
     }
@@ -1517,11 +1517,11 @@ final class SpotsModelTests: PanelCase {
         let entry = try XCTUnwrap(model.openEntry)
         try openForm("pick", of: entry)
         try await wait("the form") { model.form != nil }
-        XCTAssertNotNil(model.formRect)
-        XCTAssertTrue(model.formHasChoices)
-        XCTAssertTrue(model.formIsMultiple)
+        XCTAssertNotNil(model.formPane.rect)
+        XCTAssertTrue(model.formPane.hasChoices)
+        XCTAssertTrue(model.formPane.isMultiple)
         nonisolated(unsafe) var changed = false
-        withObservationTracking { _ = (model.formRect, model.formHasChoices, model.formIsMultiple, model.isMenuOpen, model.panelHeight.content) } onChange: { changed = true }
+        withObservationTracking { _ = (model.formPane.rect, model.formPane.hasChoices, model.formPane.isMultiple, model.isMenuOpen, model.panelHeight.content) } onChange: { changed = true }
 
         model.search("b")
         XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
@@ -1550,7 +1550,7 @@ final class SpotsModelTests: PanelCase {
         withObservationTracking {
             let id = model.transition.id
             _ = (model.transition, model.fieldSheet, model.incomingDrop.showsField, model.isShown, model.isMenuOpen, model.menuContentHeight, model.menuFrame)
-            _ = (model.panelHeight.content, model.formRect, model.formHasChoices, model.entries.first { $0.id == id })
+            _ = (model.panelHeight.content, model.formPane.rect, model.formPane.hasChoices, model.entries.first { $0.id == id })
             _ = SpotSheetCard.of(id, in: model)
             _ = model.runsByID[id ?? ""].map { ($0.sheetRect, $0.showsField) }
             _ = model.transition.replaced.map { model.runsByID[$0]?.sheetRect }

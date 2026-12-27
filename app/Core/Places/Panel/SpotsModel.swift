@@ -324,27 +324,11 @@ public final class SpotsModel {
     @ObservationIgnored var pressChange: PressChange?
     public var form: FormSession? {
         didSet {
-            let rect = form.map { $0.draft.pickedField.map { SpotTokens.choiceRect(options: $0.options.count) } ?? SpotTokens.formRect($0.draft.form) }
-            if rect != formRect { formRect = rect }
-            let hasChoices = form?.draft.choices != nil
-            if hasChoices != formHasChoices { formHasChoices = hasChoices }
-            let pickWord = form?.draft.isWhole == true ? nil : form?.draft.pickedField?.label
-            if pickWord != formPickWord { formPickWord = pickWord }
-            let isMultiple = form?.draft.isMultiple == true
-            if isMultiple != formIsMultiple { formIsMultiple = isMultiple }
-            let hint = KeyRow.hint(of: formRows)
-            if hint != formHint { formHint = hint }
+            formPane.take(form?.draft, rows: formRows)
             takeMode()
         }
     }
-    public private(set) var formRect: CGRect?
-    public private(set) var formHasChoices = false
-    public private(set) var formIsMultiple = false
-    public private(set) var formPickWord: String?
-    public internal(set) var formSaving: String?
-    public internal(set) var settingsForm: FormSession?
-    public private(set) var formHint = HintWords("")
-    @ObservationIgnored var pendingAsk: UUID?
+    @ObservationIgnored public let formPane = FormPane()
     public internal(set) var hubState = HubState.closed {
         didSet { takeArranging(wasArranging: oldValue == .front || isQuickArranging) }
     }
@@ -723,7 +707,7 @@ public final class SpotsModel {
             endSpread()
             if attachments.stack.spreads { attachments.stack.fold() }
             hideAttachments()
-            pendingAsk = nil
+            formPane.pendingAsk = nil
             stopRecording()
             closeMenu()
             endArranging(moving: false)

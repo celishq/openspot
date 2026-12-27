@@ -132,7 +132,7 @@ struct SpotsView: View {
     }
 
     private var sheetRect: CGRect {
-        model.formRect ?? rect(of: sheetID)
+        model.formPane.rect ?? rect(of: sheetID)
     }
 
     private func rect(of id: String?) -> CGRect {
@@ -169,7 +169,7 @@ struct SpotsView: View {
 
     private var showsSearchField: Bool {
         guard !coversPanel else { return false }
-        if model.formRect != nil { return model.formHasChoices }
+        if model.formPane.rect != nil { return model.formPane.hasChoices }
         guard sheetOpen else { return true }
         return model.runsByID[sheetID ?? ""]?.showsField ?? true
     }
