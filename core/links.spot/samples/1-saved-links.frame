@@ -33,30 +33,35 @@ title=Google Calendar: Team
 detail=Who is away, and each team meeting
 hides=reveal
 icon=logo:google-calendar
+url=https://calendar.google.com/calendar/u/0/r
 
 item=docs
 title=Google Docs: Project plan
 detail=docs.google.com/document/d/plan
 hides=reveal
 icon=logo:google-docs
+url=https://docs.google.com/document/d/plan
 
 item=mail
 title=Gmail
 detail=mail.google.com
 hides=reveal
 icon=logo:gmail
+url=https://mail.google.com
 
 item=tracker
 title=GitHub: Issues
 detail=Plan and track the work of your team
 hides=reveal
 icon=logo:github
+url=https://github.com/issues
 
 item=weather
 title=Weather
 detail=The forecast for your city, hour by hour
 hides=reveal
 icon=link
+url=https://weather.com
 
 item=downloads
 title=Downloads

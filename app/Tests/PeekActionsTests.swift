@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class PeekActTests: PanelCase {
+final class PeekActionsTests: PanelCase {
     private let board = FakeClipboard()
 
     private func openColors(uses: String = "{ clipboard = \"\", paste = \"\" }") async throws {

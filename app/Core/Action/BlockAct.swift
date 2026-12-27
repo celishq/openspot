@@ -1,6 +1,6 @@
 import Foundation
 
-public indirect enum PeekAct: Equatable, Sendable {
+public indirect enum BlockAct: Equatable, Sendable {
     case handler(String)
     case commands([ActionLine])
 
@@ -39,20 +39,5 @@ public indirect enum PeekAct: Equatable, Sendable {
             guard answer.code == 0 else { return answer.errors.trimmingCharacters(in: .whitespacesAndNewlines) }
         }
         return nil
-    }
-
-    static func actions(of blocks: [TextBlock]) -> [CommandAction] {
-        let buttons = blocks.dropFirst().filter { $0.fields.first?.key == BlockKind.button.word }
-        let names = buttons.compactMap { $0.fields.first?.value }
-        return buttons.compactMap { block in
-            guard let name = block.fields.first?.value, let title = block.value("title") else { return nil }
-            switch PeekAct(block: block) {
-            case .handler(let word)?: return CommandAction(id: word, title: title, scope: .item, after: .close)
-            case let act?: return .act(act, name: name, title: title)
-            case nil: guard block.values(key).isEmpty else { return nil }
-            }
-            if names.contains(where: { $0.hasPrefix(name + ".") }) { return .group(name, title: title) }
-            return CommandAction(id: name, title: title, scope: .item, after: .close)
-        }
     }
 }

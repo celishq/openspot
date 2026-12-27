@@ -75,12 +75,12 @@ private struct PeekFace: View {
                 Text(peek.title)
                     .font(SpotType.body)
                     .foregroundStyle(SpotTheme.ink)
-                    .lineLimit(1)
+                    .lineLimit(peek.wordLines)
                 if let caption = peek.caption {
                     Text(caption)
                         .font(SpotType.detail)
                         .modifier(SpotSecondaryText())
-                        .lineLimit(1)
+                        .lineLimit(peek.wordLines)
                 }
             }
             .padding(.horizontal, SpotTokens.padding)

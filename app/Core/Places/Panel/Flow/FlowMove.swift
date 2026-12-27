@@ -7,7 +7,7 @@ public enum FlowMove: Equatable, Sendable {
     case session(String)
     case query(String)
 
-    init?(_ act: PeekAct?) {
+    init?(_ act: BlockAct?) {
         guard case .commands(let lines)? = act, lines.count == 1, let words = lines.first?.words, words.count > 1, let (verb, rest) = lines[0].verb,
               let call = verb.parse(CallWords(rest: rest, spot: nil, reason: nil, form: verb.shape)) else { return nil }
         switch call {

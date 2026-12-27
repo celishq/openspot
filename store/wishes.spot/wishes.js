@@ -247,7 +247,7 @@ async function list(env) {
     const words = detail(wish, group)
     const children = wish.link ? [{ button: "press", title: "Open in Browser" }] : []
     if (/^https:\/\//.test(wish.picture)) {
-      children.push({ box: `p${wish.id}`, role: "peek", class: "flex-col gap-inner", children: [
+      children.push({ box: `p${wish.id}`, role: "peek", children: [
         { picture: `i${wish.id}`, value: wish.picture, class: "size-32 rounded-inner" },
         { text: `n${wish.id}`, title: wish.title, class: "font-title" },
         { text: `d${wish.id}`, title: words },

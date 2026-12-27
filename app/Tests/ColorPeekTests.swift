@@ -30,7 +30,7 @@ final class ColorPeekTests: XCTestCase {
 
         guard case .blocks(let tree) = Peek(item: item)?.look else { return XCTFail("no blocks") }
         XCTAssertEqual(tree.node("swatch")?.block.value("value"), "#ff3b30")
-        let actions = PeekAct.actions(of: item.peek)
+        let actions = Peek.actions(of: item.peek)
         XCTAssertEqual(actions.map(\.title), ["Copy as", "HEX", "RGB", "RGBA", "HSL", "SwiftUI"])
         XCTAssertEqual(actions.map(\.id).first, "openspot.act.copy-as")
     }

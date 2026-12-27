@@ -1,5 +1,5 @@
 id = "snippets"
-main = "snippets.sh"
+main = "snippets.js"
 icon = "text.quote"
 detail = "Copy text you use often"
 size = "small"

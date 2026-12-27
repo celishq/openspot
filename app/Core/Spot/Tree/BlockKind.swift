@@ -233,7 +233,7 @@ public struct BlockKind: Sendable, Equatable {
         }
     )
 
-    public static let button = BlockKind(name: "button", keys: ["title", "icon", PeekAct.key, "wait", "close", "shortcut", "scope", "confirm", "placeholder"], presses: true)
+    public static let button = BlockKind(name: "button", keys: ["title", "icon", BlockAct.key, "wait", "close", "shortcut", "scope", "confirm", "placeholder"], presses: true)
 
     public static let items = BlockKind(name: "items", word: "box", picks: { BoxRole(of: $0) == .list }, keys: boxKeys)
 

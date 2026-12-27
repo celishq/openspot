@@ -154,9 +154,8 @@ items() {
         printf "\nitem=i%d\nparent=list\ntitle=%s\ndetail=%s\nicon=dot.radiowaves.up.forward\nurl=%s\ndata.link=%s\n", i, esc(post[3]), line, esc(post[4]), esc(post[4])
         if (!(post[4] in read)) print "color=accent"
         if (i == 1) print "selected=true"
-        printf "\nbox=i%d-peek\nrole=peek\nparent=i%d\nclass=flex-col gap-inner\n", i, i
+        printf "\nbox=i%d-peek\nrole=peek\nparent=i%d\n", i, i
         printf "\ntext=i%d-head\nparent=i%d-peek\nclass=font-title\nvalue=%s\n", i, i, esc(post[3])
-        printf "\ntext=i%d-head-meta\nparent=i%d-peek\nclass=font-detail text-secondary\nvalue=%s\n", i, i, line
         if (post[5] != "") printf "\ntext=i%d-body\nparent=i%d-peek\nclass=line-clamp-12\nvalue=%s\n", i, i, esc(post[5])
       }
       for (i = 1; i <= failed; i++) {
