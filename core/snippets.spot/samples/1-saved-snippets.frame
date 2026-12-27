@@ -5,21 +5,25 @@ reorder=move
 
 button=press
 title=Copy
+scope=item
 
 button=paste
 title=Paste
 shortcut=cmd+return
+scope=item
 
 button=edit
 title=Edit
 shortcut=cmd+e
 close=false
+scope=item
 
 button=delete
 title=Delete
 shortcut=cmd+backspace
 confirm=Deleting the snippet.
 close=false
+scope=item
 
 button=new
 title=New snippet
