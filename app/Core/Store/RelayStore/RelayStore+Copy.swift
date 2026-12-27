@@ -1,6 +1,6 @@
 import Foundation
 
-public struct RelayCopy: Sendable {
+extension RelayStore {
     struct Record: Codable, Equatable {
         let relay: String
         let blossom: String
@@ -10,10 +10,6 @@ public struct RelayCopy: Sendable {
 
     public static let checkEvery: TimeInterval = 600
     public static let checkOnOpen: TimeInterval = 30
-
-    let relay: URL
-    let blossom: URL
-    let folder: URL
 
     private var recordURL: URL {
         folder.deletingLastPathComponent().appendingPathComponent(".\(folder.lastPathComponent).json")

@@ -16,7 +16,7 @@ extension StorePlace {
             guard let source = Store.sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
                   let spot = source.spots().first(where: { $0.id == id })?.spots.first else { return nil }
             let lacksTools = !(await tools.hasTools())
-            let isCard = source.relay != nil && RelayCopy.isCard(spot.folder)
+            let isCard = source.relay != nil && RelayStore.isCard(spot.folder)
             let review = isCard ? nil : try? ReviewSpot(
                 spot: SpotPackage(paths: [spot.folder.lastPathComponent], in: spot.folder.deletingLastPathComponent()), folder: folder.url, core: folder.core,
                 lacksTools: lacksTools, chains: places.knownChains

@@ -312,11 +312,11 @@ public struct SpotLock: Equatable, Sendable {
     func relaySpot(of entry: Entry) -> RelaySpot? {
         let origin = origin(of: entry)
         if case .relay(let event, _) = origin, let store = relayStore(for: origin) {
-            return update(of: entry, in: store) ?? store.copy.listing(event: event).map { RelaySpot(store: store, listing: $0) }
+            return update(of: entry, in: store) ?? store.listing(event: event).map { RelaySpot(store: store, listing: $0) }
         }
         guard entry.source.hasPrefix(Self.formerStore), let path = entry.paths.first, let config else { return nil }
         let store = RelayStore.defaultStore(environment: environment, config: config.read(), servers: servers, keptIn: config.keptStores)
-        return store.copy.listing(named: path).map { RelaySpot(store: store, listing: $0) }
+        return store.listing(named: path).map { RelaySpot(store: store, listing: $0) }
     }
 
     func release(of entry: Entry, in installed: SpotProof?) -> Release? {
@@ -330,7 +330,7 @@ public struct SpotLock: Equatable, Sendable {
     }
 
     private func update(of entry: Entry, in store: RelayStore) -> RelaySpot? {
-        guard let release = entry.release, let account = entry.account, let listing = store.copy.update(of: release, by: account) else { return nil }
+        guard let release = entry.release, let account = entry.account, let listing = store.update(of: release, by: account) else { return nil }
         return RelaySpot(store: store, listing: listing)
     }
 

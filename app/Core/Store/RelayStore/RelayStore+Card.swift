@@ -1,6 +1,6 @@
 import Foundation
 
-extension RelayCopy {
+extension RelayStore {
     static func programs(of release: StoreRelease) -> [String] {
         release.last.files.filter { $0.isExecutable || ($0.path as NSString).pathExtension == SpotFile.inlineExtension }.map(\.path)
     }
