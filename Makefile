@@ -72,11 +72,11 @@ verify:
 	sh scripts/check-presses.sh
 	sh scripts/spot-tests.sh
 	$(GENERATE)
-	flags=$$(sh scripts/store-tests.sh skip) && $(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) $$flags test
+	flags=$$(sh scripts/store-tests.sh skip) && ($(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) $$flags test) || { sh scripts/test-faults.sh; exit 1; }
 
 test:
 	$(GENERATE)
-	$(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) -only-testing:OpenspotTests/$(T) test
+	($(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) -only-testing:OpenspotTests/$(T) test) || { sh scripts/test-faults.sh; exit 1; }
 
 store-test:
 	$(GENERATE)

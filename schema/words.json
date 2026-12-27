@@ -1,0 +1,303 @@
+{
+  "events" : [
+    {
+      "name" : "openspot.panel.open",
+      "words" : "when the panel opens"
+    },
+    {
+      "name" : "openspot.sheet.open"
+    },
+    {
+      "name" : "openspot.spot.want",
+      "words" : "when it first shows"
+    },
+    {
+      "name" : "openspot.sheet.text"
+    },
+    {
+      "name" : "openspot.sheet.more"
+    },
+    {
+      "name" : "openspot.clipboard.change",
+      "words" : "when you copy"
+    },
+    {
+      "name" : "openspot.app.front",
+      "words" : "when you switch apps"
+    },
+    {
+      "name" : "openspot.app.update",
+      "words" : "when Openspot has an update for you"
+    },
+    {
+      "name" : "openspot.access.change",
+      "words" : "when you give a permission of macOS"
+    },
+    {
+      "name" : "openspot.app.launch",
+      "words" : "when Openspot starts"
+    },
+    {
+      "name" : "openspot.spot.install",
+      "words" : "when you install it"
+    },
+    {
+      "name" : "openspot.store.verdict",
+      "words" : "when an admin approves or rejects a release of your spot"
+    },
+    {
+      "name" : "openspot.store.update",
+      "words" : "when the Store has an update of your spots"
+    },
+    {
+      "name" : "openspot.store.proposal",
+      "words" : "when someone proposes a release to the Store"
+    },
+    {
+      "name" : "openspot.screen.wake",
+      "words" : "when the screen wakes"
+    },
+    {
+      "name" : "openspot.system.load",
+      "words" : "every 5 seconds"
+    },
+    {
+      "name" : "openspot.power.change",
+      "words" : "when the power changes"
+    },
+    {
+      "name" : "openspot.disk.mount",
+      "words" : "when a disk mounts"
+    },
+    {
+      "name" : "openspot.device.connect",
+      "words" : "when a USB device connects"
+    },
+    {
+      "name" : "openspot.calendar.change",
+      "words" : "when an event of your calendars changes"
+    },
+    {
+      "name" : "openspot.reminders.change",
+      "words" : "when a reminder changes"
+    },
+    {
+      "name" : "openspot.folder.change",
+      "words" : "when a folder you chose for it changes"
+    },
+    {
+      "name" : "openspot.window.open",
+      "words" : "when a window of an app opens"
+    },
+    {
+      "name" : "openspot.window.close",
+      "words" : "when a window of an app closes"
+    },
+    {
+      "name" : "openspot.channel.message",
+      "words" : "when a message comes to a channel you picked"
+    },
+    {
+      "name" : "openspot.channel.remove",
+      "words" : "when a sender takes a message back"
+    },
+    {
+      "name" : "openspot.mac.sleep",
+      "words" : "before the Mac sleeps"
+    },
+    {
+      "name" : "openspot.mac.wake",
+      "words" : "when the Mac wakes"
+    },
+    {
+      "name" : "openspot.display.sleep",
+      "words" : "when a display goes dark"
+    },
+    {
+      "name" : "openspot.display.wake",
+      "words" : "when a display lights"
+    }
+  ],
+  "renamed" : {
+    "browser" : "open"
+  },
+  "uses" : [
+    {
+      "deed" : "Changes Openspot itself",
+      "id" : "app",
+      "row" : "also",
+      "symbol" : "app.badge",
+      "title" : "Openspot"
+    },
+    {
+      "deed" : "Runs and changes your other spots",
+      "id" : "spots",
+      "row" : "also",
+      "symbol" : "square.grid.2x2.fill",
+      "title" : "Other Spots"
+    },
+    {
+      "deed" : "Takes pictures of your screen",
+      "id" : "screen",
+      "row" : "reads",
+      "symbol" : "record.circle",
+      "tint" : "#A64FF0",
+      "title" : "Screen"
+    },
+    {
+      "deed" : "Records your screen",
+      "id" : "record",
+      "row" : "reads",
+      "symbol" : "record.circle",
+      "tint" : "#A64FF0",
+      "title" : "Recording"
+    },
+    {
+      "deed" : "Reads and moves your windows",
+      "id" : "windows",
+      "row" : "reads",
+      "symbol" : "accessibility",
+      "tint" : "#1A7DF5",
+      "title" : "Windows"
+    },
+    {
+      "deed" : "Picks colours on your screen",
+      "id" : "color",
+      "row" : "also",
+      "symbol" : "eyedropper",
+      "title" : "Colour Picker"
+    },
+    {
+      "deed" : "Copies to your clipboard",
+      "id" : "clipboard",
+      "row" : "also",
+      "symbol" : "doc.on.clipboard.fill",
+      "title" : "Clipboard"
+    },
+    {
+      "deed" : "Types into the front app",
+      "id" : "paste",
+      "row" : "sends",
+      "symbol" : "accessibility",
+      "tint" : "#1A7DF5",
+      "title" : "Paste"
+    },
+    {
+      "deed" : "Reads and adds events in your calendars",
+      "id" : "calendar",
+      "row" : "reads",
+      "symbol" : "calendar",
+      "tint" : "#FF3B30",
+      "title" : "Calendars"
+    },
+    {
+      "deed" : "Reads and changes your reminders",
+      "id" : "reminders",
+      "row" : "reads",
+      "symbol" : "list.bullet",
+      "tint" : "#FF9400",
+      "title" : "Reminders"
+    },
+    {
+      "deed" : "Keeps your Mac awake",
+      "id" : "power",
+      "row" : "also",
+      "symbol" : "cup.and.saucer.fill",
+      "tint" : "#F5B500",
+      "title" : "Power"
+    },
+    {
+      "deed" : "Reaches the internet",
+      "id" : "network",
+      "row" : "sends",
+      "symbol" : "network",
+      "title" : "Network"
+    },
+    {
+      "deed" : "Keeps its own timers",
+      "id" : "timer",
+      "row" : "also",
+      "symbol" : "timer",
+      "title" : "Timers"
+    },
+    {
+      "deed" : "Fills the panel’s search field",
+      "id" : "attachment",
+      "row" : "also",
+      "symbol" : "paperclip",
+      "title" : "Panel Field"
+    },
+    {
+      "deed" : "Reads what you’re working on",
+      "id" : "context",
+      "row" : "reads",
+      "symbol" : "gearshape.2.fill",
+      "tint" : "#8F8F94",
+      "title" : "What You’re Working On"
+    },
+    {
+      "deed" : "Opens links",
+      "id" : "open",
+      "row" : "sends",
+      "symbol" : "safari.fill",
+      "title" : "Links"
+    },
+    {
+      "deed" : "Keeps its own timeline",
+      "id" : "timeline",
+      "row" : "also",
+      "symbol" : "clock.arrow.circlepath",
+      "title" : "Timeline"
+    },
+    {
+      "deed" : "Reads and changes your Bluetooth devices",
+      "id" : "bluetooth",
+      "row" : "also",
+      "symbol" : "dot.radiowaves.left.and.right",
+      "tint" : "#007AFF",
+      "title" : "Bluetooth"
+    },
+    {
+      "deed" : "Turns your displays off and on",
+      "id" : "display",
+      "row" : "also",
+      "symbol" : "display",
+      "title" : "Displays"
+    },
+    {
+      "deed" : "Quits your other apps",
+      "id" : "apps",
+      "row" : "also",
+      "symbol" : "xmark.app.fill",
+      "title" : "Other Apps"
+    },
+    {
+      "deed" : "Shows its own window over your screen",
+      "id" : "overlay",
+      "row" : "also",
+      "symbol" : "macwindow",
+      "title" : "Its Own Window"
+    },
+    {
+      "deed" : "Full access",
+      "id" : "full-access",
+      "row" : "also",
+      "symbol" : "exclamationmark.shield.fill",
+      "title" : "Full Access"
+    },
+    {
+      "deed" : "Reads your clipboard",
+      "id" : "clipboard-read",
+      "row" : "reads",
+      "symbol" : "doc.on.clipboard",
+      "title" : "Clipboard Contents"
+    },
+    {
+      "deed" : "Signs with your account key",
+      "id" : "account",
+      "row" : "also",
+      "symbol" : "key.fill",
+      "title" : "Account Key"
+    }
+  ]
+}
