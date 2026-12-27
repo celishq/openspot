@@ -4,7 +4,7 @@ public enum SpotWords {
     public static let repoPath = "schema/words.json"
 
     public static var text: String {
-        ManifestSchema.json(["uses": SpotUse.allCases.map(use), "renamed": SpotUse.renamed.mapValues(\.rawValue), "events": SpotEvent.all.map(event)])
+        ManifestSchema.json(["uses": SpotUse.allCases.map(use), "renamed": SpotUse.deprecatedWords.mapValues(\.rawValue), "events": SpotEvent.all.map(event)])
     }
 
     private static func use(_ use: SpotUse) -> [String: Any] {
