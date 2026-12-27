@@ -66,7 +66,7 @@ public final class AccountDraft {
             failure = nil
             return true
         } catch {
-            failure = (error as? SpotError)?.reason ?? error.localizedDescription
+            failure = SpotError.reason(of: error)
             return false
         }
     }

@@ -1,6 +1,6 @@
 import Foundation
 
-extension RelayCopy {
+extension RelayStore {
     func get(_ name: String, network: StoreNetwork, reuse: @escaping (String) -> Data? = { _ in nil }) async throws {
         do {
             try await fetch(name, network: network, reuse: reuse)

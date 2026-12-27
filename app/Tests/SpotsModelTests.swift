@@ -259,11 +259,11 @@ final class SpotsModelTests: PanelCase {
     func testABuildOfTheSameCardsFindsNothingAgain() async throws {
         try script("one", toml: "title = 'One'", "")
         try await model.reloadOnPanel()
-        let updates = model.visibleUpdates
+        let updates = model.searchPane.updates
 
         model.rebuildEntries()
 
-        XCTAssertEqual(model.visibleUpdates, updates)
+        XCTAssertEqual(model.searchPane.updates, updates)
     }
 
     func testAReadOfTheWarmUpRunsToItsEndAfterThePanelHides() async throws {
@@ -454,7 +454,7 @@ final class SpotsModelTests: PanelCase {
 
         model.setFormValue("45", for: "minutes")
         model.submitForm()
-        try await wait("the end of the submit") { model.formSaving == nil }
+        try await wait("the end of the submit") { model.formPane.saving == nil }
 
         XCTAssertEqual(try? String(contentsOfFile: given, encoding: .utf8), "45\n")
         openGate()
@@ -1090,12 +1090,12 @@ final class SpotsModelTests: PanelCase {
         try await wait("the form") { model.form != nil && model.waitLine.shown == nil }
 
         model.submitForm()
-        XCTAssertEqual(model.formSaving, "Keeping the wish…")
+        XCTAssertEqual(model.formPane.saving, "Keeping the wish…")
         try await wait("the sent form") { sends() == 1 }
         XCTAssertNil(model.waitLine.shown)
         model.submitForm()
         FileManager.default.createFile(atPath: gate, contents: nil)
-        try await wait("the end of the save") { model.formSaving == nil }
+        try await wait("the end of the save") { model.formPane.saving == nil }
 
         XCTAssertEqual(sends(), 1)
     }
@@ -1493,13 +1493,13 @@ final class SpotsModelTests: PanelCase {
         try script("mail", toml: "title = 'Mail'", "true")
         try await model.reloadOnPanel()
         showPanel()
-        let before = model.spotListBuilds
+        let before = model.searchPane.builds
 
         for text in ["n", "no", "not", "note", "notes"] {
             model.search(text)
         }
 
-        XCTAssertEqual(model.spotListBuilds - before, 1)
+        XCTAssertEqual(model.searchPane.builds - before, 1)
         XCTAssertEqual(model.visible.map(\.id), ["notes"])
     }
 
@@ -1517,11 +1517,11 @@ final class SpotsModelTests: PanelCase {
         let entry = try XCTUnwrap(model.openEntry)
         try openForm("pick", of: entry)
         try await wait("the form") { model.form != nil }
-        XCTAssertNotNil(model.formRect)
-        XCTAssertTrue(model.formHasChoices)
-        XCTAssertTrue(model.formIsMultiple)
+        XCTAssertNotNil(model.formPane.rect)
+        XCTAssertTrue(model.formPane.hasChoices)
+        XCTAssertTrue(model.formPane.isMultiple)
         nonisolated(unsafe) var changed = false
-        withObservationTracking { _ = (model.formRect, model.formHasChoices, model.formIsMultiple, model.isMenuOpen, model.panelHeight.content) } onChange: { changed = true }
+        withObservationTracking { _ = (model.formPane.rect, model.formPane.hasChoices, model.formPane.isMultiple, model.isMenuOpen, model.panelHeight.content) } onChange: { changed = true }
 
         model.search("b")
         XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
@@ -1550,7 +1550,7 @@ final class SpotsModelTests: PanelCase {
         withObservationTracking {
             let id = model.transition.id
             _ = (model.transition, model.fieldSheet, model.incomingDrop.showsField, model.isShown, model.isMenuOpen, model.menuContentHeight, model.menuFrame)
-            _ = (model.panelHeight.content, model.formRect, model.formHasChoices, model.entries.first { $0.id == id })
+            _ = (model.panelHeight.content, model.formPane.rect, model.formPane.hasChoices, model.entries.first { $0.id == id })
             _ = SpotSheetCard.of(id, in: model)
             _ = model.runsByID[id ?? ""].map { ($0.sheetRect, $0.showsField) }
             _ = model.transition.replaced.map { model.runsByID[$0]?.sheetRect }
@@ -2035,21 +2035,21 @@ final class SpotsModelTests: PanelCase {
         try script("notes", toml: "title = 'Notes'", "true")
         try await model.reloadOnPanel()
         model.query = "no"
-        let before = model.visibleUpdates
+        let before = model.searchPane.updates
 
         model.query = "no"
 
-        XCTAssertEqual(model.visibleUpdates, before)
+        XCTAssertEqual(model.searchPane.updates, before)
     }
 
     func testNewRowsOfACardOnThePanelWithNoSearchFindNothingAgain() async throws {
         try script("notes", toml: "title = 'Notes'", "true")
         try await model.reloadOnPanel()
-        let before = model.visibleUpdates
+        let before = model.searchPane.updates
 
         model.runsByID["notes"]?.list = ItemList(items: [SpotItem(title: "A", run: "a")])
 
-        XCTAssertEqual(model.visibleUpdates, before)
+        XCTAssertEqual(model.searchPane.updates, before)
         XCTAssertEqual(model.visible.map(\.id), ["notes"])
     }
 
@@ -2083,14 +2083,14 @@ final class SpotsModelTests: PanelCase {
         let run = try XCTUnwrap(model.runsByID["mood"])
         try await wait("the read title") { run.state.title == "Stormy" && run.shownAnswer?.time != nil }
         model.search("s")
-        let builds = model.spotListBuilds
+        let builds = model.searchPane.builds
         let answered = run.shownAnswer?.time
 
         run.show(need: .change)
         try await wait("the next answer") { run.shownAnswer?.time != answered && run.shownAnswer?.time != nil }
         model.search("st")
 
-        XCTAssertEqual(model.spotListBuilds, builds)
+        XCTAssertEqual(model.searchPane.builds, builds)
         XCTAssertEqual(model.visible.map(\.id), ["mood"])
     }
 
@@ -2122,12 +2122,12 @@ final class SpotsModelTests: PanelCase {
         try await showAnswers()
         try script("sum", toml: "title = 'Sum'\n[on]\nsearch = true", ":")
         try await model.reloadOnPanel()
-        let before = model.visibleUpdates
+        let before = model.searchPane.updates
         let builds = model.runs.meter.searchBuilds
 
         model.search("2")
 
-        XCTAssertEqual(model.visibleUpdates, before + 1)
+        XCTAssertEqual(model.searchPane.updates, before + 1)
         XCTAssertEqual(model.runs.meter.searchBuilds, builds + 1)
     }
 

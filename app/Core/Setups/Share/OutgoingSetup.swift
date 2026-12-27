@@ -67,7 +67,7 @@ struct OutgoingSetup: Sendable {
                 guard let signed else { throw SpotError.fault("This Mac has no account to sign it. Share a spot once in the panel to make one.") }
                 packages.append(signed.package)
             } catch {
-                throw SpotError.failed(1, "Openspot cannot send \(item.spot.name). \((error as? SpotError)?.reason ?? error.localizedDescription)\nTo leave it out, add `--without \(item.id)`.")
+                throw SpotError.failed(1, "Openspot cannot send \(item.spot.name). \(SpotError.reason(of: error))\nTo leave it out, add `--without \(item.id)`.")
             }
         }
         return try SetupFile(name: name, setup: setup, theme: try readTheme(), packages: packages)

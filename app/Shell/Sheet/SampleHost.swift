@@ -38,14 +38,6 @@ struct SampleHost: NodeHost, ItemsHost {
         sheet.list
     }
 
-    var recordingRow: RowRecording? {
-        nil
-    }
-
-    var tips: SpotsModel? {
-        nil
-    }
-
     func selectedRow() -> Int {
         picked ?? sheet.list.selected
     }
@@ -56,21 +48,5 @@ struct SampleHost: NodeHost, ItemsHost {
 
     func point(at item: SpotItem?, moved: Bool) {
         if moved, let item { onPick(item) }
-    }
-
-    func move(_ move: RowMove) {}
-
-    func dragOut(_ items: [SpotItem]) {}
-
-    func nearsEnd() {}
-
-    func scrolled(toTop: Bool, toEnd: Bool) {}
-
-    func failure(of run: String) -> String? {
-        nil
-    }
-
-    func refusals(of run: String) -> Int {
-        0
     }
 }

@@ -20,7 +20,7 @@ extension SpotsModel {
             hub.land(event, as: id)
             return openFresh(id, wasOpen: wasOpen) ? source : nil
         } catch {
-            hub.change(event, to: .failed(Self.reason(error)))
+            hub.change(event, to: .failed(SpotError.reason(of: error)))
             throw error
         }
     }
@@ -45,7 +45,7 @@ extension SpotsModel {
                     toast(ToastNote(words: said.trimmingCharacters(in: .newlines)))
                 case .failure(let error):
                     hub.change(proposal.event, to: .waiting)
-                    toast(.failure(Self.reason(error)))
+                    toast(.failure(SpotError.reason(of: error)))
                 }
             }
         }

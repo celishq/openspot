@@ -63,7 +63,7 @@ public final class Channels {
         do {
             try await ChannelLine(channel: channel, clock: clock).publish(channel.card())
         } catch {
-            throw SpotError.failed(1, "Openspot made no channel, because \(server) didn't take it. \((error as? SpotError)?.reason ?? error.localizedDescription)")
+            throw SpotError.failed(1, "Openspot made no channel, because \(server) didn't take it. \(SpotError.reason(of: error))")
         }
         try take(channel)
         return channel

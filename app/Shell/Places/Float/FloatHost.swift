@@ -68,14 +68,6 @@ struct FloatHost: NodeHost, ItemsHost, @MainActor Equatable {
         run.list
     }
 
-    var recordingRow: RowRecording? {
-        nil
-    }
-
-    var tips: SpotsModel? {
-        nil
-    }
-
     func selectedRow() -> Int {
         run.selection
     }

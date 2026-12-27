@@ -38,7 +38,7 @@ enum RunCall: NounCall {
         do {
             inputs = try Manifest.InputCheck.fields(of: pairs, as: .input)
         } catch {
-            return CallFault.refused(SpotRuns.reason(error))
+            return CallFault.refused(SpotError.reason(of: error))
         }
         guard let named = Self.target(target) else {
             return CallFault.refused("`\(target)` names no action of a binding. Write <binding>.<action>, such as picker.pick.")

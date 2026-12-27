@@ -135,7 +135,7 @@ public final class Store {
         let isLink = StoreSource.namesImport(text)
         switch await Self.run({ isLink ? try await StoreSource.read(import: text, keptIn: stores, fetch: fetch) : try StoreSource(opening: URL(fileURLWithPath: text)) }) {
         case .failure(let error):
-            toast(.failure("Openspot cannot open \(isLink ? text : URL(fileURLWithPath: text).lastPathComponent). \(SpotsModel.reason(error))"))
+            toast(.failure("Openspot cannot open \(isLink ? text : URL(fileURLWithPath: text).lastPathComponent). \(SpotError.reason(of: error))"))
             return false
         case .success(let source):
             return await show(opened: source)
@@ -261,7 +261,7 @@ public final class Store {
             let places = places
             let store = place.source?.relay
             if case .failure(let error) = await Self.run({ try await places.getStoreSpot(id, in: store) }) {
-                toast(.failure("Openspot did not get \(page.spot.name). \(SpotsModel.reason(error))"))
+                toast(.failure("Openspot did not get \(page.spot.name). \(SpotError.reason(of: error))"))
                 return
             }
             await load(id)
@@ -278,7 +278,7 @@ public final class Store {
         if let relay = home.place.source?.relay {
             let places = places
             if case .failure(let error) = await Self.run({ try await places.getStoreSpot(id, in: relay) }) {
-                toast(.failure("Openspot did not get \(home.card.spot.name). \(SpotsModel.reason(error))"))
+                toast(.failure("Openspot did not get \(home.card.spot.name). \(SpotError.reason(of: error))"))
                 return true
             }
         }
@@ -323,7 +323,7 @@ public final class Store {
         case .success(let review?):
             await act(landing: review.install.landing(nil), at: cell) { try await review.install.run(nil, isConfirmed: true) }
         case .success(nil): toast("\(id) is one of your spots already.")
-        case .failure(let error): toast(.failure(SpotsModel.reason(error)))
+        case .failure(let error): toast(.failure(SpotError.reason(of: error)))
         }
         return true
     }
@@ -353,7 +353,7 @@ public final class Store {
     private func fetch(_ id: String, _ verb: String) async -> Bool {
         let yours = InstalledSpots(places: places, clock: clock)
         guard case .failure(let error) = await Self.run({ try await yours.fetch(id) }) else { return true }
-        toast(.failure("Openspot did not \(verb) \((try? yours.name(of: id)) ?? id). \(SpotsModel.reason(error))"))
+        toast(.failure("Openspot did not \(verb) \((try? yours.name(of: id)) ?? id). \(SpotError.reason(of: error))"))
         await read()
         return false
     }
@@ -362,7 +362,7 @@ public final class Store {
         let yours = InstalledSpots(places: places, clock: clock)
         switch await Self.run({ try StoreChange(id: id, name: yours.name(of: id), powers: yours.powers(id), reviewed: yours.readReviewed(id)) }) {
         case .success(let change): ask = make(change)
-        case .failure(let error): toast(.failure(SpotsModel.reason(error)))
+        case .failure(let error): toast(.failure(SpotError.reason(of: error)))
         }
     }
 
@@ -402,7 +402,7 @@ public final class Store {
             toast("\(review.name) is one of your spots already.")
             settle()
         case .failure(let error):
-            toast(.failure(SpotsModel.reason(error)))
+            toast(.failure(SpotError.reason(of: error)))
             settle()
         }
     }
@@ -423,7 +423,7 @@ public final class Store {
             toast(ToastNote(words: said.trimmingCharacters(in: .newlines) + (isFull ? " \(PanelPlace.fullWords)" : "")))
         case .failure(let error):
             await read()
-            toast(.failure(SpotsModel.reason(error)))
+            toast(.failure(SpotError.reason(of: error)))
         }
     }
 

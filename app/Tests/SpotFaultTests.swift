@@ -133,7 +133,7 @@ final class SpotFaultTests: PanelCase {
         try script("mugs", toml: "id = 'cups'", "echo")
         await model.spotsChanged()
 
-        XCTAssertFalse(model.lastScan.refused.isEmpty)
+        XCTAssertFalse(model.loaded.result.refused.isEmpty)
         XCTAssertEqual(host.notes, [])
     }
 }

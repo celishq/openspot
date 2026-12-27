@@ -10,7 +10,7 @@ struct NodeSwitch: View {
     var body: some View {
         if let part = context.host.part(of: node) {
             NodePartFrame(node: node, part: part, look: look) { size in
-                SwitchDrawing(part: part, look: look, colour: colour, size: size, isCard: context.isCard, call: context.call(of: part), keepsIconColumn: context.keepsIconColumn(part)) { context.set(part, to: $0) }
+                SwitchDrawing(part: part, look: look, colour: colour, size: size, isCard: context.isCard, call: context.call(of: part), keepsIconColumn: context.keepsIconColumn(part)) { context.host.set(part, to: $0) }
             }
         }
     }

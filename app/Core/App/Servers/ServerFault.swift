@@ -9,7 +9,7 @@ public enum ServerFault: LocalizedError, Equatable, Sendable {
     static let noNetwork = ServerFault.unreachable("Openspot has no network here, so it can't reach the store.")
 
     public init(_ error: Error) {
-        self = error as? ServerFault ?? .other((error as? SpotError)?.reason ?? error.localizedDescription)
+        self = error as? ServerFault ?? .other(SpotError.reason(of: error))
     }
 
     public var errorDescription: String? {

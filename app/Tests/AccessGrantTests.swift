@@ -37,7 +37,7 @@ final class AccessGrantTests: PanelCase {
     private let ask = "openspot/access"
 
     private var waiting: Set<String> {
-        Set(model.locks.filter(\.value.waits).keys)
+        Set(model.access.locks.filter(\.value.waits).keys)
     }
 
     private var ran: Bool {
@@ -286,13 +286,13 @@ final class AccessGrantTests: PanelCase {
 
     func testTheWatchRunsOnlyWhileSystemSettingsIsInFront() async throws {
         _ = try await callApp(["access", "grant", "standup"])
-        XCTAssertNil(model.grantWatch)
+        XCTAssertNil(model.access.watch)
 
         model.frontAppChanged(to: SpotsModel.settingsApp)
-        XCTAssertNotNil(model.grantWatch)
+        XCTAssertNotNil(model.access.watch)
 
         model.frontAppChanged(to: "com.apple.Safari")
-        XCTAssertNil(model.grantWatch)
+        XCTAssertNil(model.access.watch)
     }
 
     func testLeavingSystemSettingsReadsTheStepOnce() async throws {

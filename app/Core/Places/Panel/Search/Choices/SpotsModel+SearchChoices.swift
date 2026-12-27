@@ -3,37 +3,37 @@ import Foundation
 extension SpotsModel {
     func takeSearchSources() {
         let next = orderedSearchSources()
-        if next != searchSources {
-            searchSources = next
-            spotListIsStale = true
+        if next != searchPane.sources {
+            searchPane.sources = next
+            searchPane.makeStale()
         }
         let words = Dictionary(config.search.aliases.map { ($0.row.id, $0.word) }, uniquingKeysWith: { first, _ in first })
-        if words != aliasWords {
-            aliasWords = words
+        if words != searchPane.aliasWords {
+            searchPane.aliasWords = words
             takePanePreview()
         }
-        answersBelow = Set(searchOrder.drop { $0 != Self.otherSources }.dropFirst())
+        searchPane.answersBelow = Set(searchOrder.drop { $0 != Self.otherSources }.dropFirst())
         let hiding = next.filter { !$0.hidden.isEmpty }
-        if hiding != hiddenSources { hiddenSources = hiding }
+        if hiding != searchPane.hiddenSources { searchPane.hiddenSources = hiding }
     }
 
     static let spotNames = Spot(id: SearchRow.names, name: "Spots", url: URL(fileURLWithPath: "/"), kind: .list, symbol: "square.grid.2x2", subtitle: "Your spots, by their names", isFound: false, isOnPanel: false)
 
     private func orderedSearchSources() -> [SearchSource] {
-        let spots = [loaded(Self.spotNames)] + entries.filter { $0.item == nil && $0.spot.joinsSearch }.map(\.spot) + [loaded(SettingsBook.searchSpot)]
+        let spots = [shown(Self.spotNames)] + entries.filter { $0.item == nil && $0.spot.joinsSearch }.map(\.spot) + [shown(SettingsBook.searchSpot)]
         let byID = Dictionary(spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return Self.ordered(spots.map(\.id), by: searchOrder).compactMap { byID[$0] }.map {
             SearchSource(id: $0.id, name: $0.name, spot: $0, isOn: isInSearch($0.id), hidden: config.search.hidden(in: $0.id), aliases: config.search.aliases(in: $0.id))
         }
     }
 
-    private func loaded(_ builtIn: Spot) -> Spot {
+    private func shown(_ builtIn: Spot) -> Spot {
         entry(builtIn.id)?.spot ?? builtIn
     }
 
     func list(of source: SearchSource) -> ItemList {
         switch source.id {
-        case Self.spotNames.id: spotList
+        case Self.spotNames.id: searchPane.spots
         case SettingsBook.searchSpot.id: settingsBook.searchRows
         default: showsItems(of: source) ? runsByID[source.id]?.list ?? ItemList() : ItemList()
         }
@@ -44,7 +44,7 @@ extension SpotsModel {
     }
 
     var searchOrder: [String] {
-        config.search.order ?? defaultSearchOrder
+        config.search.order ?? defaults.search.order ?? []
     }
 
     func isInSearch(_ id: String) -> Bool {
@@ -64,7 +64,7 @@ extension SpotsModel {
             do {
                 try saveChange(change)
             } catch {
-                toast(.failure(Self.reason(error)))
+                toast(.failure(SpotError.reason(of: error)))
             }
         }
     }
@@ -91,7 +91,7 @@ extension SpotsModel {
             do {
                 try work()
             } catch {
-                throw SpotError.failed(1, "Openspot could not save the search. \(Self.reason(error))")
+                throw SpotError.failed(1, "Openspot could not save the search. \(SpotError.reason(of: error))")
             }
             takeSearchSources()
             searchRowsChanged()
@@ -100,11 +100,11 @@ extension SpotsModel {
 
     func title(of row: SearchRow) -> String {
         guard let run = row.run else { return entry(row.spot)?.state.title ?? row.title }
-        return searchSources.first { $0.id == row.source }.flatMap { list(of: $0).all.first { $0.run == run }?.title } ?? row.title
+        return searchPane.sources.first { $0.id == row.source }.flatMap { list(of: $0).all.first { $0.run == run }?.title } ?? row.title
     }
 
     func found(_ row: SearchRow) -> Entry? {
-        guard let source = searchSources.first(where: { $0.id == row.source }), source.isOn, !source.hiddenRuns.contains(row.item) else { return nil }
+        guard let source = searchPane.sources.first(where: { $0.id == row.source }), source.isOn, !source.hiddenRuns.contains(row.item) else { return nil }
         guard let run = row.run else { return cards.first { $0.id == row.spot && $0.isFound } }
         let list = list(of: source)
         guard list.search != .off else { return nil }
@@ -112,7 +112,7 @@ extension SpotsModel {
     }
 
     func searchRow(of entry: Entry?) -> SearchRow? {
-        guard openSheetID == nil, content == .search, let entry, entry.role == .card || entry.role == .item, entry.item?.isNewRow != true else { return nil }
+        guard openSheetID == nil, searchPane.content == .search, let entry, entry.role == .card || entry.role == .item, entry.item?.isNewRow != true else { return nil }
         return SearchRow(spot: entry.spot.id, run: entry.item?.run, title: entry.state.title)
     }
 

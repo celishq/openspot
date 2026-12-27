@@ -47,7 +47,7 @@ final class PanelSearchTests: PanelCase {
 
         model.search("\n\n")
 
-        XCTAssertEqual(model.content, .cards)
+        XCTAssertEqual(model.searchPane.content, .cards)
     }
 
     func testAKeyRanksTheSpotsOnceAndShowsThemBeforeTheSetterReturns() async throws {
@@ -104,7 +104,7 @@ final class PanelSearchTests: PanelCase {
 
         try await wait("both") { self.shown.contains("links\ndl") && self.shown.contains("windows") }
         XCTAssertEqual(shown.filter { $0 == "links\ndl" || $0 == "windows" }, ["links\ndl", "windows"])
-        XCTAssertEqual(model.searchSources.map(\.id), ["links", "openspot/spots", "openspot/settings"])
+        XCTAssertEqual(model.searchPane.sources.map(\.id), ["links", "openspot/spots", "openspot/settings"])
     }
 
     func testTheAnswersAfterTheStarFollowTheSearchOrder() async throws {
@@ -138,7 +138,7 @@ final class PanelSearchTests: PanelCase {
         model.query = "openspot"
         try await wait("both rows") { rows().count == 2 }
         XCTAssertEqual(rows(), ["links", "apps"])
-        XCTAssertEqual(model.searchSources.map(\.id), ["links", "apps", "openspot/spots", "openspot/settings"])
+        XCTAssertEqual(model.searchPane.sources.map(\.id), ["links", "apps", "openspot/spots", "openspot/settings"])
 
         model.changeSearch(.order(["apps", "links"]))
         try await wait("the new order") { rows() == ["apps", "links"] }
@@ -230,7 +230,7 @@ final class PanelSearchTests: PanelCase {
         model.changeSearch(.turn("apps", isOn: false))
 
         try await wait("no row") { !self.shown.contains { $0.hasPrefix("apps\n") } }
-        XCTAssertEqual(model.searchSources.first { $0.id == "apps" }?.isOn, false)
+        XCTAssertEqual(model.searchPane.sources.first { $0.id == "apps" }?.isOn, false)
         model.changeSearch(.turn("apps", isOn: true))
         try await wait("the row again") { self.shown.contains { $0.hasPrefix("apps\n") } }
         let work = try XCTUnwrap(model.runs.api?.work(for: .test(["setting", "set", "--spot", "apps", "search", "false"])))
@@ -312,7 +312,7 @@ final class PanelSearchTests: PanelCase {
 
         model.query = "openspot"
 
-        XCTAssertEqual(model.searchSources.first { $0.id == "make" }?.isOn, true)
+        XCTAssertEqual(model.searchPane.sources.first { $0.id == "make" }?.isOn, true)
         try await wait("the answer") { self.shown.contains("make\nans") }
         XCTAssertFalse(shown.contains("make\nrow"))
     }
@@ -337,7 +337,7 @@ final class PanelSearchTests: PanelCase {
         model.changeSearch(.unhide(row))
 
         try await wait("the row again") { self.shown.contains("apps\napp") }
-        XCTAssertEqual(model.hiddenSources.flatMap(\.hidden), [name])
+        XCTAssertEqual(model.searchPane.hiddenSources.flatMap(\.hidden), [name])
     }
 
     private func menuTitles(at id: String) throws -> [String] {
@@ -366,12 +366,12 @@ final class PanelSearchTests: PanelCase {
 
         let row = SearchRow(spot: "apps", run: "app", title: "Openspot")
         try await wait("no row") { !self.shown.contains("apps\napp") }
-        XCTAssertEqual(model.hiddenSources.flatMap(\.hidden), [row])
+        XCTAssertEqual(model.searchPane.hiddenSources.flatMap(\.hidden), [row])
         let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .unhide(row) })
         XCTAssertEqual(toast.note.words, "Openspot is hidden from the search.")
         model.toasts.press(toast.id)
         try await wait("the row again") { self.shown.contains("apps\napp") }
-        XCTAssertEqual(model.hiddenSources.flatMap(\.hidden), [])
+        XCTAssertEqual(model.searchPane.hiddenSources.flatMap(\.hidden), [])
     }
 
     func testARowOfAnOpenSheetOffersNoHide() async throws {

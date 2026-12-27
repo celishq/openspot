@@ -8,20 +8,25 @@ public enum MacAccess: String, CaseIterable, Sendable {
         self = found
     }
 
-    public var title: String {
+    private var facts: (title: String, symbol: String, tint: UInt32, purpose: String) {
         switch self {
-        case .accessibility: "Accessibility"
-        case .automation: "Automation"
-        case .screen: "Screen Recording"
-        case .calendars: "Calendars"
-        case .reminders: "Reminders"
-        case .camera: "Camera"
-        case .microphone: "Microphone"
-        case .input: "Input Monitoring"
-        case .bluetooth: "Bluetooth"
-        case .helper: "Keep-awake helper"
+        case .accessibility: ("Accessibility", "accessibility", 0x1A7DF5, "Reads selected text, types for you and moves windows.")
+        case .automation: ("Automation", "gearshape.2.fill", 0x8F8F94, "Reads the current browser tab and the files selected in Finder.")
+        case .screen: ("Screen Recording", "record.circle", 0xA64FF0, "Takes screenshots and screen recordings.")
+        case .calendars: ("Calendars", "calendar", 0xFF3B30, "Shows your events and adds new ones when you ask.")
+        case .reminders: ("Reminders", "list.bullet", 0xFF9400, "Shows your reminders, adds new ones and checks them off.")
+        case .camera: ("Camera", "camera.fill", 0x30A36B, "Adds your camera to a screen recording.")
+        case .microphone: ("Microphone", "mic.fill", 0xFF2E54, "Adds your voice to a screen recording.")
+        case .input: ("Input Monitoring", "keyboard.fill", 0x636366, "Shows your keystrokes and clicks in a screen recording.")
+        case .bluetooth: ("Bluetooth", "dot.radiowaves.left.and.right", 0x007AFF, "Reads and changes the Bluetooth devices a spot names.")
+        case .helper: ("Keep-awake helper", "cup.and.saucer.fill", 0xF5B500, "Keeps your Mac awake with the lid closed.")
         }
     }
+
+    public var title: String { facts.title }
+    public var symbol: String { facts.symbol }
+    public var tint: UInt32 { facts.tint }
+    public var purpose: String { facts.purpose }
 
     public var place: String {
         switch self {
@@ -54,36 +59,6 @@ public enum MacAccess: String, CaseIterable, Sendable {
         self == .bluetooth
     }
 
-    public var symbol: String {
-        switch self {
-        case .accessibility: "accessibility"
-        case .automation: "gearshape.2.fill"
-        case .screen: "record.circle"
-        case .calendars: "calendar"
-        case .reminders: "list.bullet"
-        case .camera: "camera.fill"
-        case .microphone: "mic.fill"
-        case .input: "keyboard.fill"
-        case .bluetooth: "dot.radiowaves.left.and.right"
-        case .helper: "cup.and.saucer.fill"
-        }
-    }
-
-    public var tint: UInt32 {
-        switch self {
-        case .accessibility: 0x1A7DF5
-        case .automation: 0x8F8F94
-        case .screen: 0xA64FF0
-        case .calendars: 0xFF3B30
-        case .reminders: 0xFF9400
-        case .camera: 0x30A36B
-        case .microphone: 0xFF2E54
-        case .input: 0x636366
-        case .bluetooth: 0x007AFF
-        case .helper: 0xF5B500
-        }
-    }
-
     private var anchor: String {
         switch self {
         case .screen: "ScreenCapture"
@@ -98,21 +73,6 @@ public enum MacAccess: String, CaseIterable, Sendable {
         SettingsFact("Through Openspot", "lock.shield", detail: "macOS gives permission to Openspot, which passes it only to the spots that need it."),
         SettingsFact("Yours to turn off", "hand.raised", detail: "Turn off a spot to stop it, or turn off a permission in System Settings to stop every spot.")
     ]
-
-    public var purpose: String {
-        switch self {
-        case .accessibility: "Reads selected text, types for you and moves windows."
-        case .automation: "Reads the current browser tab and the files selected in Finder."
-        case .screen: "Takes screenshots and screen recordings."
-        case .calendars: "Shows your events and adds new ones when you ask."
-        case .reminders: "Shows your reminders, adds new ones and checks them off."
-        case .camera: "Adds your camera to a screen recording."
-        case .microphone: "Adds your voice to a screen recording."
-        case .input: "Shows your keystrokes and clicks in a screen recording."
-        case .bluetooth: "Reads and changes the Bluetooth devices a spot names."
-        case .helper: "Keeps your Mac awake with the lid closed."
-        }
-    }
 
     public static func names(_ accesses: [MacAccess]) -> String {
         let titles = accesses.map(\.title)

@@ -5,6 +5,6 @@ struct SpotAttachmentCover: ViewModifier {
     let model: SpotsModel
 
     func body(content: Content) -> some View {
-        content.spotShown(!model.isFieldCovered)
+        content.spotShown(!model.attachments.coversField)
     }
 }

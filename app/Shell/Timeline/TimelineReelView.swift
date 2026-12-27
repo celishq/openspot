@@ -75,7 +75,7 @@ struct TimelineReelView: View {
                 guard count > 0 else { return }
                 model?.toast(ToastNote(words: count == 1 ? "Copied" : "Copied \(count) entries"), of: SpotsModel.timelineSpot)
             } catch {
-                model?.toast(ToastNote(words: (error as? SpotError)?.reason ?? error.localizedDescription, kind: .failure), of: SpotsModel.timelineSpot)
+                model?.toast(ToastNote(words: SpotError.reason(of: error), kind: .failure), of: SpotsModel.timelineSpot)
             }
         case .show: isShown.toggle()
         }

@@ -148,9 +148,9 @@ final class SpotBuildTests: XCTestCase {
             try await command.run(failing: "The build of cups")
             XCTFail("the build outlived its limit")
         } catch {
-            let reason = SpotRuns.reason(error)
+            let reason = SpotError.reason(of: error)
             XCTAssertTrue(reason.hasPrefix("The build of cups failed: "), reason)
-            XCTAssertTrue(reason.hasSuffix(SpotRuns.reason(SpotError.timedOut)), reason)
+            XCTAssertTrue(reason.hasSuffix(SpotError.reason(of: SpotError.timedOut)), reason)
         }
     }
 
@@ -162,7 +162,7 @@ final class SpotBuildTests: XCTestCase {
             _ = try await build.output(of: [], flags: [], kinds: [nil], toolsFault: nil, fault: "The view of cups does not build.")
             XCTFail("the build outlived its limit")
         } catch {
-            XCTAssertEqual(SpotRuns.reason(error), "The view of cups does not build. " + SpotRuns.reason(SpotError.timedOut))
+            XCTAssertEqual(SpotError.reason(of: error), "The view of cups does not build. " + SpotError.reason(of: SpotError.timedOut))
         }
     }
 }

@@ -28,7 +28,7 @@ struct SpotScreen: MacScreen {
     func shot(_ capture: ScreenCapture, in folder: URL) async throws -> URL? {
         guard let found = try await SpotScreenTarget.target(of: capture.source), !Task.isCancelled else { return nil }
         let format = try capture.pictureFormat()
-        let file = try CaptureFile(path: capture.file, kind: .picture, folder: Self.screenshots, current: folder, pathExtension: format.pathExtension).url
+        let file = try CaptureFile(path: capture.file, kind: .picture, folder: Self.readScreenshots(), current: folder, pathExtension: format.pathExtension).url
         try Self.write(try await Self.picture(of: found, cursor: capture.cursor), as: format, to: file)
         return file
     }
@@ -66,12 +66,11 @@ struct SpotScreen: MacScreen {
         }
     }
 
-    static var screenshots: URL {
+    static func readScreenshots() -> URL {
         let desktop = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop", isDirectory: true)
         guard let location = UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location") else { return desktop }
         let folder = URL(fileURLWithPath: (location as NSString).expandingTildeInPath, isDirectory: true)
-        var isFolder: ObjCBool = false
-        return FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder) && isFolder.boolValue ? folder : desktop
+        return folder.isFolder() ? folder : desktop
     }
 
     private static func write(_ picture: ScreenPicture, as format: PictureFormat, to url: URL) throws {

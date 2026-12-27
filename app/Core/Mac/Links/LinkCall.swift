@@ -36,7 +36,7 @@ enum LinkCall: NounCall {
                         try cache.keep(read, of: url)
                         page = read
                     } catch {
-                        failures.append((error as? SpotError)?.reason ?? error.localizedDescription)
+                        failures.append(SpotError.reason(of: error))
                         try? await Self.keepIcon(of: url, in: cache, from: mac, wait: deadline.timeIntervalSince(clock.now()).rounded(.up))
                     }
                 }

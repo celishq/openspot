@@ -54,7 +54,7 @@ public final class OwnChop {
                     try work(folder)
                     return (folder.read(), nil)
                 } catch {
-                    return (folder.read(), (error as? SpotError)?.reason ?? error.localizedDescription)
+                    return (folder.read(), SpotError.reason(of: error))
                 }
             }.value
             self?.take(done.chop, of: account, after: write)

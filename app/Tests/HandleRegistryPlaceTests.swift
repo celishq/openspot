@@ -24,9 +24,9 @@ final class HandleRegistryPlaceTests: XCTestCase {
         let places = AppPlaces.test(["OPENSPOT_REGISTRIES": "openspot.sh"])
         XCTAssertEqual(places.readRegistries().map(\.domain), ["openspot.sh"])
 
-        _ = try places.config.change { $0.set(registries: ["example.com", "openspot.sh"]) }
+        _ = try places.config.change { $0.set(.registries(["example.com", "openspot.sh"])) }
         let added = places.readRegistries().map(\.domain)
-        _ = try places.config.change { $0.set(registries: []) }
+        _ = try places.config.change { $0.set(.registries([])) }
 
         XCTAssertEqual(added, ["openspot.sh", "example.com"])
         XCTAssertEqual(places.readRegistries().map(\.domain), ["openspot.sh"])

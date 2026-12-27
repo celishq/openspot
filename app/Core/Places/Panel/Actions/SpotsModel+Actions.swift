@@ -155,7 +155,7 @@ extension SpotsModel {
             let chip = target.chip.map { _ in target.entry.id }
             guard let value = target.thing,
                   let offer = entry(spot)?.spot.takingActions.first(where: { $0.name == name && $0.fits(value) }) else { return }
-            give(value, to: spot, by: offer, while: { [weak self] in chip == nil || self?.attachments.selectedChip?.spot == chip }) { [weak self] failure in
+            give(value, to: spot, by: offer, while: { [weak self] in chip == nil || self?.attachments.stack.selectedChip?.spot == chip }) { [weak self] failure in
                 if let chip { self?.failAttachment(Failure(failure), of: chip) } else { self?.toast(.failure(failure)) }
             }
         } else if action.kind == .playback {
@@ -212,17 +212,17 @@ extension SpotsModel {
 
     func ask(_ action: CommandAction, on target: Target, prefill: String = "", whileShown: Bool = false, _ call: @escaping @MainActor () async throws -> CallAnswer?) {
         let ask = UUID()
-        pendingAsk = ask
+        formPane.pendingAsk = ask
         Task {
             do {
-                guard let answer = try await call(), pendingAsk == ask else { return }
-                pendingAsk = nil
+                guard let answer = try await call(), formPane.pendingAsk == ask else { return }
+                formPane.pendingAsk = nil
                 if whileShown, !isShown, case .form = answer { return }
                 show(answer, of: action, on: target, prefill: prefill)
             } catch {
-                if pendingAsk == ask { pendingAsk = nil }
+                if formPane.pendingAsk == ask { formPane.pendingAsk = nil }
                 closeMenu()
-                toast(.failure("\(action.title) failed. \(Self.reason(error))"))
+                toast(.failure("\(action.title) failed. \(SpotError.reason(of: error))"))
             }
         }
     }
@@ -247,7 +247,7 @@ extension SpotsModel {
     public func changeSetting(_ key: String, of id: String) -> Bool {
         guard let entry = entry(id), let run = runsByID[id] else { return false }
         if let act = GlobalKey.Act(setting: key) {
-            guard let page = runs.sheet(for: .shortcut), lastScan.offers(act, of: id) else { return false }
+            guard let page = runs.sheet(for: .shortcut), loaded.result.offers(act, of: id) else { return false }
             return present(FlowSheet(spot: page, route: SettingRow.item(key, of: id), title: "Shortcut"))
         }
         if let field = entry.spot.settings.first(where: { $0.id == key && $0.isSecret }) {
@@ -292,7 +292,7 @@ extension SpotsModel {
     }
 
     public func cancelForm() {
-        pendingAsk = nil
+        formPane.pendingAsk = nil
         guard let form else { return }
         if !form.openedSheet, form.route != nil, popPage() { return }
         self.form = nil
@@ -307,7 +307,7 @@ extension SpotsModel {
     }
 
     public func submitForm() {
-        guard let form, formSaving == nil else { return }
+        guard let form, formPane.saving == nil else { return }
         asOnePress {
             if let missing = form.draft.missing { return toast(.failure("Enter a value for \(missing.label).")) }
             send(form, form.draft)
@@ -322,7 +322,7 @@ extension SpotsModel {
             closeSheet(moving: true)
             configChanged(.value(spot: spot, caller: nil), to: next)
         } catch {
-            toast(.failure("\(form.action.title) failed. \(Self.reason(error))"))
+            toast(.failure("\(form.action.title) failed. \(SpotError.reason(of: error))"))
         }
     }
 
@@ -359,16 +359,16 @@ extension SpotsModel {
             try secrets.keep(value, key: key, of: spot)
             return nil
         } catch {
-            return reason(error)
+            return SpotError.reason(of: error)
         }
     }
 
     func send(_ form: FormSession, _ draft: FormDraft) {
         if case .secret(let key) = form.action.kind { return keepSecret(key, form, draft) }
         if case .option(let key) = form.action.kind { return keepOption(key, form, draft) }
-        formSaving = "\(draft.form.wait ?? form.action.wait ?? "Saving")…"
+        formPane.saving = "\(draft.form.wait ?? form.action.wait ?? "Saving")…"
         Task {
-            defer { formSaving = nil }
+            defer { formPane.saving = nil }
             do {
                 switch try await runsByID[form.entry.id]?.submit(form.action, item: form.item, draft: draft) {
                 case .done? where self.form?.id == form.id:
@@ -382,7 +382,7 @@ extension SpotsModel {
                     break
                 }
             } catch {
-                toast(.failure("\(form.action.title) failed. \(Self.reason(error))"))
+                toast(.failure("\(form.action.title) failed. \(SpotError.reason(of: error))"))
             }
         }
     }

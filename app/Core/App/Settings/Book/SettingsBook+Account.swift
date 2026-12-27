@@ -61,7 +61,7 @@ extension SettingsBook {
         do {
             return (try await keyAccount.words(), nil)
         } catch {
-            return ([], Self.reason(error))
+            return ([], SpotError.reason(of: error))
         }
     }
 
@@ -76,7 +76,7 @@ extension SettingsBook {
                 try await Clipboard(board: board).lend(secret: secret, loans: model.runs.clipboardLoans)
                 say(words)
             } catch {
-                model.toast(.failure(Self.reason(error)))
+                model.toast(.failure(SpotError.reason(of: error)))
             }
         }
     }
@@ -147,13 +147,9 @@ extension SettingsBook {
             try await work(keyAccount)
             failure = nil
         } catch {
-            failure = Self.reason(error)
+            failure = SpotError.reason(of: error)
         }
         await read()
         return failure
-    }
-
-    private static func reason(_ error: Error) -> String {
-        (error as? SpotError)?.reason ?? error.localizedDescription
     }
 }

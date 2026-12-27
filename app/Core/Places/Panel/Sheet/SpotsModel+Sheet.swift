@@ -145,7 +145,7 @@ extension SpotsModel {
                 runsByID[id].map { ClosingSheet(id: id, page: SheetPage(run: $0, rect: $0.sheetRect, query: searchText), entry: sheetEntry(id)) }
             } : nil
             if closing != closingSheet { closingSheet = closing }
-            pendingAsk = nil
+            formPane.pendingAsk = nil
             keys.status = nil
             askedAnswer = nil
             stopRecording()
@@ -169,12 +169,12 @@ extension SpotsModel {
     public func panelDidHide() {
         isPanelHidden = true
         endAttachmentOpening()
-        attachmentEnd.cancel()
+        attachments.end.cancel()
         if !shakes.isEmpty { shakes = [:] }
         noteMiss()
         finishPick()
         for entry in entries where entry.spot.answersSearch { runsByID[entry.id]?.answer("") }
-        runs.panelClosed(keepsAnswers: park.isParked)
+        runs.panelClosed(keepsAnswers: sessions.park.isParked)
         if isFirstLaunch, !isWarming { isFirstLaunch = false }
         endHostedSheets(atHide: true)
         if let heldLayout { lay(heldLayout) }

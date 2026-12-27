@@ -7,7 +7,7 @@ struct SpotAliasWord: View {
     let isInSearch: Bool
 
     var body: some View {
-        if isInSearch || !model.isPanelFixed, let word = model.aliasWords[entry] {
+        if isInSearch || !model.isPanelFixed, let word = model.searchPane.aliasWords[entry] {
             Text(word)
                 .font(SpotType.detail)
                 .modifier(SpotSecondaryText())

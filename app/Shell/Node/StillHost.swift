@@ -1,7 +1,7 @@
 import OpenspotCore
 
-struct StillCardHost: NodeHost, @MainActor Equatable {
-    let stackPage: Int
+struct StillHost: NodeHost, @MainActor Equatable {
+    var stackPage = 0
 
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool {
         false

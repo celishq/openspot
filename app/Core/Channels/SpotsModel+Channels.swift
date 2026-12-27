@@ -34,7 +34,7 @@ extension SpotsModel {
     }
 
     func swap(channel id: String, for next: String?) async throws {
-        let fields = lastScan.scripts.flatMap { spot in spot.settings.filter { $0.parameter.type == ValueType.channels }.map { (spot.id, $0.id) } }
+        let fields = loaded.result.scripts.flatMap { spot in spot.settings.filter { $0.parameter.type == ValueType.channels }.map { (spot.id, $0.id) } }
         let file = files.config
         let kept = try await Task.detached {
             try file.change { config in

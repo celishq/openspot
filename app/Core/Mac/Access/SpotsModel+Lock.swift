@@ -4,11 +4,11 @@ extension SpotsModel {
     func readLocks(then next: (@MainActor () -> Void)? = nil) {
         let spots = entries.filter { $0.role == .card && $0.item == nil && !$0.spot.isBuiltIn }.map(\.spot)
         let api = runs.api
-        lockRead?.cancel()
-        lockRead = Task { [weak self] in
+        access.lockRead?.cancel()
+        access.lockRead = Task { [weak self] in
             let found = await Self.locks(of: spots, api: api)
             guard let self, !Task.isCancelled else { return }
-            if found != locks { take(found) }
+            if found != access.locks { take(found) }
             next?()
         }
     }
@@ -26,24 +26,24 @@ extension SpotsModel {
     }
 
     func unlock(_ id: String) {
-        guard locks[id] != nil else { return }
-        take(locks.filter { $0.key != id })
+        guard access.locks[id] != nil else { return }
+        take(access.locks.filter { $0.key != id })
     }
 
     private func take(_ found: [String: AccessLock]) {
         guard isShown else {
-            locks = found
+            access.locks = found
             return
         }
-        change(.fade) { locks = found }
+        change(.fade) { access.locks = found }
     }
 
     public func waits(_ id: String) -> Bool {
-        locks[id]?.waits == true
+        access.locks[id]?.waits == true
     }
 
     func isLocked(_ action: String, of id: String) -> Bool {
-        locks[id]?.actions[action] != nil
+        access.locks[id]?.actions[action] != nil
     }
 
     func openWaiting(_ entry: Entry) -> Bool {

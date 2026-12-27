@@ -20,7 +20,7 @@ final class PanelAskTests: PanelCase {
         XCTAssertTrue(model.changeSetting("editor", of: "editor"))
 
         try await wait("the call") { FileManager.default.fileExists(atPath: self.called.path) }
-        try await wait("the answer") { self.model.pendingAsk == nil }
+        try await wait("the answer") { self.model.formPane.pendingAsk == nil }
         XCTAssertNil(model.form)
     }
 
@@ -54,13 +54,13 @@ final class PanelAskTests: PanelCase {
 
         model.chooseSetting("editor", of: "editor")
 
-        try await wait("the form in Settings") { self.model.settingsForm != nil }
+        try await wait("the form in Settings") { self.model.formPane.settings != nil }
         XCTAssertNil(model.form)
         XCTAssertEqual(host.shows, 0)
         model.setSettingsFormValue("vim", for: "editor")
         model.submitSettingsForm()
         try await wait("the sent form") { (try? String(contentsOf: self.called, encoding: .utf8))?.contains("input.editor=vim") == true }
-        try await wait("the closed form") { self.model.settingsForm == nil }
+        try await wait("the closed form") { self.model.formPane.settings == nil }
         XCTAssertEqual(host.shows, 0)
     }
 
@@ -72,14 +72,14 @@ final class PanelAskTests: PanelCase {
         """)
         await model.reload()
         model.chooseSetting("calendars", of: "agenda")
-        try await wait("the form in Settings") { self.model.settingsForm != nil }
-        let first = try XCTUnwrap(model.settingsForm?.id)
+        try await wait("the form in Settings") { self.model.formPane.settings != nil }
+        let first = try XCTUnwrap(model.formPane.settings?.id)
 
         model.tapSettingsForm("home")
 
         try await wait("the sent tick") { (try? String(contentsOf: self.called, encoding: .utf8))?.contains("input.calendars=home") == true }
         XCTAssertFalse(try String(contentsOf: called, encoding: .utf8).contains("input.calendars=work"))
-        XCTAssertEqual(model.settingsForm?.id, first)
+        XCTAssertEqual(model.formPane.settings?.id, first)
         XCTAssertEqual(host.shows, 0)
     }
 
@@ -90,7 +90,7 @@ final class PanelAskTests: PanelCase {
         XCTAssertTrue(model.changeSetting("editor", of: "editor"))
 
         try await wait("the call") { FileManager.default.fileExists(atPath: self.called.path) }
-        try await wait("the answer") { self.model.pendingAsk == nil }
+        try await wait("the answer") { self.model.formPane.pendingAsk == nil }
         XCTAssertEqual(host.dismissals, 0)
     }
 

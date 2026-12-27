@@ -16,73 +16,19 @@ public struct Mac: Sendable {
     public var displays: (any MacDisplays)?
     public var reads: (any MacReads)?
     public var accesses: (any MacAccesses)?
-    public var login: @Sendable () -> LoginItem?
-    public var link: @Sendable () -> CommandLink?
+    public var login: @Sendable () -> LoginItem? = { nil }
+    public var link: @Sendable () -> CommandLink? = { nil }
     public var pickColor: (@MainActor @Sendable () async -> HexColor?)?
     public var pickFolder: (@MainActor @Sendable () async -> URL?)?
-    public var guide: URL?
-    public var frames: URL?
-    public var theme: URL?
+    public var guide: URL? = Bundle.main.url(forResource: "DOCS", withExtension: "md")
+    public var frames: URL? = Bundle.main.url(forResource: "Frames", withExtension: nil)
+    public var theme: URL? = ThemeFolder.builtInURL
     public var openText: (@MainActor @Sendable (URL) async -> Void)?
     public var openFiles: (@MainActor @Sendable ([URL]) async throws -> Void)?
     public var revealFiles: (@MainActor @Sendable ([URL]) async throws -> Void)?
-    public var locale: @Sendable () -> Locale
+    public var locale: @Sendable () -> Locale = { .autoupdatingCurrent }
 
-    public init(
-        calendar: (any MacCalendar)? = nil,
-        reminders: (any MacReminders)? = nil,
-        clipboard: (any MacClipboard)? = nil,
-        apps: (any MacApps)? = nil,
-        windows: (any MacWindows)? = nil,
-        screen: (any MacScreen)? = nil,
-        translation: (any MacTranslation)? = nil,
-        images: (any MacImages)? = nil,
-        links: (any MacLinks)? = nil,
-        events: (any MacEvents)? = nil,
-        power: (any MacPower)? = nil,
-        bluetooth: (any MacBluetooth)? = nil,
-        displays: (any MacDisplays)? = nil,
-        reads: (any MacReads)? = nil,
-        accesses: (any MacAccesses)? = nil,
-        login: @escaping @Sendable () -> LoginItem? = { nil },
-        link: @escaping @Sendable () -> CommandLink? = { nil },
-        pickColor: (@MainActor @Sendable () async -> HexColor?)? = nil,
-        pickFolder: (@MainActor @Sendable () async -> URL?)? = nil,
-        guide: URL? = Bundle.main.url(forResource: "DOCS", withExtension: "md"),
-        frames: URL? = Bundle.main.url(forResource: "Frames", withExtension: nil),
-        theme: URL? = ThemeFolder.builtInURL,
-        openText: (@MainActor @Sendable (URL) async -> Void)? = nil,
-        openFiles: (@MainActor @Sendable ([URL]) async throws -> Void)? = nil,
-        revealFiles: (@MainActor @Sendable ([URL]) async throws -> Void)? = nil,
-        locale: @escaping @Sendable () -> Locale = { .autoupdatingCurrent }
-    ) {
-        self.locale = locale
-        self.calendar = calendar
-        self.reminders = reminders
-        self.clipboard = clipboard
-        self.apps = apps
-        self.windows = windows
-        self.screen = screen
-        self.translation = translation
-        self.images = images
-        self.links = links
-        self.events = events
-        self.power = power
-        self.bluetooth = bluetooth
-        self.displays = displays
-        self.reads = reads
-        self.accesses = accesses
-        self.login = login
-        self.link = link
-        self.pickColor = pickColor
-        self.pickFolder = pickFolder
-        self.guide = guide
-        self.frames = frames
-        self.theme = theme
-        self.openText = openText
-        self.openFiles = openFiles
-        self.revealFiles = revealFiles
-    }
+    public static var bare: Mac { Mac() }
 
     static func part<Part>(_ part: Part?, _ name: String) throws -> Part {
         guard let part else { throw SpotError.fault("This Mac has no \(name).") }

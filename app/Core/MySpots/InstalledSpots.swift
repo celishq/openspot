@@ -106,7 +106,7 @@ public struct InstalledSpots: Sendable {
             } catch let fault as ServerFault {
                 faults += "Openspot did not update \((try? name(of: id)) ?? id). \(fault.errorDescription ?? "")\n"
             } catch {
-                said += try isWaiting(id) ? "\(name(of: id)) waits for your yes. Run `openspot store update \(id)` to see what it adds.\n" : "\(SpotsModel.reason(error))\n"
+                said += try isWaiting(id) ? "\(name(of: id)) waits for your yes. Run `openspot store update \(id)` to see what it adds.\n" : "\(SpotError.reason(of: error))\n"
             }
         }
         if !faults.isEmpty { throw ServerFault.other((said + faults).trimmingCharacters(in: .newlines)) }

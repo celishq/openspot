@@ -43,7 +43,7 @@ final class WindowEventsTests: SpotRunsCase {
         try listening("\"openspot.window.close\" = true")
 
         XCTAssertEqual(mac.watches.last?.watches(EventName.windowClose), true)
-        XCTAssertFalse(runs.watchesSleep)
+        XCTAssertFalse(runs.sleep.isWatched)
     }
 
     func testAPermissionThatChangesStartsTheWatchOfTheMacAgain() throws {

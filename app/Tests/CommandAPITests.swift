@@ -5,7 +5,7 @@ import XCTest
 final class CommandAPITests: XCTestCase {
     private final class Host: MacCalendar, @unchecked Sendable {
         var made = 0
-        var access = CalendarAccess.allowed
+        var access = AccessStatus.allowed
 
         func store() -> any EventStore {
             made += 1

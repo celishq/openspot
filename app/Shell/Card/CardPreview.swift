@@ -48,7 +48,7 @@ struct CardPreview: View {
     @ViewBuilder
     private func content(isDrawn: Bool) -> some View {
         if isDrawn {
-            CardTreeView(face: face, size: size, spot: spot.id)
+            CardTreeView(face: face, size: size)
         } else if size == .small {
             glyph.frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if size.rows > 1 {

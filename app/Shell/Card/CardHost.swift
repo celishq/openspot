@@ -14,12 +14,12 @@ struct CardHost: NodeHost, @MainActor Equatable {
         model.runsByID[spot]?[cardPart: node.id] ?? node.part
     }
 
-    func setCardPart(_ id: String, to value: String) {
-        model.setCardPart(spot, id, to: value, in: place)
+    func set(_ part: SpotPart, to value: String) {
+        model.setCardPart(spot, part.id, to: value, in: place)
     }
 
-    func pressCardPart(_ id: String) {
-        model.pressCardPart(spot, id, in: place)
+    func press(_ part: SpotPart) {
+        model.pressCardPart(spot, part.id, in: place)
     }
 
     var stackPage: Int {

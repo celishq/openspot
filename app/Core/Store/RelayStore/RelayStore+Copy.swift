@@ -1,6 +1,6 @@
 import Foundation
 
-public struct RelayCopy: Sendable {
+extension RelayStore {
     struct Record: Codable, Equatable {
         let relay: String
         let blossom: String
@@ -11,10 +11,6 @@ public struct RelayCopy: Sendable {
     public static let checkEvery: TimeInterval = 600
     public static let checkOnOpen: TimeInterval = 30
 
-    let relay: URL
-    let blossom: URL
-    let folder: URL
-
     private var recordURL: URL {
         folder.deletingLastPathComponent().appendingPathComponent(".\(folder.lastPathComponent).json")
     }
@@ -24,12 +20,7 @@ public struct RelayCopy: Sendable {
     }
 
     func read() -> Record? {
-        holdsFolder() ? readRecord() : nil
-    }
-
-    private func holdsFolder() -> Bool {
-        var isFolder: ObjCBool = false
-        return FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder) && isFolder.boolValue
+        folder.isFolder() ? readRecord() : nil
     }
 
     func holds() -> Bool {
@@ -54,7 +45,7 @@ public struct RelayCopy: Sendable {
 
     private func renew(network: StoreNetwork, now: Date, within limit: TimeInterval) async throws {
         let record = readRecord()
-        if let record, holdsFolder(), abs(now.timeIntervalSince(record.checked)) < limit { return }
+        if let record, folder.isFolder(), abs(now.timeIntervalSince(record.checked)) < limit { return }
         let events = try await network.relay(relay).events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: nil)
         let releases = SpotListing.newest(events.compactMap { try? StoreRelease(event: $0) }).values.sorted {
             ($0.last.spot, $0.proof.owner.id) < ($1.last.spot, $1.proof.owner.id)

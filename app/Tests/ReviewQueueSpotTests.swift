@@ -340,7 +340,7 @@ final class ReviewQueueSpotTests: PanelCase {
         try await wait("the count") { self.count() == "2" }
         try await queue("approve", ["openspot.item": cups.id])
         let places = try places()
-        try await places.defaultStore(in: places.config.read()).copy.refresh(network: XCTUnwrap(places.network), now: Date(), within: 0)
+        try await places.defaultStore(in: places.config.read()).refresh(network: XCTUnwrap(places.network), now: Date(), within: 0)
 
         let shown = try await rows()
         let row = try XCTUnwrap(shown.first { $0.value("detail") == "In the Store" })

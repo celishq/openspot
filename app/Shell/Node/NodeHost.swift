@@ -9,8 +9,6 @@ protocol NodeHost {
     func record(_ part: SpotPart)
     func focus(_ part: SpotPart)
     func act(of part: SpotPart) -> ScriptCall?
-    func setCardPart(_ id: String, to value: String)
-    func pressCardPart(_ id: String)
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool
     func selectedRun() -> String?
     var send: ((String, String) -> Void)? { get }
@@ -35,8 +33,6 @@ extension NodeHost {
     func record(_ part: SpotPart) {}
     func focus(_ part: SpotPart) {}
     func act(of part: SpotPart) -> ScriptCall? { nil }
-    func setCardPart(_ id: String, to value: String) {}
-    func pressCardPart(_ id: String) {}
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool { tree.isSelected(node) { selectedPart } }
     func selectedRun() -> String? { items.flatMap { $0.list.run(at: $0.selectedRow()) } }
     var send: ((String, String) -> Void)? { nil }

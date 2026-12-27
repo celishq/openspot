@@ -132,8 +132,8 @@ public struct SpotsFolder: Sendable {
 
     static func wrap(_ url: URL) throws {
         let entries = try Self.sorted(in: url)
-        var loose = entries.filter { !Self.isFolder($0) }
-        for entry in entries where entry.pathExtension != SpotPackage.fileExtension && Self.isFolder(entry) && ((try? Self.sorted(in: entry)) ?? []).contains(where: Self.isLoose) {
+        var loose = entries.filter { !$0.isFolder() }
+        for entry in entries where entry.pathExtension != SpotPackage.fileExtension && entry.isFolder() && ((try? Self.sorted(in: entry)) ?? []).contains(where: Self.isLoose) {
             let target = url.appendingPathComponent(entry.lastPathComponent + "." + SpotPackage.fileExtension, isDirectory: true)
             guard !FileManager.default.fileExists(atPath: target.path) else { continue }
             let scripts = try Self.sorted(in: entry).filter(Self.isLoose)
@@ -179,16 +179,11 @@ public struct SpotsFolder: Sendable {
     }
 
     static func isLoose(_ url: URL) -> Bool {
-        !isFolder(url) && FileManager.default.isProgram(atPath: url.path)
+        !url.isFolder() && FileManager.default.isProgram(atPath: url.path)
     }
 
     static func isScript(_ url: URL, manifest: Manifest) -> Bool {
-        !isFolder(url) && SpotFile.runs(url, manifest: manifest)
-    }
-
-    private static func isFolder(_ url: URL) -> Bool {
-        var isFolder: ObjCBool = false
-        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue
+        !url.isFolder() && SpotFile.runs(url, manifest: manifest)
     }
 
     private static func sorted(in folder: URL) throws -> [URL] {

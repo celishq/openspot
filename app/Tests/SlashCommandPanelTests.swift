@@ -50,7 +50,7 @@ final class SlashCommandPanelTests: PanelCase {
 
         type("/note buy milk")
 
-        XCTAssertEqual(model.slash, SlashCommand("/note buy milk"))
+        XCTAssertEqual(model.searchPane.slash, SlashCommand("/note buy milk"))
         XCTAssertEqual(model.visible.map(\.state.title), ["Add note", "Find note"])
         XCTAssertEqual(model.selection.card, 0)
         XCTAssertEqual(model.hint.text, "⏎ Add note \"buy milk\"")
@@ -142,7 +142,7 @@ final class SlashCommandPanelTests: PanelCase {
 
         type("  /add x")
 
-        XCTAssertEqual(model.slash?.lead, "  ")
+        XCTAssertEqual(model.searchPane.slash?.lead, "  ")
     }
 
     func testALoneSlashListsEveryCommandThatTakesText() async throws {
@@ -154,7 +154,7 @@ final class SlashCommandPanelTests: PanelCase {
 
         type("/")
 
-        XCTAssertEqual(model.slash, SlashCommand("/"))
+        XCTAssertEqual(model.searchPane.slash, SlashCommand("/"))
         XCTAssertEqual(Set(model.visible.map(\.state.title)), ["Add note", "Find note", "say"])
         XCTAssertEqual(model.selection.card, 0)
     }
@@ -231,7 +231,7 @@ final class SlashCommandPanelTests: PanelCase {
 
         type("/Users")
 
-        XCTAssertNil(model.slash)
+        XCTAssertNil(model.searchPane.slash)
         XCTAssertFalse(model.visible.contains { $0.state.title == "Add note" })
     }
 

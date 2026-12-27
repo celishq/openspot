@@ -27,8 +27,7 @@ extension StoreSource {
     }
 
     public init(opening url: URL) throws {
-        var isFolder: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder), isFolder.boolValue, url.pathExtension != SpotPackage.fileExtension else {
+        guard url.isFolder(), url.pathExtension != SpotPackage.fileExtension else {
             self = try StoreSource(file: url)
             return
         }

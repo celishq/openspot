@@ -74,16 +74,9 @@ public final class SpotRuns {
     @ObservationIgnored let timelineWatch: DueWatch
     @ObservationIgnored var timelineUse: Date?
     @ObservationIgnored let timerWatch: DueWatch
-    @ObservationIgnored var schedule: SpotSchedule
+    @ObservationIgnored var grants: RunGrants
     @ObservationIgnored let scheduleWatch: DueWatch
-    @ObservationIgnored var unreviewed: Set<String> = []
-    @ObservationIgnored var scheduleAsks: Set<String> = []
-    @ObservationIgnored var heldAsks: Set<String> = []
-    @ObservationIgnored var sleepWatch: SleepWatch?
-    @ObservationIgnored let sleepLook: DueWatch
-    @ObservationIgnored let sleepLimit: DueWatch
-    @ObservationIgnored var sleepHold: SleepHold?
-    @ObservationIgnored var joinAsks: Set<String> = []
+    @ObservationIgnored private(set) lazy var sleep = MacSleep(clock: clock, source: { [weak self] in self?.source }, tell: { [weak self] in self?.tell($0) })
     @ObservationIgnored var onJoin: (Spot, Spot) -> Void = { _, _ in }
     @ObservationIgnored public var onHeldRun: (String) -> Void = { _ in }
     @ObservationIgnored var onChannelChange: (ChannelChange) -> Void = { _ in }
@@ -101,9 +94,7 @@ public final class SpotRuns {
         return search
     }
     @ObservationIgnored private(set) var processes: [ScriptProcess] = []
-    @ObservationIgnored var jobs: [String: (process: ScriptProcess, stamp: FileStamp?, turn: Int)] = [:]
-    @ObservationIgnored var turns: [String: Int] = [:]
-    @ObservationIgnored var newestJobs: [String: Int] = [:]
+    @ObservationIgnored var jobs = SpotJobs()
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
     @ObservationIgnored var searchRowsChange = 0
@@ -166,7 +157,7 @@ public final class SpotRuns {
         self.log = log
         usage = StatsLog(folder: stats, at: clock.now(), now: clock.now)
         self.timers = SpotTimers(file: timers)
-        self.schedule = SpotSchedule(file: schedule)
+        grants = RunGrants(file: schedule)
         self.inlineIdle = inlineIdle
         self.frameWait = frameWait
         self.showLimit = showLimit
@@ -178,8 +169,6 @@ public final class SpotRuns {
         timelineWatch = DueWatch(clock: clock)
         timerWatch = DueWatch(clock: clock, leeway: .seconds(1))
         scheduleWatch = DueWatch(clock: clock, leeway: .seconds(1))
-        sleepLook = DueWatch(clock: clock, leeway: .milliseconds(50))
-        sleepLimit = DueWatch(clock: clock, leeway: .milliseconds(50))
         self.stopPause = stopPause
         self.clipboardPause = clipboardPause
         self.loadPause = loadPause
@@ -191,14 +180,14 @@ public final class SpotRuns {
 
     public func take(_ scan: ScanResult, menuBar: Set<String> = [], desktop: Set<String> = [], stamps: [String: FileStamp] = [:], unreviewed: Set<String> = [], off: Set<String> = []) {
         let scripts = scan.scripts
-        self.unreviewed = unreviewed
+        grants.unreviewed = unreviewed
         self.stamps = stamps
         for (id, kept) in loaded where kept.stamp != stamps[id] { dropScript(of: id) }
         self.menuBar = menuBar
         self.desktop = desktop
         desktopShows(desktopInSight)
         order = scripts.map(\.id)
-        for (id, job) in jobs where job.stamp != stamps[id] || !order.contains(id) { job.process.endJob() }
+        jobs.endStale(among: order, stamps: stamps)
         let owners = Dictionary(scan.spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for (id, run) in byID where !order.contains(id) {
             if let owner = OwnedSheet.owner(of: id), owner.sheet == .edit, owners[owner.spot] != nil, editor != nil { continue }
@@ -226,7 +215,7 @@ public final class SpotRuns {
     func restart(_ ids: Set<String>) {
         for (id, run) in byID where ids.contains(id) {
             run.stopCalls()
-            jobs[id]?.process.endJob()
+            jobs.end(id)
             drop(run)
             dropScript(of: id)
             cache.remove(of: id)
@@ -240,8 +229,7 @@ public final class SpotRuns {
     private func drop(_ run: SpotRun) {
         let id = run.spot.id
         byID[id] = nil
-        turns[id] = nil
-        newestJobs[id] = nil
+        jobs.forgetTurns(of: id)
         if run.isOpen { onReport(id, .closed) }
         hung.remove(id)
         if floating.remove(id) != nil { onReport(id, .landed) }
@@ -352,7 +340,7 @@ public final class SpotRuns {
         clockWatch.stop()
         timerWatch.stop()
         scheduleWatch.stop()
-        stopSleepWatch()
+        sleep.stop()
         watchFolders()
         timelineWatch.stop()
         pushed.endAll()
@@ -556,8 +544,7 @@ public final class SpotRuns {
         usage.track(process, of: spot)
         callers.attach(process, to: caller)
         let stamp = stamps[spot]
-        let turn = (turns[spot] ?? 0) + 1
-        turns[spot] = turn
+        let turn = jobs.nextTurn(of: spot)
         process.onLateFrame { [weak self] frame in
             Task { @MainActor in await self?.took(late: frame, of: spot, stamp: stamp, turn: turn) }
         }

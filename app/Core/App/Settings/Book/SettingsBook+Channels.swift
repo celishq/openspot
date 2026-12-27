@@ -56,6 +56,6 @@ extension SettingsBook {
     }
 
     private func doing(_ work: () async throws -> Void) async {
-        do { try await work() } catch { model?.toast(.failure((error as? SpotError)?.reason ?? error.localizedDescription)) }
+        do { try await work() } catch { model?.toast(.failure(SpotError.reason(of: error))) }
     }
 }

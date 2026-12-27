@@ -13,8 +13,8 @@ struct SpotAccesses: MacAccesses {
         case .accessibility: AXIsProcessTrusted() ? .allowed : .unasked
         case .automation: .unknown
         case .screen: CGPreflightScreenCaptureAccess() ? .allowed : .denied
-        case .calendars: Self.status(of: .event)
-        case .reminders: Self.status(of: .reminder)
+        case .calendars: AccessStatus(of: .event)
+        case .reminders: AccessStatus(of: .reminder)
         case .camera: Self.status(of: .video)
         case .microphone: Self.status(of: .audio)
         case .input: Self.input()
@@ -55,7 +55,7 @@ struct SpotAccesses: MacAccesses {
     private func answer(of access: MacAccess, granted: Bool?, holding store: EKEventStore) async -> AccessStatus? {
         if granted == true { return .allowed }
         let entity: EKEntityType = access == .calendars ? .event : .reminder
-        let status = withExtendedLifetime(store) { Self.status(of: entity) }
+        let status = withExtendedLifetime(store) { AccessStatus(of: entity) }
         guard status == .unasked else { return status }
         await Self.open(access)
         return nil
@@ -73,14 +73,6 @@ struct SpotAccesses: MacAccesses {
         let front = NSWorkspace.OpenConfiguration()
         front.activates = true
         _ = try? await NSWorkspace.shared.open(pane, configuration: front)
-    }
-
-    private static func status(of entity: EKEntityType) -> AccessStatus {
-        switch EKEventStore.authorizationStatus(for: entity) {
-        case .fullAccess: .allowed
-        case .notDetermined: .unasked
-        default: .denied
-        }
     }
 
     private static func status(of media: AVMediaType) -> AccessStatus {

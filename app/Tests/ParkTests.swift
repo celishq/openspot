@@ -186,7 +186,7 @@ final class ParkTests: PanelCase {
     }
 
     func testTheRestoreTimeOfTheConfigDecidesHowLongAParkedPlaceWaits() async throws {
-        _ = try model.files.config.change { $0.set(restoreWithin: "5 minutes") }
+        _ = try model.files.config.change { $0.set(.restore("5 minutes")) }
         await model.reload()
         model.search("ban")
 

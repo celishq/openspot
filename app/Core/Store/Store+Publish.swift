@@ -13,7 +13,7 @@ extension Store {
         case .success(let said):
             return said.trimmingCharacters(in: .newlines)
         case .failure(let error):
-            toast(.failure("Openspot didn't publish it. \(SpotsModel.reason(error))"))
+            toast(.failure("Openspot didn't publish it. \(SpotError.reason(of: error))"))
             return nil
         }
     }

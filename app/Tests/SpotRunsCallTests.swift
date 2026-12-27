@@ -206,7 +206,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         try await wait("the row") { sheet.list.shown.count == 1 }
         sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
         try await wait("the first job") { self.runs.hasJob(sheet.spot.id) }
-        let first = try XCTUnwrap(runs.jobs[sheet.spot.id]?.process)
+        let first = try XCTUnwrap(runs.jobs[sheet.spot.id])
         sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
         try await wait("the end of the second job") { sheet.list.shown.map(\.title) == ["B2"] && !self.runs.hasJob(sheet.spot.id) }
         let end = expectation(description: "the end of the first job")

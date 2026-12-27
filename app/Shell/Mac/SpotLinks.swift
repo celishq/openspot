@@ -42,7 +42,7 @@ struct SpotLinks: MacLinks {
         do {
             return Answer(page: try await LinkPage.read(request.url, from: SpotLinkWeb(), wait: request.wait, icon: request.icon))
         } catch {
-            return Answer(failure: (error as? SpotError)?.reason ?? error.localizedDescription)
+            return Answer(failure: SpotError.reason(of: error))
         }
     }
 

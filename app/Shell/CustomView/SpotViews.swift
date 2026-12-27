@@ -67,7 +67,7 @@ final class SpotViews {
             ready(source, make, from: url, reads: built.reads)
         } catch {
             libraries[source] = nil
-            let reason = (error as? SpotError)?.reason ?? error.localizedDescription
+            let reason = SpotError.reason(of: error)
             if case .failed(let kept)? = phases[source], kept == reason { return }
             phases[source] = .failed(reason)
         }

@@ -135,7 +135,7 @@ final class EventsTests: XCTestCase {
     }
 
     func testARefusalFailsWithThePaneOfCalendars() async throws {
-        for (access, answer) in [(CalendarAccess.denied, CalendarAccess.denied), (.unasked, .denied)] {
+        for (access, answer) in [(AccessStatus.denied, AccessStatus.denied), (.unasked, .denied)] {
             let store = FakeEventStore(events: [event("standup", "Standup", at(10), at(11))], access: access, answer: answer)
 
             do {

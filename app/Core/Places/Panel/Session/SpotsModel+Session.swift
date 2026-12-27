@@ -6,8 +6,6 @@ extension SpotsModel {
 
     static let historyBinding = "history"
 
-    enum SessionRead: Equatable { case idle, reading(thenBack: Bool) }
-
     func boundHistory(of spot: Spot) -> String? {
         spot.bindings.first { $0.name == Self.historyBinding }?.spot
     }
@@ -22,25 +20,25 @@ extension SpotsModel {
     }
 
     public func endSession() {
-        park.state = .ended
+        sessions.park.state = .ended
         host.dismiss()
     }
 
     func parkPanel() {
-        if sessionRead == .reading(thenBack: true) { sessionRead = .reading(thenBack: false) }
-        park.hide(at: runs.clock.now())
+        sessions.dropBack()
+        sessions.park.hide(at: runs.clock.now())
         commitSession()
     }
 
     func showWindow() {
-        if !isShown, park.isParked { park.state = .ended }
+        if !isShown, sessions.park.isParked { sessions.park.state = .ended }
         host.show()
     }
 
     func resumePark() {
-        if !window.isWalking { readSessions(older: false) }
-        let kept = park
-        park = Park()
+        if !sessions.window.isWalking { readSessions(older: false) }
+        let kept = sessions.park
+        sessions.park = Park()
         guard !kept.startsClean(at: runs.clock.now(), within: config.restoreTime) else { return startClean() }
         guard kept.isParked else { return }
         guard flow.current.map(restores) ?? true else { return startClean() }
@@ -61,8 +59,8 @@ extension SpotsModel {
     }
 
     public func noteRun() {
-        if session == nil { startSession() }
-        session?.ran = true
+        if sessions.current == nil { startSession() }
+        sessions.current?.ran = true
     }
 
     func noteFlow(from old: Flow) {
@@ -71,18 +69,18 @@ extension SpotsModel {
             return
         }
         guard old.pages.isEmpty else {
-            session?.place.flow = flow
+            sessions.current?.place.flow = flow
             return
         }
-        if let index = window.index, window.stops[index].place.flow == flow { return }
+        if let index = sessions.window.index, sessions.window.stops[index].place.flow == flow { return }
         commitSession()
         startSession()
         stopWalking()
     }
 
     func noteQuery() {
-        guard !query.isEmpty, flow.pages.isEmpty, session?.place.start == nil else { return }
-        if session == nil { startSession() } else { session?.place.query = query }
+        guard !query.isEmpty, flow.pages.isEmpty, sessions.current?.place.start == nil else { return }
+        if sessions.current == nil { startSession() } else { sessions.current?.place.query = query }
     }
 
     private func restores(_ page: FlowSheet) -> Bool {
@@ -90,15 +88,15 @@ extension SpotsModel {
     }
 
     func startSession() {
-        session = Session(place: SessionPlace(flow: flow, query: query), since: runs.clock.now())
+        sessions.current = Session(place: SessionPlace(flow: flow, query: query), since: runs.clock.now())
     }
 
     func commitSession() {
-        if let session, session.isWorthKeeping(at: runs.clock.now()) {
-            window.add(session.place, at: runs.clock.now())
+        if let session = sessions.current, session.isWorthKeeping(at: runs.clock.now()) {
+            sessions.window.add(session.place, at: runs.clock.now())
             keepInTimeline(session.place)
         }
-        session = nil
+        sessions.current = nil
     }
 
     private func keepInTimeline(_ place: SessionPlace) {
@@ -142,23 +140,23 @@ extension SpotsModel {
     }
 
     func backSession() -> Bool {
-        if !window.isWalking {
+        if !sessions.window.isWalking {
             let shown = SessionPlace(flow: flow, query: query)
             commitSession()
-            if window.stops.first?.place.merges(with: shown) == true { _ = window.back() }
+            if sessions.window.stops.first?.place.merges(with: shown) == true { _ = sessions.window.back() }
         }
-        guard let stop = window.back() else {
-            guard !window.isWhole else { return false }
+        guard let stop = sessions.window.back() else {
+            guard !sessions.window.isWhole else { return false }
             readSessions(older: true, thenBack: true)
             return true
         }
         restore(stop.place)
-        if window.needsOlder { readSessions(older: true) }
+        if sessions.window.needsOlder { readSessions(older: true) }
         return true
     }
 
     func forwardSession() -> Bool {
-        switch window.forward() {
+        switch sessions.window.forward() {
         case nil: return false
         case .present: if openSheetID != nil { closeSheet(moving: isShown) }
         case .stop(let stop): restore(stop.place)
@@ -167,29 +165,29 @@ extension SpotsModel {
     }
 
     func readSessions(older: Bool, thenBack: Bool = false) {
-        guard sessionRead == .idle else {
-            if thenBack { sessionRead = .reading(thenBack: true) }
+        guard sessions.read == .idle else {
+            if thenBack { sessions.read = .reading(thenBack: true) }
             return
         }
-        sessionRead = .reading(thenBack: thenBack)
+        sessions.read = .reading(thenBack: thenBack)
         let timeline = runs.timeline
         let owner = Self.sessionsSpot
-        let before = older ? window.oldest : nil
+        let before = older ? sessions.window.oldest : nil
         let size = SessionWindow.size
         Task { [weak self] in
             let read = await Task.detached { timeline.sessions(of: owner, before: before, limit: size) }.value
             guard let self else { return }
-            let goesBack = sessionRead == .reading(thenBack: true)
-            sessionRead = .idle
+            let goesBack = sessions.read == .reading(thenBack: true)
+            sessions.read = .idle
             let stops = read.compactMap { entry in entry.session.map { SessionWindow.Stop(place: $0, at: entry.at) } }
-            if older { window.take(older: stops, before: before, isWhole: read.count < size) } else { window.take(newest: stops, isWhole: read.count < size) }
-            if goesBack, isShown, window.isWalking { _ = asOnePress { backSession() } }
+            if older { sessions.window.take(older: stops, before: before, isWhole: read.count < size) } else { sessions.window.take(newest: stops, isWhole: read.count < size) }
+            if goesBack, isShown, sessions.window.isWalking { _ = asOnePress { backSession() } }
         }
     }
 
     func stopWalking() {
-        if sessionRead == .reading(thenBack: true) { sessionRead = .reading(thenBack: false) }
-        window.stopWalking()
+        sessions.dropBack()
+        sessions.window.stopWalking()
     }
 
     func restore(_ place: SessionPlace) {

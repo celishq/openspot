@@ -29,7 +29,7 @@ public final class CallLog: Sendable {
             case .ended: "exit 0"
             case .stopped: frames.isEmpty ? "stopped" : "stopped after its answer"
             case .failed(SpotError.failed(let code, _, _)): "exit \(code)"
-            case .failed(let error): SpotRuns.reason(error)
+            case .failed(let error): SpotError.reason(of: error)
             }
         }
 

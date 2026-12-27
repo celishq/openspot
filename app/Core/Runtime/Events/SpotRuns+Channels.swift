@@ -2,10 +2,10 @@ import Foundation
 
 extension SpotRuns {
     func deliver(_ message: ChannelMessage) -> Task<Bool, Never>? {
-        if !schedule.isRead { schedule.read() }
+        grants.schedule.readOnce()
         let takers = byID.values.filter { $0.spot.channels(in: settings).contains(message.channel) }
-        let (allowed, waiting) = (takers.filter { mayRunAlone($0.spot.id) }, takers.filter { !mayRunAlone($0.spot.id) })
-        heldAsks.formUnion(waiting.map(\.spot.id))
+        let (allowed, waiting) = (takers.filter { grants.mayRunAlone($0.spot.id) }, takers.filter { !grants.mayRunAlone($0.spot.id) })
+        grants.hold(waiting.map(\.spot.id))
         askHeld()
         guard !allowed.isEmpty else { return nil }
         let ends = allowed.filter { $0.spot.triggers.runs(message.eventName, value: message.text) }.map { run in

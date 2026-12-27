@@ -4,11 +4,11 @@ import OpenspotCore
 final class SpotReminderStore: ReminderStore, @unchecked Sendable {
     private let store = EKEventStore()
 
-    func access() -> CalendarAccess {
-        CalendarAccess(of: .reminder)
+    func access() -> AccessStatus {
+        AccessStatus(of: .reminder)
     }
 
-    func ask() async -> CalendarAccess {
+    func ask() async -> AccessStatus {
         (try? await store.requestFullAccessToReminders()) == true ? .allowed : .denied
     }
 

@@ -14,35 +14,35 @@ final class SpotMac: MacEvents {
     let front = SpotFrontApp()
 
     nonisolated var mac: Mac {
-        Mac(
-            calendar: SpotCalendarApp(),
-            reminders: SpotRemindersApp(),
-            clipboard: SpotClipboard(front: front),
-            apps: SpotApps(frontApp: { nil }),
-            windows: windows,
-            screen: SpotScreen(),
-            translation: SpotTranslation(),
-            images: SpotImages(),
-            links: SpotLinks(),
-            events: self,
-            power: SpotPower(),
-            bluetooth: SpotBluetooth(),
-            displays: SpotDisplays(),
-            accesses: SpotAccesses(),
-            login: { AppLogin.item },
-            link: { AppCommandLink.item },
-            pickColor: { await SpotColorPick.pick() },
-            pickFolder: { await FileDialog.folder() },
-            openText: { await SpotTextEditor.open($0) },
-            openFiles: { urls in
-                for url in urls {
-                    guard await NSWorkspace.shared.opens(url) else {
-                        throw SpotError.fault("macOS did not open \(url.isFileURL ? url.path : url.absoluteString).")
-                    }
+        var mac = Mac.bare
+        mac.calendar = SpotCalendarApp()
+        mac.reminders = SpotRemindersApp()
+        mac.clipboard = SpotClipboard(front: front)
+        mac.apps = SpotApps(frontApp: { nil })
+        mac.windows = windows
+        mac.screen = SpotScreen()
+        mac.translation = SpotTranslation()
+        mac.images = SpotImages()
+        mac.links = SpotLinks()
+        mac.events = self
+        mac.power = SpotPower()
+        mac.bluetooth = SpotBluetooth()
+        mac.displays = SpotDisplays()
+        mac.accesses = SpotAccesses()
+        mac.login = { AppLogin.item }
+        mac.link = { AppCommandLink.item }
+        mac.pickColor = { await SpotColorPick.pick() }
+        mac.pickFolder = { await FileDialog.folder() }
+        mac.openText = { await SpotTextEditor.open($0) }
+        mac.openFiles = { urls in
+            for url in urls {
+                guard await NSWorkspace.shared.opens(url) else {
+                    throw SpotError.fault("macOS did not open \(url.isFileURL ? url.path : url.absoluteString).")
                 }
-            },
-            revealFiles: { NSWorkspace.shared.activateFileViewerSelecting($0) }
-        )
+            }
+        }
+        mac.revealFiles = { NSWorkspace.shared.activateFileViewerSelecting($0) }
+        return mac
     }
 
     var clipboardCount: Int {

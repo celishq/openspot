@@ -52,7 +52,7 @@ public struct IncomingSetup: Sendable {
                 for (old, new) in landed where old != new { setup.rename(spot: old, to: new) }
                 added.append(spot.name)
             } catch {
-                faults.append("\(spot.name): \((error as? SpotError)?.reason ?? error.localizedDescription)")
+                faults.append("\(spot.name): \(SpotError.reason(of: error))")
             }
         }
         if let theme = file.theme, let name = setup.theme { setup.theme = try themes.add(theme, as: name) }

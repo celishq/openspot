@@ -92,6 +92,6 @@ final class InlineMode: ScriptMode {
 
     private static func errors(of end: ScriptCall.End) -> Data {
         guard case .failed(let error) = end else { return Data() }
-        return Data((SpotRuns.reason(error) + "\n").utf8)
+        return Data((SpotError.reason(of: error) + "\n").utf8)
     }
 }
