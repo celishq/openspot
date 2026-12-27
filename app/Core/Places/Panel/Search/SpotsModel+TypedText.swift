@@ -12,9 +12,9 @@ extension SpotsModel {
         return searchPane.sources.filter(\.isOn).flatMap { source in
             let list = list(of: source)
             guard list.search != .off else { return [Entry]() }
-            return list.askingItems.compactMap { item in
-                guard !source.hiddenRuns.contains(item.run) else { return nil }
-                return line.text(after: item.title).map { typed(item, of: source.spot, $0) }
+            return list.askingItems.compactMap { asking in
+                guard !source.hiddenRuns.contains(asking.item.run) else { return nil }
+                return line.text(after: asking.name).map { typed(asking.item, of: source.spot, $0) }
             }
         }
     }

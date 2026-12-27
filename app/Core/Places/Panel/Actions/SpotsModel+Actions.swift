@@ -207,7 +207,7 @@ extension SpotsModel {
             self?.waitLine.end(wait)
             guard let self, isShown else { return }
             if case .form(let form) = answer { return show(.form(form), of: action, on: target, prefill: "") }
-            if answer == .done, target.item?.typed != nil { hidePanel() }
+            if answer == .done, target.item?.typed != nil, action.key == ActionKey(name: "return", isCommand: true) { hidePanel() }
         }
     }
 

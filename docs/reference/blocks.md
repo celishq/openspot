@@ -252,9 +252,10 @@ placeholder=Query
 ```
 
 - An alias goes first. A name goes below each item that matches all the words.
-- The words before the text are whole words from the start of the title.
+- The words before the text are whole words from the start of the title. Words that all start a word of the title are its
+  name, not text.
 - With no text after the name, a press sends no `text`, so your spot can ask for it in a [form](../act/forms.md).
-- The panel closes when the action ends, unless it shows a form or pushes a page.
+- The panel closes when the action of Return or `⌘` Return ends, unless it shows a form or pushes a page.
 - An item whose `action` is a command of Openspot takes no text.
 
 ### What a press runs

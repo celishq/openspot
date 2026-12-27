@@ -146,6 +146,17 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
 
+    func testAGapInTheSiteTakesAPortOrAWholeAddress() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            for (url, text, opened) in [("http://{host}/admin", "localhost:3000", "http://localhost:3000/admin"), ("https://{page}", "https://a.test/b?c=d", "https://a.test/b?c=d")] {
+                _ = try await self.gapLink(url, in: links, folder: folder)
+                try await links.perform("fill", input: "input.openspot.item=1\ninput.openspot.text=\(text)\n", timeout: 60)
+                XCTAssertEqual(try self.read("opened", in: folder), opened + "\n")
+            }
+        }
+    }
+
     func testCopyFillsTheGapsToo() async throws {
         let links = try shipped("Links")
         try await withPrivateHome { folder in

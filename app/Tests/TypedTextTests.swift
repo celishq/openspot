@@ -8,17 +8,17 @@ final class TypedTextTests: PanelCase {
     private var sent: String { (try? String(contentsOf: log, encoding: .utf8)) ?? "" }
 
     private func open() async throws {
-        try script("links", toml: "title = 'Links'\nplaces = ['card', 'search']\n[actions.fill]\n[on]\n\"openspot.panel.open\" = true", """
+        try script("links", toml: "title = 'Links'\nplaces = ['card', 'search']\n[actions.fill]\n[actions.drop]\n[actions.send]\n[on]\n\"openspot.panel.open\" = true", """
         input=$(cat)
         case "$1" in
-          show) printf 'item=hub\\ntitle=GitHub: Search\\naction=fill\\nclose=false\\nplaceholder=Query\\n\\nitem=mail\\ntitle=Mail\\n\\nitem=exact\\ntitle=GitHub openspot\\n' ;;
+          show) printf 'item=hub\\ntitle=GitHub: Search\\naction=fill\\nclose=false\\nplaceholder=Query\\n\\nitem=mail\\ntitle=Mail\\n\\nitem=exact\\ntitle=GitHub openspot\\n\\nitem=up\\ntitle=Follow-up\\ndetail=Hi {name}, thanks\\nplaceholder=Name\\n\\nbutton=drop\\ntitle=Drop\\nscope=item\\nclose=false\\n\\nbutton=send\\ntitle=Send\\nscope=item\\nshortcut=cmd+return\\nclose=false\\n' ;;
           *) { echo "$1"; printf '%s\\n' "$input" | grep '^input\\.'; } >> '\(log.path)' ;;
         esac
         """)
         await model.reload()
         takeCalls()
         showPanel()
-        try await wait("the links") { self.model.runsByID["links"]?.list.all.count == 3 }
+        try await wait("the links") { self.model.runsByID["links"]?.list.all.count == 4 }
         try model.add(alias: "gh", to: "links", run: "hub")
         try model.add(alias: "m", to: "links", run: "mail")
     }
@@ -44,6 +44,8 @@ final class TypedTextTests: PanelCase {
 
         XCTAssertEqual(model.visible.map(\.id), ["links\nexact", "links\nhub"])
         XCTAssertEqual(model.visible.last?.item?.typed, "openspot")
+        model.query = "github sea"
+        XCTAssertEqual(model.visible.map { $0.item?.typed }, [nil])
         model.query = "GitHub search one two"
         XCTAssertEqual(model.visible.map { $0.item?.typed }, ["one two"])
     }
@@ -66,6 +68,31 @@ final class TypedTextTests: PanelCase {
             model.query = query
             XCTAssertFalse(model.visible.contains { $0.id == "links\nmail" }, query)
         }
+    }
+
+    func testTextThatIsAlsoInTheItemItselfStillGoesToIt() async throws {
+        try await open()
+
+        for (query, text) in [("follow-up Anna", "Anna"), ("follow-up thanks", "thanks")] {
+            model.query = query
+            XCTAssertEqual(model.visible.map(\.id), ["links\nup"], query)
+            XCTAssertEqual(model.visible.first?.item?.typed, text)
+        }
+    }
+
+    func testOnlyTheActionOfCommandReturnClosesThePanelWithTypedText() async throws {
+        try await open()
+        model.query = "gh one"
+        model.selection = .card(0)
+        let target = try XCTUnwrap(model.target)
+        let actions = try XCTUnwrap(model.entry("links")?.spot.frameActions)
+
+        model.run(try XCTUnwrap(actions.first { $0.id == "drop" }), on: target)
+        try await wait("the first action") { self.sent.contains("drop") && self.model.runsByID["links"]?.calls.isEmpty == true }
+        XCTAssertEqual(host.dismissals, 0)
+
+        model.run(try XCTUnwrap(actions.first { $0.id == "send" }), on: target)
+        try await wait("the panel to close") { self.host.dismissals == 1 }
     }
 
     func testAnAliasAloneHandsNoText() async throws {

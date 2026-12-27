@@ -35,9 +35,10 @@ const label = (name) => name.charAt(0).toUpperCase() + name.slice(1)
 /** The web page whose icon and name stand for a link, or nothing when a gap hides its site. */
 const source = (url) => (hasGaps(url) ? url.match(/^https?:\/\/[^/?#{}]+(?=[/?#]|$)/i)?.[0] : url)
 
-/** A value as its part of an address takes it. A path keeps its slashes. */
+/** A value as its part of an address takes it. A site keeps its port, and a path its slashes. */
 function encoded(value, before) {
   if (isPath(before)) return value
+  if (/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*$/i.test(before)) return encodeURI(value.replace(/^https?:\/\//i, ""))
   const text = encodeURIComponent(value)
   return /[?#]/.test(before) ? text : text.replace(/%2F/g, "/")
 }

@@ -94,7 +94,8 @@ extension SpotsModel {
         let answers = ask.answers.filter { !searchPane.answersBelow.contains($0.spot.id) || !named.contains($0.spot.id) }
         let shown = ids.union(foundSpots.map(\.id))
         let typed = ask.typed.filter { !shown.contains($0.id) }.prefix(max(Self.searchLimit - shown.count, 0))
-        let rows = placed(answers, around: foundSpots.filter { !ids.contains($0.id) } + typed)
+        let withText = Dictionary(ask.typed.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let rows = placed(answers, around: foundSpots.filter { !ids.contains($0.id) }.map { withText[$0.id] ?? $0 } + typed)
         let next = [ask.lead].compactMap { $0 } + rows.filter { $0.id != ask.lead?.id }
         if next.isEmpty, !ask.isWhole, !visible.isEmpty {
             searchPane.holdsRows = true
