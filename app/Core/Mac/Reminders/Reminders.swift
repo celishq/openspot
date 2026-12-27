@@ -14,7 +14,7 @@ public struct Reminders {
     }
 
     public func due(days: Int, hiding hidden: [String]) async throws -> String {
-        guard try await isAllowed() else { return CalendarAccess.unaskedText }
+        guard try await isAllowed() else { return AccessStatus.unaskedText }
         let end = clock.end(ofDay: days)
         let reminders = await store.reminders(dueBefore: end, doneSince: clock.startOfToday, hiding: hidden)
             .filter { reminder in reminder.due.map { $0 < end } ?? false }
@@ -26,7 +26,7 @@ public struct Reminders {
     }
 
     public func lists() async throws -> String {
-        guard try await isAllowed() else { return CalendarAccess.unaskedText }
+        guard try await isAllowed() else { return AccessStatus.unaskedText }
         return Self.text(store.lists().map { $0.row() })
     }
 
@@ -57,7 +57,7 @@ public struct Reminders {
 
     public func add(_ words: String, isDry: Bool, fields: ReminderFields = ReminderFields()) async throws -> String {
         let (title, due, isAllDay) = try timing(of: words, at: fields.at)
-        guard try await isAllowed() else { return CalendarAccess.unaskedText }
+        guard try await isAllowed() else { return AccessStatus.unaskedText }
         let list = try fields.list.map { name in try listNamed(name, isDry: isDry) } ?? store.defaultList()
         guard let list else {
             throw SpotError.failed(1, "Openspot found no list for new reminders. Choose a default list in Reminders › Settings, then try again.")
@@ -68,7 +68,7 @@ public struct Reminders {
     }
 
     public func open(in list: String) async throws -> String {
-        guard try await isAllowed() else { return CalendarAccess.unaskedText }
+        guard try await isAllowed() else { return AccessStatus.unaskedText }
         guard let found = store.lists().first(where: { $0.id == list }) ?? store.lists().first(where: { $0.title == list }) else { return "" }
         let reminders = await store.reminders(in: found.id)
             .filter { $0.doneAt == nil }

@@ -41,7 +41,7 @@ struct SpotHintLine: View {
     }
 
     private var sheetWords: HintWords {
-        model.formRect == nil ? model.sheetHint : model.formHint
+        model.formPane.rect == nil ? model.sheetHint : model.formPane.hint
     }
 }
 

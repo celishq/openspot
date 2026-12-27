@@ -19,14 +19,14 @@ final class AttachmentMotionTests: AttachmentCase {
         await openPanel()
         try await wait("two values") { self.chips.count == 2 && self.chips.allSatisfy { $0.value != nil } }
         try await wait("the stack at rest") {
-            guard let end = self.model.attachments.motion.end else { return true }
+            guard let end = self.model.attachments.stack.motion.end else { return true }
             if self.clock.time < end { self.clock.advance(by: end.timeIntervalSince(self.clock.time)) }
             return false
         }
     }
 
     private var pose: AttachmentLayout {
-        model.attachments.layout
+        model.attachments.stack.layout
     }
 
     func testATabDuringAMotionWhoseEndNeverComesLandsOnTheNewestStateWhenItsTimeEnds() async throws {
@@ -34,10 +34,10 @@ final class AttachmentMotionTests: AttachmentCase {
         host.heldEnds = []
 
         XCTAssertTrue(model.handleKey(tab))
-        let first = try XCTUnwrap(model.attachments.selected)
+        let first = try XCTUnwrap(model.attachments.stack.selected)
         clock.advance(by: MotionTokens.grow / 3)
         XCTAssertTrue(model.handleKey(tab))
-        let second = try XCTUnwrap(model.attachments.selected)
+        let second = try XCTUnwrap(model.attachments.stack.selected)
         XCTAssertNotEqual(first, second)
         XCTAssertEqual(pose.selection, first)
         clock.advance(by: MotionTokens.grow / 3)
@@ -58,7 +58,7 @@ final class AttachmentMotionTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertEqual(pose.selection, first)
-        XCTAssertEqual(model.attachments.selected, second)
+        XCTAssertEqual(model.attachments.stack.selected, second)
         clock.advance(by: MotionTokens.grow)
 
         try await wait("one step to the newest state") { self.pose.selection == second }

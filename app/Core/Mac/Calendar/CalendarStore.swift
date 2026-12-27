@@ -1,8 +1,8 @@
 import Foundation
 
 public protocol CalendarStore {
-    func access() -> CalendarAccess
-    func ask() async -> CalendarAccess
+    func access() -> AccessStatus
+    func ask() async -> AccessStatus
 }
 
 extension CalendarStore {

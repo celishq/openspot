@@ -271,7 +271,7 @@ final class InlineHandlersTests: SpotRunsCase {
             _ = try await runs.answer(of: try spot("failing"), "go", limit: 60)
             XCTFail("the call did not fail")
         } catch {
-            XCTAssertEqual(SpotRuns.reason(error), "No sky today")
+            XCTAssertEqual(SpotError.reason(of: error), "No sky today")
         }
     }
 
@@ -356,7 +356,7 @@ final class InlineHandlersTests: SpotRunsCase {
         let outcome = await call.outcome()
 
         guard case .failed(let error) = outcome else { return XCTFail("the call did not end") }
-        XCTAssertEqual(SpotsModel.reason(error), "hang of Waiter waits for a promise that nothing settles, so Openspot ended it.")
+        XCTAssertEqual(SpotError.reason(of: error), "hang of Waiter waits for a promise that nothing settles, so Openspot ended it.")
         try await wait("the thread let go") { !script.isRunning }
     }
 

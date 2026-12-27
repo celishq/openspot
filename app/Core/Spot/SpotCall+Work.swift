@@ -174,7 +174,7 @@ extension SpotCall {
                 do {
                     return try SpotPackage(contentsOf: url).checkedProof(by: places.knownChains).lines.map { $0 + "\n" }.joined()
                 } catch {
-                    throw SpotError.failed(1, "\(url.lastPathComponent) does not pass. \((error as? SpotError)?.reason ?? error.localizedDescription)")
+                    throw SpotError.failed(1, "\(url.lastPathComponent) does not pass. \(SpotError.reason(of: error))")
                 }
             }
         case .publish(let id, let store):
@@ -213,7 +213,7 @@ extension SpotCall {
             do {
                 found = try spots.scan().allowing((try? places.lock.entries()) ?? []).scripts.first { $0.id == id }
             } catch {
-                return CommandAnswer(errors: "\((error as? SpotError)?.reason ?? error.localizedDescription)\n", code: 1)
+                return CommandAnswer(errors: "\(SpotError.reason(of: error))\n", code: 1)
             }
             guard let spot = found else {
                 return CommandAnswer(errors: "Openspot has no spot \(id) in \(spots.url.path). Run `openspot check spots` to see each file that does not load.\n", code: 1)
@@ -225,7 +225,7 @@ extension SpotCall {
                     throw SpotError.fault("\(handler.name ?? "The call") of \(spot.name) has no dry-run. Only an action with dry-run = true in spot.toml runs with --dry-run.")
                 }
             } catch {
-                return CommandAnswer(errors: SpotRuns.reason(error) + "\n", code: 2)
+                return CommandAnswer(errors: SpotError.reason(of: error) + "\n", code: 2)
             }
             let text = await stdin?.text()
             let usage = caller == nil || spot.reachesAccountKey ? nil : runs?.usage

@@ -16,8 +16,8 @@ final class FakeReminderStore: ReminderStore, @unchecked Sendable {
 
     private(set) var allReminders: [Reminder]
     private let list: CalendarList?
-    private var state: CalendarAccess
-    private let answer: CalendarAccess
+    private var state: AccessStatus
+    private let answer: AccessStatus
     private(set) var asks = 0
     private(set) var ranges: [AskedRange] = []
     private(set) var marks: [Mark] = []
@@ -28,7 +28,7 @@ final class FakeReminderStore: ReminderStore, @unchecked Sendable {
     private(set) var removed: [String] = []
     private var shownLists: [CalendarList]
 
-    init(reminders: [Reminder] = [], lists: [CalendarList] = [], defaultList: CalendarList? = nil, access: CalendarAccess = .allowed, answer: CalendarAccess = .allowed) {
+    init(reminders: [Reminder] = [], lists: [CalendarList] = [], defaultList: CalendarList? = nil, access: AccessStatus = .allowed, answer: AccessStatus = .allowed) {
         allReminders = reminders
         shownLists = lists
         list = defaultList
@@ -36,11 +36,11 @@ final class FakeReminderStore: ReminderStore, @unchecked Sendable {
         self.answer = answer
     }
 
-    func access() -> CalendarAccess {
+    func access() -> AccessStatus {
         state
     }
 
-    func ask() async -> CalendarAccess {
+    func ask() async -> AccessStatus {
         asks += 1
         state = answer
         return answer

@@ -48,7 +48,7 @@ extension Store {
         let places = places
         let now = clock.now()
         checking = Task { [weak self] in
-            await places.refreshStores(now: now, within: RelayCopy.checkOnOpen)
+            await places.refreshStores(now: now, within: RelayStore.checkOnOpen)
             self?.checking = nil
         }
     }

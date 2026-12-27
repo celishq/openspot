@@ -16,8 +16,8 @@ struct CallContext {
     let isInShow: Bool
     let stdin: any ByteStream
     let output: CommandOutput
-    let calendar: CalendarCalls
-    let reminders: RemindersCalls
+    let events: KeptStore<any EventStore>
+    let reminders: KeptStore<any ReminderStore>
     let nouns: [CommandNoun]
 
     var usage: String {

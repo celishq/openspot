@@ -74,7 +74,7 @@ final class ManifestTypesTests: XCTestCase {
             do {
                 return "passed with \(try check.checked(given))"
             } catch {
-                return SpotRuns.reason(error)
+                return SpotError.reason(of: error)
             }
         }
 
@@ -131,7 +131,7 @@ final class ManifestTypesTests: XCTestCase {
 
         XCTAssertEqual(try check.checked([.init(key: "url", value: "https://github.com/a")]).map(\.value), ["https://github.com/a"])
         XCTAssertThrowsError(try check.checked([.init(key: "url", value: "https://example.com/a")])) { error in
-            XCTAssertEqual(SpotRuns.reason(error), "approve cannot run: url takes a value that matches ^https://github\\.com/, and got https://example.com/a.")
+            XCTAssertEqual(SpotError.reason(of: error), "approve cannot run: url takes a value that matches ^https://github\\.com/, and got https://example.com/a.")
         }
     }
 

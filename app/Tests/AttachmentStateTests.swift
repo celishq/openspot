@@ -11,7 +11,7 @@ final class AttachmentStateTests: AttachmentCase {
         try taker("reader", takes: "'text'")
         try source(adds: "url=https://example.com/a title=A")
         await openPanel()
-        try await wait("the value of the tab") { self.model.attachments.chips.first?.value != nil }
+        try await wait("the value of the tab") { self.model.attachments.stack.chips.first?.value != nil }
     }
 
     private var shown: [String] {
@@ -23,7 +23,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
 
-        XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
+        XCTAssertEqual(model.attachments.stack.selectedChip?.spot, "tab")
         XCTAssertEqual(model.menu?.head?.label, "A")
         XCTAssertEqual(shown, ["keep"])
         XCTAssertEqual(model.menu?.selected, 0)
@@ -43,7 +43,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         try config.change { $0.arrangement.set(.menu, isOn: true, of: "save") }
         await openPanel()
-        try await wait("the value of the tab") { self.model.attachments.chips.first?.value != nil }
+        try await wait("the value of the tab") { self.model.attachments.stack.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertEqual(Set(shown), ["keep", "save"])
@@ -60,37 +60,37 @@ final class AttachmentStateTests: AttachmentCase {
 
     func testTypingHidesTheAttachmentsUntilOneIsChosenInNoChangeOfItsOwn() async throws {
         try await openWithTab()
-        XCTAssertFalse(model.isAttachmentHidden)
+        XCTAssertFalse(model.attachments.isHidden)
 
         model.search("k")
-        XCTAssertTrue(model.isAttachmentHidden)
+        XCTAssertTrue(model.attachments.isHidden)
         model.search("")
-        XCTAssertFalse(model.isAttachmentHidden)
+        XCTAssertFalse(model.attachments.isHidden)
         let writes = host.hiddenWrites.count
 
         model.search("k")
-        XCTAssertTrue(model.isAttachmentHidden)
+        XCTAssertTrue(model.attachments.isHidden)
         XCTAssertTrue(model.handleKey(tab))
-        XCTAssertFalse(model.isAttachmentHidden)
+        XCTAssertFalse(model.attachments.isHidden)
         XCTAssertEqual(host.hiddenWrites.count, writes)
 
         model.search("k")
-        XCTAssertFalse(model.isAttachmentHidden)
+        XCTAssertFalse(model.attachments.isHidden)
     }
 
     func testAReopenWithKeptTextKeepsTheChipsHiddenWhileTheirReadsArrive() async throws {
         try await openWithTab()
         model.search("k")
-        XCTAssertTrue(model.isAttachmentHidden)
+        XCTAssertTrue(model.attachments.isHidden)
         model.panelWillHide()
         model.panelDidHide()
         let writes = host.hiddenWrites.count
 
         await openPanel()
-        XCTAssertTrue(model.isAttachmentHidden)
-        try await wait("the value of the tab again") { self.model.attachments.chips.first?.value != nil }
+        XCTAssertTrue(model.attachments.isHidden)
+        try await wait("the value of the tab again") { self.model.attachments.stack.chips.first?.value != nil }
 
-        XCTAssertTrue(model.isAttachmentHidden)
+        XCTAssertTrue(model.attachments.isHidden)
         XCTAssertEqual(host.hiddenWrites.count, writes)
     }
 
@@ -105,7 +105,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         model.search("k")
 
-        XCTAssertTrue(model.isAttachmentHidden)
+        XCTAssertTrue(model.attachments.isHidden)
         XCTAssertEqual(model.query, "k")
         XCTAssertEqual(host.motions.count, changes)
         XCTAssertEqual(host.joinedHints.count, joined)
@@ -140,7 +140,7 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertEqual(host.motions.dropFirst(changes).first, .grow(isOpen: true))
-        XCTAssertTrue(model.attachments.motion.isMoving(at: model.runs.clock.now()))
+        XCTAssertTrue(model.attachments.stack.motion.isMoving(at: model.runs.clock.now()))
         XCTAssertEqual(model.menu?.head?.label, "A")
     }
 
@@ -153,7 +153,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         model.pressAttachment()
 
-        XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
+        XCTAssertEqual(model.attachments.stack.selectedChip?.spot, "tab")
         XCTAssertEqual(model.hintTakes - takes, 1)
         XCTAssertEqual(model.panelHint, model.hint)
         XCTAssertEqual(host.hintWrites.count, writes)
@@ -164,20 +164,20 @@ final class AttachmentStateTests: AttachmentCase {
         try source(adds: "url=https://example.com/a")
         try source("selection", adds: "text=hola app=com.apple.Safari")
         await openPanel()
-        try await wait("two values") { self.model.attachments.chips.allSatisfy { $0.value != nil } && self.model.attachments.chips.count == 2 }
-        let order = model.attachments.layout.places.map(\.chip.source)
+        try await wait("two values") { self.model.attachments.stack.chips.allSatisfy { $0.value != nil } && self.model.attachments.stack.chips.count == 2 }
+        let order = model.attachments.stack.layout.places.map(\.chip.source)
 
         XCTAssertTrue(model.handleKey(tab))
-        XCTAssertEqual(model.attachments.selected, order[0])
-        XCTAssertEqual(model.attachments.layout.places.map(\.chip.source), order)
-        XCTAssertLessThan(model.attachments.layout.places[0].x, model.attachments.layout.places[1].x)
+        XCTAssertEqual(model.attachments.stack.selected, order[0])
+        XCTAssertEqual(model.attachments.stack.layout.places.map(\.chip.source), order)
+        XCTAssertLessThan(model.attachments.stack.layout.places[0].x, model.attachments.stack.layout.places[1].x)
         XCTAssertTrue(model.handleKey(tab))
-        XCTAssertEqual(model.attachments.selected, order[1])
-        XCTAssertEqual(model.attachments.layout.places.map(\.chip.source), order)
+        XCTAssertEqual(model.attachments.stack.selected, order[1])
+        XCTAssertEqual(model.attachments.stack.layout.places.map(\.chip.source), order)
         XCTAssertTrue(model.handleKey(tab))
-        XCTAssertEqual(model.attachments.selected, order[0])
+        XCTAssertEqual(model.attachments.stack.selected, order[0])
         XCTAssertTrue(model.handleKey(backTab))
-        XCTAssertEqual(model.attachments.selected, order[1])
+        XCTAssertEqual(model.attachments.stack.selected, order[1])
     }
 
     func testEscLeavesTheAttachmentAndBringsBackThePanel() async throws {
@@ -187,7 +187,7 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertTrue(model.handleKey(escape))
 
-        XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.stack.isOn)
         XCTAssertEqual(shown, panel)
         XCTAssertEqual(host.dismissals, 0)
     }
@@ -196,15 +196,15 @@ final class AttachmentStateTests: AttachmentCase {
         try script("echo", toml: "title = 'Echo'\n\n[on]\nsearch = true", "printf 'item=x\\ntitle=Echo\\n'")
         try await openWithTab(takers: ["keep", "save"])
         XCTAssertTrue(model.handleKey(tab))
-        let builds = model.spotListBuilds
-        let fits = model.commands.fits
+        let builds = model.searchPane.builds
+        let fits = model.searchPane.commands.fits
 
         for text in ["s", "sa", "sav"] {
             model.searchMenu(text)
         }
 
-        XCTAssertEqual(model.spotListBuilds, builds)
-        XCTAssertEqual(model.commands.fits, fits)
+        XCTAssertEqual(model.searchPane.builds, builds)
+        XCTAssertEqual(model.searchPane.commands.fits, fits)
         XCTAssertEqual(model.menu?.head?.label, "A")
         XCTAssertEqual(shown, ["save"])
         XCTAssertEqual(model.menu?.selected, 0)
@@ -218,7 +218,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         try await wait("the drop") { self.log("keep-drops").count == 2 }
         XCTAssertEqual(log("keep-drops"), ["input.url=https://example.com/a", "input.openspot.title=A"])
-        XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.stack.isOn)
     }
 
     func testTabWithNoChipLeavesTheKeyAlone() async throws {
@@ -226,7 +226,7 @@ final class AttachmentStateTests: AttachmentCase {
         await openPanel()
 
         XCTAssertFalse(model.handleKey(tab))
-        XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.stack.isOn)
     }
 
     func testTabAfterASlashCompletesTheWordOfTheSelectedCommand() async throws {
@@ -237,7 +237,7 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertEqual(model.query, "/translate ")
-        XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.stack.isOn)
     }
 
     func testASlashRunsItsCommandWhileAChipIsSelected() async throws {
@@ -272,7 +272,7 @@ final class AttachmentStateTests: AttachmentCase {
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.role == .answer }))
         model.runSelected()
 
-        XCTAssertTrue(model.attachments.isOn)
+        XCTAssertTrue(model.attachments.stack.isOn)
         XCTAssertEqual(log("echo-log"), [])
     }
 
@@ -296,7 +296,7 @@ final class AttachmentStateTests: AttachmentCase {
         model.panelDidHide()
         model.panelWillShow()
 
-        XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.stack.isOn)
         XCTAssertEqual(shown, panel)
     }
 
@@ -307,16 +307,16 @@ final class AttachmentStateTests: AttachmentCase {
         try source("copy", waits: true, adds: "text=hola")
         try taker("reader", takes: "'text'")
         await openPanel()
-        try await wait("the tab") { self.model.attachments.chips.first?.value != nil }
+        try await wait("the tab") { self.model.attachments.stack.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
         XCTAssertEqual(model.menu?.selected, 1)
 
         FileManager.default.createFile(atPath: path("release"), contents: Data())
-        try await wait("the copy") { self.model.attachments.chips.count == 2 }
+        try await wait("the copy") { self.model.attachments.stack.chips.count == 2 }
 
         XCTAssertEqual(model.menu?.selected, 1)
-        XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
+        XCTAssertEqual(model.attachments.stack.selectedChip?.spot, "tab")
     }
 
     func testTheActionsMenuOfAChipTargetsItsValue() async throws {

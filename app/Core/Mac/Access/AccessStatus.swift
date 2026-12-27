@@ -3,6 +3,8 @@ import Foundation
 public enum AccessStatus: String, Sendable {
     case allowed, denied, unasked, unknown, unread
 
+    static let unaskedText = "status=\(unasked.rawValue)\n"
+
     public var word: String {
         switch self {
         case .allowed: "Allowed"

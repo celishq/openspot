@@ -103,7 +103,7 @@ final class RelayStoreTests: XCTestCase {
 
     private func listed(on mac: String) async throws -> [String] {
         let places = places(mac)
-        try await places.defaultStore(in: places.config.read()).copy.refresh(network: XCTUnwrap(places.network), now: Date(), within: 0)
+        try await places.defaultStore(in: places.config.read()).refresh(network: XCTUnwrap(places.network), now: Date(), within: 0)
         return StoreSource.relay(places.defaultStore(in: places.config.read())).spots().map(\.id)
     }
 
@@ -790,7 +790,7 @@ final class RelayStoreTests: XCTestCase {
 
         store.fetch("cups")
 
-        try await wait("the hovered spot is fetched") { !RelayCopy.isCard(card) }
+        try await wait("the hovered spot is fetched") { !RelayStore.isCard(card) }
         XCTAssertNil(store.page)
         XCTAssertTrue(try places("reader").lock.entries().isEmpty)
     }
@@ -950,13 +950,13 @@ final class RelayStoreTests: XCTestCase {
         let hidden = try await hide([next])
         await store.read()
         for blob in hidden { server.keep(blob.data, as: blob.hash) }
-        let wasCard = RelayCopy.isCard(card)
+        let wasCard = RelayStore.isCard(card)
         XCTAssertEqual(store.updates.map(\.id), ["cups"])
         XCTAssertEqual(store.offered.first { $0.id == "cups" }?.copy, .update)
 
         await store.update("cups")
         guard case .update? = store.ask else { return XCTFail("No ask of the update") }
-        let isCard = RelayCopy.isCard(card)
+        let isCard = RelayStore.isCard(card)
         try change("cups", to: "Cups 3", asking: true)
         _ = try await approve(publish())
         _ = try await listed(on: "reader")
@@ -1238,7 +1238,7 @@ final class RelayStoreTests: XCTestCase {
     func testADownloadThatANewerReleaseOvertookTakesNothing() async throws {
         let (_, mugs, _) = try await updatesOfTwo()
         let places = places("reader")
-        let copy = places.defaultStore(in: places.config.read()).copy
+        let copy = places.defaultStore(in: places.config.read())
         let network = try XCTUnwrap(places.network)
         let before = server.fetched.count
         let held = server.holdBlobs()
@@ -1282,7 +1282,7 @@ final class RelayStoreTests: XCTestCase {
         _ = try await approve(publish())
         _ = try await listed(on: "reader")
         let places = places("reader")
-        let copy = places.defaultStore(in: places.config.read()).copy
+        let copy = places.defaultStore(in: places.config.read())
         let file = copy.folder.deletingLastPathComponent().appendingPathComponent(".relay.json")
         var record = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
         record["relay"] = nil

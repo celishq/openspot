@@ -3,12 +3,12 @@ import Foundation
 extension SpotsModel {
     func commandEntries(_ command: SlashCommand) -> [Entry] {
         let query = runs.search(of: command.word)
-        return commands.entries(matching: query, first: config.search.alias(named: query)?.row.id, text: command.text, limit: command.word.isEmpty ? .max : Self.searchLimit)
+        return searchPane.commands.entries(matching: query, first: config.search.alias(named: query)?.row.id, text: command.text, limit: command.word.isEmpty ? .max : Self.searchLimit)
     }
 
     func launch(_ shown: Entry, with text: String) {
         guard let entry = entry(shown.spot.id) else { return }
-        let button = commands.button(of: shown)
+        let button = searchPane.commands.button(of: shown)
         if let button, case .word = button.kind { return call(button, of: entry, text) }
         if text.isEmpty {
             if let button { return run(button, on: Target(entry: entry, item: nil)) }
@@ -26,17 +26,17 @@ extension SpotsModel {
     }
 
     public var marksSlash: Bool {
-        slash != nil && openSheetID == nil && form == nil
+        searchPane.slash != nil && openSheetID == nil && form == nil
     }
 
     public var slashPlaceholder: String? {
-        guard let slash, slash.text.isEmpty, let shown = selectedEntry else { return nil }
-        return commands.button(of: shown)?.placeholder
+        guard let slash = searchPane.slash, slash.text.isEmpty, let shown = selectedEntry else { return nil }
+        return searchPane.commands.button(of: shown)?.placeholder
     }
 
     var slashHint: HintWords.Group? {
-        guard let slash, openSheetID == nil, form == nil, menu == nil, let entry = selectedEntry, entry.role == .command else { return nil }
-        let button = commands.button(of: entry)
+        guard let slash = searchPane.slash, openSheetID == nil, form == nil, menu == nil, let entry = selectedEntry, entry.role == .command else { return nil }
+        let button = searchPane.commands.button(of: entry)
         guard !slash.text.isEmpty || button != nil else { return nil }
         let title = button?.title ?? entry.state.title
         return HintWords.Group(key: "⏎", words: slash.text.isEmpty ? title : "\(title) \"\(slash.text)\"")
@@ -49,7 +49,7 @@ extension SpotsModel {
     }
 
     func completeSlash() -> Bool {
-        guard let slash, let entry = selectedEntry, let word = commands.word(of: entry) else { return false }
+        guard let slash = searchPane.slash, let entry = selectedEntry, let word = searchPane.commands.word(of: entry) else { return false }
         takeQuery("\(slash.lead)/\(word) \(slash.tail.trimmingCharacters(in: .whitespaces))")
         return true
     }

@@ -69,7 +69,7 @@ struct ReadSources: Sendable {
         do {
             try await mac.open(link, in: browser.bundleID)
         } catch {
-            throw SpotError.failed(1, "Openspot cannot open \(url) in \(name(of: browser)). \((error as? SpotError)?.reason ?? error.localizedDescription)")
+            throw SpotError.failed(1, "Openspot cannot open \(url) in \(name(of: browser)). \(SpotError.reason(of: error))")
         }
         return []
     }

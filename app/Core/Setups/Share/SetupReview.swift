@@ -33,7 +33,7 @@ public final class SetupReview: Equatable, Sendable {
                 let first = lines[0].components(separatedBy: ". To switch").first ?? lines[0]
                 return HostAnswer(frame: frame, effects: [.toast(ToastNote(words: ([first + ". Switch to it in Setups."] + lines.dropFirst()).joined(separator: "\n")))])
             } catch {
-                return HostAnswer(frame: frame, effects: [.toast(.failure("Openspot didn't add the setup. \(SpotsModel.reason(error))"))])
+                return HostAnswer(frame: frame, effects: [.toast(.failure("Openspot didn't add the setup. \(SpotError.reason(of: error))"))])
             }
         case "show", "clash": return HostAnswer(frame: frame)
         default: throw SpotError.failed(1, "This sheet cannot do that.")

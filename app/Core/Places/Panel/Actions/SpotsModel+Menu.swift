@@ -95,8 +95,8 @@ extension SpotsModel {
     public func openMenu(at point: CGPoint) {
         asOnePress {
             if openSheetID != nil { return openMenuOnHoveredItem() }
-            if !isArranging, !attachments.chips.isEmpty, AttachmentLayout.area.contains(point) {
-                return attachments.isOn ? showChipMenu() : turnAttachment(by: 1)
+            if !isArranging, !attachments.stack.chips.isEmpty, AttachmentLayout.area.contains(point) {
+                return attachments.stack.isOn ? showChipMenu() : turnAttachment(by: 1)
             }
             guard !isArranging, let id = card(at: inPanel(point)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
             selection = .card(index)
@@ -151,7 +151,7 @@ extension SpotsModel {
             extras: extras(on: target),
             offered: offered(on: target, answers: &answers, asks: asks),
             searchOnly: hubActions(on: target),
-            locked: Set(locks[target.entry.spot.id]?.actions.keys.map(\.self) ?? [])
+            locked: Set(access.locks[target.entry.spot.id]?.actions.keys.map(\.self) ?? [])
         )
     }
 
@@ -186,8 +186,8 @@ extension SpotsModel {
     }
 
     private func takes(of value: Thing, from id: String) -> [CommandAction] {
-        indexSpots()
-        return commands.takingActions(of: value, order: actionOrder(of: value)).filter { $0.spot != id }.map { CommandAction.take($0.action, by: $0.spot) }
+        searchPane.index(cards)
+        return searchPane.commands.takingActions(of: value, order: actionOrder(of: value)).filter { $0.spot != id }.map { CommandAction.take($0.action, by: $0.spot) }
     }
 
     func holdOption(_ isHeld: Bool) {
@@ -285,7 +285,7 @@ extension SpotsModel {
 
     public func leaveMenu() {
         asOnePress {
-            let leaves = isChipMenu && attachments.isOn
+            let leaves = isChipMenu && attachments.stack.isOn
             closeMenu()
             if leaves { leaveAttachment() }
         }

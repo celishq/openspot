@@ -57,7 +57,7 @@ struct IncomingSpot: Sendable {
             let new = New(author: proof.signer.name, source: source ?? .file(part.contents), isClash: isThere, scripts: scripts, review: review)
             self.init(id: part.id, name: review.name, symbol: review.symbol, standing: Self.isYours(part, me: me, in: places) ? .yours : .new(new))
         } catch {
-            self.init(refusing: part.id, (error as? SpotError)?.reason ?? error.localizedDescription)
+            self.init(refusing: part.id, SpotError.reason(of: error))
         }
     }
 

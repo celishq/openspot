@@ -45,7 +45,7 @@ public struct Fetch: Sendable {
         } catch let refusal as AuthorizationRefusal {
             return .failed(Self.cause(of: refusal), refusal.reason)
         } catch {
-            return .failed(.unavailable, (error as? SpotError)?.reason ?? error.localizedDescription)
+            return .failed(.unavailable, SpotError.reason(of: error))
         }
         var request = URLRequest(url: address, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: wait)
         request.httpMethod = method.uppercased()

@@ -40,13 +40,14 @@ public struct SpotCanDo: Equatable, Sendable {
     }
 
     static let folder = "folder"
+    private static let deprecatedKeys = ["sends.use.browser": "sends.use.open"]
 
     func added(over kept: [String]) -> [String] {
-        let kept = kept.map { $0 == "sends.use.browser" ? "sends.use.open" : $0 }
+        let kept = kept.map { Self.deprecatedKeys[$0] ?? $0 }
         if kept.isEmpty { return owned.map(\.line) }
         if kept.contains(where: Self.isKey) { return owned.filter { !kept.contains($0.key) }.map(\.line) }
         guard kept.contains(where: Self.isLine) else { return [] }
-        let lines = kept.map(Self.line(fromOld:))
+        let lines = kept.map(Self.line(fromDeprecated:))
         return owned.map(\.line).filter { !lines.contains($0) }
     }
 
@@ -58,7 +59,7 @@ public struct SpotCanDo: Equatable, Sendable {
         Row.allCases.contains { text.hasPrefix("\($0.rawValue): ") }
     }
 
-    private static func line(fromOld text: String) -> String {
+    private static func line(fromDeprecated text: String) -> String {
         let runs = "\(Row.runs.rawValue): "
         guard text.hasPrefix(runs) else { return text }
         let words = String(text.dropFirst(runs.count))

@@ -29,7 +29,7 @@ final class HubStoreCheckTests: PanelCase {
         let store = places().defaultStore(in: Config())
         let start = clock.time
         model.openHub()
-        try await wait("the open Hub keeps a copy", until: { store.copy.readRecord()?.checked == start })
+        try await wait("the open Hub keeps a copy", until: { store.readRecord()?.checked == start })
         model.closeHub(givesPanel: true)
         clock.advance(by: 29)
         model.openHub()
@@ -37,7 +37,7 @@ final class HubStoreCheckTests: PanelCase {
         model.closeHub(givesPanel: true)
         clock.advance(by: 2)
         model.openHub()
-        try await wait("the Hub asks again past 30 s", until: { store.copy.readRecord()?.checked == start.addingTimeInterval(31) })
+        try await wait("the Hub asks again past 30 s", until: { store.readRecord()?.checked == start.addingTimeInterval(31) })
     }
 
     func testAnOpenStoreShowsTheCopyThatAnotherRefreshKeptWhileItsCheckWaited() async throws {
@@ -53,7 +53,7 @@ final class HubStoreCheckTests: PanelCase {
         XCTAssertEqual(store.state(of: source), .loading)
 
         try FileManager.default.createDirectory(at: relayStore.folder, withIntermediateDirectories: true)
-        let record = RelayCopy.Record(relay: relayStore.relay.absoluteString, blossom: relayStore.blossom.absoluteString, listings: [], checked: clock.time)
+        let record = RelayStore.Record(relay: relayStore.relay.absoluteString, blossom: relayStore.blossom.absoluteString, listings: [], checked: clock.time)
         try JSONEncoder().encode(record).write(to: stores.appendingPathComponent(".relay.json"))
         close(lock)
 
@@ -87,7 +87,7 @@ final class HubStoreCheckTests: PanelCase {
         let now = clock.time
         let first = Task { await places.refreshStores(now: now, within: 0) }
         let second = Task { await places.refreshStores(now: now, within: 0) }
-        try await wait("both refreshes are running") { places.relayCopies.isRunning(places.defaultStore(in: Config()).copy) }
+        try await wait("both refreshes are running") { places.relayCopies.isRunning(places.defaultStore(in: Config())) }
         close(lock)
         _ = await (first.value, second.value)
 

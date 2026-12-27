@@ -64,7 +64,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         XCTAssertEqual(chips.map { $0.value?.texts ?? [] }, [["the newest words"], ["the older words"]])
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertTrue(model.handleKey(tab))
-        XCTAssertEqual(model.attachments.selected, "copy#previous")
+        XCTAssertEqual(model.attachments.stack.selected, "copy#previous")
         XCTAssertEqual(model.menu?.head?.label, "the older words")
         pressReturn()
         try await wait("the hand-off of the older copy") { self.log("keep-drops").first == "input.text=the older words" }
@@ -139,7 +139,7 @@ final class AttachmentClipboardTests: AttachmentCase {
 
         try await wait("the chip that says so") { self.chips.first?.state == .failed(Failure(Clipboard.changed, fix: .settings(.spotOf("copy")))) }
         XCTAssertEqual(log("keep-drops"), [])
-        XCTAssertTrue(model.attachments.isOn)
+        XCTAssertTrue(model.attachments.stack.isOn)
     }
 
     func testAnOpenWithTheSameCopyReadsItsTextNoMore() async throws {

@@ -2,20 +2,20 @@ import Foundation
 
 extension SpotsModel {
     func openAttachment() {
-        guard !isAttachmentOpen else {
+        guard !attachments.isOpen else {
             SpotRun.appLog.info("The panel opened again before it had closed, so no spot was asked for an attachment.")
             return runs.panelOpened()
         }
-        isAttachmentOpen = !isWarming
-        heldArrivals = []
-        let wasOn = attachments.isOn
+        attachments.isOpen = !isWarming
+        _ = attachments.takeHeld()
+        let wasOn = attachments.stack.isOn
         let front = isWarming ? nil : host.frontApp
         let feeds = !isWarming && entries.contains { !$0.spot.takingActions.isEmpty }
         let sources = feeds ? entries.filter { $0.spot.isAttachmentSource && !$0.spot.isAttachmentHidden }.stablySorted { $0.spot.order } : []
         endSpread()
-        var next = attachments
+        var next = attachments.stack
         next.open(over: front, sources: sources.map { ($0.id, $0.spot.attachmentIcon, $0.spot.triggers.picks(over: front?.id, browsers: config.browsers)) }, at: runs.clock.now())
-        if next != attachments { attachments = next }
+        if next != attachments.stack { attachments.stack = next }
         hideAttachments()
         if wasOn { updateVisible() }
         watchAttachmentEnd()
@@ -23,47 +23,43 @@ extension SpotsModel {
     }
 
     func endAttachmentOpening() {
-        isAttachmentOpen = false
+        attachments.isOpen = false
     }
 
     func takeAttachment(_ value: Thing, of id: String, until: Date? = nil) {
-        guard !showMotion.isPending else {
-            heldArrivals.removeAll { $0.id == id }
-            return heldArrivals.append((value, id, until))
-        }
-        settle(filled(attachments, with: value, of: id, until: until), motion: .fade)
+        guard !attachments.showMotion.isPending else { return attachments.hold((value, id, until)) }
+        settle(filled(attachments.stack, with: value, of: id, until: until), motion: .fade)
         watchAttachmentEnd()
     }
 
     func watchAttachmentEnd() {
-        guard !isPanelHidden, let end = attachments.end else { return attachmentEnd.cancel() }
-        attachmentEnd.after(.seconds(end.timeIntervalSince(runs.clock.now())), leeway: .seconds(1)) { [weak self] in self?.endAttachments() }
+        guard !isPanelHidden, let end = attachments.stack.end else { return attachments.end.cancel() }
+        attachments.end.after(.seconds(end.timeIntervalSince(runs.clock.now())), leeway: .seconds(1)) { [weak self] in self?.endAttachments() }
     }
 
     private func endAttachments() {
-        var next = attachments
+        var next = attachments.stack
         next.end(at: runs.clock.now())
         settle(next, motion: .fade)
         watchAttachmentEnd()
     }
 
     func startShowMotion() {
-        showMotion.after(.seconds(showLength ?? MotionTokens.fadeIn)) { [weak self] in self?.endShowMotion() }
+        attachments.showMotion.after(.seconds(attachments.showLength ?? MotionTokens.fadeIn)) { [weak self] in self?.endShowMotion() }
     }
 
     func endShowMotion() {
-        showMotion.cancel()
-        let held = heldArrivals
-        heldArrivals = []
+        attachments.showMotion.cancel()
+        let held = attachments.takeHeld()
         guard !held.isEmpty else { return }
-        settle(held.reduce(attachments) { filled($0, with: $1.value, of: $1.id, until: $1.until) }, motion: .fade)
+        settle(held.reduce(attachments.stack) { filled($0, with: $1.value, of: $1.id, until: $1.until) }, motion: .fade)
         watchAttachmentEnd()
     }
 
     func failAttachment(_ failure: Failure, of id: String) {
         let spot = entry(AttachmentChip.spot(of: id))?.spot
         guard spot?.isAttachmentHidden != true else { return }
-        var next = attachments
+        var next = attachments.stack
         next.fail(id, Failure(failure.line, fix: failure.fix ?? .settings(.spotOf(AttachmentChip.spot(of: id)))), icon: spot?.attachmentIcon)
         settle(next, motion: .fade)
     }
@@ -76,7 +72,7 @@ extension SpotsModel {
     }
 
     func endAttachment(of id: String, _ end: ScriptCall.End) {
-        guard let chip = attachments.chips.first(where: { $0.source == id }), chip.isLoading else { return }
+        guard let chip = attachments.stack.chips.first(where: { $0.source == id }), chip.isLoading else { return }
         switch end {
         case .failed(SpotError.timedOut): failAttachment(Failure(chip.appName.map { "\($0) didn't answer" } ?? "No answer"), of: id)
         case .failed(let error): failAttachment(Failure(runsByID[id]?.failure ?? "", error: error), of: id)
@@ -86,9 +82,9 @@ extension SpotsModel {
     }
 
     func turnAttachment(by step: Int) {
-        let isCycling = attachments.layout.isSpread
+        let isCycling = attachments.stack.layout.isSpread
         spreadAttachment()
-        var next = attachments
+        var next = attachments.stack
         next.spread()
         let isStill = !next.turn(by: step) && isCycling
         let read = next.selectedChip.flatMap { !$0.isRead && entry($0.spot)?.spot.triggers.pick != nil ? $0 : nil }
@@ -100,7 +96,7 @@ extension SpotsModel {
 
     func leaveAttachment(cuts: Bool = false) {
         endSpread()
-        var next = attachments
+        var next = attachments.stack
         let reading = next.chips.filter(\.isLoading).map(\.source)
         reading.forEach { next.mark($0, .unread) }
         next.leave()
@@ -110,19 +106,19 @@ extension SpotsModel {
 
     @discardableResult
     func openSourceSettings() -> Bool {
-        guard attachments.isOn, openSheetID == nil, let source = attachments.selectedChip?.spot else { return false }
+        guard attachments.stack.isOn, openSheetID == nil, let source = attachments.stack.selectedChip?.spot else { return false }
         return openSettings(at: .spotOf(source))
     }
 
     private func mark(_ id: String, _ state: AttachmentChip.State) {
-        var next = attachments
+        var next = attachments.stack
         next.mark(id, state)
         settle(next, motion: .fade)
     }
 
     public func pressAttachment() {
         asOnePress {
-            guard openSheetID == nil, !isArranging, !attachments.chips.isEmpty else { return }
+            guard openSheetID == nil, !isArranging, !attachments.stack.chips.isEmpty else { return }
             turnAttachment(by: 1)
         }
     }
@@ -130,12 +126,12 @@ extension SpotsModel {
     private func settle(_ stack: AttachmentStack, motion: PanelMotion?, cuts: Bool = false) {
         let now = runs.clock.now()
         var next = posed(stack, at: now)
-        guard next != attachments else { return }
-        let turns = attachments.isOn != next.isOn || attachments.selectedChip != next.selectedChip
+        guard next != attachments.stack else { return }
+        let turns = attachments.stack.isOn != next.isOn || attachments.stack.selectedChip != next.selectedChip
         let motion = isShown && !cuts ? motion : nil
-        if let motion, next.layout != attachments.layout { next.motion.start(lasting: host.length(of: motion), at: now) }
+        if let motion, next.layout != attachments.stack.layout { next.motion.start(lasting: host.length(of: motion), at: now) }
         change(motion, {
-            attachments = next
+            attachments.stack = next
             guard turns else { return }
             cardPick = .first
             showVisible()
@@ -154,15 +150,15 @@ extension SpotsModel {
     }
 
     private func watchPose() {
-        guard let end = attachments.motion.end else { return attachmentPose.stop() }
-        attachmentPose.wait(until: end) { [weak self] in
+        guard let end = attachments.stack.motion.end else { return attachments.pose.stop() }
+        attachments.pose.wait(until: end) { [weak self] in
             guard let self else { return }
-            placeAttachment(attachments, .move)
+            placeAttachment(attachments.stack, .move)
         }
     }
 
     func chipMenuTarget(in stack: AttachmentStack? = nil) -> Target? {
-        let stack = stack ?? attachments
+        let stack = stack ?? attachments.stack
         guard stack.isOn, let chip = stack.selectedChip, let source = entry(chip.spot) else { return nil }
         return Target(entry: source, chip: chip)
     }
@@ -190,7 +186,7 @@ extension SpotsModel {
                 guard holds() else { return }
                 switch whole {
                 case .success(let (whole, stream)): hand(whole, stream: stream, to: id, by: offer)
-                case .failure(let error): failing((error as? SpotError)?.reason ?? error.localizedDescription)
+                case .failure(let error): failing(SpotError.reason(of: error))
                 }
             }
         }
@@ -220,9 +216,9 @@ extension SpotsModel {
     func takeTab(back: Bool) -> Bool? {
         if handRow() { return true }
         guard openSheetID == nil, !isArranging else { return nil }
-        if slash != nil { return completeSlash() }
+        if searchPane.slash != nil { return completeSlash() }
         if handSearchRow() { return true }
-        guard !attachments.chips.isEmpty else { return nil }
+        guard !attachments.stack.chips.isEmpty else { return nil }
         turnAttachment(by: back ? -1 : 1)
         return true
     }
@@ -242,7 +238,7 @@ extension SpotsModel {
     }
 
     private func attach(_ value: Thing, of id: String) {
-        var next = attachments
+        var next = attachments.stack
         next.fill(id, with: value, icon: entry(id)?.spot.attachmentIcon)
         next.select(id)
         next.spread()
@@ -250,51 +246,45 @@ extension SpotsModel {
     }
 
     var attachmentHint: HintWords.Group? {
-        guard openSheetID == nil, !isArranging, !attachments.chips.isEmpty, !attachments.isOn, attachments.layout.isQuiet else { return nil }
+        guard openSheetID == nil, !isArranging, !attachments.stack.chips.isEmpty, !attachments.stack.isOn, attachments.stack.layout.isQuiet else { return nil }
         return HintWords.Group(key: "⇥", words: "Attach")
     }
 
     func hideAttachments() {
-        hideAttachments(for: query)
-    }
-
-    func hideAttachments(for query: String) {
-        let isHidden = attachments.selected == nil && !query.isEmpty
-        guard isAttachmentHidden != isHidden else { return }
-        isAttachmentHidden = isHidden
+        attachments.hide(for: query)
     }
 
     func runChipFix() {
-        guard case .failed(let failure) = attachments.selectedChip?.state, let fix = failure.fix else { return }
+        guard case .failed(let failure) = attachments.stack.selectedChip?.state, let fix = failure.fix else { return }
         run(fix)
     }
 
     func spreadAttachment() {
-        attachmentWatch.after(attachments.pause) { [weak self] in self?.foldAttachment() }
+        attachments.spread.after(attachments.stack.pause) { [weak self] in self?.foldAttachment() }
     }
 
     func endSpread() {
-        attachmentWatch.cancel()
+        attachments.spread.cancel()
     }
 
     private func placeAttachment(_ stack: AttachmentStack, _ motion: PanelMotion?) {
         let now = runs.clock.now()
         var next = posed(stack, at: now)
-        guard next != attachments else { return }
-        guard let motion, isShown, next.layout != attachments.layout else {
-            attachments = next
+        guard next != attachments.stack else { return }
+        guard let motion, isShown, next.layout != attachments.stack.layout else {
+            attachments.stack = next
             watchPose()
             return hideAttachments()
         }
         next.motion.start(lasting: host.length(of: motion), at: now)
-        change(motion, { attachments = next })
+        change(motion, { attachments.stack = next })
         watchPose()
         hideAttachments()
     }
 
     private func foldAttachment() {
         endSpread()
-        var next = attachments
+        var next = attachments.stack
         next.fold()
         placeAttachment(next, .grow(isOpen: false))
     }

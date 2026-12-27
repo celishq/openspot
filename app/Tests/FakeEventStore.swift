@@ -5,13 +5,13 @@ final class FakeEventStore: EventStore {
     private let allEvents: [Event]
     private let allCalendars: [CalendarList]
     private let calendar: CalendarList?
-    private var state: CalendarAccess
-    private let answer: CalendarAccess
+    private var state: AccessStatus
+    private let answer: AccessStatus
     private(set) var asks = 0
     private(set) var ranges: [AskedRange] = []
     private(set) var added: [Event] = []
 
-    init(events: [Event] = [], calendars: [CalendarList] = [], defaultCalendar: CalendarList? = nil, access: CalendarAccess = .allowed, answer: CalendarAccess = .allowed) {
+    init(events: [Event] = [], calendars: [CalendarList] = [], defaultCalendar: CalendarList? = nil, access: AccessStatus = .allowed, answer: AccessStatus = .allowed) {
         allEvents = events
         allCalendars = calendars
         calendar = defaultCalendar
@@ -19,11 +19,11 @@ final class FakeEventStore: EventStore {
         self.answer = answer
     }
 
-    func access() -> CalendarAccess {
+    func access() -> AccessStatus {
         state
     }
 
-    func ask() async -> CalendarAccess {
+    func ask() async -> AccessStatus {
         asks += 1
         state = answer
         return answer

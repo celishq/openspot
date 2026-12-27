@@ -46,7 +46,7 @@ struct StoreModeration: Sendable {
     func fetch(_ event: String, into folder: URL) async throws -> StoreSource {
         let signIn = try signIn()
         let release = try await release(event, signedIn: signIn)
-        let package = try await RelayCopy.package(of: release.proof, named: SpotID(release.last.spot).folderName, title: release.title, from: network.blobs(store.blossom))
+        let package = try await RelayStore.package(of: release.proof, named: SpotID(release.last.spot).folderName, title: release.title, from: network.blobs(store.blossom))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent("\(event).spot")
         try? FileManager.default.removeItem(at: file)

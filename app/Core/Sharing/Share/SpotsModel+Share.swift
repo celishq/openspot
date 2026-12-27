@@ -42,7 +42,7 @@ extension SpotsModel {
             try await send(package, in: signed, of: spot)
         } catch {
             if sharedSpot?.isReady == false { closeSheet(moving: true) }
-            toast(.failure("\(spot.name) was not copied. \(Self.reason(error))"))
+            toast(.failure("\(spot.name) was not copied. \(SpotError.reason(of: error))"))
         }
     }
 

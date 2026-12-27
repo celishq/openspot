@@ -28,23 +28,21 @@ extension SpotsModel {
     }
 
     func showVisible() {
-        visibleUpdates += 1
+        searchPane.updates += 1
         let text = trimmedQuery
         guard !text.isEmpty else {
-            if slash != nil { slash = nil }
-            content = .cards
-            foundSpots = []
+            if searchPane.slash != nil { searchPane.slash = nil }
+            searchPane.content = .cards
             return takeVisible(cards.filter(\.wantsPanel))
         }
-        indexSpots()
+        searchPane.index(cards)
         let command = isArranging ? nil : SlashCommand(query)
-        if command != nil, slash == nil { commands = CommandIndex(cards, aliases: aliasWords) }
+        if command != nil, searchPane.slash == nil { searchPane.indexCommands(of: cards) }
         let rows = command.map(commandEntries) ?? []
         let next = rows.isEmpty ? nil : command
-        if slash != next { slash = next }
-        content = rows.isEmpty ? .search : .slash
+        if searchPane.slash != next { searchPane.slash = next }
+        searchPane.content = rows.isEmpty ? .search : .slash
         if !rows.isEmpty {
-            foundSpots = []
             let spots = Set(rows.map(\.spot.id))
             let previews = answers(of: answering(text) { spots.contains($0.id) })
             let previewed = Set(previews.map(\.spot.id))
@@ -57,8 +55,8 @@ extension SpotsModel {
         let lead = named.flatMap(found)
         let ask = SearchAsk(
             query: search,
-            sources: searchSources.filter(\.isOn).map { (spot: $0.id == Self.spotNames.id ? nil : $0.spot, list: list(of: $0), hidden: named.map($0.runs(hiding:)) ?? $0.hiddenRuns, aliases: $0.aliases) },
-            search: panelSearch,
+            sources: searchPane.sources.filter(\.isOn).map { (spot: $0.id == Self.spotNames.id ? nil : $0.spot, list: list(of: $0), hidden: named.map($0.runs(hiding:)) ?? $0.hiddenRuns, aliases: $0.aliases) },
+            search: searchPane.matches,
             limit: max(Self.searchLimit - answers.count - (lead == nil ? 0 : 1), 0),
             answers: Array(answers),
             isWhole: !answering.contains { runsByID[$0.id]?.isAnswering == true },
@@ -78,37 +76,29 @@ extension SpotsModel {
             .filter { ids.insert($0.id).inserted }
     }
 
-    func indexSpots() {
-        guard spotListIsStale else { return }
-        spotListIsStale = false
-        spotListBuilds += 1
-        spotList.replace(cards.filter(\.isFound).map(Self.foundItem))
-        commands = CommandIndex(cards, aliases: aliasWords)
-    }
-
     private func placed(_ answers: [Entry], around found: [Entry]) -> [Entry] {
-        answers.filter { !answersBelow.contains($0.spot.id) } + found + searchOrder.filter(answersBelow.contains).flatMap { id in answers.filter { $0.spot.id == id } }
+        answers.filter { !searchPane.answersBelow.contains($0.spot.id) } + found + searchOrder.filter(searchPane.answersBelow.contains).flatMap { id in answers.filter { $0.spot.id == id } }
     }
 
     private func takeFound(_ ask: SearchAsk) {
         let found = ask.found()
-        panelSearch = found.search
+        searchPane.matches = found.search
         let ids = Set(ask.answers.map(\.id))
         let spots = Dictionary(cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        foundSpots = [ask.lead].compactMap { $0 } + found.matches.compactMap { match in
+        let foundSpots = [ask.lead].compactMap { $0 } + found.matches.compactMap { match in
             ask.sources[match.list].spot.map { Entry(spot: $0, item: match.item) } ?? spots[match.item.run]
         }
         let named = Set(foundSpots.filter { $0.item == nil }.map(\.spot.id))
-        let answers = ask.answers.filter { !answersBelow.contains($0.spot.id) || !named.contains($0.spot.id) }
+        let answers = ask.answers.filter { !searchPane.answersBelow.contains($0.spot.id) || !named.contains($0.spot.id) }
         let rows = placed(answers, around: foundSpots.filter { !ids.contains($0.id) })
         let next = [ask.lead].compactMap { $0 } + rows.filter { $0.id != ask.lead?.id }
         if next.isEmpty, !ask.isWhole, !visible.isEmpty {
-            holdsRows = true
+            searchPane.holdsRows = true
             return
         }
         takeVisible(next)
         Set(foundSpots.compactMap { $0.item == nil ? nil : $0.spot.id }).forEach(runs.want)
-        if !isArranging { missedSearch.landed(query, found: visible.contains { !answersBelow.contains($0.spot.id) }) }
+        if !isArranging { searchPane.missed.landed(query, found: visible.contains { !searchPane.answersBelow.contains($0.spot.id) }) }
     }
 
     func searchSize(of entry: Entry) -> SpotSize {
@@ -125,17 +115,17 @@ extension SpotsModel {
     }
 
     func searchRowsChanged() {
-        guard !trimmedQuery.isEmpty, content != .cards else { return }
+        guard !trimmedQuery.isEmpty, searchPane.content != .cards else { return }
         showVisible()
     }
 
     func noteMiss() {
-        guard let search = missedSearch.take() else { return }
+        guard let search = searchPane.missed.take() else { return }
         runs.usage.missed(search, at: runs.clock.now())
     }
 
     func takeQuery(_ text: String) {
-        hideAttachments(for: text)
+        attachments.hide(for: text)
         query = text
     }
 
@@ -145,12 +135,6 @@ extension SpotsModel {
 
     static func foundItem(_ card: Entry) -> SpotItem {
         SpotItem(title: card.state.title, subtitle: [card.state.subtitle, card.spot.name].compactMap { $0 }.joined(separator: " "), run: card.id, keywords: card.spot.keywords)
-    }
-
-    func markFound(_ id: String) {
-        guard !spotListIsStale else { return }
-        let card = card(id: id).flatMap { $0.isFound ? Self.foundItem($0) : nil }
-        if spotList.all.first(where: { $0.run == id }) != card { spotListIsStale = true }
     }
 
     var trimmedQuery: String {

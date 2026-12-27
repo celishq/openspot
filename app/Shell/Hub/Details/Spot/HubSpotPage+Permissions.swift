@@ -4,7 +4,7 @@ import SwiftUI
 extension HubSpotPage {
     @ViewBuilder
     var hidden: some View {
-        let rows = model.hiddenSources.first { $0.id == standing.id }?.hidden ?? []
+        let rows = model.searchPane.hiddenSources.first { $0.id == standing.id }?.hidden ?? []
         if !rows.isEmpty {
             group(SpotSettings.Part.hidden.title) {
                 ForEach(rows) { hiddenLine($0, "") }

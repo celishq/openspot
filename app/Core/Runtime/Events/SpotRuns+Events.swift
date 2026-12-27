@@ -8,8 +8,8 @@ extension SpotRuns {
             onChannelChange(.wake)
             wake()
         case .sleep: usage.flush()
-        case .sleeping: macSleeps()
-        case .displays: lookAtDisplays()
+        case .sleeping: sleep.sleeps()
+        case .displays: sleep.lookAtDisplays()
         case .away: leave()
         case .back: come()
         case .clock: updateClock()
@@ -207,7 +207,7 @@ extension SpotRuns {
         updateClock()
         scheduleTimers()
         runSchedule()
-        macWoke()
+        sleep.wakes()
     }
 
     private func show(_ name: String, _ value: String?, showsEachSpot: Bool) {

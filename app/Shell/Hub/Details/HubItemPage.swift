@@ -32,8 +32,8 @@ struct HubItemPage: View {
             .modifier(ShortcutRecording(book: book))
             .sheet(isPresented: $isAboutShown) { about.onExitCommand { isAboutShown = false } }
             .pageSheet(isPresented: $wish.isAsked) { ThemeForm(book: book, wish: $wish) }
-            .sheet(isPresented: Binding(get: { model.settingsForm != nil }, set: { if !$0 { model.cancelSettingsForm() } })) {
-                if let session = model.settingsForm { SettingsFormSheet(model: model, session: session) }
+            .sheet(isPresented: Binding(get: { model.formPane.settings != nil }, set: { if !$0 { model.cancelSettingsForm() } })) {
+                if let session = model.formPane.settings { SettingsFormSheet(model: model, session: session) }
             }
             .sheet(isPresented: Binding(get: { step != nil }, set: { if !$0 { step = nil } })) { SettingsAccountSheet(book: book, step: $step) }
     }

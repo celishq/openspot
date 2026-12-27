@@ -67,7 +67,7 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertEqual(chips.map(\.state), [.loading])
-        XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
+        XCTAssertEqual(model.attachments.stack.selectedChip?.spot, "tab")
         XCTAssertNil(model.menu)
         openGate()
         try await wait("the menu of the value") { self.actions == ["keep", "Settings"] }
@@ -93,7 +93,7 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertEqual(model.menu?.head?.label, "Nothing to attach from Safari")
         XCTAssertEqual(model.menu?.rows, [])
         XCTAssertEqual(shown, [])
-        XCTAssertTrue(model.attachments.isOn)
+        XCTAssertTrue(model.attachments.stack.isOn)
         XCTAssertEqual(log("keep-drops"), [])
         XCTAssertNil(model.openSheetID)
     }
@@ -166,7 +166,7 @@ final class AttachmentReadTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(escape))
 
-        XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.stack.isOn)
         XCTAssertEqual(chips.map(\.state), [.unread])
         try await wait("the stop of the read") { !self.isReading }
         openGate()
@@ -283,9 +283,9 @@ final class AttachmentReadTests: AttachmentCase {
         await openPanel()
 
         model.search("k")
-        XCTAssertTrue(model.isAttachmentHidden)
+        XCTAssertTrue(model.attachments.isHidden)
         model.search("")
-        XCTAssertFalse(model.isAttachmentHidden)
+        XCTAssertFalse(model.attachments.isHidden)
         XCTAssertEqual(log("tab-log"), [])
     }
 

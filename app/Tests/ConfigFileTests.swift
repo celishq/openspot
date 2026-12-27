@@ -105,7 +105,7 @@ final class ConfigFileTests: XCTestCase {
         let second = StoreAddress(relay: "ws://localhost:8787", blossom: "http://localhost:8788")
 
         let read = file.read()
-        try file.change { $0.set(stores: $0.stores + [second]) }
+        try file.change { $0.set(.stores($0.stores + [second])) }
 
         XCTAssertEqual(read.stores, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test")])
         XCTAssertEqual(read.faults, ["config.toml: a store needs a relay, such as \"wss://relay.example.com\", and a blossom, such as \"https://blossom.example.com\"."])
@@ -132,9 +132,9 @@ final class ConfigFileTests: XCTestCase {
         let disk = FakeDisk(text: "")
         let file = ConfigFile(url: file.url, disk: disk)
 
-        try file.change { $0.set(channelsServer: "http://localhost:8792") }
+        try file.change { $0.set(.channelsServer("http://localhost:8792")) }
         let kept = Config(text: disk.text ?? "").channelsServer
-        try file.change { $0.set(channelsServer: nil) }
+        try file.change { $0.set(.channelsServer(nil)) }
 
         XCTAssertEqual(kept, "http://localhost:8792")
         XCTAssertEqual(Config(text: disk.text ?? "").channelsServer, nil)

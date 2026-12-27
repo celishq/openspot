@@ -21,7 +21,7 @@ final class SessionWindowTests: PanelCase {
     }
 
     private func waitForSessions() async throws {
-        try await wait("the read of the sessions") { self.model.sessionRead == .idle }
+        try await wait("the read of the sessions") { self.model.sessions.read == .idle }
     }
 
     private func visit(_ id: String, for seconds: TimeInterval = 3) async throws {
@@ -65,7 +65,7 @@ final class SessionWindowTests: PanelCase {
         try await walk(earlier, to: "other")
         XCTAssertTrue(model.handleKey(earlier))
         XCTAssertEqual(model.openSheetID, "other")
-        XCTAssertEqual(model.window.stops.count, 1)
+        XCTAssertEqual(model.sessions.window.stops.count, 1)
     }
 
     func testAVisitComesBackAfterCommandWAndAReopen() async throws {
@@ -111,7 +111,7 @@ final class SessionWindowTests: PanelCase {
         try await visit("other")
 
         XCTAssertTrue(model.handleKey(earlier))
-        try await wait("the visit entries") { self.visits.count == 1 && self.model.window.stops.count == 1 }
+        try await wait("the visit entries") { self.visits.count == 1 && self.model.sessions.window.stops.count == 1 }
         XCTAssertEqual(visits.map { $0.session?.flow.current?.spot }, ["other"])
     }
 
@@ -231,20 +231,20 @@ final class SessionWindowTests: PanelCase {
         try keep(["other", "parts", "other", "parts", "other", "parts", "other", "parts"])
         model.readSessions(older: false)
         try await waitForSessions()
-        XCTAssertEqual(model.window.stops.count, SessionWindow.size)
+        XCTAssertEqual(model.sessions.window.stops.count, SessionWindow.size)
 
         let order = ["parts", "other", "parts", "other", "parts", "other", "parts", "other"]
         for (step, spot) in order.enumerated() {
             XCTAssertTrue(model.handleKey(earlier))
-            try await wait("session \(step)") { self.model.openSheetID == spot && self.model.transition.phase == .open && self.model.window.index == step }
+            try await wait("session \(step)") { self.model.openSheetID == spot && self.model.transition.phase == .open && self.model.sessions.window.index == step }
         }
         try await waitForSessions()
-        XCTAssertTrue(model.window.isWhole)
+        XCTAssertTrue(model.sessions.window.isWhole)
         XCTAssertTrue(model.handleKey(earlier))
-        XCTAssertEqual(model.window.index, 7)
+        XCTAssertEqual(model.sessions.window.index, 7)
 
-        model.window.stopWalking()
-        XCTAssertEqual(model.window.stops.count, SessionWindow.size)
+        model.sessions.window.stopWalking()
+        XCTAssertEqual(model.sessions.window.stops.count, SessionWindow.size)
     }
 
     func testANewModelOnTheSameTimelineReachesTheSessionsOfTheLastRun() async throws {
@@ -263,12 +263,12 @@ final class SessionWindowTests: PanelCase {
 
         for _ in 0..<8 { XCTAssertTrue(model.handleKey(earlier)) }
         try await waitForSessions()
-        XCTAssertEqual(model.window.index, 5)
+        XCTAssertEqual(model.sessions.window.index, 5)
 
-        model.window.stopWalking()
+        model.sessions.window.stopWalking()
         model.readSessions(older: false)
         try await waitForSessions()
-        XCTAssertNil(model.window.index)
+        XCTAssertNil(model.sessions.window.index)
     }
 
     func testATextSessionOnThePanelIsKeptInTheTimelineAndComesBackAfterAShow() async throws {
@@ -298,6 +298,6 @@ final class SessionWindowTests: PanelCase {
         XCTAssertTrue(model.handleKey(back))
 
         XCTAssertEqual(model.openSheetID, "parts")
-        XCTAssertNil(model.window.index)
+        XCTAssertNil(model.sessions.window.index)
     }
 }

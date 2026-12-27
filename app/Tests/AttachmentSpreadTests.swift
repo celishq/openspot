@@ -11,11 +11,11 @@ final class AttachmentSpreadTests: AttachmentCase {
         try source(adds: "url=https://example.com/a title=A")
         try source("selection", adds: "text=hola app=com.apple.Safari")
         await openPanel()
-        try await wait("two values") { self.model.attachments.chips.count == 2 && self.model.attachments.chips.allSatisfy { $0.value != nil } }
+        try await wait("two values") { self.model.attachments.stack.chips.count == 2 && self.model.attachments.stack.chips.allSatisfy { $0.value != nil } }
     }
 
     private var spread: AttachmentLayout {
-        model.attachments.layout
+        model.attachments.stack.layout
     }
 
     func testTabSpreadsTheStackIntoARowWithTheSelectedChipMarked() async throws {
@@ -25,9 +25,9 @@ final class AttachmentSpreadTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertTrue(spread.isSpread)
-        XCTAssertFalse(model.isFieldCovered)
-        XCTAssertEqual(spread.selection, model.attachments.selected)
-        XCTAssertEqual(spread.places.map(\.chip.source), model.attachments.chips.map(\.source))
+        XCTAssertFalse(model.attachments.coversField)
+        XCTAssertEqual(spread.selection, model.attachments.stack.selected)
+        XCTAssertEqual(spread.places.map(\.chip.source), model.attachments.stack.chips.map(\.source))
         XCTAssertLessThan(spread.places[0].x, spread.places[1].x)
         XCTAssertTrue(model.handleKey(escape))
     }
@@ -96,7 +96,7 @@ final class AttachmentSpreadTests: AttachmentCase {
         try source("selection", adds: "text=hola app=com.apple.Safari")
         try source("finder", adds: "text=notes app=com.apple.finder")
         await openPanel()
-        try await wait("three values") { self.model.attachments.chips.count == 3 && self.model.attachments.chips.allSatisfy { $0.value != nil } }
+        try await wait("three values") { self.model.attachments.stack.chips.count == 3 && self.model.attachments.stack.chips.allSatisfy { $0.value != nil } }
 
         let kinds = Dictionary(uniqueKeysWithValues: spread.places.map { ($0.chip.spot, $0.chip.showsKind) })
 
@@ -105,7 +105,7 @@ final class AttachmentSpreadTests: AttachmentCase {
 
     func testTheRowFoldsAfterAPauseWithTheSelectionInFront() async throws {
         try await openWithTwoChips()
-        model.attachments.pause = .milliseconds(50)
+        model.attachments.stack.pause = .milliseconds(50)
 
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertTrue(model.handleKey(tab))
@@ -113,10 +113,10 @@ final class AttachmentSpreadTests: AttachmentCase {
         try await wait("the fold") { !self.spread.isSpread }
 
         XCTAssertTrue(host.motions.dropFirst(changes).contains(.grow(isOpen: false)))
-        XCTAssertEqual(spread.places.first?.chip.source, model.attachments.selected)
+        XCTAssertEqual(spread.places.first?.chip.source, model.attachments.stack.selected)
         XCTAssertEqual(spread.places.map(\.depth), [0, 1])
-        XCTAssertFalse(model.isFieldCovered)
-        XCTAssertTrue(model.attachments.isOn)
+        XCTAssertFalse(model.attachments.coversField)
+        XCTAssertTrue(model.attachments.stack.isOn)
     }
 
     func testTabsThroughAWideRowGrow() async throws {
@@ -124,7 +124,7 @@ final class AttachmentSpreadTests: AttachmentCase {
         try taker("keep", takes: "'url'")
         for index in 0..<count { try source("link\(index)", adds: "url=https://example.com/\(index) title=Page") }
         await openPanel()
-        try await wait("every value") { self.model.attachments.chips.filter { $0.value != nil }.count == count }
+        try await wait("every value") { self.model.attachments.stack.chips.filter { $0.value != nil }.count == count }
         let changes = host.motions.count
 
         for _ in 0...count { XCTAssertTrue(model.handleKey(tab)) }
@@ -143,24 +143,24 @@ final class AttachmentSpreadTests: AttachmentCase {
 
         XCTAssertFalse(spread.isSpread)
         XCTAssertNil(spread.selection)
-        XCTAssertFalse(model.attachmentWatch.isPending)
+        XCTAssertFalse(model.attachments.spread.isPending)
     }
 
     func testEscOnTheSecondChipKeepsItInFrontAndTheNextTabStartsFromIt() async throws {
         try await openWithTwoChips()
-        let second = model.attachments.chips[1].source
+        let second = model.attachments.stack.chips[1].source
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertTrue(model.handleKey(tab))
-        XCTAssertEqual(model.attachments.selected, second)
+        XCTAssertEqual(model.attachments.stack.selected, second)
 
         XCTAssertTrue(model.handleKey(escape))
 
-        XCTAssertNil(model.attachments.selected)
+        XCTAssertNil(model.attachments.stack.selected)
         XCTAssertEqual(spread.places.first?.chip.source, second)
         XCTAssertEqual(spread.places.first?.opacity, 1)
         XCTAssertTrue(model.handleKey(tab))
-        XCTAssertEqual(model.attachments.selected, second)
-        XCTAssertEqual(spread.places.map(\.chip.source), model.attachments.chips.map(\.source).reversed())
+        XCTAssertEqual(model.attachments.stack.selected, second)
+        XCTAssertEqual(spread.places.map(\.chip.source), model.attachments.stack.chips.map(\.source).reversed())
     }
 
     func testAClosedPanelStopsThePauseAndTheNextOpenFoldsTheRow() async throws {
@@ -168,7 +168,7 @@ final class AttachmentSpreadTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         model.panelWillHide()
-        XCTAssertFalse(model.attachmentWatch.isPending)
+        XCTAssertFalse(model.attachments.spread.isPending)
         model.panelDidHide()
         model.panelWillShow()
 
@@ -177,7 +177,7 @@ final class AttachmentSpreadTests: AttachmentCase {
 
     func testAPanelThatHidesAfterEscKeepsItsCardsWhereTheyLie() async throws {
         try await openWithTwoChips()
-        model.attachments.pause = .milliseconds(50)
+        model.attachments.stack.pause = .milliseconds(50)
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertTrue(model.handleKey(tab))
         try await wait("the fold") { !self.spread.isSpread }
@@ -196,16 +196,16 @@ final class AttachmentSpreadTests: AttachmentCase {
         }
         await openPanel()
         try await wait("six values") { self.chips.count == 6 && self.chips.allSatisfy { $0.value != nil } }
-        XCTAssertFalse(model.isFieldCovered)
+        XCTAssertFalse(model.attachments.coversField)
 
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertEqual(spread.spreadCount, SpotTokens.attachmentFit)
         XCTAssertGreaterThan(spread.spreadCount, AttachmentStack.pile)
         XCTAssertEqual(spread.places.filter { $0.depth == 0 }.count, SpotTokens.attachmentFit)
-        XCTAssertTrue(model.isFieldCovered)
+        XCTAssertTrue(model.attachments.coversField)
         XCTAssertTrue(model.handleKey(escape))
-        XCTAssertFalse(model.isFieldCovered)
+        XCTAssertFalse(model.attachments.coversField)
     }
 
     func testARowNarrowerThanTheChipsShiftsOnlyWhenTheRingLeavesIt() {

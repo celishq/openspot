@@ -27,7 +27,7 @@ extension SpotsModel {
     }
 
     var selectedCardRun: SpotRun? {
-        guard openSheetID == nil, !isArranging, !attachments.isOn, let entry = selectedEntry, entry.item == nil else { return nil }
+        guard openSheetID == nil, !isArranging, !attachments.stack.isOn, let entry = selectedEntry, entry.item == nil else { return nil }
         return runsByID[entry.id]
     }
 }

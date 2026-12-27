@@ -37,7 +37,7 @@ final class AliasTests: PanelCase {
 
         XCTAssertEqual(added.output, "gh opens GitHub.\n", added.errors)
         XCTAssertEqual(Array(shown.prefix(2)), ["links\nhub", "ghost"])
-        XCTAssertEqual(model.aliasWords["links\nhub"], "gh")
+        XCTAssertEqual(model.searchPane.aliasWords["links\nhub"], "gh")
     }
 
     func testAPartOfAnAliasFindsItsRowBelowATitle() async throws {

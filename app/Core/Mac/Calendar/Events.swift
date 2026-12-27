@@ -14,7 +14,7 @@ public struct Events {
     }
 
     public func events(days: Int, hiding hidden: [String], isAll: Bool = false) async throws -> String {
-        guard try await isAllowed() else { return CalendarAccess.unaskedText }
+        guard try await isAllowed() else { return AccessStatus.unaskedText }
         let hidden = isAll ? hidden : hidden + CalendarList.hidden(store.calendars())
         let events = store.events(from: clock.now, to: clock.end(ofDay: days), hiding: hidden)
             .filter { $0.end > clock.now }
@@ -27,7 +27,7 @@ public struct Events {
     }
 
     public func calendars() async throws -> String {
-        guard try await isAllowed() else { return CalendarAccess.unaskedText }
+        guard try await isAllowed() else { return AccessStatus.unaskedText }
         let lists = store.calendars()
         let hidden = Set(CalendarList.hidden(lists))
         return Self.text(lists.map { $0.row(isHidden: hidden.contains($0.id)) })
@@ -47,7 +47,7 @@ public struct Events {
             let trimmed = words.trimmingCharacters(in: .whitespacesAndNewlines)
             throw SpotError.failed(1, "Openspot found no date in `\(trimmed)`. Add one, such as `tomorrow 9am`.")
         }
-        guard try await isAllowed() else { return CalendarAccess.unaskedText }
+        guard try await isAllowed() else { return AccessStatus.unaskedText }
         guard let calendar = store.defaultCalendar() else {
             throw SpotError.failed(1, "Openspot found no calendar for new events. Choose a default calendar in Calendar › Settings › General, then try again.")
         }

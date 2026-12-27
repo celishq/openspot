@@ -44,7 +44,7 @@ extension SpotsModel {
     }
 
     private func turnedOffItems(where isListed: (Spot) -> Bool) -> [HubListItem] {
-        lastScan.spots
+        loaded.result.spots
             .filter { $0.isOff && isListed($0) && isInHub($0) }
             .sorted { $0.comesBefore($1) }
             .map { spot in

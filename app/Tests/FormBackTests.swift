@@ -30,7 +30,7 @@ final class FormBackTests: PanelCase {
         try await wait("the first page") { self.model.transition.phase == .open && self.titles == ["New feed"] }
         model.runSelectedItem()
         try await wait("the form, landed") { self.model.form?.route == "new" && !self.model.isStepping }
-        let formRect = try XCTUnwrap(model.formRect)
+        let formRect = try XCTUnwrap(model.formPane.rect)
 
         model.cancelForm()
 

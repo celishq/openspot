@@ -128,7 +128,7 @@ extension SpotsModel {
 
     private func runShown(_ entry: Entry) {
         if openWaiting(entry) || openStackPage(of: entry) { return }
-        if content == .slash, entry.role == .command { return launch(entry, with: slash?.text ?? "") }
+        if searchPane.content == .slash, entry.role == .command { return launch(entry, with: searchPane.slash?.text ?? "") }
         run(seen: entry)
     }
 
@@ -165,7 +165,7 @@ extension SpotsModel {
 
     public func run(_ entry: Entry, in place: SheetPlace = .panel) {
         use(entry.spot.id)
-        missedSearch.drop()
+        searchPane.missed.drop()
         if entry.spot.id == SettingsBook.searchSpot.id, let item = entry.item {
             openSettings(at: SettingsBook.place(of: item))
             return

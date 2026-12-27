@@ -4,11 +4,11 @@ import OpenspotCore
 final class SpotEventStore: EventStore, @unchecked Sendable {
     private let store = EKEventStore()
 
-    func access() -> CalendarAccess {
-        CalendarAccess(of: .event)
+    func access() -> AccessStatus {
+        AccessStatus(of: .event)
     }
 
-    func ask() async -> CalendarAccess {
+    func ask() async -> AccessStatus {
         (try? await store.requestFullAccessToEvents()) == true ? .allowed : .denied
     }
 

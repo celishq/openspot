@@ -6,10 +6,10 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
     case clipboardRead = "clipboard-read"
     case account
 
-    static let renamed: [String: SpotUse] = ["browser": .open]
+    static let deprecatedWords: [String: SpotUse] = ["browser": .open]
 
     init?(word: String) {
-        guard let use = Self.renamed[word] ?? SpotUse(rawValue: word) else { return nil }
+        guard let use = Self.deprecatedWords[word] ?? SpotUse(rawValue: word) else { return nil }
         self = use
     }
 

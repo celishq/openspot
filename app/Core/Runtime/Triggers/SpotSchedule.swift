@@ -2,14 +2,15 @@ import Foundation
 
 public struct SpotSchedule: Equatable, Sendable {
     let file: KeptFile<[String: Date]>
-    private(set) var isRead = false
+    private var isRead = false
     private var last: [String: Date] = [:]
 
     init(file: URL?) {
         self.file = KeptFile(url: file)
     }
 
-    mutating func read() {
+    mutating func readOnce() {
+        guard !isRead else { return }
         isRead = true
         if let read = file.read(or: [:]) { last = read }
     }

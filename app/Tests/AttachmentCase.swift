@@ -84,7 +84,7 @@ class AttachmentCase: PanelCase {
     }
 
     var chips: [AttachmentChip] {
-        model.attachments.chips
+        model.attachments.stack.chips
     }
 
 }

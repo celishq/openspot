@@ -24,7 +24,7 @@ extension SpotsModel {
                 }
                 takeDesktop()
             } catch {
-                toast(.failure("Openspot could not save the desktop. \(Self.reason(error))"))
+                toast(.failure("Openspot could not save the desktop. \(SpotError.reason(of: error))"))
             }
         }
     }

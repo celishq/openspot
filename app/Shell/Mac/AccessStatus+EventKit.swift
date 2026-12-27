@@ -1,7 +1,7 @@
 import EventKit
 import OpenspotCore
 
-extension CalendarAccess {
+extension AccessStatus {
     init(of entity: EKEntityType) {
         switch EKEventStore.authorizationStatus(for: entity) {
         case .fullAccess: self = .allowed

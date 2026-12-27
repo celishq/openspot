@@ -139,7 +139,7 @@ extension SpotsModel {
 
     public func prepareForDrag() {
         incomingDrop.openedPanel = true
-        if park.isParked { park.state = .shown }
+        if sessions.park.isParked { sessions.park.state = .shown }
         followDrag()
         guard openSheetID != nil else { return }
         closeSheet(moving: false)
@@ -155,7 +155,7 @@ extension SpotsModel {
             closeSheet(moving: isShown)
             show(review)
         } catch {
-            toast(.failure(Self.reason(error)))
+            toast(.failure(SpotError.reason(of: error)))
         }
         return true
     }

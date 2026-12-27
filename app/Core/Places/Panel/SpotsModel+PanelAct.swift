@@ -34,7 +34,7 @@ extension SpotsModel {
             "route": flow.current?.route ?? "",
             "selected": openSheetID == nil ? selectedEntry?.id ?? "" : openItems?.selectedItem?.run ?? "",
             "menu": String(isMenuOpen),
-            "chips": String(attachments.chips.count),
+            "chips": String(attachments.stack.chips.count),
             "moving": String(transition.isMoving)
         ])
     }

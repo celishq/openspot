@@ -17,7 +17,7 @@ extension SpotRuns {
             try action.check.refuse(unknown: run.inputs.map(\.key) + (run.stdin.map { [$0] } ?? []))
             pipe = try run.pipe(for: action)
         } catch {
-            return .refused(Self.reason(error))
+            return .refused(SpotError.reason(of: error))
         }
         if let out = run.out, !action.outputs.contains(where: { $0.name == out }) {
             return .refused("\(name) has no output \(out). Its outputs are: \(action.outputs.map(\.name).joined(separator: ", ")).")
@@ -45,13 +45,13 @@ extension SpotRuns {
         do {
             inputs = try action.check.checked(await run.given(for: action))
         } catch {
-            return .refused(Self.reason(error))
+            return .refused(SpotError.reason(of: error))
         }
         let frame: Frame?
         do {
             frame = try await spotRun.answer(to: Message(name, inputs: inputs), key: "run:\(UUID().uuidString)", chain: chain, isPressed: call?.isByPerson ?? false, pipe: pipe)
         } catch {
-            return .failed(error as? SpotError ?? .fault(Self.reason(error)))
+            return .failed(error as? SpotError ?? .fault(SpotError.reason(of: error)))
         }
         guard let frame else { return .unanswered("\(run.name) stopped before it answered.") }
         if frame.isOut { return pipe?.output == nil ? .values(frame.outputs) : .piped(frame.outputs) }
@@ -86,17 +86,15 @@ extension SpotRuns {
 
     func join(of spot: Spot, and other: Spot) -> String? {
         guard !SpotReach(binding: spot).joins(SpotReach(binding: other)) else { return nil }
-        if !schedule.isRead { schedule.read() }
+        grants.schedule.readOnce()
         let key = SpotSchedule.key(joining: spot.id, and: other.id)
-        guard !schedule.isAllowed(key) else { return nil }
-        if joinAsks.insert(key).inserted { onJoin(spot, other) }
+        guard !grants.schedule.isAllowed(key) else { return nil }
+        if grants.asksForJoin(key) { onJoin(spot, other) }
         return "\(spot.name) and \(other.name) wait for you to let them work together, since together they can read your data and send it."
     }
 
     func allowJoin(of one: String, and other: String) {
-        if !schedule.isRead { schedule.read() }
-        schedule.allow(SpotSchedule.key(joining: one, and: other), at: clock.now())
-        schedule.write()
+        grants.allow(SpotSchedule.key(joining: one, and: other), at: clock.now())
     }
 
     func waitsInRun(_ id: String) -> Bool {
@@ -123,9 +121,5 @@ extension SpotRuns {
                 if run.spot.triggers.bindings.contains(heard), join(of: spot, and: run.spot) == nil { run.trigger(Message(heard.key, inputs: values), key: "\(Manifest.Triggers.table).\(heard.key)", isPressed: isByPerson, chain: chain) }
             }
         }
-    }
-
-    nonisolated static func reason(_ error: Error) -> String {
-        (error as? SpotError)?.reason ?? error.localizedDescription
     }
 }

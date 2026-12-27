@@ -5,7 +5,7 @@ struct SpotAttachmentStack: View {
     let model: SpotsModel
 
     var body: some View {
-        let attachments = model.attachments
+        let attachments = model.attachments.stack
         ZStack(alignment: .trailing) {
             ForEach(attachments.layout.places, id: \.chip.source) { place in
                 SpotAttachmentCard(icon: place.chip.icon, badge: attachments.isOn && place.chip.showsKind && (attachments.layout.isSpread || place.depth == 0) ? place.chip.value?.kind.badge : nil, isQuiet: !attachments.isOn, isLoading: place.chip.isLoading)
@@ -44,7 +44,7 @@ private struct AttachmentHide: ViewModifier {
 
     func body(content: Content) -> some View {
         content.animation(model.isShown ? SpotMotion.fade(isShown: true) : nil) {
-            $0.spotShown(!model.isAttachmentHidden)
+            $0.spotShown(!model.attachments.isHidden)
         }
     }
 }
@@ -53,7 +53,7 @@ private struct AttachmentHit: ViewModifier {
     let model: SpotsModel
 
     func body(content: Content) -> some View {
-        content.allowsHitTesting(!model.isAttachmentHidden)
+        content.allowsHitTesting(!model.attachments.isHidden)
     }
 }
 

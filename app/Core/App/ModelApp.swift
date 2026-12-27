@@ -132,12 +132,12 @@ public struct ModelApp: RunningApp {
     }
 
     public func searchSources() async -> [SearchSource] {
-        await model.searchSources
+        await model.searchPane.sources
     }
 
     public func changeSearch(_ change: SearchChange) async throws -> [SearchSource] {
         try await model.saveChange(change)
-        return await model.searchSources
+        return await model.searchPane.sources
     }
 
     public func aliases() async -> [AliasStanding] {

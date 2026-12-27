@@ -788,6 +788,7 @@ final class StoreTests: XCTestCase {
         let folder = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", root.path], folder: root.path)))()
         let missing = root.appendingPathComponent("missing").path
         let plain = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", missing], folder: root.path)))()
+        let empty = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", ""], folder: root.path)))()
 
         XCTAssertEqual(answer.code, 0, answer.errors)
         XCTAssertEqual(link.code, 0, link.errors)
@@ -795,6 +796,7 @@ final class StoreTests: XCTestCase {
         let opened = await app.opened
         XCTAssertEqual(opened, ["store source \(spot.path)", "store source https://example.com/clock.spot", "store source \(root.path)"])
         XCTAssertEqual(plain.code, 1)
+        XCTAssertEqual(empty.code, 1)
         XCTAssertEqual(plain.errors, "`\(missing)` is not a folder or a link. Give the path of a folder of spots or of one spot folder, an https link to one spot, or a GitHub link.\n")
     }
 }

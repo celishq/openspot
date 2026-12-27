@@ -13,8 +13,7 @@ struct RelaySpot: Equatable {
     }
 
     func find() -> URL? {
-        var isFolder: ObjCBool = false
-        return FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder) && isFolder.boolValue ? folder : nil
+        folder.isFolder() ? folder : nil
     }
 
     func readRevision() -> SpotRevision? {
@@ -23,6 +22,6 @@ struct RelaySpot: Equatable {
 
     func fetch(network: StoreNetwork?) async throws {
         guard let network else { throw ServerFault.noNetwork }
-        try await store.copy.get(listing.folder, network: network)
+        try await store.get(listing.folder, network: network)
     }
 }
