@@ -49,7 +49,7 @@ struct NewTabButton: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: Capsule())
+        .glass(in: Capsule(), interactive: true)
         .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
         .tip("New tab  ⌘T", below: true)
     }

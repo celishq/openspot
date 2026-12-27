@@ -1,6 +1,7 @@
 id = "optimize"
 main = "optimize"
-build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output optimize; rm -f .arm64 .x86_64"
+build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos15.0 main.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output optimize; rm -f .arm64 .x86_64"
+macos = "15"
 title = "Optimize"
 icon = "arrow.down.right.and.arrow.up.left"
 detail = "Make a picture smaller"

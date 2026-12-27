@@ -6,6 +6,7 @@ icon = "gauge.with.dots.needle.33percent"
 detail = "See what each spot costs"
 size = "wide"
 views = ["chart.swift"]
+macos = "15"
 places = ["card"]
 
 [uses]

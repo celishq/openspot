@@ -222,6 +222,7 @@ title = "Icon"
 icon = "paintbrush.pointed"
 detail = "Draw an icon for a spot"
 views = ["board.swift"]
+macos = "15"
 uses = { spots = "Changes the icon of a spot." }
 
 [scripts.icon.on]

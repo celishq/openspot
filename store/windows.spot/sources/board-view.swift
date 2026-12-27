@@ -191,7 +191,7 @@ private struct PointerGridView: NSViewRepresentable {
 private extension View {
     /// The glass of Openspot with its soft shadow, which stays outside the shape so the glass keeps its light.
     func raised(in shape: some Shape) -> some View {
-        glassEffect(.regular, in: shape)
+        glass(in: shape)
             .background {
                 shape
                     .fill(.black.opacity(0.15))
@@ -199,5 +199,13 @@ private extension View {
                     .mask { Rectangle().padding(-Look.margin).overlay { shape.blendMode(.destinationOut) }.compositingGroup() }
                     .allowsHitTesting(false)
             }
+    }
+
+    /// System glass, or a frosted material with a thin rim on macOS 15, which has no glass.
+    func glass(in shape: some Shape) -> some View {
+        if #available(macOS 26.0, *) {
+            return glassEffect(.regular, in: shape)
+        }
+        return background { shape.fill(.regularMaterial).overlay { shape.stroke(.primary.opacity(0.1), lineWidth: 0.5) } }
     }
 }
