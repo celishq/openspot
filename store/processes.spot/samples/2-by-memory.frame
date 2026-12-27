@@ -34,12 +34,6 @@ title=Tick
 box=app-1-peek
 role=peek
 parent=app-1
-class=flex-col gap-inner
-
-text=app-1-name
-parent=app-1-peek
-class=font-title truncate
-value=Xcode
 
 text=app-1-since
 parent=app-1-peek
@@ -137,12 +131,6 @@ title=Tick
 box=app-2-peek
 role=peek
 parent=app-2
-class=flex-col gap-inner
-
-text=app-2-name
-parent=app-2-peek
-class=font-title truncate
-value=node
 
 text=app-2-since
 parent=app-2-peek
@@ -222,12 +210,6 @@ title=Tick
 box=app-3-peek
 role=peek
 parent=app-3
-class=flex-col gap-inner
-
-text=app-3-name
-parent=app-3-peek
-class=font-title truncate
-value=Mail
 
 text=app-3-since
 parent=app-3-peek
@@ -307,12 +289,6 @@ title=Tick
 box=app-4-peek
 role=peek
 parent=app-4
-class=flex-col gap-inner
-
-text=app-4-name
-parent=app-4-peek
-class=font-title truncate
-value=Music
 
 text=app-4-since
 parent=app-4-peek

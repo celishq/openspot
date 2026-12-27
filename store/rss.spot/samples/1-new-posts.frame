@@ -28,17 +28,11 @@ selected=true
 box=i1-peek
 role=peek
 parent=i1
-class=flex-col gap-inner
 
 text=i1-head
 parent=i1-peek
 class=font-title
 value=A quieter way to plan your week
-
-text=i1-head-meta
-parent=i1-peek
-class=font-detail text-secondary
-value=Field Notes · 12m ago
 
 text=i1-body
 parent=i1-peek
@@ -56,17 +50,11 @@ data.link=https://smallshops.example.com/bakery
 box=i2-peek
 role=peek
 parent=i2
-class=flex-col gap-inner
 
 text=i2-head
 parent=i2-peek
 class=font-title
 value=The bakery that runs on a spreadsheet
-
-text=i2-head-meta
-parent=i2-peek
-class=font-detail text-secondary
-value=Small Shops Weekly · 1h ago
 
 text=i2-body
 parent=i2-peek
@@ -85,17 +73,11 @@ color=accent
 box=i3-peek
 role=peek
 parent=i3
-class=flex-col gap-inner
 
 text=i3-head
 parent=i3-peek
 class=font-title
 value=Release 4.2: faster sync and dark icons
-
-text=i3-head-meta
-parent=i3-peek
-class=font-detail text-secondary
-value=Tinker Blog · 3h ago
 
 text=i3-body
 parent=i3-peek
@@ -113,17 +95,11 @@ data.link=https://raildesk.example.com/leaves
 box=i4-peek
 role=peek
 parent=i4
-class=flex-col gap-inner
 
 text=i4-head
 parent=i4-peek
 class=font-title
 value=Why trains run late in the fall
-
-text=i4-head-meta
-parent=i4-peek
-class=font-detail text-secondary
-value=Rail Desk · 1d ago
 
 text=i4-body
 parent=i4-peek
@@ -142,17 +118,11 @@ color=accent
 box=i5-peek
 role=peek
 parent=i5
-class=flex-col gap-inner
 
 text=i5-head
 parent=i5-peek
 class=font-title
 value=On keeping a small workshop
-
-text=i5-head-meta
-parent=i5-peek
-class=font-detail text-secondary
-value=Long Essays
 
 box=foot
 class=card:hidden gap-inner pt-4

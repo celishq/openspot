@@ -34,8 +34,7 @@ app_rows() {
         printf "\nitem=%s\nparent=apps\ntitle=%s\ndetail=%s\nicon=%s\nchecked=%s\ndata.app=%s\nclose=false\n", row, text(name[key]), text(detail), text(icon[key]), (mark[key] == "ticked" ? "true" : "false"), text(key)
         printf "\nnumber=%s-use\nparent=%s\nvalue=%d\ndisplay=%s · %s\n", row, row, cpu[key], share(cpu[key]), size(kb[key])
         printf "\nbutton=press\nparent=%s\ntitle=%s\n", row, (mark[key] == "ticked" ? "Untick" : "Tick")
-        printf "\nbox=%s-peek\nrole=peek\nparent=%s\nclass=flex-col gap-inner\n", row, row
-        printf "\ntext=%s-name\nparent=%s-peek\nclass=font-title truncate\nvalue=%s\n", row, row, text(name[key])
+        printf "\nbox=%s-peek\nrole=peek\nparent=%s\n", row, row
         printf "\ntext=%s-since\nparent=%s-peek\nclass=font-detail text-secondary truncate\nvalue=%s\n", row, row, text(since(age[key]) (count[key] > 1 ? " · " count[key] " processes" : "") (folder[key] == "" ? "" : " · " folder[key]))
         series(row "-cpu", "CPU", share(cpu[key]), cpus[key], row "-peek")
         series(row "-memory", "Memory", size(kb[key]), sizes[key], row "-peek")
