@@ -14,6 +14,7 @@ public struct Peek: Equatable, Sendable {
     static let kinds: [BlockKind] = [.text, .number, .series, .picture]
     static let words = Set((kinds + [.box]).map(\.word))
     public static let variants: Set<Style.Variant> = [.peek]
+    private static let linkWordLines = 5
     static let textLimit = 16 << 10
 
     public let run: String
@@ -45,6 +46,10 @@ public struct Peek: Equatable, Sendable {
         self.look = look
         title = item.title
         caption = item.subtitle
+    }
+
+    public var wordLines: Int {
+        if case .link = look { Self.linkWordLines } else { 1 }
     }
 
     var isRead: Bool {

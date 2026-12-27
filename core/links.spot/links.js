@@ -180,23 +180,12 @@ async function icons(env, links) {
   return new Map(pages.map((page) => [page.url, page.icon]))
 }
 
-/** What Links keeps of a link beside its name, which Openspot draws under each peek. */
-function peek(link) {
-  const line = (name, value, look) => value && { text: `${link.id}-${name}`, value, class: look }
-  const lines = [
-    line("description", link.description, "line-clamp-8"),
-    line("address", link.url, "font-detail text-secondary line-clamp-4"),
-    line("folder", link.folder && `Folder: ${link.folder}`, "font-detail text-secondary"),
-  ]
-  return { box: `${link.id}-peek`, role: "peek", class: "flex-col gap-inner", children: lines.filter(Boolean) }
-}
-
-function row(link, icons, folder) {
-  const children = [peek(link)]
-  if (isPath(link.url)) return { item: link.id, title: link.title, detail: link.url, icon: link.url, children }
-  const detail = link.description || place(link.url)
-  const keywords = [place(link.url), brand(link.url), link.original, folder].filter((word) => word && word !== detail)
-  return { item: link.id, title: link.title, detail, hides: "reveal", keywords, icon: icons.get(link.url) || "link", url: link.url, children }
+function row(link, icons) {
+  const { id: item, title, url, folder } = link
+  if (isPath(url)) return { item, title, detail: url, icon: url, keywords: folder || undefined }
+  const detail = link.description || place(url)
+  const keywords = [place(url), brand(url), link.original, folder].filter((word) => word && word !== detail)
+  return { item, title, detail, hides: "reveal", keywords, icon: icons.get(url) || "link", url }
 }
 
 async function list(env) {
@@ -204,7 +193,7 @@ async function list(env) {
   const order = env.settings.order || own
   const kept = await icons(env, links)
   const rows = groups(links, order).flatMap(({ name, links }, index) => {
-    const items = links.map((link) => row(link, kept, name))
+    const items = links.map((link) => row(link, kept))
     if (!name) return items
     return [
       { text: `folder-${index}-head`, class: "font-section", value: name },

@@ -2,13 +2,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class LinksSpotTests: RepoSpotsCase {
-    @MainActor
-    private static func runs(of spot: Spot) -> SpotRuns {
-        let runs = SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers)
-        _ = runs.run(for: spot)
-        return runs
-    }
-
     func testLinksShowsTheIconThatOpenspotKeptForItsSite() async throws {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
@@ -37,9 +30,7 @@ final class LinksSpotTests: RepoSpotsCase {
     func testASaveReadsOnlyTheLinkItSaved() async throws {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
-            let data = folder.appendingPathComponent("home/.config/openspot/data/links")
-            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
-            try #"[{"id":"1","title":"Other","url":"https://other.test"}]"#.write(to: data.appendingPathComponent("links.json"), atomically: true, encoding: .utf8)
+            try self.keep(#"[{"id":"1","title":"Other","url":"https://other.test"}]"#, of: "links", in: folder)
 
             try await self.savedLink("https://icons.test", in: links)
 
@@ -71,8 +62,7 @@ final class LinksSpotTests: RepoSpotsCase {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
             let edit = try await action("edit", of: links)
-            let data = folder.appendingPathComponent("home/.config/openspot/data/links")
-            try #"[{"id":"1","title":"Site","url":"https://none.test"}]"#.write(to: data.appendingPathComponent("links.json"), atomically: true, encoding: .utf8)
+            try self.keep(#"[{"id":"1","title":"Site","url":"https://none.test"}]"#, of: "links", in: folder)
             let row = SpotItem(title: "Site", run: "1")
             let (form, page) = try await self.pushedForm(edit, of: links, item: row, in: folder)
             var draft = FormDraft(form: form)
@@ -283,9 +273,7 @@ final class LinksSpotTests: RepoSpotsCase {
     func testTheOrderFollowsTheSettingAndFoldersShowOnlyInYourOwn() async throws {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
-            let data = folder.appendingPathComponent("home/.config/openspot/data/links")
-            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
-            try #"[{"id":"1","title":"Old","url":"~/Old"},{"id":"2","title":"Mid","url":"~/Mid","folder":"Work","added":10,"used":90},{"id":"3","title":"New","url":"~/New","added":20}]"#.write(to: data.appendingPathComponent("links.json"), atomically: true, encoding: .utf8)
+            try self.keep(#"[{"id":"1","title":"Old","url":"~/Old"},{"id":"2","title":"Mid","url":"~/Mid","folder":"Work","added":10,"used":90},{"id":"3","title":"New","url":"~/New","added":20}]"#, of: "links", in: folder)
             for name in ["Old", "New"] { try FileManager.default.createDirectory(at: folder.appendingPathComponent("home/\(name)"), withIntermediateDirectories: true) }
 
             let own = try await self.titles(of: links, order: "Your order")
@@ -310,9 +298,7 @@ final class LinksSpotTests: RepoSpotsCase {
     func testAMovedLinkTakesItsNewPlaceAndTheFolderItLandsIn() async throws {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
-            let data = folder.appendingPathComponent("home/.config/openspot/data/links")
-            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
-            try #"[{"id":"1","title":"One","url":"~/1","folder":"Work"},{"id":"2","title":"Two","url":"~/2","folder":"Home"},{"id":"3","title":"Three","url":"~/3","folder":"Work"}]"#.write(to: data.appendingPathComponent("links.json"), atomically: true, encoding: .utf8)
+            try self.keep(#"[{"id":"1","title":"One","url":"~/1","folder":"Work"},{"id":"2","title":"Two","url":"~/2","folder":"Home"},{"id":"3","title":"Three","url":"~/3","folder":"Work"}]"#, of: "links", in: folder)
 
             try await links.perform("move", input: "input.openspot.item=1\ninput.openspot.before=2\n", timeout: 60)
             let crossed = try await self.titles(of: links, order: "Your order")
@@ -325,31 +311,30 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
 
-    func testAPeekShowsTheDescriptionTheAddressAndTheFolderOfALink() async throws {
+    func testAPeekShowsTheWholeAddressAndDescriptionOfAWebLink() async throws {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
-            let data = folder.appendingPathComponent("home/.config/openspot/data/links")
-            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
-            try #"[{"id":"1","title":"Refunds","url":"https://stripe.com/refunds?x=1","description":"Every refund","folder":"Work"},{"id":"2","title":"Downloads","url":"~/Downloads"}]"#.write(to: data.appendingPathComponent("links.json"), atomically: true, encoding: .utf8)
+            try self.keep(#"[{"id":"1","title":"Refunds","url":"https://stripe.com/refunds?x=1","description":"Every refund"}]"#, of: "links", in: folder)
 
-            for order in ["Your order", "Recently added"] {
-                let items = try await self.titles(of: links, order: order)
-                let web = try XCTUnwrap(items.first { $0.run == "1" })
-                let path = try XCTUnwrap(items.first { $0.run == "2" })
+            let items = try await links.items(timeout: 60).items
+            let peek = try XCTUnwrap(items.first.flatMap(Peek.init(item:)))
 
-                XCTAssertEqual(self.peekWords(of: web), ["Every refund", "https://stripe.com/refunds?x=1", "Folder: Work"], order)
-                XCTAssertEqual(self.peekWords(of: path), ["~/Downloads"], order)
-                XCTAssertEqual(Thing(row: web)?.payload, .url("https://stripe.com/refunds?x=1"))
-                XCTAssertNil(Thing(row: path))
-                for item in [web, path] {
-                    guard case .blocks = Peek(item: item)?.look else { return XCTFail("no drawn peek for \(item.title)") }
-                }
-            }
+            XCTAssertEqual(peek.look, .link("https://stripe.com/refunds?x=1", host: "stripe.com"))
+            XCTAssertEqual(peek.caption, "Every refund")
+            XCTAssertGreaterThan(peek.wordLines, 1)
         }
     }
 
-    private func peekWords(of item: SpotItem) -> [String] {
-        item.peek.compactMap { $0.value("text") == nil ? nil : $0.value("value") }
+    func testALinkOrAFolderIsFoundByItsOwnFolderInEachOrder() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            try self.keep(#"[{"id":"1","title":"Refunds","url":"https://stripe.com/refunds","folder":"Work"},{"id":"2","title":"Papers","url":"~/Papers","folder":"Work"}]"#, of: "links", in: folder)
+
+            for order in ["Your order", "Recently added", "Recently used"] {
+                let items = try await self.titles(of: links, order: order)
+                XCTAssertEqual(items.map { $0.keywords.contains("Work") }, [true, true], order)
+            }
+        }
     }
 
     func testLinksRefusesALinkWithSpaces() async throws {
