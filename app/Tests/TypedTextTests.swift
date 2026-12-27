@@ -48,6 +48,17 @@ final class TypedTextTests: PanelCase {
         XCTAssertEqual(model.visible.map { $0.item?.typed }, ["one two"])
     }
 
+    func testANameWithTextAfterItShowsAboveTheAnswersThatStandInForAMiss() async throws {
+        try script("store", toml: "title = 'Store'\n[on]\nsearch = true", "printf 'item=look\\ntitle=Look in the Store\\n'")
+        try await open()
+        model.changeSearch(.order(["links", SpotsModel.otherSources, "store"]))
+
+        model.query = "github one"
+
+        try await wait("the answer") { self.model.visible.contains { $0.id == "store\nlook" } }
+        XCTAssertEqual(model.visible.map(\.id), ["links\nhub", "store\nlook"])
+    }
+
     func testAnItemThatTakesNoTextIsNotFoundByTextAfterItsNameOrAlias() async throws {
         try await open()
 
