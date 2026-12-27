@@ -183,14 +183,14 @@ final class SleepEventsTests: SpotRunsCase {
     func testTheMacIsWatchedForSleepOnlyWhileASpotListsOneOfItsEvents() throws {
         try listening("[on]\n\"openspot.mac.wake\" = true")
         XCTAssertEqual(mac.watches.last?.watches(EventName.macWake), true)
-        XCTAssertTrue(runs.watchesSleep)
+        XCTAssertTrue(runs.sleep.isWatched)
 
         try script(toml: "[on]\n\"openspot.panel.open\" = true")
         _ = try scanned()
         runs.watchMac()
 
         XCTAssertEqual(mac.watches.last?.watches(EventName.macWake), false)
-        XCTAssertFalse(runs.watchesSleep)
+        XCTAssertFalse(runs.sleep.isWatched)
     }
 
     func testASpotThatListsTheSleepWithoutPowerIsRefused() throws {

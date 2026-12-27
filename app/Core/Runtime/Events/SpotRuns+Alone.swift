@@ -16,10 +16,10 @@ extension SpotRuns {
                 continue
             }
             let message = ScriptEntry.event(name).message(value.map { [$0] } ?? [])
-            let hold = holds ? sleepHold : nil
+            let hold = holds ? sleep.hold : nil
             hold?.waiting += 1
             sheet.trigger(message, key: name) { [weak self, weak sheet] _ in
-                if let hold { self?.release(hold) }
+                if let hold { self?.sleep.release(hold) }
                 if sheet?.isWanted == true { sheet?.showOnce() }
             }
         }

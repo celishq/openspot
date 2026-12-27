@@ -2187,6 +2187,7 @@
 		CC8AA514A30A2DBF6DEAE5E5 /* FoundUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B223F21D5076ED12EB54CAF2 /* FoundUpdate.swift */; };
 		CC9BFFD376BE90EE18804B71 /* View+SettingsTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A82D4135063917F6257BDECF /* View+SettingsTarget.swift */; };
 		CCAB3A8B8DE228D1F4BCF94D /* Date+Day.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E16A984370635EAE521675C /* Date+Day.swift */; };
+		CCAD13DD3D4876245BD8C6FF /* MacSleep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0624E088792631640B212DE6 /* MacSleep.swift */; };
 		CCB6949ED893DAC0517C7375 /* OpenspotApp+PanelTransaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = A93F95B87AC1289A021BE619 /* OpenspotApp+PanelTransaction.swift */; };
 		CCCD368C4C2FDC15FD2E8FA0 /* EmptySearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B604254C90EF7E19ECF6085B /* EmptySearchTests.swift */; };
 		CCF9EB81292CEE022FBCBE5D /* LinksSpotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 422F920EDC6604D8738E717C /* LinksSpotTests.swift */; };
@@ -2944,6 +2945,7 @@
 		060A57E4157479DCB3F2803D /* TextCursor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextCursor.swift; sourceTree = "<group>"; };
 		060D8BBD721D1A31A4FBC76B /* WindowKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowKind.swift; sourceTree = "<group>"; };
 		0619178CE403267BE3874B21 /* SpotCountdownSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotCountdownSchedule.swift; sourceTree = "<group>"; };
+		0624E088792631640B212DE6 /* MacSleep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSleep.swift; sourceTree = "<group>"; };
 		062C7B96CAF3B26A957E179A /* Failure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Failure.swift; sourceTree = "<group>"; };
 		0638A2D0BEE9E3DC33827FC3 /* ImageCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageCode.swift; sourceTree = "<group>"; };
 		063A0F80F674690E908E7190 /* AccountChopRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountChopRows.swift; sourceTree = "<group>"; };
@@ -9625,6 +9627,7 @@
 				62FF4C844919F6BE5D63EAD0 /* InstallGrant.swift */,
 				3BE0A883090D43A7A579ECB8 /* LoadSample.swift */,
 				0BFAE45DB4CFB6DEEBA2F0BE /* MacEvents.swift */,
+				0624E088792631640B212DE6 /* MacSleep.swift */,
 				5A2CB717412EE06805564B7C /* MacWatch.swift */,
 				BB318ACC91996B2AFC4236A7 /* PowerSample.swift */,
 				195D39B8F10AA55FE80B744F /* SearchRowsInput.swift */,
@@ -10717,6 +10720,7 @@
 				E79488FB4FD1316BF93A2267 /* MacReminders.swift in Sources */,
 				704B5A889087D37B40BDECAB /* MacScreen.swift in Sources */,
 				9E56AD2D3E0C72ABFA6F85D0 /* MacService.swift in Sources */,
+				CCAD13DD3D4876245BD8C6FF /* MacSleep.swift in Sources */,
 				3791F0BDDC1AF37B0E0C7CF9 /* MacTranslation.swift in Sources */,
 				BDE7BAA10385E8E119B3E0BD /* MacWatch.swift in Sources */,
 				88736141D7B5F0913EB1F858 /* MacWindow.swift in Sources */,
