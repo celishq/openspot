@@ -1,7 +1,7 @@
 import Foundation
 import JavaScriptCore
+@testable import OpenspotCore
 
-/// The calculator of calculator.js, loaded into JavaScriptCore, with a clock in Berlin at Wed 11 Nov 2026 14:05.
 final class Calculator {
     static let now = 1_794_402_300_000.0
     static let rates = #"{"date":"2026-11-10","usd":{"usd":1,"eur":0.8973,"uah":45.4772,"jpy":153.2,"gbp":0.76,"apr":29.15,"btc":0.0000135794951796}}"#
@@ -15,7 +15,6 @@ final class Calculator {
         var color: String?
         var status: String?
 
-        /// The lines of the answer as the old command printed them, such as item=14, title=14 and detail=2 × (3 + 4).
         var text: String {
             if let status { return "status=\(status)\n" }
             return [("item", item), ("title", title), ("detail", detail), ("unit", unit), ("rates", rates), ("color", color)]
@@ -28,21 +27,15 @@ final class Calculator {
         let asks: Int
     }
 
-    static let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["CALCULATOR_SPOT"] ?? FileManager.default.currentDirectoryPath)
-
     private let context: JSContext
 
     init() throws {
         context = JSContext()
-        var failure: String?
-        context.exceptionHandler = { _, value in failure = value?.toString() }
         let read: @convention(block) (String) -> String = { words in
-            DateRead.block(of: words, now: Date(timeIntervalSince1970: Self.now / 1000), zone: TimeZone(identifier: "Europe/Berlin")!).replacingOccurrences(of: "\n$", with: "", options: .regularExpression)
+            DateCall.block(of: words, now: Date(timeIntervalSince1970: Self.now / 1000), zone: TimeZone(identifier: "Europe/Berlin")!, languages: ["en"], locale: Locale(identifier: "en_US"))
         }
         context.setObject(read, forKeyedSubscript: "dateRead" as NSString)
-        let text = try String(contentsOf: Self.folder.appendingPathComponent("calculator.js"), encoding: .utf8)
-            .replacingOccurrences(of: "export default", with: "globalThis.handlers =")
-        context.evaluateScript(text)
+        try SpotScript.load("calculator", into: context)
         context.evaluateScript("""
         var checked = ""
         function check(text, locale, zone, currency, rates, failure) {
@@ -55,10 +48,9 @@ final class Calculator {
           } }).then((answer) => { checked = JSON.stringify({ answer, asks }) })
         }
         """)
-        if let failure { throw NSError(domain: "Calculator", code: 1, userInfo: [NSLocalizedDescriptionKey: failure]) }
+        if let exception = context.exception { throw SpotError.fault("calculator.js: \(exception)") }
     }
 
-    /// The answer to a text, and how many times it asked for the rates.
     func solve(_ text: String, locale: String = "en-US", zone: String = "Europe/Berlin", currency: String = "USD", rates: String? = nil, failure: String = "offline") -> (answer: Answer?, asks: Int) {
         context.objectForKeyedSubscript("check").call(withArguments: [text, locale, zone, currency, rates ?? NSNull(), failure])
         let json = context.objectForKeyedSubscript("checked").toString() ?? ""
@@ -66,7 +58,6 @@ final class Calculator {
         return (result?.answer, result?.asks ?? 0)
     }
 
-    /// A value the script computes, such as a call of one of its functions.
     func evaluate(_ script: String) -> JSValue? {
         context.evaluateScript(script)
     }

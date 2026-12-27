@@ -1,6 +1,6 @@
 import XCTest
 
-final class CalculatorTests: XCTestCase {
+final class CalculatorScriptTests: XCTestCase {
     private var calculator: Calculator!
 
     override func setUpWithError() throws {

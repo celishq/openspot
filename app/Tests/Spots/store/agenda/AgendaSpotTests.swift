@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class AgendaExampleTests: RepoSpotsCase {
+final class AgendaSpotTests: RepoSpotsCase {
     private var now = Date()
 
     override func setUp() async throws {

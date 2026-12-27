@@ -43,7 +43,7 @@
   `make samples` writes the samples of each spot of `store/` and `admin/` that has a recipe, such as `store/words.spot/tests/samples.sh`, from what the spot prints
   for each made-up state, and `SpotSamplesTests` fails when they differ. The recipe of a signed spot stays in
   `scripts/samples/` until its next version, since a move changes what was signed.
-  The tests of a store spot are in `app/Tests/Store/<id>/`. `make store-sign` runs those of each spot it is about to sign,
+  [Checks](core/AGENTS.md#checks) says where the tests of a store spot are. `make store-sign` runs those of each spot it is about to sign,
   and signs nothing when one fails. `make verify` and a release skip them.
 - `examples/` holds spots that show a feature, such as a view. The app does not ship them, and a test checks them.
   `make examples` copies them into the spots of a Debug build.
@@ -368,7 +368,7 @@ interaction.
 
 ```sh
 make verify                # the checks in scripts/check-*.sh, then the XCTest suite, with test classes in parallel
-make test T=SpotRunsTests  # one test class, while you work on it
+make test T=SpotRunsTests  # one test class, or a list of them, while you work on it
 make store-test S=windows  # the tests of one store spot, or of each one with no S, which make verify skips
 make perf N=3              # times a Release sheet that opens and closes 20 times, 3 runs; ACTION picks another motion
 make memory N=3           # reads the footprint of a Release app at idle, with Manage, at Settings and at the Store, and the Playground open and closed, then with the panel and each panel sheet opened hidden, 3 runs; fails when the last window close is over BUDGET MB (75)
