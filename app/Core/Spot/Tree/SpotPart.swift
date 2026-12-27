@@ -86,7 +86,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public let isTick: Bool
     public let isMultiline: Bool
     public let isSelectable: Bool
-    let act: PeekAct?
+    let act: BlockAct?
     let carried: [TextBlock.Field]
 
     public struct NumberPiece: Equatable, Sendable {
@@ -107,7 +107,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         key = kind == .hotkey ? nil : block.value("shortcut").flatMap(ActionKey.init(text:))
         asksToRecord = kind == .hotkey && block.flag("recording") == true
         isSelectable = BlockKind.isSelectable(block)
-        act = PeekAct(block: block)
+        act = BlockAct(block: block)
         after = AfterPress(close: block.flag("close"), act: act, else: kind.presses || isSelectable && kind.word != BlockKind.field.word ? .close : .stay)
         wait = block.value("wait")
         let style = style.resolved(for: [.sheet])

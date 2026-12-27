@@ -112,8 +112,8 @@ public struct SpotItem: Equatable, Sendable {
         return item
     }
 
-    var act: PeekAct? {
-        PeekAct(block: TextBlock(fields: fields))
+    var act: BlockAct? {
+        BlockAct(block: TextBlock(fields: fields))
     }
 
     var carried: [TextBlock.Field] {
@@ -122,7 +122,7 @@ public struct SpotItem: Equatable, Sendable {
 
     init?(block: TextBlock, kind: BlockKind, section: String?) {
         guard let run = block.value(kind.word) else { return nil }
-        let act = PeekAct(block: block)
+        let act = BlockAct(block: block)
         let hides = block.values(ItemKey.hides)
         let records = kind == .hotkey
         let control = kind == .item ? block.children.first { Self.isControl($0) && $0.value(ViewNode.parentKey) == run } : nil
@@ -170,7 +170,7 @@ public struct SpotItem: Equatable, Sendable {
     }
 
     private static func fields(of block: TextBlock) -> [TextBlock.Field] {
-        block.fields.dropFirst().filter { $0.key.hasPrefix(TextBlock.dataPrefix) || $0.key == PeekAct.key || Thing.rowKeys.contains($0.key) }
+        block.fields.dropFirst().filter { $0.key.hasPrefix(TextBlock.dataPrefix) || $0.key == BlockAct.key || Thing.rowKeys.contains($0.key) }
     }
 
     public var symbol: String? {

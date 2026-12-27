@@ -10,7 +10,7 @@ extension SpotRuns {
 
     private static func fixes(of spot: Spot) -> [TextBlock] {
         let button = { (id: String, title: String, verb: String) in
-            TextBlock(fields: [.init(key: BlockKind.button.word, value: id), .init(key: ViewNode.parentKey, value: "fix"), .init(key: "title", value: title), .init(key: PeekAct.key, value: "spot \(verb) \(spot.id)")])
+            TextBlock(fields: [.init(key: BlockKind.button.word, value: id), .init(key: ViewNode.parentKey, value: "fix"), .init(key: "title", value: title), .init(key: BlockAct.key, value: "spot \(verb) \(spot.id)")])
         }
         return [BoxRole.peek.box("fix"), button("prompt", "Copy prompt for AI", "prompt"), button("edit", "Edit", "edit")]
     }

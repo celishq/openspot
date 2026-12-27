@@ -406,7 +406,7 @@ final class Timeline: Sendable {
         let old = peek.first?.value(BlockKind.peek.word)
         let new = "peek-\(id)"
         let head = BoxRole.peek.box(new, [(ViewNode.parentKey, id)] + (peek.first?.fields.dropFirst().filter { $0.key != ViewNode.parentKey && $0.key != BoxRole.key }.map { ($0.key, $0.value) } ?? []))
-        let parts = peek.dropFirst().filter { $0.fields.first?.key != BlockKind.button.word || !$0.values(PeekAct.key).isEmpty || Self.holdsGroup($0, in: peek) }.map { block in
+        let parts = peek.dropFirst().filter { $0.fields.first?.key != BlockKind.button.word || !$0.values(BlockAct.key).isEmpty || Self.holdsGroup($0, in: peek) }.map { block in
             TextBlock(fields: block.fields.map { field in
                 if field.key == ViewNode.parentKey, field.value == old { return .init(key: field.key, value: new) }
                 if field.key == "value", block.fields.first?.key == BlockKind.picture.word, field.value.hasPrefix("/") { return .init(key: field.key, value: keep(field.value, in: place).path) }

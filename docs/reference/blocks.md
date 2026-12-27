@@ -234,8 +234,9 @@ value=Milk, bread, eggs and tea
 ```
 
 With no peek of its own, an item's peek shows its whole `text`, the link and host of `url`, the image or thumbnail of
-`file`, or the colour of `icon=#rrggbb`, with `title` and `detail` under it. A `.mov`, `.mp4` or `.m4v` plays muted on a
-loop once the peek is open, and `⌘K` pauses it.
+`file`, or the colour of `icon=#rrggbb`, with `title` and `detail` under it, on up to five lines each for a `url`
+and on one line each for the others. A `.mov`, `.mp4` or `.m4v` plays muted on a loop once the peek is open, and `⌘K`
+pauses it.
 
 ### What a press runs
 

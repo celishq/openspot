@@ -143,22 +143,6 @@ class RepoSpotsCase: XCTestCase {
         """
     }
 
-    static func slowChanges(in folder: URL) throws {
-        try """
-        #!/bin/sh
-        case "$*" in
-          *'. + '*|*'map('*)
-            /usr/bin/jq "$@" || exit
-            touch '\(folder.path)/changing.'$$
-            n=0
-            while [ "$(ls '\(folder.path)' | grep -c '^changing\\.')" -lt 2 ] && [ $n -lt 50 ]; do sleep 0.02; n=$((n + 1)); done
-            ;;
-          *) exec /usr/bin/jq "$@" ;;
-        esac
-
-        """.writeScript(to: folder.appendingPathComponent("tools/jq"))
-    }
-
     static func fakeGh(answer: String) -> String {
         """
         [ -f '\(answer)' ] && { cat '\(answer)'; exit 0; }
@@ -184,6 +168,19 @@ class RepoSpotsCase: XCTestCase {
         echo "$url" >> '\(log)'
         exit 22
         """
+    }
+
+    func keep(_ json: String, of id: String, in folder: URL) throws {
+        let data = folder.appendingPathComponent("home/.config/openspot/data/\(id)")
+        try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+        try json.write(to: data.appendingPathComponent("\(id).json"), atomically: true, encoding: .utf8)
+    }
+
+    @MainActor
+    static func runs(of spot: Spot) -> SpotRuns {
+        let runs = SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers)
+        _ = runs.run(for: spot)
+        return runs
     }
 
     func savedLink(_ url: String, in links: Spot) async throws {

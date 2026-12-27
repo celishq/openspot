@@ -48,7 +48,7 @@ extension SpotRun {
         press(picking(item), then: answered)
     }
 
-    func perform(_ act: PeekAct) {
+    func perform(_ act: BlockAct) {
         act.perform(on: runs.api, by: spot) { [weak self] in self?.failure = $0 }
     }
 

@@ -33,10 +33,10 @@ final class SnippetsSpotTests: RepoSpotsCase {
         let snippets = try shipped("Snippets")
         try await withPrivateHome { folder in
             try await Self.add("A", "one", to: snippets)
-            try "#!/bin/sh\ncase \"$*\" in *'. + '*|*'map('*) echo 'jq: broken' >&2; exit 5 ;; esac\nexec /usr/bin/jq \"$@\"\n".writeScript(to: folder.appendingPathComponent("tools/jq"))
+            FileManager.default.createFile(atPath: folder.appendingPathComponent("write-fails").path, contents: nil)
             let run = try self.read("selected", in: folder).trimmingCharacters(in: .newlines)
 
-            for (word, input) in [("new", "input.title=B\ninput.content=two\n"), ("save", "input.text=two\n"), ("edit", "input.openspot.item=\(run)\ninput.title=B\ninput.content=two\n"), ("delete", "input.openspot.item=\(run)\n")] {
+            for (word, input) in [("new", "input.title=B\ninput.content=two\n"), ("save", "input.text=two\n"), ("edit", "input.openspot.item=\(run)\ninput.title=B\ninput.content=two\n"), ("move", "input.openspot.item=\(run)\ninput.openspot.after=\(run)\n"), ("delete", "input.openspot.item=\(run)\n")] {
                 do {
                     try await snippets.perform(word, input: input, timeout: 60)
                     XCTFail("\(word) did not fail")
@@ -70,10 +70,10 @@ final class SnippetsSpotTests: RepoSpotsCase {
         let snippets = try shipped("Snippets")
         try await withPrivateHome { folder in
             try await Self.add("A", "one", to: snippets)
-            try Self.slowChanges(in: folder)
+            let runs = await Self.runs(of: snippets)
 
-            async let first: Void = Self.add("B", "two", to: snippets)
-            async let second: Void = Self.add("C", "three", to: snippets)
+            async let first = runs.answer(of: snippets, "new", input: "input.title=B\ninput.content=two\n", limit: 60)
+            async let second = runs.answer(of: snippets, "new", input: "input.title=C\ninput.content=three\n", limit: 60)
             _ = try await (first, second)
 
             let kept = try await self.titles(of: snippets)
@@ -116,24 +116,6 @@ final class SnippetsSpotTests: RepoSpotsCase {
                 XCTAssertEqual(form.fields.map { $0.required == true }, [true, false])
                 XCTAssertEqual(FormDraft(form: form).values["content"] ?? "", input.isEmpty ? "" : "hello there")
             }
-        }
-    }
-
-    func testAReadStartsOnlyJq() async throws {
-        let snippets = try shipped("Snippets")
-        try await withPrivateHome { folder in
-            let new = try await action("new", of: snippets)
-            let (form, page) = try await self.pushedForm(new, of: snippets, item: nil, in: folder)
-            var draft = FormDraft(form: form)
-            draft.set("A", for: "title")
-            draft.set("B", for: "content")
-            _ = try await snippets.submit(new, item: nil, draft: draft, page: page, timeout: 60)
-            try "#!/bin/sh\necho cat >> '\(folder.path)/started'\nexec /bin/cat \"$@\"\n".writeScript(to: folder.appendingPathComponent("tools/cat"))
-
-            let items = try await snippets.items(timeout: 60).items
-
-            XCTAssertEqual(items.map(\.title), ["A"])
-            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("started").path))
         }
     }
 
@@ -222,6 +204,51 @@ final class SnippetsSpotTests: RepoSpotsCase {
             let saved = try await snippets.items(timeout: 60).items
             XCTAssertEqual(saved.map(\.title), ["Dear Ann, thanks"])
             XCTAssertEqual(saved.map(\.subtitle), [" Dear Ann, thanks"])
+        }
+    }
+
+    func testAPeekShowsTheWholeTextOfASnippet() async throws {
+        let snippets = try shipped("Snippets")
+        let text = "Say \"héllo\" \\ now\n\tthen $HOME\n" + String(repeating: "word ", count: 600)
+        try await withPrivateHome { folder in
+            try self.keep(Self.json([["id": "1", "title": "Hello", "content": text]]), of: "snippets", in: folder)
+
+            let frame = try await snippets.items(timeout: 60)
+
+            XCTAssertEqual(frame.errors, [])
+            XCTAssertEqual(Peek(item: try XCTUnwrap(frame.items.first))?.look, .text(text))
+        }
+    }
+
+    func testAMovedSnippetTakesItsNewPlace() async throws {
+        let snippets = try shipped("Snippets")
+        try await withPrivateHome { folder in
+            try self.keep(Self.json(["A", "B", "C"].map { ["id": $0, "title": $0, "content": $0] }), of: "snippets", in: folder)
+            let frame = try await snippets.items(timeout: 60)
+            XCTAssertEqual(frame.reorderAction, "move")
+
+            for (input, order) in [("item=A\ninput.openspot.after=C", ["B", "C", "A"]), ("item=A\ninput.openspot.before=C", ["B", "A", "C"]), ("item=A\ninput.openspot.before=gone", ["B", "A", "C"]), ("item=gone\ninput.openspot.before=A", ["B", "A", "C"])] {
+                try await snippets.perform("move", input: "input.openspot.\(input)\n", timeout: 60)
+                let moved = try await self.titles(of: snippets)
+                XCTAssertEqual(moved, order, input)
+            }
+        }
+    }
+
+    private static func json(_ snippets: [[String: String]]) throws -> String {
+        String(decoding: try JSONSerialization.data(withJSONObject: snippets), as: UTF8.self)
+    }
+
+    func testAnEditOrABlankSaveOfNoSnippetChangesNothing() async throws {
+        let snippets = try shipped("Snippets")
+        try await withPrivateHome { folder in
+            try self.keep(Self.json([["id": "A", "title": "A", "content": "one"]]), of: "snippets", in: folder)
+
+            try await snippets.perform("save", input: "input.text= \\n \n", timeout: 60)
+            try await snippets.perform("edit", input: "input.openspot.item=gone\ninput.content=two\n", timeout: 60)
+
+            let kept = try await self.titles(of: snippets)
+            XCTAssertEqual(kept, ["A"])
         }
     }
 
