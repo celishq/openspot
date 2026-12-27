@@ -224,23 +224,23 @@ public struct Config: Equatable, Sendable {
         Self.undoTimes.first { $0.name == undoWithin }?.seconds ?? Self.undoTimes[0].seconds
     }
 
-    public mutating func set(undoWithin name: String) {
-        undoWithin = name
-        kept.set(AppSetting.undo.rawValue, to: .string(name))
-    }
-
-    public mutating func set(registries domains: [String]) {
-        registries = domains
-        kept.set(AppSetting.registries.rawValue, to: .strings(domains))
-    }
-
-    public mutating func set(stores: [StoreAddress]) {
-        self.stores = stores
-    }
-
-    public mutating func set(channelsServer address: String?) {
-        channelsServer = address
-        if let address { kept.set(AppSetting.channelsServer.rawValue, to: .string(address)) } else { kept.remove(AppSetting.channelsServer.rawValue) }
+    public mutating func set(_ value: AppValue) {
+        switch value {
+        case .restore(let name):
+            restoreWithin = name
+            kept.set(AppSetting.restore.rawValue, to: .string(name))
+        case .undo(let name):
+            undoWithin = name
+            kept.set(AppSetting.undo.rawValue, to: .string(name))
+        case .registries(let domains):
+            registries = domains
+            kept.set(AppSetting.registries.rawValue, to: .strings(domains))
+        case .stores(let stores):
+            self.stores = stores
+        case .channelsServer(let address):
+            channelsServer = address
+            if let address { kept.set(AppSetting.channelsServer.rawValue, to: .string(address)) } else { kept.remove(AppSetting.channelsServer.rawValue) }
+        }
     }
 
     var authorizedSpotServers: Set<AuthorizedHost> {
@@ -253,11 +253,6 @@ public struct Config: Equatable, Sendable {
 
     mutating func forget(spotServer host: AuthorizedHost) {
         spotServers.removeAll { $0.host == host }
-    }
-
-    public mutating func set(restoreWithin name: String) {
-        restoreWithin = name
-        kept.set(AppSetting.restore.rawValue, to: .string(name))
     }
 
     mutating func change(search work: (inout SearchChoices) -> Void) {

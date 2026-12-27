@@ -12,11 +12,7 @@ public enum SettingCall: NounCall {
     case appKey(name: String, key: String?)
     case turn(AppSwitch, isOn: Bool)
     case theme(String)
-    case restore(String)
-    case undo(String)
-    case registries([String])
-    case stores([StoreAddress])
-    case channelsServer(String?)
+    case app(AppValue)
     case alias(spot: String, word: String?)
 
     static let noun = CommandNoun("setting", verbs: [
@@ -99,37 +95,13 @@ public enum SettingCall: NounCall {
         case .panelKey, .fixKey:
             guard let value else { return CallFault.refused("`\(key)` needs a key, such as `openspot setting set --spot openspot \(key) ctrl+space`.") }
             return changing(.appKey(name: key, key: value), "sets a key of your Mac")
-        case .restore:
-            guard let value, Config.restoreTimes.contains(where: { $0.name == value }) else {
-                return CallFault.refused("`restore-within` takes \(Config.restoreTimes.map { "`\($0.name)`" }.joined(separator: ", ")), such as `openspot setting set --spot openspot restore-within \"5 minutes\"`.")
+        default: break
+        }
+        if let app, let rule = AppValue.rule(of: app) {
+            guard let set = AppValue(value, of: app) else {
+                return CallFault.refused("`\(key)` takes \(rule.takes), such as `openspot setting set --spot openspot \(key) \(rule.example)`.")
             }
-            return changing(.restore(value), "changes how the panel opens")
-        case .undo:
-            guard let value, Config.undoTimes.contains(where: { $0.name == value }) else {
-                return CallFault.refused("`undo-within` takes \(Config.undoTimes.map { "`\($0.name)`" }.joined(separator: ", ")), such as `openspot setting set --spot openspot undo-within \"20 seconds\"`.")
-            }
-            return changing(.undo(value), "changes how long an action waits for Undo")
-        case .registries:
-            let domains = (value ?? "").split(whereSeparator: { $0 == "," || $0.isWhitespace }).map(String.init)
-            guard domains.allSatisfy(AccountHandle.isDomain) else {
-                return CallFault.refused("`registries` takes domains split by commas, such as `openspot setting set --spot openspot registries \"openspot.sh, example.com\"`.")
-            }
-            return changing(.registries(domains), "changes where handles are checked")
-        case .stores:
-            let texts = (value ?? "").split(whereSeparator: { $0 == "," || $0.isNewline }).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-            let stores = texts.compactMap(StoreAddress.init(text:))
-            guard stores.count == texts.count else {
-                return CallFault.refused("`stores` takes stores split by commas, each a relay and a Blossom server, such as `openspot setting set --spot openspot stores \"wss://relay.example.com https://blossom.example.com\"`.")
-            }
-            return changing(.stores(stores), "changes where the Store finds spots")
-        case .channelsServer:
-            let address = value.flatMap { $0.isEmpty ? nil : $0 }
-            guard let address else { return changing(.channelsServer(nil), "changes where new channels take messages") }
-            guard let api = ServerAddress.api(address) else {
-                return CallFault.refused("`channels-server` takes an https address, or an http address on localhost, such as `openspot setting set --spot openspot channels-server api.example.com`.")
-            }
-            return changing(.channelsServer(api), "changes where new channels take messages")
-        case .login, .autoUpdate, .link, .agentAccess, .slow, nil: break
+            return changing(.app(set), set.act)
         }
         if let toggle = app?.toggle { return on(toggle.act) { .turn(toggle, isOn: $0) } }
         if let place = SpotPlace(key: key), place.isSetting, !place.onlyHides {
@@ -156,7 +128,7 @@ public enum SettingCall: NounCall {
         switch self {
         case .get(let spot, _), .set(let spot, _, _), .remove(let spot, _), .list(let spot?, _), .change(let spot, _), .place(let spot, _, _), .key(let spot, _, _), .panelShortcut(let spot, _), .alias(let spot, _): .one(spot)
         case .list(nil, _): .every
-        case .appKey, .turn, .theme, .restore, .undo, .registries, .stores, .channelsServer: .none
+        case .appKey, .turn, .theme, .app: .none
         }
     }
 
@@ -176,9 +148,7 @@ public enum SettingCall: NounCall {
         case .turn(let toggle, _): CallRule(use: .app, used: toggle.used)
         case .alias: CallRule(use: .app, used: "changed an alias")
         case .theme: CallRule(use: .app, used: "switched the theme")
-        case .registries: CallRule(use: .app, used: "changed the handle registries")
-        case .stores: CallRule(use: .app, used: "changed the stores")
-        case .channelsServer: CallRule(use: .app, used: "changed where new channels take messages")
+        case .app(let value): value.used.map { CallRule(use: .app, used: $0) } ?? rule
         default: rule
         }
     }
