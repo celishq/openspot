@@ -2,9 +2,7 @@ import Foundation
 
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
-    public static let keys: Set<String> = [
-        "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "enabled", "menubar", "sheet", "float-at", "id", "files"
-    ]
+    public static let keys: Set<String> = Set(shapes.keys)
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey, authorsKey]
     static let usesKey = "uses"
     static let authorsKey = "authors"
@@ -23,7 +21,6 @@ public struct Manifest: Equatable, Sendable {
     static let menuBarKey = "menubar"
     static let sheetKey = "sheet"
     static let floatAtKey = "float-at"
-    private static let switchKeys: Set<String> = [stayKey, enabledKey, menuBarKey, sheetKey]
     static let floatPlaces = ["pointer", "text-cursor"]
     static let filesKey = "files"
     static let sizeKey = "size"
@@ -53,16 +50,11 @@ public struct Manifest: Equatable, Sendable {
                     continue
                 }
                 if key == Manifest.authorsKey { throw SpotError.fault(Manifest.authorsFault) }
-                if key == Manifest.floatAtKey, case .string(let place) = value, !Manifest.floatPlaces.contains(place) {
-                    throw SpotError.fault("\(Manifest.fileName): float-at takes \"pointer\" or \"text-cursor\", such as float-at = \"text-cursor\".")
-                }
-                if Manifest.switchKeys.contains(key), case .boolean = value {} else if Manifest.switchKeys.contains(key) {
-                    throw SpotError.fault("\(Manifest.fileName): \(key) takes true or false, such as \(key) = \([Manifest.stayKey, Manifest.menuBarKey].contains(key)).")
-                }
+                if let fault = Manifest.shapes[key]?.fault(of: value, as: key) { throw SpotError.fault("\(Manifest.fileName): \(fault)") }
                 written.append(key)
                 if case .strings = value { lists.insert(key) }
                 var texts = try Manifest.texts(key, value).filter { !$0.isEmpty }
-                if key == Manifest.filesKey {
+                if Manifest.shapes[key] == .folders {
                     if let wrong = texts.first(where: { !$0.hasPrefix("/") && !$0.hasPrefix("~") }) {
                         throw SpotError.fault("\(Manifest.fileName): files takes folders that start with / or ~, such as files = [\"~/Library/Caches\"], and got \(wrong).")
                     }

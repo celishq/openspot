@@ -22,21 +22,7 @@ public enum ManifestSchema {
     }
 
     private static var spot: [String: Any] {
-        var properties: [String: Any] = [:]
-        for key in Manifest.keys { properties[key] = reference("texts") }
-        properties["stay"] = ["type": "boolean"]
-        properties["enabled"] = ["type": "boolean"]
-        properties[Manifest.menuBarKey] = ["type": "boolean"]
-        properties["sheet"] = ["type": "boolean"]
-        properties["float-at"] = ["type": "string", "enum": Manifest.floatPlaces]
-        properties[Manifest.mainKey] = ["type": "string"]
-        properties["build"] = ["type": "string"]
-        properties["test"] = ["type": "string"]
-        properties[Manifest.protocolKey] = ["type": "number", "minimum": 1]
-        let folder: [String: Any] = ["type": "string", "pattern": "^[/~]"]
-        properties[Manifest.filesKey] = ["anyOf": [folder, ["type": "array", "items": folder]]]
-        let size: [String: Any] = ["enum": SpotSize.all.map(\.name)]
-        properties[Manifest.sizeKey] = ["anyOf": [size, ["type": "array", "items": size, "minItems": 1]]]
+        var properties: [String: Any] = Manifest.shapes.mapValues(schema(of:))
         properties[Manifest.Triggers.table] = reference("on")
         var settings = table(reference("setting"))
         settings["properties"] = [GlobalKey.Act.float.setting: object(["default"], from: ["default": ["type": "string"]], required: ["default"])]
@@ -44,10 +30,26 @@ public enum ManifestSchema {
         properties[Manifest.Action.table] = table(reference("action"))
         properties[Manifest.Binding.table] = table(reference("binding"))
         properties[Manifest.Event.table] = table(table(reference("value")))
-        properties[Manifest.usesKey] = reference("uses")
         properties[Manifest.authorsKey] = table(["type": "string", "pattern": "^[0-9a-f]{64}$"])
         properties[scripts] = table(reference("script"))
         return ["type": "object", "additionalProperties": false, "properties": properties]
+    }
+
+    private static func schema(of shape: Manifest.Shape) -> [String: Any] {
+        switch shape {
+        case .text: return ["type": "string"]
+        case .texts: return reference("texts")
+        case .number: return ["type": "number", "minimum": 1]
+        case .flag: return ["type": "boolean"]
+        case .word(let words): return ["type": "string", "enum": words]
+        case .folders:
+            let folder: [String: Any] = ["type": "string", "pattern": "^[/~]"]
+            return ["anyOf": [folder, ["type": "array", "items": folder]]]
+        case .sizes:
+            let size: [String: Any] = ["enum": SpotSize.all.map(\.name)]
+            return ["anyOf": [size, ["type": "array", "items": size, "minItems": 1]]]
+        case .uses: return reference("uses")
+        }
     }
 
     private static var definitions: [String: Any] {
