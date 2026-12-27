@@ -91,7 +91,7 @@ extension StoreCall {
         return CommandAnswer.work { [places = context.places] in
             if let file {
                 let isLink = StoreSource.namesImport(file)
-                guard isLink || URL(fileURLWithPath: file).isFolder() else {
+                guard isLink || !file.isEmpty && URL(fileURLWithPath: file).isFolder() else {
                     throw SpotError.failed(1, "`\(file)` is not a folder or a link. Give the path of a folder of spots or of one spot folder, an https link to one spot, or a GitHub link.")
                 }
                 guard await app.openStore(source: file) else { throw SpotError.failed(1, "Openspot did not open the Store.") }
