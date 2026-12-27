@@ -33,37 +33,127 @@ title=Google Calendar: Team
 detail=Who is away, and each team meeting
 hides=reveal
 icon=logo:google-calendar
+url=https://calendar.google.com/calendar/u/0/r
+
+box=calendar-peek
+role=peek
+parent=calendar
+class=flex-col gap-inner
+
+text=calendar-description
+parent=calendar-peek
+value=Who is away, and each team meeting
+class=line-clamp-8
+
+text=calendar-address
+parent=calendar-peek
+value=https://calendar.google.com/calendar/u/0/r
+class=font-detail text-secondary line-clamp-4
 
 item=docs
 title=Google Docs: Project plan
 detail=docs.google.com/document/d/plan
 hides=reveal
 icon=logo:google-docs
+url=https://docs.google.com/document/d/plan
+
+box=docs-peek
+role=peek
+parent=docs
+class=flex-col gap-inner
+
+text=docs-address
+parent=docs-peek
+value=https://docs.google.com/document/d/plan
+class=font-detail text-secondary line-clamp-4
 
 item=mail
 title=Gmail
 detail=mail.google.com
 hides=reveal
 icon=logo:gmail
+url=https://mail.google.com
+
+box=mail-peek
+role=peek
+parent=mail
+class=flex-col gap-inner
+
+text=mail-address
+parent=mail-peek
+value=https://mail.google.com
+class=font-detail text-secondary line-clamp-4
 
 item=tracker
 title=GitHub: Issues
 detail=Plan and track the work of your team
 hides=reveal
 icon=logo:github
+url=https://github.com/issues
+
+box=tracker-peek
+role=peek
+parent=tracker
+class=flex-col gap-inner
+
+text=tracker-description
+parent=tracker-peek
+value=Plan and track the work of your team
+class=line-clamp-8
+
+text=tracker-address
+parent=tracker-peek
+value=https://github.com/issues
+class=font-detail text-secondary line-clamp-4
 
 item=weather
 title=Weather
 detail=The forecast for your city, hour by hour
 hides=reveal
 icon=link
+url=https://weather.com
+
+box=weather-peek
+role=peek
+parent=weather
+class=flex-col gap-inner
+
+text=weather-description
+parent=weather-peek
+value=The forecast for your city, hour by hour
+class=line-clamp-8
+
+text=weather-address
+parent=weather-peek
+value=https://weather.com
+class=font-detail text-secondary line-clamp-4
 
 item=downloads
 title=Downloads
 detail=~/Downloads
 icon=/System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/DownloadsFolder.icns
 
+box=downloads-peek
+role=peek
+parent=downloads
+class=flex-col gap-inner
+
+text=downloads-address
+parent=downloads-peek
+value=~/Downloads
+class=font-detail text-secondary line-clamp-4
+
 item=documents
 title=Documents
 detail=~/Documents
 icon=/System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/DocumentsFolderIcon.icns
+
+box=documents-peek
+role=peek
+parent=documents
+class=flex-col gap-inner
+
+text=documents-address
+parent=documents-peek
+value=~/Documents
+class=font-detail text-secondary line-clamp-4

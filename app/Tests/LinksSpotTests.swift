@@ -325,6 +325,33 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
 
+    func testAPeekShowsTheDescriptionTheAddressAndTheFolderOfALink() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            let data = folder.appendingPathComponent("home/.config/openspot/data/links")
+            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+            try #"[{"id":"1","title":"Refunds","url":"https://stripe.com/refunds?x=1","description":"Every refund","folder":"Work"},{"id":"2","title":"Downloads","url":"~/Downloads"}]"#.write(to: data.appendingPathComponent("links.json"), atomically: true, encoding: .utf8)
+
+            for order in ["Your order", "Recently added"] {
+                let items = try await self.titles(of: links, order: order)
+                let web = try XCTUnwrap(items.first { $0.run == "1" })
+                let path = try XCTUnwrap(items.first { $0.run == "2" })
+
+                XCTAssertEqual(self.peekWords(of: web), ["Every refund", "https://stripe.com/refunds?x=1", "Folder: Work"], order)
+                XCTAssertEqual(self.peekWords(of: path), ["~/Downloads"], order)
+                XCTAssertEqual(Thing(row: web)?.payload, .url("https://stripe.com/refunds?x=1"))
+                XCTAssertNil(Thing(row: path))
+                for item in [web, path] {
+                    guard case .blocks = Peek(item: item)?.look else { return XCTFail("no drawn peek for \(item.title)") }
+                }
+            }
+        }
+    }
+
+    private func peekWords(of item: SpotItem) -> [String] {
+        item.peek.compactMap { $0.value("text") == nil ? nil : $0.value("value") }
+    }
+
     func testLinksRefusesALinkWithSpaces() async throws {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
