@@ -34,7 +34,10 @@ final class ManifestSchemaTests: XCTestCase {
         XCTAssertEqual(printed.code, 0, printed.errors)
         XCTAssertEqual(printed.output, SpotWords.text)
         let copy = try String(contentsOf: Repo.root.appendingPathComponent(SpotWords.repoPath), encoding: .utf8)
-        XCTAssertEqual(copy, SpotWords.text, "Run `openspot schema words > \(SpotWords.repoPath)` with a Debug build")
+        XCTAssertTrue(copy == SpotWords.text, """
+        \(SpotWords.repoPath) is out of date. Write it again from the root of the repo:
+        make build && ".temp/dd/Build/Products/Debug/Openspot Nightly.app/Contents/Helpers/openspot" schema words > \(SpotWords.repoPath)
+        """)
     }
 
     func testTheSchemaNamesEachKeyThatTheParserTakes() throws {
