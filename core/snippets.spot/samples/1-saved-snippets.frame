@@ -1,6 +1,7 @@
 box=list
 role=list
 hotkeys=true
+reorder=move
 
 button=press
 title=Copy
@@ -29,23 +30,29 @@ close=false
 item=1
 title=Address
 detail=1 Main Street, Springfield 12345
+text=1 Main Street, Springfield 12345
 
 item=2
 title=Thanks
 detail=Thanks for your note. I will get back to you by the end of the week.
+text=Thanks for your note. I will get back to you by the end of the week.
 
 item=3
 title=Meeting link
 detail=https://meet.example.com/team-sync
+text=https://meet.example.com/team-sync
 
 item=4
 title=Signature
 detail=Best, Sam Taylor · Product Designer
+text=Best, Sam Taylor · Product Designer
 
 item=5
 title=Shrug
 detail=¯\\_(ツ)_/¯
+text=¯\\_(ツ)_/¯
 
 item=6
 title=Bug report
 detail=Steps: 1. Open the app 2. Press Save Expected: it saves Actual: nothing happens
+text=Steps:\n1. Open the app\n2. Press Save\n\nExpected: it saves\nActual: nothing happens

@@ -74,14 +74,14 @@ case "$1" in
         exit 0
         ;;
     esac
-    printf 'box=list\nrole=list\nhotkeys=true\nnew=new\n\n'
+    printf 'box=list\nrole=list\nhotkeys=true\nnew=new\nreorder=move\n\n'
     printf 'button=press\ntitle=Copy\n\n'
     printf 'button=paste\ntitle=Paste\nshortcut=cmd+return\n\n'
     printf 'button=edit\ntitle=Edit\nshortcut=cmd+e\nclose=false\n\n'
     printf 'button=delete\ntitle=Delete\nshortcut=cmd+backspace\nconfirm=Deleting the snippet.\nclose=false\n\n'
     printf 'button=new\ntitle=New snippet\nshortcut=cmd+n\nscope=spot\nclose=false\nplaceholder=Text to keep\n\n'
     [ -s "$data" ] || exit 0
-    jq -r "$esc"'.[] | "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\(.content[0:2000] | gsub("\\s+"; " ") | .[0:200] | esc)\n"' "$data"
+    jq -r "$esc"'.[] | "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\(.content[0:2000] | gsub("\\s+"; " ") | .[0:200] | esc)\ntext=\(.content | esc)\n"' "$data"
     ;;
   new)
     title=$(value input.title)
@@ -113,6 +113,14 @@ case "$1" in
     printf '%s' "${text%x}" | change --arg id "$item" --arg title "$title" --rawfile content /dev/stdin 'map(if .id == $id then .title = $title | .content = $content else . end)' || exit 1
     [ -z "$route" ] || openspot route back
     openspot select "$item"
+    ;;
+  move)
+    # Puts a snippet beside another one.
+    before=$(value openspot.before)
+    after=$(value openspot.after)
+    change --arg id "$item" --arg beside "${before:-$after}" --argjson step "$([ -n "$before" ] && echo 0 || echo 1)" '
+      map(select(.id == $id)) as $moved | map(select(.id != $id)) as $rest | ($rest | map(.id) | index($beside)) as $at
+      | if $at == null then . else $rest[:$at + $step] + $moved + $rest[$at + $step:] end'
     ;;
   delete)
     change --arg id "$item" 'map(select(.id != $id))'

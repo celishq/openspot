@@ -225,6 +225,40 @@ final class SnippetsSpotTests: RepoSpotsCase {
         }
     }
 
+    func testAPeekShowsTheWholeTextOfASnippet() async throws {
+        let snippets = try shipped("Snippets")
+        let text = "Say \"héllo\" \\ now\n\tthen $HOME\n" + String(repeating: "word ", count: 600)
+        try await withPrivateHome { folder in
+            try self.keep([["id": "1", "title": "Hello", "content": text]], in: folder)
+
+            let frame = try await snippets.items(timeout: 60)
+
+            XCTAssertEqual(frame.errors, [])
+            XCTAssertEqual(Peek(item: try XCTUnwrap(frame.items.first))?.look, .text(text))
+        }
+    }
+
+    func testAMovedSnippetTakesItsNewPlace() async throws {
+        let snippets = try shipped("Snippets")
+        try await withPrivateHome { folder in
+            try self.keep(["A", "B", "C"].map { ["id": $0, "title": $0, "content": $0] }, in: folder)
+            let frame = try await snippets.items(timeout: 60)
+            XCTAssertEqual(frame.reorderAction, "move")
+
+            for (input, order) in [("item=A\ninput.openspot.after=C", ["B", "C", "A"]), ("item=A\ninput.openspot.before=C", ["B", "A", "C"]), ("item=A\ninput.openspot.before=gone", ["B", "A", "C"]), ("item=gone\ninput.openspot.before=A", ["B", "A", "C"])] {
+                try await snippets.perform("move", input: "input.openspot.\(input)\n", timeout: 60)
+                let moved = try await self.titles(of: snippets)
+                XCTAssertEqual(moved, order, input)
+            }
+        }
+    }
+
+    private func keep(_ snippets: [[String: String]], in folder: URL) throws {
+        let data = folder.appendingPathComponent("home/.config/openspot/data/snippets")
+        try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+        try JSONSerialization.data(withJSONObject: snippets).write(to: data.appendingPathComponent("snippets.json"))
+    }
+
     func testACopyOfAMissingSnippetFails() async throws {
         let snippets = try shipped("Snippets")
         try await withPrivateHome { _ in
