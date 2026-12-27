@@ -159,7 +159,7 @@ final class SpotBuildTests: XCTestCase {
         let build = SwiftBuild(tools: tools, limit: 1)
 
         do {
-            _ = try await build.output(of: [], flags: [], kinds: [nil], toolsFault: nil, fault: "The view of cups does not build.")
+            _ = try await build.output(of: [], flags: [], kinds: [nil], toolsFault: nil, fault: "The view of cups does not build.", macOS: .oldest)
             XCTFail("the build outlived its limit")
         } catch {
             XCTAssertEqual(SpotError.reason(of: error), "The view of cups does not build. " + SpotError.reason(of: SpotError.timedOut))

@@ -183,7 +183,7 @@ final class SpotLevelTests: XCTestCase {
             SpotPackage.File(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'\nviews = ['liquid.swift']\n".utf8)),
             SpotPackage.File(path: "cups.spot/liquid.swift", isExecutable: false, contents: view),
         ]
-        let carried = SpotPackage.File(path: ViewLibrary.path(beside: "cups.spot/liquid.swift", text: view), isExecutable: false, contents: Data("built".utf8))
+        let carried = SpotPackage.File(path: ViewSource(path: "cups.spot/liquid.swift", text: view).libraryPath, isExecutable: false, contents: Data("built".utf8))
 
         let checked = try ReviewSpot(spot: try SpotPackage(naming: files + [carried]), folder: folder)
         let unchecked = try ReviewSpot(spot: try SpotPackage(naming: files + [carried]), folder: folder, lacksTools: true)

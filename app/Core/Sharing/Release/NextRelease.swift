@@ -18,7 +18,7 @@ public struct NextRelease: Sendable {
             if isFork || build.isDue() { try await build.run() }
         }
         _ = try await SpotTest(folder: place).run()
-        if let fault = MachProgram.fault(of: spot.url, name: spot.name, manifest: Manifest(folder: place)) { throw SpotError.failed(1, fault) }
+        if let fault = SpotProgram(contentsOf: spot.url, name: spot.name, manifest: Manifest(folder: place))?.fault { throw SpotError.failed(1, fault) }
         let named = try Manifest.spotID(in: place)
         let lineage = SpotLineage(of: place, in: places.proofs)
         self.lineage = lineage

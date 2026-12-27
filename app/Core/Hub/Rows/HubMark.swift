@@ -12,8 +12,8 @@ public enum HubMark: Equatable, Sendable {
 
     public var title: String {
         switch self {
-        case .get: "Get"
-        case .needs(let macOS): "Needs macOS \(macOS)"
+        case .get: HubOffer.get.title
+        case .needs(let macOS): HubOffer.needs(macOS).title
         case .installed: "Installed"
         case .needsYou(let need): need.title
         case .update: "Update"

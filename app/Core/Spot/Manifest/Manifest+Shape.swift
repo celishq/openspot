@@ -19,7 +19,7 @@ extension Manifest {
             case (.word(let words), .string(let word)) where !words.contains(word):
                 "\(key) takes \(words.map { "\"\($0)\"" }.joined(separator: " or ")), such as \(key) = \"\(words.last ?? "")\"."
             case (.version, .string(let text)) where MacVersion(text) != nil: nil
-            case (.version, _): "\(key) takes a version of macOS, such as \(key) = \"\(MacVersion.ofUndeclaredCode)\"."
+            case (.version, _): "\(key) takes a version of macOS, such as \(key) = \"\(Manifest.macOSOfUndeclaredCode)\"."
             default: nil
             }
         }

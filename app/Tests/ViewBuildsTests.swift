@@ -40,7 +40,7 @@ final class ViewBuildsTests: XCTestCase {
         let staged = folder.appendingPathComponent("spots-opened/cups.spot/cups.swift")
         try FileManager.default.createDirectory(at: staged.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(view.utf8).write(to: staged)
-        try Data("built".utf8).write(to: URL(fileURLWithPath: ViewLibrary.path(beside: staged.path, text: Data(view.utf8))))
+        try Data("built".utf8).write(to: URL(fileURLWithPath: ViewSource(path: staged.path, text: Data(view.utf8)).libraryPath))
         let builds = ViewBuilds(library: ViewLibrary(cache: folder.appendingPathComponent("cache")), places: [spots])
 
         let outside = await fault(of: builds, staged)
@@ -52,7 +52,7 @@ final class ViewBuildsTests: XCTestCase {
 
     func testAViewInItsPlacesLoads() async throws {
         let source = try source()
-        let carried = URL(fileURLWithPath: ViewLibrary.path(beside: source.path, text: Data(view.utf8)))
+        let carried = URL(fileURLWithPath: ViewSource(path: source.path, text: Data(view.utf8)).libraryPath)
         try Data("built".utf8).write(to: carried)
         let library = ViewLibrary(cache: folder.appendingPathComponent("cache"))
 
@@ -66,7 +66,7 @@ final class ViewBuildsTests: XCTestCase {
     func testAnAuthorsBuiltViewIsBuiltAgainFromItsSourceWhereTheToolsAre() async throws {
         let builds = try builds(compiler: writes)
         let source = try source()
-        let carried = URL(fileURLWithPath: ViewLibrary.path(beside: source.path, text: Data(view.utf8)))
+        let carried = URL(fileURLWithPath: ViewSource(path: source.path, text: Data(view.utf8)).libraryPath)
         try Data("carried".utf8).write(to: carried)
 
         let library = try await builds.library(of: source)
@@ -79,7 +79,7 @@ final class ViewBuildsTests: XCTestCase {
     func testAnAuthorsBuiltViewLoadsWhereNoToolsAre() async throws {
         let builds = try builds(selector: "exit 2", compiler: writes)
         let source = try source()
-        let carried = URL(fileURLWithPath: ViewLibrary.path(beside: source.path, text: Data(view.utf8)))
+        let carried = URL(fileURLWithPath: ViewSource(path: source.path, text: Data(view.utf8)).libraryPath)
         try Data("carried".utf8).write(to: carried)
 
         let first = try await builds.library(of: source)

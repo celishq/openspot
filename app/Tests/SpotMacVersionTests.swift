@@ -25,6 +25,7 @@ final class SpotMacVersionTests: XCTestCase {
         XCTAssertEqual(try needed("macos = '26.0'"), "26")
         XCTAssertEqual(try needed("views = ['cup.swift']"), "26")
         XCTAssertEqual(try needed("build = 'make'"), "26")
+        XCTAssertEqual(try needed("macos = '14'"), "15")
     }
 
     func testTheSchemaAndTheParserAgreeOnEachVersion() throws {
@@ -116,6 +117,43 @@ final class SpotMacVersionTests: XCTestCase {
         }
     }
 
+    func testAViewBesideItsSourceIsBuiltAgainWhenOnlyTheVersionChanges() async throws {
+        let cups = spots.appendingPathComponent("cups.spot", isDirectory: true)
+        let views = ViewLibrary(cache: root.appendingPathComponent("cache"), tools: try FakeViewTools(folder: root).write())
+        func built(_ toml: String) async throws -> [String] {
+            try "#!/bin/sh\n".writeScript(to: cups.appendingPathComponent("cups.sh"), toml: "views = ['cup.swift']\n" + toml)
+            try Data("struct SpotView {}".utf8).write(to: cups.appendingPathComponent("cup.swift"))
+            _ = try await views.buildViews(under: spots)
+            return try FileManager.default.contentsOfDirectory(atPath: cups.path).filter(ViewLibrary.isLibrary)
+        }
+
+        let undeclared = try await built("")
+        let same = try await built("macos = '26'")
+        let older = try await built("macos = '15'")
+
+        XCTAssertEqual(undeclared.count, 1)
+        XCTAssertEqual(same, undeclared)
+        XCTAssertEqual(older.count, 1)
+        XCTAssertNotEqual(older, undeclared)
+        XCTAssertEqual(FakeViewTools(folder: root).count("compiles"), 2)
+    }
+
+    func testEachFileThatNamesTheOldestMacNamesTheOneOfCore() throws {
+        let places = [
+            ("app/project.yml", #"(?m)^    macOS: "([0-9.]+)""#, 1),
+            ("app/project.yml", #"LSMinimumSystemVersion: "([0-9.]+)""#, 2),
+            ("scripts/appcast.sh", #"minimumSystemVersion>([0-9.]+)<"#, 1),
+            ("scripts/search-bench.sh", #"\.macOS\("([0-9.]+)"\)"#, 1)
+        ]
+        for (path, pattern, count) in places {
+            let text = try String(contentsOf: Repo.root.appendingPathComponent(path), encoding: .utf8)
+            let found = try NSRegularExpression(pattern: pattern).matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
+                Range(match.range(at: 1), in: text).flatMap { MacVersion(String(text[$0])) }
+            }
+            XCTAssertEqual(found, Array(repeating: .oldest, count: count), path)
+        }
+    }
+
     private func program(_ versions: [UInt32]) -> Data {
         func words(_ values: [UInt32], big: Bool = false) -> Data {
             values.reduce(into: Data()) { data, value in withUnsafeBytes(of: big ? value.bigEndian : value.littleEndian) { data.append(contentsOf: $0) } }
@@ -142,7 +180,7 @@ final class SpotMacVersionTests: XCTestCase {
     private func fault(_ toml: String, _ versions: [UInt32]) throws -> String? {
         let file = root.appendingPathComponent("cups")
         try program(versions).write(to: file)
-        return MachProgram.fault(of: file, name: "Cups", manifest: Manifest(text: "main = 'cups'\nbuild = 'make'\n" + toml, folder: "cups.spot"))
+        return SpotProgram(contentsOf: file, name: "Cups", manifest: Manifest(text: "main = 'cups'\nbuild = 'make'\n" + toml, folder: "cups.spot"))?.fault
     }
 
     func testTheCheckRefusesAProgramThatNeedsANewerMacThanItsSpotNames() throws {

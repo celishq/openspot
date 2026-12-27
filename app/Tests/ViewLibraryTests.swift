@@ -30,7 +30,7 @@ final class ViewLibraryTests: XCTestCase {
     }
 
     private var built: String {
-        (ViewLibrary.path(beside: "cups.swift", text: Data(view.utf8)) as NSString).lastPathComponent
+        (ViewSource(path: "cups.swift", text: Data(view.utf8)).libraryPath as NSString).lastPathComponent
     }
 
     func testAViewBuildsIntoALibraryWithItsEntry() async throws {
@@ -196,7 +196,7 @@ final class ViewLibraryTests: XCTestCase {
 
         let built = try await views.buildViews(under: spots)
 
-        let names = ["icon.swift", "dial.swift"].map { (ViewLibrary.path(beside: $0, text: Data(view.utf8)) as NSString).lastPathComponent }
+        let names = ["icon.swift", "dial.swift"].map { (ViewSource(path: $0, text: Data(view.utf8)).libraryPath as NSString).lastPathComponent }
         XCTAssertEqual(built.map(\.lastPathComponent), names)
         XCTAssertEqual(try Data(contentsOf: own.appendingPathComponent(names[0])), Data("both".utf8))
         XCTAssertEqual(builds, 2)
@@ -268,7 +268,7 @@ final class ViewLibraryTests: XCTestCase {
     func testALibraryBesideTheSourceWhoseNameHoldsNoHashOfItIsNotLoaded() async throws {
         let views = try tools()
         let file = try source()
-        let stale = (ViewLibrary.path(beside: "cups.swift", text: Data("struct Old {}".utf8)) as NSString).lastPathComponent
+        let stale = (ViewSource(path: "cups.swift", text: Data("struct Old {}".utf8)).libraryPath as NSString).lastPathComponent
         for name in ["cups.view", stale] { try Data("carried".utf8).write(to: folder.appendingPathComponent(name)) }
 
         let library = try await views.library(of: file)
@@ -352,7 +352,7 @@ final class ViewLibraryTests: XCTestCase {
         try FileManager.default.createDirectory(at: cups, withIntermediateDirectories: true)
         try "#!/bin/sh\n".writeScript(to: cups.appendingPathComponent("cups.sh"), toml: "views = ['cups.swift']")
         try Data(view.utf8).write(to: cups.appendingPathComponent("cups.swift"))
-        let stale = (ViewLibrary.path(beside: "cups.swift", text: Data("struct Old {}".utf8)) as NSString).lastPathComponent
+        let stale = (ViewSource(path: "cups.swift", text: Data("struct Old {}".utf8)).libraryPath as NSString).lastPathComponent
         for name in [built, stale] { try Data("built".utf8).write(to: cups.appendingPathComponent(name)) }
         let scan = try SpotsFolder(url: spots).scan()
         let spot = try XCTUnwrap(scan.spots.first { $0.id == "cups" })
@@ -368,7 +368,7 @@ final class ViewLibraryTests: XCTestCase {
         try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
         try "#!/bin/sh\n".writeScript(to: own.appendingPathComponent("cups.sh"), toml: "views = ['cups.swift']")
         try Data(view.utf8).write(to: own.appendingPathComponent("cups.swift"))
-        let stale = (ViewLibrary.path(beside: "cups.swift", text: Data("struct Old {}".utf8)) as NSString).lastPathComponent
+        let stale = (ViewSource(path: "cups.swift", text: Data("struct Old {}".utf8)).libraryPath as NSString).lastPathComponent
         try Data("old".utf8).write(to: own.appendingPathComponent(stale))
 
         _ = try await tools().buildViews(under: spots)

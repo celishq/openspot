@@ -25,6 +25,7 @@ public struct Manifest: Equatable, Sendable {
     static let filesKey = "files"
     static let sizeKey = "size"
     static let macOSKey = "macos"
+    static let macOSOfUndeclaredCode = MacVersion(major: 26)
 
     struct Script {
         var values: [String: [String]] = [:]
@@ -239,11 +240,11 @@ public struct Manifest: Equatable, Sendable {
     }
 
     var neededMacOS: MacVersion {
-        macOS ?? (build == nil && views.isEmpty ? .oldest : .ofUndeclaredCode)
+        max(macOS ?? (build == nil && views.isEmpty ? .oldest : Self.macOSOfUndeclaredCode), .oldest)
     }
 
     func neededMacOS(ofView path: String) -> MacVersion {
-        ([self] + scripts.values).first { $0.views.contains(path) }?.neededMacOS ?? .ofUndeclaredCode
+        ([self] + scripts.values).first { $0.views.contains(path) }?.neededMacOS ?? Self.macOSOfUndeclaredCode
     }
 
     public func describes(_ script: String) -> Bool {

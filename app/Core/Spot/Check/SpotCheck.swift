@@ -67,7 +67,7 @@ public struct SpotCheck: Sendable {
         }
         for script in scan.scripts {
             let manifest = Manifest(beside: script.url)
-            if let fault = MachProgram.fault(of: script.url, name: manifest.title ?? script.id, manifest: manifest) {
+            if let fault = SpotProgram(contentsOf: script.url, name: manifest.title ?? script.id, manifest: manifest)?.fault {
                 findings.append(Finding(spot: script.id, file: script.url.path, fault: fault))
             }
         }

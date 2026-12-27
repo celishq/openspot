@@ -60,21 +60,4 @@ struct MachProgram: Equatable, Sendable {
     var kinds: String {
         cpus.contains(Self.arm64) ? "Apple chips" : cpus.contains(Self.x86_64) ? "Intel chips" : "one kind of chip"
     }
-
-    static func fault(of main: URL, name: String, manifest: Manifest) -> String? {
-        guard let program = MachProgram(contentsOf: main) else { return nil }
-        let file = main.lastPathComponent
-        if manifest.build == nil {
-            return "\(name) holds the program \(file) and no build that makes it from its source. Name the command that builds it in build of its spot.toml."
-        }
-        if !program.isUniversal {
-            return "The program \(file) of \(name) runs only on Macs with \(program.kinds). Build it for arm64 and x86_64, and join the two with lipo."
-        }
-        guard let macOS = program.macOS, macOS > manifest.neededMacOS else { return nil }
-        let target = { (version: MacVersion) in "such as with -target arm64-apple-macos\(version)" }
-        let key = { (version: MacVersion) in "\(Manifest.macOSKey) = \"\(version)\"" }
-        let head = "The program \(file) of \(name) needs macOS \(macOS), and its \(Manifest.fileName)"
-        return manifest.macOS.map { "\(head) says \(key($0)). Build it for macOS \($0), \(target($0)), or write \(key(macOS))." }
-            ?? "\(head) doesn't say so. Write \(key(macOS)), or build it for an older macOS, \(target(.oldest))."
-    }
 }

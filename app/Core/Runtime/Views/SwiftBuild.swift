@@ -11,7 +11,7 @@ struct SwiftBuild: Sendable {
     let tools: URL
     var limit = ShellCommand.limit
 
-    func output(of files: [File], flags: [String], kinds: [String?], toolsFault: String?, fault: String, macOS: MacVersion = .oldest) async throws -> Data {
+    func output(of files: [File], flags: [String], kinds: [String?], toolsFault: String?, fault: String, macOS: MacVersion) async throws -> Data {
         if let toolsFault, !(await hasTools()) { throw SpotError.fault(toolsFault) }
         let place = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-build-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: place) }
@@ -21,7 +21,7 @@ struct SwiftBuild: Sendable {
             let part = place.appendingPathComponent(kind ?? "host").path
             parts.append(part)
             do {
-                try await run("swiftc", flags + (kind.map { ["-target", "\($0)-apple-macos\(macOS)"] } ?? []) + paths + ["-o", part])
+                try await run("swiftc", flags + (kind.map { ["-target", macOS.target(cpu: $0)] } ?? []) + paths + ["-o", part])
             } catch let error as SpotError {
                 throw SpotError.fault("\(fault) \(error.reason)")
             }
