@@ -2,6 +2,7 @@ import Foundation
 
 public enum HubMark: Equatable, Sendable {
     case get
+    case needs(MacVersion)
     case installed
     case needsYou(HubAttention)
     case update
@@ -12,6 +13,7 @@ public enum HubMark: Equatable, Sendable {
     public var title: String {
         switch self {
         case .get: "Get"
+        case .needs(let macOS): "Needs macOS \(macOS)"
         case .installed: "Installed"
         case .needsYou(let need): need.title
         case .update: "Update"
@@ -25,7 +27,7 @@ public enum HubMark: Equatable, Sendable {
         switch self {
         case .update: "arrow.down.circle"
         case .changed: "arrow.up.circle"
-        case .needsYou, .get, .installed, .running, .off: nil
+        case .needsYou, .get, .needs, .installed, .running, .off: nil
         }
     }
 }

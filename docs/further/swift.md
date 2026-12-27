@@ -10,6 +10,7 @@ Uptime says how long your Mac has been on, such as "Up for 52 hours".
 ```toml
 main = "uptime"
 build = "swiftc -O -target arm64-apple-macos15 uptime.swift -o uptime.arm64 && swiftc -O -target x86_64-apple-macos15 uptime.swift -o uptime.x86_64 && lipo -create uptime.arm64 uptime.x86_64 -output uptime"
+macos = "15"
 title = "Uptime"
 icon = "clock.arrow.circlepath"
 ```
@@ -28,6 +29,9 @@ if CommandLine.arguments.dropFirst().first == "show" {
 The command builds for Apple silicon and Intel, then joins the two with `lipo`, since a share ships a universal binary. A
 longer one reads better in a Makefile, with `build = "make"`. In Rust, `cargo build --target` builds for each CPU, and `lipo`
 joins them the same way.
+
+`macos` names the oldest macOS the program runs on, the same as in `-target`; see
+[The macOS a spot needs](../reference/spot-toml.md#the-macos-a-spot-needs).
 
 ## Build it after each edit
 

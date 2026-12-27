@@ -16,10 +16,13 @@ public struct HubStoreSpot: Equatable, Sendable {
 
     var offer: HubOffer? {
         if let proposal { return if case .judged(let verdict) = proposal.state { .judged(verdict) } else { .approve } }
-        return isInstalled ? status.offer ?? .openInSpots : .get
+        if isInstalled { return status.offer ?? .openInSpots }
+        return spot.neededMacOS.isNewer ? .needs(spot.neededMacOS) : .get
     }
 
     var mark: HubMark {
-        status.hasUpdate ? .update : isInstalled ? .installed : .get
+        if status.hasUpdate { return .update }
+        if isInstalled { return .installed }
+        return spot.neededMacOS.isNewer ? .needs(spot.neededMacOS) : .get
     }
 }

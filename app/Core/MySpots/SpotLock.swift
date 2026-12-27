@@ -264,6 +264,7 @@ public struct SpotLock: Equatable, Sendable {
         let scan = try SpotsFolder(url: folder).scan()
         let names = Set(paths.map { SpotID(path: $0).name })
         let scripts = scan.scripts.filter { script in names.contains(SpotID(script.id).name) }
+        if let refusal = scripts.lazy.compactMap({ $0.neededMacOS.refusal(of: $0.name) }).first { throw SpotError.fault("\(refusal) Openspot changed nothing.") }
         let uses = SpotUse.allCases.filter { !SpotUse.free.contains($0) }.filter { use in scripts.contains { $0.uses.contains(use) } }
         let review: Result<SpotCanDo, SpotError>
         do {

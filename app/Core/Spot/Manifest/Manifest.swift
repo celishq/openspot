@@ -24,6 +24,7 @@ public struct Manifest: Equatable, Sendable {
     static let floatPlaces = ["pointer", "text-cursor"]
     static let filesKey = "files"
     static let sizeKey = "size"
+    static let macOSKey = "macos"
 
     struct Script {
         var values: [String: [String]] = [:]
@@ -156,6 +157,7 @@ public struct Manifest: Equatable, Sendable {
     public let remoteSpot: RemoteSpot?
     let localKeys: [String]
     public let protocolVersion: String?
+    let macOS: MacVersion?
     private let written: [String]
     let hasScripts: Bool
     private let scripts: [String: Manifest]
@@ -228,11 +230,20 @@ public struct Manifest: Equatable, Sendable {
         authors = script.authors
         main = text(Self.mainKey)
         protocolVersion = text(Self.protocolKey)
+        macOS = text(Self.macOSKey).flatMap(MacVersion.init)
         written = script.written
         hasScripts = !scripts.isEmpty
         self.scripts = scripts
         self.folderStem = folderStem
         self.fault = fault
+    }
+
+    var neededMacOS: MacVersion {
+        macOS ?? (build == nil && views.isEmpty ? .oldest : .ofUndeclaredCode)
+    }
+
+    func neededMacOS(ofView path: String) -> MacVersion {
+        ([self] + scripts.values).first { $0.views.contains(path) }?.neededMacOS ?? .ofUndeclaredCode
     }
 
     public func describes(_ script: String) -> Bool {

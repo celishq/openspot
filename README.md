@@ -41,7 +41,7 @@ agent, and the tool appears on your panel. To change it, ask again. To share it,
 
 ## Download
 
-1. Download the [latest release](https://github.com/celishq/openspot/releases/latest). It needs macOS 26 or later.
+1. Download the [latest release](https://github.com/celishq/openspot/releases/latest). It needs macOS 15 or later.
 2. Open the disk image and drag Openspot to Applications.
 3. Open it and press `⌃Space`.
 

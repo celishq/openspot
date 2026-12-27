@@ -78,7 +78,7 @@ struct HubItemTitle: PageView {
                     .buttonBorderShape(.capsule)
                     .controlSize(.large)
                     .fixedSize()
-            } else if case .judged = action {
+            } else if action.isShownOnly {
                 Button(action.title) {}
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)

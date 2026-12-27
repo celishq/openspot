@@ -90,7 +90,7 @@ extension SpotsModel {
 
     func getPage() {
         asOnePress {
-            guard let item = hub.pageItem, item.store?.isInstalled == false, item.act == nil, let store = hubStore, store.page?.id == item.id else { return }
+            guard let item = hub.pageItem, item.store?.isInstalled == false, item.store?.spot.neededMacOS.isNewer == false, item.act == nil, let store = hubStore, store.page?.id == item.id else { return }
             hub.install(item.id, true)
             Task {
                 await store.installPage()

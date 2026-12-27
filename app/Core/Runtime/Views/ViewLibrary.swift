@@ -422,11 +422,22 @@ public struct ViewLibrary: Sendable {
         guard let text = try? Data(contentsOf: source) else {
             throw SpotError.fault("Openspot cannot find the view \(source.lastPathComponent).")
         }
-        return try await library(of: source, text: text)
+        return try await library(of: source, text: text, macOS: Self.neededMacOS(of: source))
     }
 
-    func kept(of source: URL, text: Data) -> URL? {
-        let built = cache.appendingPathComponent("\(Self.name(of: text)).dylib")
+    static func neededMacOS(of source: URL) -> MacVersion {
+        let parts = source.standardizedFileURL.pathComponents
+        guard let root = parts.lastIndex(where: { ($0 as NSString).pathExtension == SpotPackage.fileExtension }), root < parts.count - 1 else { return .ofUndeclaredCode }
+        let folder = URL(fileURLWithPath: NSString.path(withComponents: Array(parts[...root])), isDirectory: true)
+        return Manifest(folder: folder).neededMacOS(ofView: parts[(root + 1)...].joined(separator: "/"))
+    }
+
+    static func keptName(of text: Data, macOS: MacVersion) -> String {
+        "\(name(of: text))-\(macOS)"
+    }
+
+    func kept(text: Data, macOS: MacVersion) -> URL? {
+        let built = cache.appendingPathComponent("\(Self.keptName(of: text, macOS: macOS)).dylib")
         return FileManager.default.fileExists(atPath: built.path) ? built : nil
     }
 
@@ -435,11 +446,11 @@ public struct ViewLibrary: Sendable {
         return FileManager.default.fileExists(atPath: carried.path) ? carried : nil
     }
 
-    func library(of source: URL, text: Data) async throws -> URL {
-        if let kept = kept(of: source, text: text) { return kept }
-        let name = Self.name(of: text)
+    func library(of source: URL, text: Data, macOS: MacVersion) async throws -> URL {
+        if let kept = kept(text: text, macOS: macOS) { return kept }
+        let name = Self.keptName(of: text, macOS: macOS)
         let built = cache.appendingPathComponent("\(name).dylib")
-        let data = try await build(source: text, named: source.lastPathComponent, kinds: [Self.thisMac])
+        let data = try await build(source: text, named: source.lastPathComponent, kinds: [Self.thisMac], macOS: macOS)
         try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
         let part = cache.appendingPathComponent("\(name).\(UUID().uuidString).part")
         try data.write(to: part)
@@ -453,14 +464,14 @@ public struct ViewLibrary: Sendable {
             .filter { FileManager.default.isExecutableFile(atPath: $0.path) && !$0.hasDirectoryPath }
             .sorted { $0.path < $1.path }
         let names = scripts.flatMap { script in
-            ((try? Manifest(beside: script).script(script))?.views ?? []).filter { !$0.hasPrefix("/") }.map { (script, $0) }
+            (try? Manifest(beside: script).script(script)).map { manifest in manifest.views.filter { !$0.hasPrefix("/") }.map { (script, $0, manifest.neededMacOS) } } ?? []
         }
         var seen = Set<URL>()
-        for (script, name) in names {
+        for (script, name, macOS) in names {
             let source = script.deletingLastPathComponent().appendingPathComponent(name)
             guard seen.insert(source.standardizedFileURL).inserted, let data = try? Data(contentsOf: source) else { continue }
             let library = URL(fileURLWithPath: Self.path(beside: source.path, text: data))
-            if !FileManager.default.fileExists(atPath: library.path) { try await build(source: data, named: name, kinds: SwiftBuild.kinds).write(to: library) }
+            if !FileManager.default.fileExists(atPath: library.path) { try await build(source: data, named: name, kinds: SwiftBuild.kinds, macOS: macOS).write(to: library) }
             let folder = source.deletingLastPathComponent()
             for old in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where old != library.lastPathComponent && Self.isLibrary(old, of: source.lastPathComponent) {
                 try FileManager.default.removeItem(at: folder.appendingPathComponent(old))
@@ -470,10 +481,10 @@ public struct ViewLibrary: Sendable {
         return built
     }
 
-    func universal(source: Data, named name: String) async throws -> Data {
-        let kept = cache.appendingPathComponent("\(Self.name(of: source)).\(Self.libraryExtension)")
+    func universal(source: Data, named name: String, macOS: MacVersion) async throws -> Data {
+        let kept = cache.appendingPathComponent("\(Self.keptName(of: source, macOS: macOS)).\(Self.libraryExtension)")
         if let data = try? Data(contentsOf: kept) { return data }
-        let data = try await build(source: source, named: name, kinds: SwiftBuild.kinds)
+        let data = try await build(source: source, named: name, kinds: SwiftBuild.kinds, macOS: macOS)
         try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
         let part = cache.appendingPathComponent("\(kept.lastPathComponent).\(UUID().uuidString).part")
         try data.write(to: part)
@@ -481,7 +492,7 @@ public struct ViewLibrary: Sendable {
         return data
     }
 
-    public func build(source: Data, named name: String, kinds: [String]) async throws -> Data {
+    func build(source: Data, named name: String, kinds: [String], macOS: MacVersion) async throws -> Data {
         let module = "View\(Self.name(of: source).prefix(16))"
         let flags = ["-emit-library", "-parse-as-library", "-O", "-module-name", module, "-Xfrontend", "-import-module", "-Xfrontend", "SwiftUI", "-Xfrontend", "-import-module", "-Xfrontend", "AppKit"]
         let files = [SwiftBuild.File(name: Self.preludeName, data: Data(Self.prelude.utf8)), SwiftBuild.File(name: name, data: source)]
@@ -490,7 +501,7 @@ public struct ViewLibrary: Sendable {
         if let word = ViewSymbols.refused(source: String(decoding: source, as: UTF8.self)) { throw SpotError.fault("\(Self.drawFault) \(name) uses \(word).") }
         let found = try await build.symbols(of: files, checking: name, flags: flags.filter { $0 != "-emit-library" }, fault: Self.sourceFault)
         if let call = ViewSymbols(module: module).refused(names: found.names, demangled: found.demangled) { throw SpotError.fault("\(Self.drawFault) \(name) calls \(call).") }
-        return try await build.output(of: files, flags: flags, kinds: kinds, toolsFault: nil, fault: Self.sourceFault)
+        return try await build.output(of: files, flags: flags, kinds: kinds, toolsFault: nil, fault: Self.sourceFault, macOS: max(macOS, .oldest))
     }
 
     private static var thisMac: String {

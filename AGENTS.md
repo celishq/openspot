@@ -137,7 +137,7 @@ its Settings, `⌘` Return presses the main button where one shows or pastes a v
   such as a colour of one card, is a constant in a token file. `make verify` runs `scripts/check-tokens.sh`, which fails
   on a number or a colour written for the look in `Shell/`, outside the token files, `Shell/Picture`, `Shell/Mac` and
   `Shell/Tools`.
-- Glass is system glass, drawn by `spotGlass`, which wraps `glassEffect`. Each shape draws its own glass, outside a
+- Glass is system glass, drawn by `spotGlass`, which wraps `glassEffect`. macOS 15 has none, so there `SpotFrost` draws a system material with the same tint and a rim. `OPENSPOT_GLASS=frost` shows it in a Debug build on a newer Mac. Each shape draws its own glass, outside a
   `GlassEffectContainer` (except the bars of `HubFootBar`), since a container drops each opacity and scale after `glassEffect`, and the panel hides an open card and
   hides itself by opacity. The panel's scroll edge is one gradient mask over the scroll view, so it cuts each card and
   its marks row by row. A fade dims the content before `glassEffect` (`spotFade`) and

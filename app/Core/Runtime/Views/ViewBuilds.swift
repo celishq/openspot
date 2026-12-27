@@ -37,14 +37,15 @@ public actor ViewBuilds {
     }
 
     private func library(of source: URL, text: Data) async throws -> URL {
-        let name = ViewLibrary.name(of: text)
+        let macOS = ViewLibrary.neededMacOS(of: source)
+        let name = ViewLibrary.keptName(of: text, macOS: macOS)
         if let fault = faults[name] { throw fault }
         if let build = building[name] { return try await build.value }
-        if let kept = library.kept(of: source, text: text) { return kept }
+        if let kept = library.kept(text: text, macOS: macOS) { return kept }
         let carried = library.carried(of: source, text: text)
         if let carried, trusted.contains(where: { source.path == $0 || source.path.hasPrefix($0 + "/") }) { return carried }
         if let toolsFault { if let carried { return carried } else { throw toolsFault } }
-        let build = Task { [library] in try await library.library(of: source, text: text) }
+        let build = Task { [library] in try await library.library(of: source, text: text, macOS: macOS) }
         building[name] = build
         defer { building[name] = nil }
         do {

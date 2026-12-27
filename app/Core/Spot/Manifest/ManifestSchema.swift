@@ -42,6 +42,7 @@ public enum ManifestSchema {
         case .number: return ["type": "number", "minimum": 1]
         case .flag: return ["type": "boolean"]
         case .word(let words): return ["type": "string", "enum": words]
+        case .version: return ["type": "string", "pattern": MacVersion.pattern]
         case .folders:
             let folder: [String: Any] = ["type": "string", "pattern": "^[/~]"]
             return ["anyOf": [folder, ["type": "array", "items": folder]]]

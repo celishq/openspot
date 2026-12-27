@@ -7,7 +7,7 @@ the Hub.
 
 1. To find a spot, type what you want to do, such as "keep my Mac awake", in the search field.
 2. Click the spot. Its page shows its card and what it can do; see [Check a spot before you add it](review.md).
-3. Click Get, or drag the card onto the panel.
+3. Click Get, or drag the card onto the panel. If the page says "Needs macOS 26" in place of Get, update your Mac first.
 
 If you already have a spot with the same id, Openspot asks what to do. Replace moves yours to the Trash, and Keep Both adds the new
 one beside it. The data of your spot stays either way.

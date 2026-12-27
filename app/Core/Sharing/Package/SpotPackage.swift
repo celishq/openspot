@@ -82,10 +82,16 @@ public struct SpotPackage: Equatable, Sendable {
         guard let folder = Self.folder(of: spot, in: scan) else { throw SpotError.fault("This file holds no spot.") }
         var total = 0
         let files = try Self.files(at: folder, path: folder.lastPathComponent, total: &total, limit: Self.shareLimit)
+        let macOS = Manifest(folder: folder).neededMacOS
         let sources = files.filter { $0.path.hasSuffix(".\(ViewLibrary.sourceExtension)") }
         try self.init(files: files.filter { file in
-            !ViewLibrary.isLibrary(file.path) || sources.contains { ViewLibrary.path(beside: $0.path, text: $0.contents) == file.path }
+            !ViewLibrary.isLibrary(file.path) || sources.contains { ViewLibrary.path(beside: $0.path, text: $0.contents) == file.path } && MachProgram(file.contents)?.macOS.map { $0 > macOS } != true
         })
+    }
+
+    private func neededMacOS(ofView path: String) -> MacVersion {
+        guard let root = Self.root(of: path) else { return .ofUndeclaredCode }
+        return Manifest(text: text(of: Manifest.fileName, in: root), folder: root).neededMacOS(ofView: String(path.dropFirst(root.count + 1)))
     }
 
     init(paths: [String], in folder: URL) throws {
@@ -105,7 +111,7 @@ public struct SpotPackage: Equatable, Sendable {
         var all = files
         for (file, path) in unbuiltViews {
             let name = URL(fileURLWithPath: file.path).lastPathComponent
-            all.append(File(path: path, isExecutable: false, contents: try await views.universal(source: file.contents, named: name)))
+            all.append(File(path: path, isExecutable: false, contents: try await views.universal(source: file.contents, named: name, macOS: neededMacOS(ofView: file.path))))
         }
         return try SpotPackage(files: all)
     }
