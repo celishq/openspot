@@ -19,7 +19,7 @@ enum TranslateCall: NounCall {
             return try await mac.translate(await stdin.text(), from: from, to: to).block.text
         }
         case .languages: CommandAnswer.work { [mac = context.mac.translation] in
-            guard let mac else { return "" }
+            guard let mac else { throw SpotError.fault(TranslatedText.needsNewerMac) }
             return TranslatedText.languages(try await mac.languages())
         }
         }
