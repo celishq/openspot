@@ -169,7 +169,7 @@ extension SpotsModel {
         if openSheetID(over: target) != nil, let item = target.item {
             let settings: [CommandAction] = hasSettings(target.entry) ? [.settings] : []
             let playback: [CommandAction] = if peekPane.isPeeking, case .video = peekPane.peek?.look { [.playback(isPlaying: !peekPane.isPaused)] } else { [] }
-            return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek) + takes(of: item, from: target.entry.spot.id) + settings + aliases
+            return (peek(of: item) == nil ? [] : [.peek]) + playback + Peek.actions(of: item.peek) + takes(of: item, from: target.entry.spot.id) + settings + aliases
         }
         let hides: [CommandAction] = target.home != .panel || searchRow(of: selectedEntry) == nil ? [] : [.hide]
         guard openSheetID(over: target) == nil, target.item == nil else { return aliases + hides + (target.item.map { takes(of: $0, from: target.entry.spot.id) } ?? []) }

@@ -10,7 +10,7 @@ public struct CommandAction: Equatable, Sendable {
         case word(String)
         case history
         case peek
-        case act(PeekAct, name: String)
+        case act(BlockAct, name: String)
         case group(String)
         case playback
         case open
@@ -40,7 +40,7 @@ public struct CommandAction: Equatable, Sendable {
         CommandAction(kind: .playback, title: isPlaying ? "Pause" : "Play", scope: .item, after: .stay)
     }
 
-    static func act(_ act: PeekAct, name: String, title: String) -> CommandAction {
+    static func act(_ act: BlockAct, name: String, title: String) -> CommandAction {
         CommandAction(kind: .act(act, name: name), title: title, scope: .item, after: AfterPress(close: nil, act: act))
     }
 
@@ -196,7 +196,7 @@ public struct CommandAction: Equatable, Sendable {
             wait: block.value("wait")
         )
         carried = block.carried
-        switch PeekAct(block: block) {
+        switch BlockAct(block: block) {
         case .handler(let word)?: call = word
         case let act?: self = .act(act, name: id, title: title)
         case nil: break

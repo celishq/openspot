@@ -50,7 +50,7 @@ final class FailureEntryTests: PanelCase {
         XCTAssertEqual(found.first?.values("tag"), ["failure"])
         XCTAssertTrue(found.first?.value("text")?.contains("exit 127") == true, found.first?.value("text") ?? "")
         XCTAssertTrue(found.first?.value("text")?.contains("stderr:\njq: command not found") == true)
-        XCTAssertEqual(PeekAct.actions(of: Array(found.dropFirst())).map(\.title), ["Copy prompt for AI", "Edit"])
+        XCTAssertEqual(Peek.actions(of: Array(found.dropFirst())).map(\.title), ["Copy prompt for AI", "Edit"])
         XCTAssertEqual(found.dropFirst().flatMap { $0.values("action") }, ["spot prompt broken", "spot edit broken"])
         let plain = try await listed([])
         let about = try await listed(["--about", "broken"])

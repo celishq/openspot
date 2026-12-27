@@ -81,7 +81,7 @@ final class TimelinePeekTests: PanelCase {
 
         guard case .blocks(let tree) = row.flatMap({ Peek(item: $0) })?.look else { return XCTFail("no blocks") }
         XCTAssertEqual(tree.node("hex")?.block.value("value"), "#FF0000")
-        XCTAssertEqual(row.map { PeekAct.actions(of: $0.peek).map(\.title) }, ["Copy RGB"])
+        XCTAssertEqual(row.map { Peek.actions(of: $0.peek).map(\.title) }, ["Copy RGB"])
     }
 
     func testAPeekOverItsLimitKeepsTheEntryWithoutItAndSaysSo() async throws {

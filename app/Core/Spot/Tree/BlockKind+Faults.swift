@@ -5,14 +5,14 @@ extension BlockKind {
     static let recordingKey = "recording"
     static let shakeKey = "shake"
     static let sharedKeys: Set<String> = [ViewNode.parentKey, ViewNode.classKey]
-    private static let selectedKeys: Set<String> = [PeekAct.key, "wait", "close"]
-    static let boxKeys: Set<String> = [BoxRole.key, recentsKey, hotkeysKey, opensPeekKey, reorderKey, newKey, selectableKey, PeekAct.key]
+    private static let selectedKeys: Set<String> = [BlockAct.key, "wait", "close"]
+    static let boxKeys: Set<String> = [BoxRole.key, recentsKey, hotkeysKey, opensPeekKey, reorderKey, newKey, selectableKey, BlockAct.key]
     static let itemKeys: Set<String> = [
         "title", "detail", "icon", "color", "badge", "checked", "keywords", "pin", "hides", "file", "url", "text", "text.file", "app",
-        PeekAct.key, "wait", "close", selectableKey, selectedKey
+        BlockAct.key, "wait", "close", selectableKey, selectedKey
     ]
     static let numberKeys: Set<String> = ["title", "detail", "value", Countdown.untilKey, "max", "unit", "display", variantKey, TextBlock.addKey, "keep", "color", selectableKey]
-    static let fieldKeys: Set<String> = ["title", "value", typeKey, variantKey, "min", "max", "placeholder", "required", "readonly", PeekAct.key, selectableKey]
+    static let fieldKeys: Set<String> = ["title", "value", typeKey, variantKey, "min", "max", "placeholder", "required", "readonly", BlockAct.key, selectableKey]
 
     static func isSelectable(_ block: TextBlock) -> Bool {
         block.fields.first?.key == item.word ? block.flag(selectableKey) != false : block.flag(selectableKey) == true

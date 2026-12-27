@@ -216,7 +216,7 @@ public struct SpotCheck: Sendable {
             let changes = BlockKind.of(block, in: BlockKind.all) == .field && !isForm && block.value(BlockKind.variantKey) != "search" && block.flag("readonly") != true
             let presses = head.key == BlockKind.button.word || changes
             let sends = sending.contains(head.key)
-            guard let word = PeekAct(block: block).map({ $0.word }) ?? (presses || sends ? head.value : nil), !declared.contains(word) else { return nil }
+            guard let word = BlockAct(block: block).map({ $0.word }) ?? (presses || sends ? head.value : nil), !declared.contains(word) else { return nil }
             return "the \(head.key) \(head.value) runs \(word), which \(script.id) does not declare. Add [actions.\(word)] to its \(Manifest.fileName)"
         }
     }
@@ -227,7 +227,7 @@ public struct SpotCheck: Sendable {
 
     static func brokenBlocks(in text: String, kinds: [BlockKind] = BlockKind.all) -> [String] {
         let fix = "as a value with a new line prints. Print each value from data with openspot_kv, openspot_item or esc"
-        let lists: Set<String> = ["value", "hides", "color", "keywords", TextBlock.addKey, PeekAct.key]
+        let lists: Set<String> = ["value", "hides", "color", "keywords", TextBlock.addKey, BlockAct.key]
         var faults: [String] = []
         let blocks = text.components(separatedBy: "\n").split { $0.isEmpty || $0 == SheetFrames.mark }
         let views = Set(kinds.filter { $0.source != nil }.map(\.word))

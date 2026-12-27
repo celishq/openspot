@@ -237,8 +237,8 @@ final class PanelCloseTests: PanelCase {
     }
 
     func testAnActionThatOpensAPageKeepsThePanel() throws {
-        let page = try XCTUnwrap(PeekAct(block: TextBlock(fields: [.init(key: "action", value: "spot push list more")])))
-        let copy = try XCTUnwrap(PeekAct(block: TextBlock(fields: [.init(key: "action", value: "clipboard copy --text a")])))
+        let page = try XCTUnwrap(BlockAct(block: TextBlock(fields: [.init(key: "action", value: "spot push list more")])))
+        let copy = try XCTUnwrap(BlockAct(block: TextBlock(fields: [.init(key: "action", value: "clipboard copy --text a")])))
 
         XCTAssertEqual(CommandAction.act(page, name: "page", title: "Page").after, .stay)
         XCTAssertEqual(CommandAction.act(copy, name: "copy", title: "Copy").after, .close)
