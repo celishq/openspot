@@ -29,10 +29,10 @@ struct SpotGlassLook {
         return base.tint(tint).interactive(isInteractive)
     }
 
-    var frost: Material {
+    func frost(in scheme: ColorScheme) -> Material {
         switch variant {
         case .clear: .ultraThinMaterial
-        case .regular: .regularMaterial
+        case .regular: scheme == .light ? .thickMaterial : .regularMaterial
         }
     }
 }
