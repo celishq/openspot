@@ -290,12 +290,12 @@ final class FakeHost: SpotsHost {
         let hint = model.map { ($0.panelHint, $0.sheetHint) }
         let hidden = model?.attachments.isHidden
         let query = model?.query
-        let locks = model?.locks.keys.sorted()
+        let locks = model?.access.locks.keys.sorted()
         let menuFoot = model?.menuContentHeight
         let showsDrop = model?.incomingDrop.showsField
         changeDepth += 1
         body()
-        if model?.locks.keys.sorted() != locks { lockMotions.append(motion) }
+        if model?.access.locks.keys.sorted() != locks { lockMotions.append(motion) }
         changeDepth -= 1
         if let hidden, hidden != model?.attachments.isHidden { hiddenWrites.append((motion, changeDepth, query)) }
         if let model, menuFoot != model.menuContentHeight { menuFootWrites.append((motion, changeDepth)) }

@@ -151,7 +151,7 @@ extension SpotsModel {
             extras: extras(on: target),
             offered: offered(on: target, answers: &answers, asks: asks),
             searchOnly: hubActions(on: target),
-            locked: Set(locks[target.entry.spot.id]?.actions.keys.map(\.self) ?? [])
+            locked: Set(access.locks[target.entry.spot.id]?.actions.keys.map(\.self) ?? [])
         )
     }
 

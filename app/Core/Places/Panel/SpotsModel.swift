@@ -166,11 +166,7 @@ public final class SpotsModel {
             if let page = form?.page, page.spot != openSheetID { form = nil }
         }
     }
-    public internal(set) var locks: [String: AccessLock] = [:]
-    @ObservationIgnored var walk = AccessWalk()
-    @ObservationIgnored var grantWatch: Task<Void, Never>?
-    @ObservationIgnored var frontApp: String?
-    @ObservationIgnored var lockRead: Task<Void, Never>?
+    @ObservationIgnored public let access = AccessPane()
     public internal(set) var flow = Flow() {
         didSet {
             for gone in Set(oldValue.pages).subtracting(flow.pages) { runsByID[gone.spot]?.forget(route: gone.route) }
