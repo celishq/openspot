@@ -20,7 +20,7 @@ enum PagePicture {
                 let shown = window.attachedSheet ?? window
                 guard let frame = shown.contentView?.superview, let bitmap = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { exit(1) }
                 if flattensGlass {
-                    glasses(in: frame).forEach(flatten)
+                    if #available(macOS 26.0, *) { glasses(in: frame).forEach(flatten) }
                     for part in frame.subviews where part !== shown.contentView && part.subviews.isEmpty { part.isHidden = true }
                     pockets(in: frame).forEach { $0.isHidden = true }
                 }
@@ -44,6 +44,7 @@ enum PagePicture {
         NSGraphicsContext.restoreGraphicsState()
     }
 
+    @available(macOS 26.0, *)
     private static func flatten(_ glass: NSGlassEffectView) {
         guard let content = glass.contentView else { return }
         for part in glass.subviews where !content.isDescendant(of: part) {
@@ -57,6 +58,7 @@ enum PagePicture {
         return view.subviews.flatMap(pockets(in:))
     }
 
+    @available(macOS 26.0, *)
     private static func glasses(in view: NSView) -> [NSGlassEffectView] {
         guard !view.isHidden else { return [] }
         if let glass = view as? NSGlassEffectView { return [glass] }

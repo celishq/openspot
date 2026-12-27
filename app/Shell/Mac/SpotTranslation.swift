@@ -58,16 +58,17 @@ struct SpotTranslation: MacTranslation {
     @MainActor
     private static func translation(of text: String, from: Locale.Language, to: Locale.Language) async throws -> String {
         let pair = "\(from.minimalIdentifier)>\(to.minimalIdentifier)"
-        nonisolated(unsafe) let session = sessions[pair] ?? makeSession(from: from, to: to)
+        nonisolated(unsafe) let session = try sessions[pair] ?? makeSession(from: from, to: to)
         sessions[pair] = session
         return try await session.translate(text).targetText
     }
 
     @MainActor
-    private static func makeSession(from: Locale.Language, to: Locale.Language) -> TranslationSession {
+    private static func makeSession(from: Locale.Language, to: Locale.Language) throws -> TranslationSession {
         if #available(macOS 26.4, *) {
             return TranslationSession(installedSource: from, target: to, preferredStrategy: .highFidelity)
         }
+        guard #available(macOS 26.0, *) else { throw SpotError.fault(TranslatedText.needsNewerMac) }
         return TranslationSession(installedSource: from, target: to)
     }
 

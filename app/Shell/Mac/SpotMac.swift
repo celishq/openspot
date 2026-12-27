@@ -21,7 +21,9 @@ final class SpotMac: MacEvents {
         mac.apps = SpotApps(frontApp: { nil })
         mac.windows = windows
         mac.screen = SpotScreen()
-        mac.translation = SpotTranslation()
+        if #available(macOS 26.0, *) {
+            mac.translation = SpotTranslation()
+        }
         mac.images = SpotImages()
         mac.links = SpotLinks()
         mac.events = self

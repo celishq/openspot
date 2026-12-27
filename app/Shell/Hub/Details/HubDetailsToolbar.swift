@@ -14,8 +14,8 @@ struct HubDetailsToolbar: ToolbarContent {
                     .fixedSize()
             }
         }
-        .sharedBackgroundVisibility(.hidden)
-        ToolbarSpacer(.flexible)
+        .bare()
+        HubToolbarSpace()
         ToolbarItem {
             HubPageActions(model: model)
         }
