@@ -98,9 +98,7 @@ public final class SpotRuns {
         return search
     }
     @ObservationIgnored private(set) var processes: [ScriptProcess] = []
-    @ObservationIgnored var jobs: [String: (process: ScriptProcess, stamp: FileStamp?, turn: Int)] = [:]
-    @ObservationIgnored var turns: [String: Int] = [:]
-    @ObservationIgnored var newestJobs: [String: Int] = [:]
+    @ObservationIgnored var jobs = SpotJobs()
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
     @ObservationIgnored var searchRowsChange = 0
@@ -193,7 +191,7 @@ public final class SpotRuns {
         self.desktop = desktop
         desktopShows(desktopInSight)
         order = scripts.map(\.id)
-        for (id, job) in jobs where job.stamp != stamps[id] || !order.contains(id) { job.process.endJob() }
+        jobs.endStale(among: order, stamps: stamps)
         let owners = Dictionary(scan.spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for (id, run) in byID where !order.contains(id) {
             if let owner = OwnedSheet.owner(of: id), owner.sheet == .edit, owners[owner.spot] != nil, editor != nil { continue }
@@ -221,7 +219,7 @@ public final class SpotRuns {
     func restart(_ ids: Set<String>) {
         for (id, run) in byID where ids.contains(id) {
             run.stopCalls()
-            jobs[id]?.process.endJob()
+            jobs.end(id)
             drop(run)
             dropScript(of: id)
             cache.remove(of: id)
@@ -235,8 +233,7 @@ public final class SpotRuns {
     private func drop(_ run: SpotRun) {
         let id = run.spot.id
         byID[id] = nil
-        turns[id] = nil
-        newestJobs[id] = nil
+        jobs.forgetTurns(of: id)
         if run.isOpen { onReport(id, .closed) }
         hung.remove(id)
         if floating.remove(id) != nil { onReport(id, .landed) }
@@ -551,8 +548,7 @@ public final class SpotRuns {
         usage.track(process, of: spot)
         callers.attach(process, to: caller)
         let stamp = stamps[spot]
-        let turn = (turns[spot] ?? 0) + 1
-        turns[spot] = turn
+        let turn = jobs.nextTurn(of: spot)
         process.onLateFrame { [weak self] frame in
             Task { @MainActor in await self?.took(late: frame, of: spot, stamp: stamp, turn: turn) }
         }
