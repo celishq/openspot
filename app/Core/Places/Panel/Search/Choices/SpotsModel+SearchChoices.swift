@@ -20,14 +20,14 @@ extension SpotsModel {
     static let spotNames = Spot(id: SearchRow.names, name: "Spots", url: URL(fileURLWithPath: "/"), kind: .list, symbol: "square.grid.2x2", subtitle: "Your spots, by their names", isFound: false, isOnPanel: false)
 
     private func orderedSearchSources() -> [SearchSource] {
-        let spots = [loaded(Self.spotNames)] + entries.filter { $0.item == nil && $0.spot.joinsSearch }.map(\.spot) + [loaded(SettingsBook.searchSpot)]
+        let spots = [shown(Self.spotNames)] + entries.filter { $0.item == nil && $0.spot.joinsSearch }.map(\.spot) + [shown(SettingsBook.searchSpot)]
         let byID = Dictionary(spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return Self.ordered(spots.map(\.id), by: searchOrder).compactMap { byID[$0] }.map {
             SearchSource(id: $0.id, name: $0.name, spot: $0, isOn: isInSearch($0.id), hidden: config.search.hidden(in: $0.id), aliases: config.search.aliases(in: $0.id))
         }
     }
 
-    private func loaded(_ builtIn: Spot) -> Spot {
+    private func shown(_ builtIn: Spot) -> Spot {
         entry(builtIn.id)?.spot ?? builtIn
     }
 
@@ -44,7 +44,7 @@ extension SpotsModel {
     }
 
     var searchOrder: [String] {
-        config.search.order ?? defaultSearchOrder
+        config.search.order ?? defaults.search.order ?? []
     }
 
     func isInSearch(_ id: String) -> Bool {

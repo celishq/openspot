@@ -58,6 +58,6 @@ extension SpotsModel {
     }
 
     func actionOrder(of type: Thing.ContentType) -> [String] {
-        config.actionOrder.list(for: type) ?? defaultActionOrder.list(for: type) ?? []
+        config.actionOrder.list(for: type) ?? defaults.actionOrder.list(for: type) ?? []
     }
 }

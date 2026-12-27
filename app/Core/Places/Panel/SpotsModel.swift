@@ -362,23 +362,17 @@ public final class SpotsModel {
     public internal(set) var cardScroll: CGFloat = 0
     @ObservationIgnored var pointerMove: CGSize?
     @ObservationIgnored var resizeGrip = CGPoint(x: SpotTokens.resizeHandle, y: SpotTokens.resizeHandle)
-    @ObservationIgnored public private(set) var defaultArrangement = SpotChoices()
-    @ObservationIgnored private(set) var defaultSearchOrder: [String] = []
-    @ObservationIgnored private(set) var defaultActionOrder = ActionOrder()
+    @ObservationIgnored let defaults: Config
     public internal(set) var flashIcon: Icon?
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
     @ObservationIgnored let flashWatch = Delay()
-    @ObservationIgnored private var scanned: [Spot] = []
     public internal(set) var hubStore: Store?
     @ObservationIgnored var storeOpening: Task<Void, Never>?
     @ObservationIgnored var storeAhead: Store?
     @ObservationIgnored var storeWatch: StoreWatch?
     @ObservationIgnored public let hub = HubBook()
-    @ObservationIgnored private var load = SpotLoad.empty
+    @ObservationIgnored private(set) var loaded = LoadedSpots()
     @ObservationIgnored private var loading: Task<Void, Never>?
-    @ObservationIgnored private(set) var lastScan = ScanResult(files: [], refused: [])
-    @ObservationIgnored private var allowed: [SpotLock.Entry] = []
-    @ObservationIgnored private var loaded: (stamp: [String: FileStamp], hosted: [Spot], allowed: [SpotLock.Entry])?
     @ObservationIgnored private(set) var kept = KeptConfig() {
         didSet {
             if kept.config.settings != oldValue.config.settings { runs.take(settings: kept.config.settings) }
@@ -387,7 +381,6 @@ public final class SpotsModel {
         }
     }
     @ObservationIgnored private(set) var panelBuilds = 0
-    @ObservationIgnored private var fileStamps: [String: FileStamp] = [:]
 
     @ObservationIgnored public unowned let host: SpotsHost
     @ObservationIgnored public let files: AppPlaces
@@ -400,10 +393,7 @@ public final class SpotsModel {
     public init(host: SpotsHost, files: AppPlaces = .standard, runs: SpotRuns? = nil) {
         self.host = host
         self.files = files
-        let defaults = files.readDefaultConfig()
-        defaultArrangement = defaults.arrangement
-        defaultSearchOrder = defaults.search.order ?? []
-        defaultActionOrder = defaults.actionOrder
+        defaults = files.readDefaultConfig()
         let runs = runs ?? SpotRuns(
             recent: { files.recent(of: $0) },
             prepare: { [unowned host] in await host.prepare($0, glyphs: $1) },
@@ -443,11 +433,15 @@ public final class SpotsModel {
     }
 
     var settingsBasis: SettingsBasis {
-        SettingsBasis(scan: lastScan, config: config, lastUses: runs.usage.lastUses)
+        SettingsBasis(scan: loaded.result, config: config, lastUses: runs.usage.lastUses)
     }
 
     public var arrangement: SpotChoices {
         kept.config.arrangement
+    }
+
+    var defaultArrangement: SpotChoices {
+        defaults.arrangement
     }
 
     public var folder: SpotsFolder {
@@ -507,8 +501,7 @@ public final class SpotsModel {
             await previous?.value
             let start = kept
             let (next, load, allowed) = await Self.read(config, folder, secrets, lock)
-            self.load = load
-            self.allowed = allowed
+            loaded.take(load, allowed: allowed)
             reload(patching: nil, to: kept == start ? next : kept)
         }
         loading = task
@@ -527,41 +520,25 @@ public final class SpotsModel {
         let isSameConfig = config == kept.config
         host.applyConfig(config)
         kept = next
-        let folder = files.spots
         let hosted = hostedSpots
-        guard loaded.map({ $0.stamp != load.stamp || $0.hosted != hosted || $0.allowed != allowed }) ?? true || !isSameConfig else { return holdAssignedKeys(config) }
-        var scan = ((try? load.result(hosted: hosted)) ?? ScanResult(files: [SpotFile(id: "openspot", spots: hosted)], refused: [])).allowing(allowed)
-        let faults = load.faultSpots(of: scan)
-        if !faults.isEmpty { scan.files.append(SpotFile(id: FaultSpot.fileID, spots: faults)) }
-        scan.addSettings(in: files.config, read: config, defaults: defaultArrangement)
-        var stamps: [String: FileStamp] = [:]
-        for script in scan.scripts where script.host == nil { stamps[script.id] = load.stamp(of: script) }
-        let unreviewed = scan.spots.filter { spot in
-            spot.triggers.runsAlone && spot.host == nil && !spot.isBuiltIn && !folder.isCore(spot) && !allowed.contains { $0.holds(spot.id) }
-        }
-        let live = scan.live
-        runs.take(live, menuBar: live.menuBar(by: config.arrangement, over: defaultArrangement), desktop: live.desktop(by: config.arrangement), stamps: stamps, unreviewed: Set(unreviewed.map(\.id)), off: Set(scan.spots.filter(\.isOff).map(\.id)))
-        lastScan = scan
-        loaded = (load.stamp, hosted, allowed)
-        let others = ids.map { ids in { (stamps: [String: FileStamp]) in stamps.filter { !ids.contains($0.key) } } }
-        let isOnlyNamed = others.map { $0(stamps) == $0(fileStamps) } ?? false
-        let isInstalledSetChanged = Set(live.spots.map(\.url)) != Set(scanned.map(\.url)) || stamps != fileStamps
-        fileStamps = stamps
+        guard !loaded.isCurrent(hosted: hosted) || !isSameConfig else { return holdAssignedKeys(config) }
+        let scan = loaded.scan(hosted: hosted, in: files, config: config, defaults: defaultArrangement)
+        runs.take(scan.live, menuBar: scan.live.menuBar(by: config.arrangement, over: defaultArrangement), desktop: scan.live.desktop(by: config.arrangement), stamps: scan.stamps, unreviewed: scan.unreviewed, off: scan.off)
+        let change = loaded.take(scan, patching: ids)
         holdAssignedKeys(config)
         if panel != config.panel { panel = config.panel }
-        if let store = hubStore, isInstalledSetChanged { Task { await store.read() } }
-        scanned = live.spots
+        if let store = hubStore, change.isInstalledSetChanged { Task { await store.read() } }
         if panelSeen == nil { seePanel() }
-        if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }
+        if let ids, change.isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }
         takeDesktop()
         settingsBook.refresh()
     }
 
     public func spotsChanged() async {
-        let stamps = fileStamps
+        let stamps = loaded.stamps
         await reload()
         guard isShown else { return }
-        for entry in entries where entry.spot.triggers.showsOnPanel && fileStamps[entry.id] != stamps[entry.id] {
+        for entry in entries where entry.spot.triggers.showsOnPanel && loaded.stamps[entry.id] != stamps[entry.id] {
             runsByID[entry.id]?.show(need: .change, tells: false)
         }
     }
@@ -656,11 +633,11 @@ public final class SpotsModel {
     }
 
     public func pictured(_ id: String) -> Entry? {
-        entries.first { $0.id == id } ?? scanned.first { $0.id == id }.map { Entry(spot: $0, run: runs.byID[$0.id]) }
+        entries.first { $0.id == id } ?? loaded.spots.first { $0.id == id }.map { Entry(spot: $0, run: runs.byID[$0.id]) }
     }
 
     private func ordered() -> [Spot] {
-        let sorted = scanned.stablySorted(by: \.order)
+        let sorted = loaded.spots.stablySorted(by: \.order)
         return arrangement.ordered(defaultArrangement.ordered(sorted)).filter { !trashing.contains($0.url) }
     }
 
@@ -749,7 +726,7 @@ public final class SpotsModel {
     }
 
     private func holdAssignedKeys(_ config: Config) {
-        assignedKeys = lastScan.shared(config.keys)
+        assignedKeys = loaded.result.shared(config.keys)
         host.hold(assignedKeys.held)
     }
 
