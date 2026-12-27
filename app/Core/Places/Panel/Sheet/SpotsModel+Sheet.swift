@@ -360,13 +360,14 @@ extension SpotsModel {
     }
 
     public func finishPick() {
-        guard let pick = closingPick else { return }
+        guard closingPick != nil || closesSheetAtHide else { return }
+        if let pick = closingPick { remember(pick.item, of: pick.entry) }
         closingPick = nil
-        remember(pick.item, of: pick.entry)
+        closesSheetAtHide = false
         closeSheet(moving: false)
     }
 
-    private func remember(_ item: SpotItem, of entry: Entry) {
+    func remember(_ item: SpotItem, of entry: Entry) {
         guard entry.spot.keepsRecent, let run = runsByID[entry.id] else { return }
         run.list.remember(item)
         files.remember(run.list.recent, of: entry.id)

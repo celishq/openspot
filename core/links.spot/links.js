@@ -8,17 +8,91 @@ const first = [
 ]
 const own = "Your order"
 const readsAtOnce = 8
+const gap = /\{(\p{L}[\p{L}\p{N} _-]{0,39})\}/gu
+const known = ["date", "clipboard"]
 
 const isWeb = (url) => /^https?:\/\//i.test(url)
 const isPath = (url) => /^[/~]/.test(url)
 const plain = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")
 const bare = (url) => url.replace(/^[a-z][a-z0-9+.-]*:(\/\/)?/i, "").replace(/^www\./i, "")
 const host = (url) => bare(url).replace(/[/?#].*$/, "")
-const place = (url) => bare(url).replace(/[?#].*$/, "").replace(/\/+$/, "")
+const place = (url) => (hasGaps(url) ? bare(url) : bare(url).replace(/[?#].*$/, "").replace(/\/+$/, ""))
 const saysSignIn = (title) => /^(sign|log)[ -]?in\b|\b(sign|log)[ -]?in$/i.test(title)
 const saysNothing = (title) => saysSignIn(title) || /^(home ?page|home|index|main page|start|untitled|welcome)?$/i.test(title)
 const now = () => Math.floor(Date.now() / 1000)
 const newID = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+
+/** The names between braces in an address, each once, such as `query` in `example.com/?q={query}`. */
+function gaps(url) {
+  const names = [...url.matchAll(gap)].map((match) => match[1])
+  return names.filter((name, index) => names.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === index)
+}
+
+const hasGaps = (url) => gaps(url).length > 0
+const asked = (url) => gaps(url).filter((name) => !known.includes(name.toLowerCase()))
+const label = (name) => name.charAt(0).toUpperCase() + name.slice(1)
+
+/** The web page whose icon and name stand for a link, or nothing when a gap hides its site. */
+const source = (url) => (hasGaps(url) ? url.match(/^https?:\/\/[^/?#{}]+(?=[/?#]|$)/i)?.[0] : url)
+
+/** A value as its part of an address takes it. A path keeps its slashes. */
+function encoded(value, before) {
+  if (isPath(before)) return value
+  const text = encodeURIComponent(value)
+  return /[?#]/.test(before) ? text : text.replace(/%2F/g, "/")
+}
+
+function today() {
+  const date = new Date()
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, "0")).join("-")
+}
+
+/** What a page that asks for the gaps of a link was opened with. */
+function filling(input) {
+  const [, page, rest] = (input["openspot.route"] || "").match(/^(fill|fill-copy):(.*)$/s) || []
+  return page ? { page, ...JSON.parse(rest) } : undefined
+}
+
+/** The text that comes with a press, from the search or from what the person handed over. */
+const typed = (input) => (input["openspot.text"] ?? input.text ?? "").trim()
+
+/** The address of a link with each gap filled, or nothing when a value is missing. */
+async function filled(input, env, url) {
+  const values = new Map(asked(url).map((name, index) => [name.toLowerCase(), input[`gap-${index}`] || (index ? "" : typed(input))]))
+  if ([...values.values()].some((value) => !value)) return undefined
+  const names = gaps(url).map((name) => name.toLowerCase())
+  if (names.includes("date")) values.set("date", today())
+  if (names.includes("clipboard")) values.set("clipboard", await copied(env))
+  return url.replace(gap, (_, name, start) => encoded(values.get(name.toLowerCase()), url.slice(0, start)))
+}
+
+async function copied(env) {
+  const text = (await env.clipboard.read()).trim()
+  if (!text) throw new Error("Copy some text first, since this link takes it from the clipboard.")
+  return text
+}
+
+/** Runs `use` on the address of a link, or first opens a page that asks for its gaps. */
+async function complete(input, env, page, use) {
+  const link = await find(env, filling(input)?.id || input["openspot.item"])
+  const url = await filled(input, env, link.url)
+  if (url) return use(url, link)
+  await env.route.push(`${page}:${JSON.stringify({ id: link.id, text: typed(input) })}`, { title: link.title })
+}
+
+function open(input, env) {
+  return complete(input, env, "fill", async (url, link) => {
+    await env.open(url)
+    await changeOne(env, link.id, (link) => ({ ...link, used: now() })).catch(() => {})
+  })
+}
+
+function copy(input, env) {
+  return complete(input, env, "fill-copy", async (url) => {
+    await env.clipboard.copy(undefined, { stdin: url })
+    await env.notify("Copied")
+  })
+}
 
 /** What two addresses of one page share. */
 function key(url) {
@@ -113,7 +187,7 @@ function given(values) {
   const text = (value) => (typeof value === "string" ? value.trim() : "")
   const url = text(values.url)
   const full = isPath(url) || /^[a-z][a-z0-9+.-]*:/i.test(url) ? url : `https://${url}`
-  if (!url || (!isPath(url) && /\s/.test(url))) return undefined
+  if (!url || (!isPath(url) && /\s/.test(url.replace(gap, "")))) return undefined
   return { url: full, title: text(values.title), description: text(values.description), folder: text(values.folder) }
 }
 
@@ -130,8 +204,10 @@ function firstName({ url, title }, tab) {
 
 /** What a page says of itself, and nothing when it only asks to sign in. */
 async function read(env, url) {
-  if (!isWeb(url)) return {}
-  const [page = {}] = await env.link.read(url).then(openspot.blocks, () => [])
+  const at = isWeb(url) && source(url)
+  if (!at) return {}
+  const [page = {}] = await env.link.read(at).then(openspot.blocks, () => [])
+  if (at !== url) return { site: page.site }
   return saysSignIn(page.title || "") ? { site: page.site } : page
 }
 
@@ -165,7 +241,7 @@ async function keep(input, env, tab) {
 function form(action, title, link) {
   return [
     { form: action, title },
-    { field: "url", title: "Link", value: link.url, required: true, placeholder: "example.com or ~/Downloads" },
+    { field: "url", title: "Link", value: link.url, required: true, placeholder: "example.com or example.com/search?q={query}" },
     { field: "title", title: "Name", value: link.title, placeholder: "From the page" },
     { field: "description", title: "Description", value: link.description, placeholder: "From the page" },
     { field: "folder", title: "Folder", value: link.folder, placeholder: "None" },
@@ -174,19 +250,53 @@ function form(action, title, link) {
 
 /** The icon that Openspot kept for each web link, by its address. */
 async function icons(env, links) {
-  const urls = links.map((link) => link.url).filter(isWeb)
+  const urls = [...new Set(links.map((link) => link.url).filter(isWeb).map(source).filter(Boolean))]
   if (!urls.length) return new Map()
   const pages = await env.link.read(urls, { cached: true }).then(openspot.blocks, () => [])
   return new Map(pages.map((page) => [page.url, page.icon]))
 }
 
-function row(link, icons) {
+/** How a link with gaps differs from the others. It keeps the panel open while a value is missing. */
+function gapKeys(url, text) {
+  if (!hasGaps(url)) return { hides: ["fill-copy"] }
+  const names = asked(url)
+  const isReady = names.length <= (text ? 1 : 0)
+  return {
+    action: "fill",
+    close: isReady ? undefined : false,
+    placeholder: names.length ? label(names[0]) : undefined,
+    hides: ["reveal", isReady ? "fill-copy" : "copy"],
+  }
+}
+
+function row(link, icons, text) {
   const { id: item, title, url, folder } = link
-  if (isPath(url)) return { item, title, detail: url, icon: url, keywords: folder || undefined }
+  const keys = gapKeys(url, text)
+  if (isPath(url)) return { item, title, detail: url, icon: hasGaps(url) ? "folder" : url, keywords: folder || undefined, ...keys }
   const detail = link.description || place(url)
   const keywords = [place(url), brand(url), link.original, folder].filter((word) => word && word !== detail)
-  return { item, title, detail, hides: "reveal", keywords, icon: icons.get(url) || "link", url }
+  const hides = [...new Set(["reveal", ...keys.hides])]
+  return { item, title, detail, keywords, icon: icons.get(source(url)) || "link", url: hasGaps(url) ? undefined : url, ...keys, hides }
 }
+
+/** Asks for each value that a link needs. */
+function gapForm(link, { page, text }) {
+  const fields = asked(link.url).map((name, index) => ({ field: `gap-${index}`, title: label(name), value: index ? "" : text, required: true }))
+  return [{ form: page, title: link.title }, ...fields, { button: page, title: page === "fill" ? "Open" : "Copy", close: true }]
+}
+
+/** The links that take a text the person handed over. */
+async function takers(env, text) {
+  const links = (await load(env)).filter((link) => asked(link.url).length)
+  if (!links.length) return [{ text: "none", value: "No link takes text yet. Put {query} in the address of one, such as example.com/search?q={query}." }]
+  const kept = await icons(env, links)
+  return [{ box: "list", role: "list", hotkeys: true, children: links.map((link) => row(link, kept, text)) }, ...copies]
+}
+
+const copies = [
+  { button: "copy", title: "Copy", shortcut: "cmd+return", scope: "item" },
+  { button: "fill-copy", title: "Copy", shortcut: "cmd+return", scope: "item", close: false },
+]
 
 async function list(env) {
   const links = await load(env)
@@ -202,7 +312,7 @@ async function list(env) {
   })
   return [
     { box: "list", role: "list", hotkeys: true, new: "new", reorder: order === own ? "move" : undefined, children: rows },
-    { button: "copy", title: "Copy", shortcut: "cmd+return", scope: "item" },
+    ...copies,
     { button: "reveal", title: "Show in Finder", shortcut: "cmd+r", scope: "item" },
     { button: "edit", title: "Edit", shortcut: "cmd+e", scope: "item", close: false },
     { button: "delete", title: "Delete", shortcut: "cmd+backspace", scope: "item", confirm: "Deleting the link.", close: false },
@@ -224,14 +334,15 @@ export default {
     const [, page, rest] = (input["openspot.route"] || "").match(/^(new|edit):(.*)$/s) || []
     if (page === "new") return form("new", "New link", JSON.parse(rest))
     if (page === "edit") return form("edit", "Edit link", await find(env, rest))
-    return list(env)
+    const asking = filling(input)
+    if (asking) return gapForm(await find(env, asking.id), asking)
+    return input.text ? takers(env, input.text) : list(env)
   },
 
-  async press(input, env) {
-    const link = await find(env, input["openspot.item"])
-    await env.open(link.url)
-    await changeOne(env, link.id, (link) => ({ ...link, used: now() })).catch(() => {})
-  },
+  press: open,
+  fill: open,
+  copy,
+  "fill-copy": copy,
 
   async new(input, env) {
     if (input.title !== undefined && input.url) return keep(input, env, {})
@@ -296,12 +407,6 @@ export default {
 
   async delete(input, env) {
     await change(env, (links) => links.filter((link) => link.id !== input["openspot.item"]))
-  },
-
-  async copy(input, env) {
-    const link = await find(env, input["openspot.item"])
-    await env.clipboard.copy(undefined, { stdin: link.url })
-    await env.notify("Copied")
   },
 
   async reveal(input, env) {

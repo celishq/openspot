@@ -1,6 +1,6 @@
 @dynamicMemberLookup
 final class OneCopy<Value: Equatable & Sendable>: Equatable, Sendable {
-    private let value: Value
+    let value: Value
 
     init(_ value: Value) {
         self.value = value

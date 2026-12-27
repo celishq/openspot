@@ -60,13 +60,15 @@ public struct ItemForm: Equatable, Sendable {
     public let wait: String?
     public let action: String?
     public let save: String?
+    public let closes: Bool
 
-    public init(title: String, fields: [Field], wait: String? = nil, action: String? = nil, save: String? = nil) {
+    public init(title: String, fields: [Field], wait: String? = nil, action: String? = nil, save: String? = nil, closes: Bool = false) {
         self.title = title
         self.fields = fields
         self.wait = wait
         self.action = action
         self.save = save
+        self.closes = closes
     }
 
     public var isReadOnly: Bool {
@@ -87,6 +89,6 @@ public struct ItemForm: Equatable, Sendable {
         guard fields.count == output.fields.count else { return nil }
         let action = output.root?.value(RootKey.form).flatMap { $0.isEmpty ? nil : $0 }
         let save = action.flatMap { id in output.actions.first { $0.id == id }?.title }
-        self.init(title: title, fields: fields, wait: output.root?.value(RootKey.wait), action: action, save: save)
+        self.init(title: title, fields: fields, wait: output.root?.value(RootKey.wait), action: action, save: save, closes: action.map(output.closingActions.contains) == true)
     }
 }

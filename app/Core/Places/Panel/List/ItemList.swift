@@ -25,7 +25,10 @@ public struct ItemList: Equatable, Sendable {
     public private(set) var isLoading = false
     public private(set) var loadingWords: String?
     public private(set) var hasFailed = false
-    private(set) var all: [SpotItem]
+    private(set) var all: [SpotItem] {
+        didSet { askingItems = all.filter(\.takesText) }
+    }
+    private(set) var askingItems: [SpotItem] = []
     private(set) var searchIndex = SearchIndex()
     private var pinnedAbove: [SpotItem] = []
     private var pinnedBelow: [SpotItem] = []
@@ -58,6 +61,7 @@ public struct ItemList: Equatable, Sendable {
         typed = ListSearch(search)
         self.prompt = prompt
         all = items
+        askingItems = items.filter(\.takesText)
         self.recent = recent
         weights = PickWeights(recent)
         reindex()

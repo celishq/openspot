@@ -8,7 +8,7 @@ extension BlockKind {
     private static let selectedKeys: Set<String> = [BlockAct.key, "wait", "close"]
     static let boxKeys: Set<String> = [BoxRole.key, recentsKey, hotkeysKey, opensPeekKey, reorderKey, newKey, selectableKey, BlockAct.key]
     static let itemKeys: Set<String> = [
-        "title", "detail", "icon", "color", "badge", "checked", "keywords", "pin", "hides", "file", "url", "text", "text.file", "app",
+        "title", "detail", "icon", "color", "badge", "checked", "keywords", "pin", "hides", "file", "url", "text", "text.file", "app", "placeholder",
         BlockAct.key, "wait", "close", selectableKey, selectedKey
     ]
     static let numberKeys: Set<String> = ["title", "detail", "value", Countdown.untilKey, "max", "unit", "display", variantKey, TextBlock.addKey, "keep", "color", selectableKey]

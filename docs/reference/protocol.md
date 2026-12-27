@@ -88,11 +88,11 @@ Each input that Openspot adds comes under `input.openspot.`, so `query` below is
 | `every`                    | read | Each `every` seconds while your spot shows.                  | None                                     |
 | `openspot.attachment.pick` | read | When Tab first picks your source's attachment in an open.    | `value`: the front app's bundle ID       |
 | `openspot.cache.<name>`    | act  | When a read finds the cache missing or old.                  | None                                     |
-| `press`                    | act  | At a press of a selected block with no `action=`.            | `item`; `item.data.<key>`                |
+| `press`                    | act  | At a press of a selected block with no `action=`.            | `item`; `item.data.<key>`; `text`: what people typed after the name of [an item that takes text](blocks.md#an-item-that-takes-text) |
 | `drag`                     | act  | When people drag out items that have a `file`.               | `item`: once for each item               |
 | `command`                  | act  | At `/<word>` in the panel's search. A run that prints nothing closes the panel as it ends. | `name`: the word as `spot.toml` has it, also after people rename it; `text`: the rest of the line |
 | `schedule`                 | act  | At each cron line, and once at the wake for a line missed while the Mac slept. | `cron`: the line; `late`: the seconds since it was due |
-| `<action>`                 | act  | When people, a button, a field, an item, a view, a timer or another spot run it. A [dry run](spot-toml.md#dry-run) of it is a read. | Its own; `item`; `item.data.<key>`; `value`; `dry-run`; `title`, `site`, `description` and `app` of an attachment |
+| `<action>`                 | act  | When people, a button, a field, an item, a view, a timer or another spot run it. A [dry run](spot-toml.md#dry-run) of it is a read. | Its own; `item`; `item.data.<key>`; `text`, as in `press`; `value`; `dry-run`; `title`, `site`, `description` and `app` of an attachment |
 | `openspot.setting.change`  | act  | At `openspot setting change <name>`, for a setting not `secret` and with no `options`. | `name`: the setting |
 | `<binding>.<event>`        | act  | When a spot you bind sends the event.                        | The event's values, as its sender declares them in [`[events]`](spot-toml.md#eventsname) |
 

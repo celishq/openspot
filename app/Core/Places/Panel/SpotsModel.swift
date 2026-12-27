@@ -188,6 +188,7 @@ public final class SpotsModel {
         }
     }
     @ObservationIgnored public var closingPick: (item: SpotItem, entry: Entry)?
+    @ObservationIgnored var closesSheetAtHide = false
     public let runs: SpotRuns
     public let toasts: Toasts
     public let waitLine: WaitLine

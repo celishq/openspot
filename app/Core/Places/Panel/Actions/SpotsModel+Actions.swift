@@ -205,8 +205,9 @@ extension SpotsModel {
         Task { [weak self] in
             let answer = await run.answer(to: action, item: target.item)
             self?.waitLine.end(wait)
-            guard case .form(let form) = answer, let self, isShown else { return }
-            show(.form(form), of: action, on: target, prefill: "")
+            guard let self, isShown else { return }
+            if case .form(let form) = answer { return show(.form(form), of: action, on: target, prefill: "") }
+            if answer == .done, target.item?.typed != nil { hidePanel() }
         }
     }
 
@@ -366,6 +367,10 @@ extension SpotsModel {
     func send(_ form: FormSession, _ draft: FormDraft) {
         if case .secret(let key) = form.action.kind { return keepSecret(key, form, draft) }
         if case .option(let key) = form.action.kind { return keepOption(key, form, draft) }
+        if draft.form.closes, let run = runsByID[form.entry.id] {
+            closesSheetAtHide = true
+            return close(on: Press(after: .close)) { run.submitClosing(form.action, item: form.item, draft: draft) }
+        }
         formPane.saving = "\(draft.form.wait ?? form.action.wait ?? "Saving")…"
         Task {
             defer { formPane.saving = nil }

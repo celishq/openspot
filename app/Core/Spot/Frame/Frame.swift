@@ -9,6 +9,7 @@ public struct Frame: Equatable, Sendable {
     public static let empty = Frame(grouped: [], kinds: [])
 
     public private(set) var root: TextBlock?
+    private(set) var closingActions: Set<String> = []
     public private(set) var items: [SpotItem] = []
     public private(set) var picks: [String: SpotItem] = [:]
     public private(set) var fields: [Field] = []
@@ -297,6 +298,7 @@ public struct Frame: Equatable, Sendable {
             pick = AfterPress(close: block.flag("close"))
         } else if let action = CommandAction(id: id, block: block) {
             actions.append(action)
+            if block.flag("close") == true { closingActions.insert(id) }
         } else if BlockKind.actionFaults(in: block).isEmpty {
             errors.append(block.firstLine)
         }

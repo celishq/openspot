@@ -35,6 +35,21 @@ extension SpotRun {
         }
     }
 
+    func submitClosing(_ action: CommandAction, item: SpotItem?, draft: FormDraft) {
+        let inputs = draft.inputs + (item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] } ?? [])
+        press(Message(draft.form.action ?? action.callName, inputs: inputs), as: Press(after: .close, wait: draft.form.wait))
+    }
+
+    public func launch(_ item: SpotItem) async throws -> CallAnswer {
+        let message = picking(item)
+        guard let key = freeKey(message.handler, item: item.run) else { return .stopped }
+        expireAnswer()
+        return try await withCheckedThrowingContinuation { waiting in
+            let first = FirstFrame { waiting.resume(with: $0) }
+            if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) { first.end(.stopped) }
+        }
+    }
+
     public func submit(_ action: CommandAction, item: SpotItem?, draft: FormDraft) async throws -> CallAnswer {
         let word: String? = if case .word(let name) = action.kind, draft.form.action == nil { name } else { nil }
         let call = draft.form.action ?? (word == nil ? action.callName : ScriptEntry.command.name)

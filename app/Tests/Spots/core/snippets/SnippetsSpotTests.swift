@@ -111,9 +111,10 @@ final class SnippetsSpotTests: RepoSpotsCase {
             for input in ["", "input.content=hello there\n"] {
                 let form = try await self.pushedForm(new, of: snippets, item: nil, input: input, in: folder).form
                 XCTAssertEqual(form.title, "New snippet")
-                XCTAssertEqual(form.fields.map(\.label), ["Text", "Name"])
-                XCTAssertEqual(form.fields.map(\.type), [.multiline, .text])
-                XCTAssertEqual(form.fields.map { $0.required == true }, [true, false])
+                XCTAssertEqual(form.fields.map(\.label), ["Text", "Name", "Fill in {gaps}"])
+                XCTAssertEqual(form.fields.map(\.type), [.multiline, .text, .switch])
+                XCTAssertEqual(form.fields.map { $0.required == true }, [true, false, false])
+                XCTAssertEqual(form.fields.last?.value, "true")
                 XCTAssertEqual(FormDraft(form: form).values["content"] ?? "", input.isEmpty ? "" : "hello there")
             }
         }
@@ -147,7 +148,7 @@ final class SnippetsSpotTests: RepoSpotsCase {
             let edit = try await action("edit", of: snippets)
             let (filled, editPage) = try await self.pushedForm(edit, of: snippets, item: item, in: folder)
             XCTAssertEqual(filled.title, "Edit snippet")
-            XCTAssertEqual(filled.fields.map(\.value), [text, "Hello"])
+            XCTAssertEqual(filled.fields.map(\.value), [text, "Hello", "true"])
             var changed = FormDraft(form: filled)
             changed.set("Changed", for: "title")
             _ = try await snippets.submit(edit, item: nil, draft: changed, page: editPage, timeout: 60)
@@ -165,6 +166,69 @@ final class SnippetsSpotTests: RepoSpotsCase {
             try await snippets.perform("delete", input: "input.openspot.item=\(item.run)\n", timeout: 60)
             let gone = try await snippets.items(timeout: 60).items
             XCTAssertEqual(gone, [])
+        }
+    }
+
+    func testASnippetKeptBeforeGapsStaysAsItIsUntilItsSwitchIsOn() async throws {
+        let snippets = try shipped("Snippets")
+        try await withPrivateHome { folder in
+            try self.keep(#"[{"id":"1","title":"Code","content":"Hi {name}"}]"#, of: "snippets", in: folder)
+            let kept = try await snippets.items(timeout: 60).items
+            let item = try XCTUnwrap(kept.first)
+            XCTAssertNil(item.placeholder)
+            XCTAssertNil(item.act)
+            try await snippets.perform("press", input: "input.openspot.item=1\n", timeout: 60)
+            XCTAssertEqual(try self.read("clipboard", in: folder), "Hi {name}")
+
+            let edit = try await self.action("edit", of: snippets)
+            let (form, page) = try await self.pushedForm(edit, of: snippets, item: item, in: folder)
+            XCTAssertEqual(form.fields.last?.value, "false")
+            var draft = FormDraft(form: form)
+            draft.set("true", for: "fills")
+            _ = try await snippets.submit(edit, item: nil, draft: draft, page: page, timeout: 60)
+
+            let filling = try await snippets.items(timeout: 60).items
+            XCTAssertEqual(filling.first?.placeholder, "Name")
+        }
+    }
+
+    func testASnippetWithGapsAsksForEachThenCopiesOrPastesTheText() async throws {
+        let snippets = try shipped("Snippets")
+        try await withPrivateHome { folder in
+            try self.keep(#"[{"id":"1","title":"Reply","content":"Hi {name}, {Name}!\n{note} $& {date}","fills":true}]"#, of: "snippets", in: folder)
+            let kept = try await snippets.items(timeout: 60).items
+            let item = try XCTUnwrap(kept.first)
+            XCTAssertEqual(item.after, .stay)
+
+            for (button, save, target) in [("fill", "Copy", "clipboard"), ("fill-paste", "Paste", "pasted")] {
+                let action = CommandAction(id: button, title: button)
+                let (form, page) = try await self.pushedForm(action, of: snippets, item: item, input: "input.openspot.text=Ann\n", in: folder)
+                XCTAssertEqual(form.fields.map(\.label), ["Name", "Note"])
+                XCTAssertEqual(form.fields.map(\.value), ["Ann", nil])
+                XCTAssertEqual(form.save, save)
+                XCTAssertTrue(form.closes)
+                var draft = FormDraft(form: form)
+                draft.set("$1 ok", for: "gap-1")
+                _ = try await snippets.submit(action, item: nil, draft: draft, page: page, timeout: 60)
+
+                let text = try self.read(target, in: folder)
+                XCTAssertTrue(text.hasPrefix("Hi Ann, Ann!\n$1 ok $& "), text)
+                XCTAssertFalse(text.contains("{"), text)
+            }
+        }
+    }
+
+    func testTextHandedOverShowsOnlyTheSnippetsThatTakeIt() async throws {
+        let snippets = try shipped("Snippets")
+        try await withPrivateHome { folder in
+            try self.keep(#"[{"id":"1","title":"Off","content":"{a}"},{"id":"2","title":"On","content":"[{a}] {clipboard}","fills":true}]"#, of: "snippets", in: folder)
+            try "c".write(to: folder.appendingPathComponent("clipboard"), atomically: true, encoding: .utf8)
+
+            let frame = try await Self.answer(of: snippets, "show", input: "input.text=hello\n")
+
+            XCTAssertEqual(frame.items.map(\.title), ["On"])
+            try await snippets.perform("fill", input: "input.openspot.item=2\ninput.text=hello\n", timeout: 60)
+            XCTAssertEqual(try self.read("clipboard", in: folder), "[hello] c")
         }
     }
 

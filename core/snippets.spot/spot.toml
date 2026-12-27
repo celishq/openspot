@@ -8,6 +8,7 @@ places = ["card", "search"]
 [actions.new]
 inputs.content = { type = "text", description = "Text to keep" }
 inputs.title = "text"
+inputs.fills = { type = "bool", description = "true asks for each {gap} of the text, such as {Name}, at each use" }
 
 [actions.save]
 title = "Save as a snippet"
@@ -17,9 +18,22 @@ inputs.text = { type = "text", required = true, description = "The text to keep"
 [on]
 "openspot.panel.open" = true
 
+[actions.with]
+title = "Fill a Snippet…"
+offers = ["attachments"]
+close = false
+inputs.text = { type = "text", required = true, description = "What goes in the gap of the snippet" }
+
+[actions.fill]
+uses = { clipboard-read = "Fills {clipboard} in a snippet you copy." }
+
 [actions.paste]
-uses = { paste = "Types the snippet into your app." }
+uses = { paste = "Types the snippet into your app.", clipboard-read = "Fills {clipboard} in a snippet you paste." }
+
+[actions.fill-paste]
+uses = { paste = "Types the snippet into your app.", clipboard-read = "Fills {clipboard} in a snippet you paste." }
 
 [actions.delete]
 
 [actions.edit]
+inputs.fills = "bool"
