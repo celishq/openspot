@@ -5,8 +5,8 @@ final class StoreTestScriptTests: XCTestCase {
         let root = try temporaryFolder()
         let scripts = root.appendingPathComponent("scripts", isDirectory: true)
         try FileManager.default.createDirectory(at: scripts, withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: root.appendingPathComponent("app/Tests/Store/clock"), withIntermediateDirectories: true)
-        try "".write(to: root.appendingPathComponent("app/Tests/Store/clock/ClockSpotTests.swift"), atomically: true, encoding: .utf8)
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("app/Tests/Spots/store/clock"), withIntermediateDirectories: true)
+        try "".write(to: root.appendingPathComponent("app/Tests/Spots/store/clock/ClockSpotTests.swift"), atomically: true, encoding: .utf8)
         try "#!/bin/sh\n".writeScript(to: root.appendingPathComponent("store/clock.spot/clock.sh"), toml: "title = \"Clock\"\n" + (command.map { "test = \"\($0)\"\n" } ?? ""))
         for script in ["store-test.sh", "store-test-classes.sh", "store-ids.sh", "spot-tests.sh", "spot-toml.sh", "checks.sh"] {
             try FileManager.default.copyItem(at: Repo.root.appendingPathComponent("scripts/\(script)"), to: scripts.appendingPathComponent(script))

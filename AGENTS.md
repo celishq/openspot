@@ -368,7 +368,7 @@ interaction.
 
 ```sh
 make verify                # the checks in scripts/check-*.sh, then the XCTest suite, with test classes in parallel
-make test T=SpotRunsTests  # one test class, while you work on it
+make test T=SpotRunsTests  # one test class, or a list of them, while you work on it
 make store-test S=windows  # the tests of one store spot, or of each one with no S, which make verify skips
 make perf N=3              # times a Release sheet that opens and closes 20 times, 3 runs; ACTION picks another motion
 make memory N=3           # reads the footprint of a Release app at idle, with Manage, at Settings and at the Store, and the Playground open and closed, then with the panel and each panel sheet opened hidden, 3 runs; fails when the last window close is over BUDGET MB (75)

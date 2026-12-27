@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")/../app/Tests/Store"
+cd "$(dirname "$0")/../app/Tests/Spots/store"
 classes() {
   find "$@" -name '*Tests.swift' | sed 's|.*/||; s|\.swift$||' | sort
 }
