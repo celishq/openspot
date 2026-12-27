@@ -72,18 +72,14 @@ verify:
 	sh scripts/check-presses.sh
 	sh scripts/spot-tests.sh
 	$(GENERATE)
-	flags=$$(sh scripts/store-tests.sh skip) && ($(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) $$flags test) || { sh scripts/test-faults.sh; exit 1; }
+	($(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) $(addprefix -skip-testing:OpenspotTests/,$(shell sh scripts/store-test-classes.sh)) test) || { sh scripts/test-faults.sh; exit 1; }
 
 test:
 	$(GENERATE)
-	($(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) -only-testing:OpenspotTests/$(T) test) || { sh scripts/test-faults.sh; exit 1; }
+	($(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) $(addprefix -only-testing:OpenspotTests/,$(T)) test) || { sh scripts/test-faults.sh; exit 1; }
 
-store-test: IDS = $(or $(S),$(patsubst store/%.spot,%,$(wildcard store/*.spot)))
 store-test:
-	@sh scripts/store-tests.sh only $(IDS) >/dev/null
-	sh scripts/spot-tests.sh . $(patsubst %,store/%.spot,$(IDS))
-	$(GENERATE)
-	flags=$$(sh scripts/store-tests.sh only $(IDS)) && $(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) $$flags test
+	sh scripts/store-test.sh $(S)
 
 perf:
 	sh scripts/motion-perf.sh $(N)
