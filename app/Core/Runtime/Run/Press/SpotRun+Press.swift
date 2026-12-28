@@ -88,9 +88,9 @@ extension SpotRun {
             return answered(.stopped)
         }
         expireAnswer()
-        let first = FirstFrame { answered((try? $0.get()) ?? .stopped) }
-        if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) {
-            first.end(.stopped)
+        send(message, key: key) { [weak self] first in
+            if case .failure(let error) = first { self?.fail(error) }
+            answered((try? first.get()) ?? .stopped)
         }
     }
 

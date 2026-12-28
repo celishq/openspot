@@ -368,8 +368,7 @@ extension SpotsModel {
         if case .secret(let key) = form.action.kind { return keepSecret(key, form, draft) }
         if case .option(let key) = form.action.kind { return keepOption(key, form, draft) }
         if draft.form.closes, let run = runsByID[form.entry.id] {
-            closesSheetAtHide = true
-            return close(on: Press(after: .close)) { run.submitClosing(form.action, item: form.item, draft: draft) }
+            return close(on: Press(after: .close), closing: .form) { run.submitClosing(form.action, item: form.item, draft: draft) }
         }
         formPane.saving = "\(draft.form.wait ?? form.action.wait ?? "Saving")…"
         Task {

@@ -172,7 +172,7 @@ extension SpotsModel {
         attachments.end.cancel()
         if !shakes.isEmpty { shakes = [:] }
         noteMiss()
-        finishPick()
+        finishClosing()
         for entry in entries where entry.spot.answersSearch { runsByID[entry.id]?.answer("") }
         runs.panelClosed(keepsAnswers: sessions.park.isParked)
         if isFirstLaunch, !isWarming { isFirstLaunch = false }
@@ -359,11 +359,10 @@ extension SpotsModel {
         pick(item, of: entry)
     }
 
-    public func finishPick() {
-        guard closingPick != nil || closesSheetAtHide else { return }
-        if let pick = closingPick { remember(pick.item, of: pick.entry) }
-        closingPick = nil
-        closesSheetAtHide = false
+    func finishClosing() {
+        guard let closing = sheetClosing else { return }
+        if case .pick(let item, let entry) = closing { remember(item, of: entry) }
+        sheetClosing = nil
         closeSheet(moving: false)
     }
 
@@ -403,9 +402,9 @@ extension SpotsModel {
                 }
             }
             if press.closes, action == nil, entry.spot.takesHandlers, let run = runsByID[entry.id] {
-                return close(on: press, picking: (item, entry)) { run.pick(item, as: press) }
+                return close(on: press, closing: .pick(item, of: entry)) { run.pick(item, as: press) }
             }
-            close(on: press, picking: (item, entry)) {}
+            close(on: press, closing: .pick(item, of: entry)) {}
             if let action {
                 perform(action, on: Target(entry: entry, item: item))
             } else if entry.spot.takesHandlers, let run = runsByID[entry.id] {

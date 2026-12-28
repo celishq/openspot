@@ -13,10 +13,7 @@ extension SpotRun {
         var message = acting(action, item: item)
         if let value = item.flatMap({ try? spot.action($0.run) })?.value { message.inputs.append(.init(key: Self.valueInput, value: value)) }
         guard let key = freeKey(message.handler, item: item?.run) else { return .stopped }
-        return try await withCheckedThrowingContinuation { waiting in
-            let first = FirstFrame { waiting.resume(with: $0) }
-            if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) { first.end(.stopped) }
-        }
+        return try await firstAnswer(to: message, key: key)
     }
 
     public func launch(_ action: CommandAction, search: SearchQuery, onCard: Bool = false) async throws -> CallAnswer {
@@ -29,51 +26,56 @@ extension SpotRun {
             ?? typed?.textInput.map { Message(call, inputs: [.init(key: $0.name, value: search.text)]) }
             ?? Message(call)
         message.inputs += action.carried
-        return try await withCheckedThrowingContinuation { waiting in
-            let first = FirstFrame { waiting.resume(with: $0) }
-            if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) { first.end(.stopped) }
-        }
+        return try await firstAnswer(to: message, key: key)
     }
 
-    func submitClosing(_ action: CommandAction, item: SpotItem?, draft: FormDraft) {
-        let call = draft.form.action ?? action.callName
-        guard let key = freeKey(call, item: item?.run, pastAnswered: true) else { return }
-        let inputs = draft.inputs + (item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] } ?? [])
-        let pipe = subjectPipe.flatMap { $0.action == call ? $0.pipe : nil }
-        if pipe != nil { subjectPipe = nil }
-        act(Message(call, inputs: inputs), key: key, as: Act(ended: pipe?.ended, press: Press(after: .close, wait: draft.form.wait)), pipe: pipe)
+    private struct Submission {
+        let message: Message
+        let key: String
+        let pipe: CallPipe?
     }
 
-    public func launch(_ item: SpotItem) async throws -> CallAnswer {
-        let message = picking(item)
-        guard let key = freeKey(message.handler, item: item.run) else { return .stopped }
-        expireAnswer()
-        return try await withCheckedThrowingContinuation { waiting in
-            let first = FirstFrame { waiting.resume(with: $0) }
-            if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) { first.end(.stopped) }
-        }
-    }
-
-    public func submit(_ action: CommandAction, item: SpotItem?, draft: FormDraft) async throws -> CallAnswer {
+    private func submission(of draft: FormDraft, to action: CommandAction, item: SpotItem?) -> Submission? {
         let word: String? = if case .word(let name) = action.kind, draft.form.action == nil { name } else { nil }
         let call = draft.form.action ?? (word == nil ? action.callName : ScriptEntry.command.name)
-        guard let key = freeKey(call, item: word == nil ? item?.run : nil, pastAnswered: true) else { return .stopped }
+        guard let key = freeKey(call, item: word == nil ? item?.run : nil, pastAnswered: true) else { return nil }
         let message = word.map { ScriptEntry.command.message([$0], then: draft.inputs) }
             ?? Message(call, inputs: draft.inputs + (item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] } ?? []))
         let pipe = subjectPipe.flatMap { word == nil && $0.action == call ? $0.pipe : nil }
         if pipe != nil { subjectPipe = nil }
+        return Submission(message: message, key: key, pipe: pipe)
+    }
+
+    func submitClosing(_ action: CommandAction, item: SpotItem?, draft: FormDraft) {
+        guard let sent = submission(of: draft, to: action, item: item) else { return }
+        act(sent.message, key: sent.key, as: Act(ended: sent.pipe?.ended, press: Press(after: .close, wait: draft.form.wait)), pipe: sent.pipe)
+    }
+
+    public func submit(_ action: CommandAction, item: SpotItem?, draft: FormDraft) async throws -> CallAnswer {
+        guard let sent = submission(of: draft, to: action, item: item) else { return .stopped }
         guard !scriptMode.keepsState else {
-            act(message, key: key, as: Act(ended: pipe?.ended), pipe: pipe)
+            act(sent.message, key: sent.key, as: Act(ended: sent.pipe?.ended), pipe: sent.pipe)
             return .done
         }
-        guard let output = try await answer(to: message, key: key, pipe: pipe) else { return .stopped }
-        pipe?.ended?(.ended)
+        guard let output = try await answer(to: sent.message, key: sent.key, pipe: sent.pipe) else { return .stopped }
+        sent.pipe?.ended?(.ended)
         if let form = Self.form(in: output) {
             if draft.isMultiple { show(need: .change) }
             return .form(form)
         }
         show(selecting: output.select, need: .change)
         return .done
+    }
+
+    private func firstAnswer(to message: Message, key: String) async throws -> CallAnswer {
+        try await withCheckedThrowingContinuation { waiting in
+            send(message, key: key) { waiting.resume(with: $0) }
+        }
+    }
+
+    func send(_ message: Message, key: String, then answered: @escaping (Result<CallAnswer, Error>) -> Void) {
+        let first = FirstFrame(answered)
+        if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) { first.end(.stopped) }
     }
 
     func freeKey(_ call: String, item: String? = nil, onCard: Bool = false, pastAnswered: Bool = false) -> String? {

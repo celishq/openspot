@@ -30,7 +30,7 @@ extension SpotsModel {
         remember(item, of: entry)
         let press = CommandAction(id: ScriptEntry.press.name, title: item.title, after: .close, wait: item.wait)
         ask(press, on: Target(entry: entry, item: item)) { [runsByID] in
-            try await runsByID[entry.id]?.launch(item)
+            await runsByID[entry.id]?.answer(toPick: item)
         }
     }
 }
