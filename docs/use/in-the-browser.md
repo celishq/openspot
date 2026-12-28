@@ -1,3 +1,7 @@
+---
+draft: true
+---
+
 # Use your team's spots in a browser
 
 If your team runs a spot server, you can use its spots with no Mac and no app. You need its address, and a browser that keeps

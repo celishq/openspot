@@ -1,3 +1,7 @@
+---
+draft: true
+---
+
 # Write a spot for your team
 
 A spot on a server can use a key that nobody on your team sees, and it knows who presses.

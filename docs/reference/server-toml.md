@@ -1,3 +1,7 @@
+---
+draft: true
+---
+
 # server.toml
 
 `server.toml` says who may run what on a spot server, and which settings its spots get. It sits beside `wrangler.toml` and

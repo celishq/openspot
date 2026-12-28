@@ -1,3 +1,7 @@
+---
+draft: true
+---
+
 # Ask for approval
 
 Some actions need a second person, such as a refund over $50. A job asks them, waits for days if it must, and goes on when they

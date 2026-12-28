@@ -1,3 +1,7 @@
+---
+draft: true
+---
+
 # Run a spot server for your team
 
 A spot server runs spots for the people you name. They use them on the panel, or in a browser when they have no Mac. Your

@@ -17,7 +17,16 @@ struct RepoDoc {
 
     static func all() throws -> [RepoDoc] {
         try ["AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "GLOSSARY.md", "SPOTS.md", "README.md", "TRUST.md", "MANUAL.md", "core/AGENTS.md"]
-            .map(RepoDoc.init) + pages() + pages(of: "MANUAL.md")
+            .map(RepoDoc.init) + pages() + pages(of: "MANUAL.md") + drafts()
+    }
+
+    static func drafts() throws -> [RepoDoc] {
+        let walk = FileManager.default.enumerator(atPath: Repo.root.appendingPathComponent("docs").path)
+        return try (walk?.compactMap { $0 as? String } ?? []).filter { $0.hasSuffix(".md") }.sorted().map { try RepoDoc("docs/" + $0) }.filter(\.isDraft)
+    }
+
+    var isDraft: Bool {
+        text.hasPrefix("---\n") && text.contains("\ndraft: true\n")
     }
 
     static func pages(of map: String = "SPOTS.md") throws -> [RepoDoc] {

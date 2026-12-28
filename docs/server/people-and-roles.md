@@ -1,3 +1,7 @@
+---
+draft: true
+---
+
 # Say who can run what
 
 `server.toml` names the people of your server, and gives each role the spots it can run. Nothing is open until a role names

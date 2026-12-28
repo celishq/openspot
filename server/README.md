@@ -3,8 +3,8 @@
 `openspot-server` runs the spots of a team on Cloudflare Workers. People use them on the panel of
 [Openspot](https://github.com/celishq/openspot), or in a browser. The app needs no server.
 
-- [Run a spot server for your team](https://openspot.sh/docs/server/start) goes from an empty folder to a first spot.
-- [server.toml](https://openspot.sh/docs/reference/server-toml) lists every key, the calls and the log.
+- [Run a spot server for your team](../docs/server/start.md) goes from an empty folder to a first spot.
+- [server.toml](../docs/reference/server-toml.md) lists every key, the calls and the log.
 
 ## The code
 
