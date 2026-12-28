@@ -105,25 +105,13 @@ public struct Config: Equatable, Sendable {
                 }
             }
         }
-        switch document.values[AppSetting.restore.rawValue] {
-        case .string(let name)? where Self.restoreTimes.contains(where: { $0.name == name }): restoreWithin = name
-        case nil: break
-        default: fault(.restore, "is \(Self.restoreTimes.map { "\"\($0.name)\"" }.joined(separator: ", ")).")
-        }
-        switch document.values[AppSetting.undo.rawValue] {
-        case .string(let name)? where Self.undoTimes.contains(where: { $0.name == name }): undoWithin = name
-        case nil: break
-        default: fault(.undo, "is \(Self.undoTimes.map { "\"\($0.name)\"" }.joined(separator: ", ")).")
-        }
-        switch document.values[AppSetting.sound.rawValue] {
-        case .string(let text)? where Sound(text: text) != nil: chime.sound = Sound(text: text) ?? .standard
-        case nil: break
-        default: fault(.sound, "is the full path of an audio file, or one of \(Sound.names.joined(separator: ", ")).")
-        }
-        switch document.values[AppSetting.soundRepeat.rawValue] {
-        case .string(let text)? where Chime.Repeat(rawValue: text) != nil: chime.repeats = Chime.Repeat(rawValue: text) ?? .once
-        case nil: break
-        default: fault(.soundRepeat, "is \(Chime.Repeat.allCases.map { "\"\($0.rawValue)\"" }.joined(separator: ", ")).")
+        for setting in [AppSetting.restore, .undo, .sound, .soundRepeat] {
+            guard let value = document.values[setting.rawValue] else { continue }
+            if case .string(let text) = value, let read = AppValue(text, of: setting) {
+                take(read)
+            } else if let rule = AppValue.rule(of: setting) {
+                fault(setting, "is \(rule.takes).")
+            }
         }
         switch document.values[AppSetting.registries.rawValue] {
         case .strings(let domains)?: registries = domains
@@ -250,27 +238,28 @@ public struct Config: Equatable, Sendable {
     }
 
     public mutating func set(_ value: AppValue) {
+        take(value)
         switch value {
-        case .restore(let name):
-            restoreWithin = name
-            kept.set(AppSetting.restore.rawValue, to: .string(name))
-        case .undo(let name):
-            undoWithin = name
-            kept.set(AppSetting.undo.rawValue, to: .string(name))
-        case .sound(let sound):
-            chime.sound = sound
-            kept.set(AppSetting.sound.rawValue, to: .string(sound.text))
-        case .soundRepeat(let repeats):
-            chime.repeats = repeats
-            kept.set(AppSetting.soundRepeat.rawValue, to: .string(repeats.rawValue))
-        case .registries(let domains):
-            registries = domains
-            kept.set(AppSetting.registries.rawValue, to: .strings(domains))
-        case .stores(let stores):
-            self.stores = stores
+        case .restore(let name): kept.set(AppSetting.restore.rawValue, to: .string(name))
+        case .undo(let name): kept.set(AppSetting.undo.rawValue, to: .string(name))
+        case .sound(let sound): kept.set(AppSetting.sound.rawValue, to: .string(sound.text))
+        case .soundRepeat(let repeats): kept.set(AppSetting.soundRepeat.rawValue, to: .string(repeats.rawValue))
+        case .registries(let domains): kept.set(AppSetting.registries.rawValue, to: .strings(domains))
+        case .stores: break
         case .channelsServer(let address):
-            channelsServer = address
             if let address { kept.set(AppSetting.channelsServer.rawValue, to: .string(address)) } else { kept.remove(AppSetting.channelsServer.rawValue) }
+        }
+    }
+
+    private mutating func take(_ value: AppValue) {
+        switch value {
+        case .restore(let name): restoreWithin = name
+        case .undo(let name): undoWithin = name
+        case .sound(let sound): chime.sound = sound
+        case .soundRepeat(let repeats): chime.repeats = repeats
+        case .registries(let domains): registries = domains
+        case .stores(let stores): self.stores = stores
+        case .channelsServer(let address): channelsServer = address
         }
     }
 
