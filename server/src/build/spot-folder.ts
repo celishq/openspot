@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { RESERVED, type SpotFacts } from '../spots/spot.ts'
+import type { SpotFacts } from '../spots/spot.ts'
+import { RESERVED } from '../spots/spot-env.ts'
 import { SpotToml } from '../spots/spot-toml.ts'
 import type { Types } from '../spots/values.ts'
 import { servedToml } from './served-toml.ts'
-import { mapped, table } from '../toml.ts'
 
 /** The folder of a spot that a server runs, such as `stripe.spot`, and what its `spot.toml` says. */
 export class SpotFolder {
@@ -27,13 +27,13 @@ export class SpotFolder {
 
   /** The path of its program; throws when that isn't one JavaScript file. */
   get main(): string {
-    const { main } = this.toml.tables
-    return typeof main === 'string' && /^[\w.-]+\.js$/.test(main) ? join(this.path, main) : this.fail('a server runs only a spot whose main is a .js file.')
+    const { main } = this.toml
+    return main !== undefined && /^[\w.-]+\.js$/.test(main) ? join(this.path, main) : this.fail('a server runs only a spot whose main is a .js file.')
   }
 
   /** Whether it has a binding to `spot`. */
   binds(spot: string): boolean {
-    return Object.values(table(this.toml.tables.bindings)).some((value) => table(value).spot === spot)
+    return Object.values(this.toml.bindings).includes(spot)
   }
 
   /**
@@ -48,16 +48,14 @@ export class SpotFolder {
   }
 
   private bindings(ids: string[]): Record<string, string> {
-    return mapped(table(this.toml.tables.bindings), (name, value) => {
-      const { spot } = table(value)
-      if (RESERVED.includes(name)) this.fail(`a binding can't be named ${name}, which env holds already.`)
-      return typeof spot === 'string' && ids.includes(spot) ? spot : this.fail(`the binding ${name} names no spot of this server.`)
-    })
+    return Object.fromEntries(Object.entries(this.toml.bindings).map(([name, spot]) => {
+      if (Object.hasOwn(RESERVED, name)) this.fail(`a binding can't be named ${name}, which env holds already.`)
+      return [name, spot !== undefined && ids.includes(spot) ? spot : this.fail(`the binding ${name} names no spot of this server.`)]
+    }))
   }
 
   private checkUses(isOpen: boolean): void {
-    const all = [this.toml.tables, ...Object.values(table(this.toml.tables.actions)).map(table)].flatMap(({ uses }) => (Array.isArray(uses) ? uses.map(String) : Object.keys(table(uses))))
-    const refused = [...new Set(all)].filter((use) => use !== 'network')
+    const refused = [...new Set(this.toml.uses)].filter((use) => use !== 'network')
     if (refused.length) this.fail(`a server gives a spot only network, and this one uses ${refused.join(', ')}.`)
     if (!isOpen && this.toml.tables.uses !== undefined) this.fail("the server writes the [uses.network] of a spot that isn't open to anyone. Remove its uses.")
   }

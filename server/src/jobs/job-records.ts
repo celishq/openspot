@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
+import type { Reach } from '../access/reach.ts'
 import type { Env } from '../env.ts'
 import { HeldCalls } from '../held-calls.ts'
 import type { Refused } from '../refusal.ts'
@@ -7,13 +8,11 @@ import type { Refused } from '../refusal.ts'
 export type State = 'running' | 'waiting' | 'done' | 'failed' | 'rejected' | 'withdrawn' | 'expired'
 
 /** One job: what a member started, what it asks another to approve, and how that ended. Times are in milliseconds. */
-export type Job = {
+export type JobRecord = Omit<Reach, 'call'> & {
   id: string
   spot: string
   name: string
   title: string
-  action: string
-  through?: string
   asker: string
   input: string
   state: State
@@ -33,11 +32,11 @@ export type Answer = { by: string; says: 'approve' | 'reject' | 'withdraw'; roun
 
 const ENDED = 30 * 24 * 60 * 60_000
 const refusal = (error: string): Refused => ({ status: 409, error })
-const isOpen = ({ state }: Job) => state === 'running' || state === 'waiting'
+const isOpen = ({ state }: JobRecord) => state === 'running' || state === 'waiting'
 
 /** Every job of a server, in one object, so two answers to one job can't both count. */
 export class JobRecords extends DurableObject<Env> {
-  private readonly held = new HeldCalls<Job | undefined>()
+  private readonly held = new HeldCalls<JobRecord | undefined>()
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
@@ -45,7 +44,7 @@ export class JobRecords extends DurableObject<Env> {
   }
 
   /** Keeps a new job, and answers it; the one that the same member has open for the same input instead, when there is one. */
-  async start(given: Pick<Job, 'id' | 'spot' | 'name' | 'title' | 'action' | 'through' | 'asker' | 'input'>, now = Date.now()): Promise<{ job: Job; isNew: boolean }> {
+  async start(given: Pick<JobRecord, 'id' | 'spot' | 'name' | 'title' | 'action' | 'through' | 'asker' | 'input'>, now = Date.now()): Promise<{ job: JobRecord; isNew: boolean }> {
     this.ctx.storage.sql.exec('DELETE FROM jobs WHERE changed < ? AND json_extract(job, \'$.state\') NOT IN (\'running\', \'waiting\')', now - ENDED)
     const same = this.read(given.id) ?? this.all(given.spot).find((job) => isOpen(job) && job.name === given.name && job.asker === given.asker && job.input === given.input)
     if (same) return { job: same, isNew: false }
@@ -53,30 +52,30 @@ export class JobRecords extends DurableObject<Env> {
   }
 
   /** The job `id`, if there is one. */
-  async find(id: string): Promise<Job | undefined> {
+  async find(id: string): Promise<JobRecord | undefined> {
     return this.read(id)
   }
 
   /** The job `id` once it waits or ended, or as it stands after `time` milliseconds. */
-  async settled(id: string, time: number): Promise<Job | undefined> {
+  async settled(id: string, time: number): Promise<JobRecord | undefined> {
     const job = this.read(id)
     if (job?.state !== 'running') return job
     return (await this.held.hold(id, time, undefined)) ?? this.read(id)
   }
 
   /** The jobs of `spot`, the newest first. */
-  async list(spot: string): Promise<Job[]> {
+  async list(spot: string): Promise<JobRecord[]> {
     return this.all(spot)
   }
 
   /** Has the job `id` wait until `due` for one who may run `approval`, who sees `shown`. */
-  async wait(id: string, { approval, shown, due }: { approval: string; shown: string; due: number }): Promise<Job | undefined> {
+  async wait(id: string, { approval, shown, due }: { approval: string; shown: string; due: number }): Promise<JobRecord | undefined> {
     const job = this.read(id)
     return job && this.write({ ...job, state: 'waiting', approval, shown, due, round: job.round + 1, judge: undefined, reason: undefined, changed: Date.now() })
   }
 
   /** Takes to the job `id`, once, an answer that its `Approval` lets a person give; or says why it comes too late. */
-  async judge(id: string, { by, says, round, reason }: Answer, now = Date.now()): Promise<{ job: Job } | Refused> {
+  async judge(id: string, { by, says, round, reason }: Answer, now = Date.now()): Promise<{ job: JobRecord } | Refused> {
     const job = this.read(id)
     if (!job) return refusal('This request is gone.')
     if (job.state !== 'waiting') return refusal(job.judge ? `${job.judge} answered this request already.` : 'This request waits for no answer.')
@@ -87,27 +86,27 @@ export class JobRecords extends DurableObject<Env> {
   }
 
   /** Ends the wait of the job `id` when its time is over and nobody answered, and says where the job stands. */
-  async lapse(id: string, round: number): Promise<Job | undefined> {
+  async lapse(id: string, round: number): Promise<JobRecord | undefined> {
     const job = this.read(id)
     return job?.state === 'waiting' && job.round === round ? this.write({ ...job, state: 'expired', changed: Date.now() }) : job
   }
 
   /** Ends the job `id` as done, or as failed with `error`; one that ended already stays as it is. */
-  async end(id: string, error?: string): Promise<Job | undefined> {
+  async end(id: string, error?: string): Promise<JobRecord | undefined> {
     const job = this.read(id)
     return job && isOpen(job) ? this.write({ ...job, state: error === undefined ? 'done' : 'failed', error, changed: Date.now() }) : job
   }
 
-  private read(id: string): Job | undefined {
+  private read(id: string): JobRecord | undefined {
     const [row] = this.ctx.storage.sql.exec<{ job: string }>('SELECT job FROM jobs WHERE id = ?', id)
     return row && JSON.parse(row.job)
   }
 
-  private all(spot: string): Job[] {
+  private all(spot: string): JobRecord[] {
     return [...this.ctx.storage.sql.exec<{ job: string }>('SELECT job FROM jobs WHERE spot = ? ORDER BY changed DESC', spot)].map(({ job }) => JSON.parse(job))
   }
 
-  private write(job: Job): Job {
+  private write(job: JobRecord): JobRecord {
     this.ctx.storage.sql.exec('INSERT OR REPLACE INTO jobs (id, spot, changed, job) VALUES (?, ?, ?, ?)', job.id, job.spot, job.changed, JSON.stringify(job))
     if (job.state !== 'running') this.held.end(job.id, job)
     return job

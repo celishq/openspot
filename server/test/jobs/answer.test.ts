@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { Access, type Caller } from '../../src/access/access.ts'
 import { Approval } from '../../src/jobs/approval.ts'
-import type { Job } from '../../src/jobs/job-records.ts'
+import type { JobRecord } from '../../src/jobs/job-records.ts'
 
-const job: Job = { id: 'a', spot: 'support', name: 'large-refund', title: 'Refund', action: 'refund', asker: 'alice', input: '{}', state: 'waiting', started: 0, changed: 0, round: 2, approval: 'approve' }
+const job: JobRecord = { id: 'a', spot: 'support', name: 'large-refund', title: 'Refund', action: 'refund', asker: 'alice', input: '{}', state: 'waiting', started: 0, changed: 0, round: 2, approval: 'approve' }
 const roles = { support: { members: ['alice', 'bob'], can: ['support'] }, manager: { members: ['maria', 'alice'], can: ['support.approve'] } }
 const access = new Access({ members: { alice: 'a', bob: 'b', maria: 'c' }, roles, settings: {} })
 const as = (name?: string, of = job) => new Approval(of, (name === undefined ? access.caller() : access.member(name)) as Caller, access)

@@ -7,7 +7,8 @@ import { writeWorker } from '../src/build/worker.ts'
 import type { Config } from '../src/config.ts'
 import type { Env } from '../src/env.ts'
 import { server } from '../src/server.ts'
-import type { AppEnv, Handlers, SpotFacts } from '../src/spots/spot.ts'
+import type { Handlers, SpotFacts } from '../src/spots/spot.ts'
+import type { SpotEnv } from '../src/spots/spot-env.ts'
 
 const fixture = fileURLToPath(new URL('fixture/', import.meta.url))
 const citiesSpot = fileURLToPath(new URL('fixture/cities.spot', import.meta.url))
@@ -108,7 +109,7 @@ describe('a call', () => {
   })
 
   it("gives a spot its settings: the server's over the caller's over the default, and a secret only by setting.get", async () => {
-    const read = (_: unknown, env: AppEnv) => env.setting.get('key')
+    const read = (_: unknown, env: SpotEnv) => env.setting.get('key')
     const declared = { step: { type: 'number', default: 1 }, city: { type: 'text', default: 'Oslo' }, repo: { type: 'text' }, key: { type: 'secret' } }
     const worker = echo({ all: (_, env) => JSON.stringify(env.settings), key: read }, { settings: declared }, { echo: { repo: 'ours', key: { env: 'KEY' } } })
     const body = 'arg=all\nsetting.step=2\nsetting.repo=theirs\nsetting.key=theirs\nsetting.other=x\n'

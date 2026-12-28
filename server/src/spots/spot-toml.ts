@@ -22,10 +22,16 @@ export class SpotToml {
   readonly settings: Types
   /** The events that it hears. */
   readonly hears: string[]
+  /** The file of its program. */
+  readonly main?: string
+  /** The spot that each binding names, or none for a binding that names none. */
+  readonly bindings: Record<string, string | undefined>
+  /** What it and its actions ask to use, such as `network`. */
+  readonly uses: string[]
 
   constructor(text: string) {
     this.tables = parse(text)
-    const { title, detail, icon, actions, settings, on } = this.tables
+    const { title, detail, icon, actions, settings, on, main, bindings } = this.tables
     this.title = textOf(title)
     this.detail = textOf(detail)
     this.icon = textOf(icon)
@@ -35,5 +41,8 @@ export class SpotToml {
     })
     this.settings = mapped(table(settings), declaredOf)
     this.hears = Object.keys(table(on))
+    this.main = textOf(main)
+    this.bindings = mapped(table(bindings), (_, value) => textOf(table(value).spot))
+    this.uses = [this.tables, ...Object.values(table(actions)).map(table)].flatMap(({ uses }) => (Array.isArray(uses) ? uses.map(String) : Object.keys(table(uses))))
   }
 }

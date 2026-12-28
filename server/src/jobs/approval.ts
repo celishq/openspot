@@ -1,6 +1,6 @@
 import type { Access, Caller } from '../access/access.ts'
 import { Refusal } from '../refusal.ts'
-import type { Answer, Job } from './job-records.ts'
+import type { Answer, JobRecord } from './job-records.ts'
 
 /** What one caller may see of a job, and what they may answer when it waits. */
 export class Approval {
@@ -8,10 +8,10 @@ export class Approval {
   readonly isOwn: boolean
   /** Whether the caller may approve or reject it: a role of theirs names its approval, and they didn't ask for it. */
   readonly isTheirs: boolean
-  private readonly job: Job
+  private readonly job: JobRecord
   private readonly caller: Caller
 
-  constructor(job: Job, caller: Caller, access: Access) {
+  constructor(job: JobRecord, caller: Caller, access: Access) {
     this.job = job
     this.caller = caller
     this.isOwn = caller.name !== undefined && job.asker === caller.name

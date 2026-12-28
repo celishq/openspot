@@ -1,33 +1,11 @@
-import type { Caller } from '../access/access.ts'
 import type { Field } from '../frame/lines.ts'
 import type { JobSteps } from '../jobs/job.ts'
 import { checkedInputs } from './inputs.ts'
+import type { SpotEnv } from './spot-env.ts'
 import { textsOf, type Types, typed } from './values.ts'
 
-/**
- * The env that a spot's call gets: `call.id`, the same when the same signed request comes again, `caller`, who made it, `limit`, which answers false past 5 calls a minute to the spot from the
- * caller's IP, `settings`, each of its settings by name less the secrets, `setting.get`, which gives one, a secret too, and each spot it
- * binds by the binding's name, with that spot's actions. A spot with jobs also gets `job`: `start` starts one by its name, and `waiting` gives
- * the row that leads to what waits for an answer.
- */
-export type AppEnv = {
-  call: { id: string }
-  caller: Caller
-  limit: () => Promise<boolean>
-  settings: Record<string, unknown>
-  setting: { get: (name: string) => Promise<unknown> }
-  job?: {
-    start: (name: string, input: Record<string, unknown>, more?: { title?: string }) => Promise<Record<string, unknown>[]>
-    waiting: () => Promise<Record<string, unknown>[]>
-  }
-  [binding: string]: unknown
-}
-
-/** The names of `AppEnv` that no binding takes. */
-export const RESERVED = ['call', 'caller', 'limit', 'settings', 'setting', 'job']
-
 /** A spot's function for each word: it takes the inputs and the call's env. */
-export type Handlers = Record<string, (input: Record<string, unknown>, env: AppEnv) => unknown>
+export type Handlers = Record<string, (input: Record<string, unknown>, env: SpotEnv) => unknown>
 
 /** A spot's durable work, by name: each takes the input it was started with, and what it does its parts through. */
 export type Jobs = Record<string, (input: Record<string, unknown>, job: JobSteps) => unknown>
@@ -94,7 +72,7 @@ export class Spot {
   }
 
   /** What its function for `word` returns. */
-  run(word: string, input: Record<string, unknown>, env: AppEnv): unknown {
+  run(word: string, input: Record<string, unknown>, env: SpotEnv): unknown {
     return this.handlers[word](input, env)
   }
 

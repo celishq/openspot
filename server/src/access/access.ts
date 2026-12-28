@@ -1,6 +1,7 @@
 import type { Signer } from '../nostr/http.ts'
 import { ANYONE, type Config } from '../config.ts'
 import { Grant } from './grant.ts'
+import type { Reach } from './reach.ts'
 
 /** Who makes a call: the id of their account when they signed with one, their name in `[members]` when they have one, and their roles. */
 export type Caller = { account?: string; name?: string; roles: string[] }
@@ -35,9 +36,9 @@ export class Access {
     return this.grants(caller).some((grant) => grant.opens(spot))
   }
 
-  /** Whether `caller` may run `word` of `spot`, called by the spot `through` when it isn't the person. */
-  allows(caller: Caller, spot: string, word: string, through?: string): boolean {
-    return this.grants(caller).some((grant) => grant.allows(spot, word, through))
+  /** Whether `caller` may run the action or the word of `spot` that they reached. */
+  allows(caller: Caller, spot: string, { action, through }: Omit<Reach, 'call'>): boolean {
+    return this.grants(caller).some((grant) => grant.allows(spot, action, through))
   }
 
   /** Whether `caller` may approve what waits for `action` of `spot`: a role names that action itself, since the spot alone doesn't give it. */

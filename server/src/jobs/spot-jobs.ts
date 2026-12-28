@@ -1,13 +1,21 @@
 import type { Caller } from '../access/access.ts'
+import type { Reach } from '../access/reach.ts'
+import type { Env } from '../env.ts'
 import { Refusal } from '../refusal.ts'
 import type { SpotServer } from '../spot-server.ts'
 import type { Spot } from '../spots/spot.ts'
 import { Approval } from './approval.ts'
-import type { Job } from './job-records.ts'
+import type { JobRecord, JobRecords } from './job-records.ts'
 import { type Block, LIST, listOf, ONE, reasonOf, rowOf, sheetOf, titleOf, waitingRow } from './job-sheet.ts'
 
 const DAY = 86_400_000
 const SETTLES = 2000
+
+/** The record of every job of the server that has `env`. */
+export function jobRecordsOf({ JOB_RECORDS }: Env): DurableObjectStub<JobRecords> {
+  if (!JOB_RECORDS) throw new Error('This server has no JOB_RECORDS. Add the Durable Object to its wrangler.toml.')
+  return JOB_RECORDS.get(JOB_RECORDS.idFromName('jobs'))
+}
 
 /** The jobs of a spot, as one caller starts them, sees them and answers them. */
 export class SpotJobs {
@@ -22,10 +30,10 @@ export class SpotJobs {
   }
 
   /**
-   * Starts the job `name` with `input`, as the action `action` of the call `call`, which the spot `through` made when it wasn't the person, and answers its row. The same input again, while that job
-   * is open, answers the same job.
+   * Starts the job `name` with `input`, from the action that `reach` names, and answers its row. The same input again, while that job is
+   * open, answers the same job.
    */
-  async start(name: string, input: Record<string, unknown>, { title = titleOf(name), action, through, call }: { title?: string; action: string; through?: string; call: string }): Promise<Block[]> {
+  async start(name: string, input: Record<string, unknown>, { call, action, through }: Reach, title = titleOf(name)): Promise<Block[]> {
     const { JOBS } = this.server.env
     if (!this.spot.jobs.includes(name)) throw new Error(`${this.spot.id} has no job ${name}.`)
     if (!JOBS) throw new Error('This server has no JOBS. Add the workflow to its wrangler.toml.')
@@ -61,25 +69,23 @@ export class SpotJobs {
   }
 
   private get isApproverOnly(): boolean {
-    return this.caller.name !== undefined && !this.server.access.allows(this.caller, this.spot.id, 'show')
+    return this.caller.name !== undefined && !this.server.access.allows(this.caller, this.spot.id, { action: 'show' })
   }
 
   private get records() {
-    const { JOB_RECORDS } = this.server.env
-    if (!JOB_RECORDS) throw new Error('This server has no JOB_RECORDS. Add the Durable Object to its wrangler.toml.')
-    return JOB_RECORDS.get(JOB_RECORDS.idFromName('jobs'))
+    return jobRecordsOf(this.server.env)
   }
 
-  private approvalOf(job: Job): Approval {
+  private approvalOf(job: JobRecord): Approval {
     return new Approval(job, this.caller, this.server.access)
   }
 
-  private async seen(): Promise<Job[]> {
+  private async seen(): Promise<JobRecord[]> {
     return (await this.records.list(this.spot.id)).filter((job) => this.approvalOf(job).isSeen)
   }
 
   /** The job once it waits or ended, or as it stands after a short while. */
-  private async settled(job: Job): Promise<Job> {
+  private async settled(job: JobRecord): Promise<JobRecord> {
     return (await this.records.settled(job.id, SETTLES)) ?? job
   }
 
@@ -90,14 +96,14 @@ export class SpotJobs {
     return listOf(waits, recent)
   }
 
-  private async judge(job: Job, approval: Approval, input: Record<string, unknown>): Promise<Block[]> {
+  private async judge(job: JobRecord, approval: Approval, input: Record<string, unknown>): Promise<Block[]> {
     const answer = approval.answerOf(input)
     if (!answer) return reasonOf(job)
     const { by: name, says, reason } = answer
     const start = Date.now()
     const judged = await this.records.judge(job.id, answer)
     const refused = 'error' in judged ? judged.error : undefined
-    this.server.log.write({ time: new Date(start).toISOString(), call: job.id, spot: job.spot, action: job.approval ?? '', account: this.caller.account, name, inputs: { answer: says, ...(reason ? { reason } : {}) }, status: refused ? 'refused' : 'done', error: refused, ms: Date.now() - start })
+    this.server.log.write(start, { call: job.id, spot: job.spot, action: job.approval ?? '', account: this.caller.account, name, inputs: { answer: says, ...(reason ? { reason } : {}) } }, refused ? 'refused' : 'done', refused)
     if ('error' in judged) throw new Refusal(judged.error, judged.status)
     await this.wake(judged.job)
     const now = await this.settled(judged.job)
@@ -105,7 +111,7 @@ export class SpotJobs {
   }
 
   /** Wakes the workflow of `job` to read its answer. When that fails the answer still stands, and the job reads it at the end of its wait. */
-  private async wake({ id, round }: Job): Promise<void> {
+  private async wake({ id, round }: JobRecord): Promise<void> {
     try {
       await (await this.server.env.JOBS?.get(id))?.sendEvent({ type: `answer-${round}`, payload: {} })
     } catch (error) {

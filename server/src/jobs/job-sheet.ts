@@ -1,5 +1,5 @@
 import type { Approval } from './approval.ts'
-import type { Answer, Job, State } from './job-records.ts'
+import type { Answer, JobRecord, State } from './job-records.ts'
 
 export type Block = Record<string, unknown>
 
@@ -11,26 +11,26 @@ const STATES: Record<State, string> = { running: 'Running', waiting: 'Waiting fo
 
 const quoted = (text: string) => `"${text.replace(/[\\"]/g, '\\$&')}"`
 const timeOf = (at: number) => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`
-const pushOf = ({ id, title }: Job) => `route push ${ONE}${id} --title ${quoted(title)}`
+const pushOf = ({ id, title }: JobRecord) => `route push ${ONE}${id} --title ${quoted(title)}`
 
 /** A name of the code, such as `large-refund`, as words. */
 export const titleOf = (name: string) => name.charAt(0).toUpperCase() + name.slice(1).replace(/[-_]/g, ' ')
 
 /** The row of one job. */
-export const rowOf = (job: Job): Block => ({ item: job.id, title: job.title, detail: `${STATES[job.state]} · ${job.asker}`, icon: 'hourglass', action: pushOf(job) })
+export const rowOf = (job: JobRecord): Block => ({ item: job.id, title: job.title, detail: `${STATES[job.state]} · ${job.asker}`, icon: 'hourglass', action: pushOf(job) })
 
 /** The one row that leads to the jobs that wait; none when no job does. */
-export function waitingRow(jobs: Job[]): Block[] {
+export function waitingRow(jobs: JobRecord[]): Block[] {
   if (!jobs.length) return []
   const only = jobs.length === 1 ? jobs[0] : undefined
   return [{ item: LIST, title: `Waiting (${jobs.length})`, detail: only?.title, icon: 'hourglass', action: only ? pushOf(only) : `route push ${LIST} --title Waiting` }]
 }
 
 /** The sheet that lists the jobs that wait, then the `recent` ones. */
-export const listOf = (waiting: Job[], recent: Job[]): Block[] => [{ frame: '', title: `Waiting (${waiting.length})` }, ...[...waiting, ...recent].map(rowOf)]
+export const listOf = (waiting: JobRecord[], recent: JobRecord[]): Block[] => [{ frame: '', title: `Waiting (${waiting.length})` }, ...[...waiting, ...recent].map(rowOf)]
 
 /** The sheet of one job: its facts, and while it waits, the answers that `approval` lets the person give. */
-export function sheetOf(job: Job, approval: Approval): Block[] {
+export function sheetOf(job: JobRecord, approval: Approval): Block[] {
   const { shown, state, due, judge, reason, error, asker, started } = job
   const facts: [string, string | undefined][] = [
     ...Object.entries(JSON.parse(shown ?? '{}')).map(([name, value]): [string, string] => [titleOf(name), String(value)]),
@@ -54,5 +54,5 @@ export function sheetOf(job: Job, approval: Approval): Block[] {
 }
 
 /** The form that asks why a person rejects `job`. */
-export const reasonOf = ({ approval, asker }: Job): Block[] =>
+export const reasonOf = ({ approval, asker }: JobRecord): Block[] =>
   [{ form: approval, title: 'Reject' }, { field: 'reason', title: 'Why', placeholder: `${asker} sees this`, required: true }, { button: approval, title: 'Reject' }]

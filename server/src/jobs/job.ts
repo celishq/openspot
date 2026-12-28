@@ -6,9 +6,11 @@ import type { Env } from '../env.ts'
 import { refusalOf } from '../refusal.ts'
 import { SpotServer } from '../spot-server.ts'
 import { Call } from '../spots/call.ts'
-import type { AppEnv, Served } from '../spots/spot.ts'
+import type { Served } from '../spots/spot.ts'
+import { type SpotEnv, spotEnv } from '../spots/spot-env.ts'
 import { secondsOf } from '../time.ts'
-import type { Job as Kept, JobRecords } from './job-records.ts'
+import type { JobRecord } from './job-records.ts'
+import { jobRecordsOf } from './spot-jobs.ts'
 
 const RETRIES = { limit: 3, delay: '5 seconds', backoff: 'exponential' } as const
 const EXPIRES = '24h'
@@ -16,7 +18,7 @@ const EXPIRES = '24h'
 /** What a job of a spot does its work through. Each part is done once: after a restart, a job goes on from the first part that isn't done. */
 export type JobSteps = {
   /** Runs `work` as the part `name`, and again when it fails with no `status`; `env.call.id` stays the same each time. */
-  step: <Result>(name: string, work: (env: AppEnv) => Result | Promise<Result>) => Promise<Result>
+  step: <Result>(name: string, work: (env: SpotEnv) => Result | Promise<Result>) => Promise<Result>
   /** Waits until another member who may run `action` approves what `show` says; a no, or no answer in `expires`, ends the job. */
   approval: (action: string, ask?: { show?: Record<string, unknown>; expires?: string }) => Promise<{ by: string }>
 }
@@ -31,7 +33,7 @@ class Ended extends NonRetryableError {}
 export function jobOf(config: Config, served: Record<string, Served>): new (ctx: ExecutionContext, env: Env) => WorkflowEntrypoint<Env> {
   return class Job extends WorkflowEntrypoint<Env> {
     async run({ instanceId: id }: WorkflowEvent<unknown>, step: WorkflowStep): Promise<void> {
-      const job: Kept | null = JSON.parse(await step.do('read the job', async () => JSON.stringify((await this.records.find(id)) ?? null)))
+      const job: JobRecord | null = JSON.parse(await step.do('read the job', async () => JSON.stringify((await jobRecordsOf(this.env).find(id)) ?? null)))
       if (!job) throw new NonRetryableError(`There is no job ${id}.`)
       try {
         await this.server.spots[job.spot].runJob(job.name, JSON.parse(job.input), this.steps(job, step))
@@ -42,36 +44,30 @@ export function jobOf(config: Config, served: Record<string, Served>): new (ctx:
       }
     }
 
-    private get records(): DurableObjectStub<JobRecords> {
-      const { JOB_RECORDS } = this.env
-      if (!JOB_RECORDS) throw new NonRetryableError('This server has no JOB_RECORDS.')
-      return JOB_RECORDS.get(JOB_RECORDS.idFromName('jobs'))
-    }
-
     private get server(): SpotServer {
       return new SpotServer(config, served, this.env, (work) => this.ctx.waitUntil(work))
     }
 
     /** The member who started `job` with the roles they have now; throws when they may no longer run the action that started it. */
-    private callerOf({ asker, spot, action, through }: Kept): Caller {
+    private callerOf({ asker, spot, ...reach }: JobRecord): Caller {
       const { access } = this.server
       const caller = access.member(asker)
-      if (!caller || !access.allows(caller, spot, action, through)) throw new NonRetryableError(`${asker} can't run ${spot}.${action} on this server any more.`)
+      if (!caller || !access.allows(caller, spot, reach)) throw new NonRetryableError(`${asker} can't run ${spot}.${reach.action} on this server any more.`)
       return caller
     }
 
-    private steps(job: Kept, step: WorkflowStep): JobSteps {
+    private steps(job: JobRecord, step: WorkflowStep): JobSteps {
       const spot = this.server.spots[job.spot]
       const names = new Set<string>()
       let round = 0
       let ended: Ended | undefined
       return {
-        step: async <Result>(name: string, work: (env: AppEnv) => Result | Promise<Result>) => {
+        step: async <Result>(name: string, work: (env: SpotEnv) => Result | Promise<Result>) => {
           if (ended) throw ended
           if (names.has(name)) throw new NonRetryableError(`The job ${job.name} has two parts named ${name}.`)
           names.add(name)
           const done = await step.do(name, { retries: RETRIES }, async () => {
-            const env = new Call(this.server, this.callerOf(job), 'job').envOf(spot, { id: `${job.id}.${name}`, action: job.action })
+            const env = spotEnv(new Call(this.server, this.callerOf(job), 'job'), spot, { call: `${job.id}.${name}`, action: job.action })
             try {
               return JSON.stringify((await work(env)) ?? null)
             } catch (error) {
@@ -88,13 +84,13 @@ export function jobOf(config: Config, served: Record<string, Served>): new (ctx:
           const turn = ++round
           if (!spot.actions.includes(action)) throw new NonRetryableError(`${spot.id} declares no action ${action}, so no role can name it.`)
           await step.do(`ask ${turn}`, async () => {
-            await this.records.wait(job.id, { approval: action, shown: JSON.stringify(show), due: Date.now() + wait })
+            await jobRecordsOf(this.env).wait(job.id, { approval: action, shown: JSON.stringify(show), due: Date.now() + wait })
           })
           try {
             await step.waitForEvent(`answer ${turn}`, { type: `answer-${turn}`, timeout: wait })
           } catch {}
           const now = await step.do(`read answer ${turn}`, async () => {
-            const read = await this.records.lapse(job.id, turn)
+            const read = await jobRecordsOf(this.env).lapse(job.id, turn)
             return { state: read?.state, by: read?.judge ?? '' }
           })
           if (now.state !== 'running') {
@@ -106,13 +102,11 @@ export function jobOf(config: Config, served: Record<string, Served>): new (ctx:
       }
     }
 
-    private async end(job: Kept, why?: string): Promise<void> {
-      const ended = await this.records.end(job.id, why)
+    private async end(job: JobRecord, why?: string): Promise<void> {
+      const ended = await jobRecordsOf(this.env).end(job.id, why)
       const isRefused = ended !== undefined && ['rejected', 'withdrawn', 'expired'].includes(ended.state)
-      this.server.log.write({
-        time: new Date().toISOString(), call: job.id, spot: job.spot, action: job.name, name: job.asker, inputs: JSON.parse(job.input),
-        status: ended?.state === 'done' ? 'done' : isRefused ? 'refused' : 'failed', error: isRefused ? ended.state : why, ms: Date.now() - job.started,
-      })
+      const status = ended?.state === 'done' ? 'done' : isRefused ? 'refused' : 'failed'
+      this.server.log.write(job.started, { call: job.id, spot: job.spot, action: job.name, name: job.asker, inputs: JSON.parse(job.input) }, status, isRefused ? ended.state : why)
     }
   }
 }

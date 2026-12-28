@@ -1,10 +1,9 @@
+import type { Reach } from './access/reach.ts'
+
 /** One action that a server ran or refused: the id of the call, who called it, through which spot, with what, and how it ended. */
-export type Entry = {
+export type Entry = Reach & {
   time: string
-  call: string
   spot: string
-  action: string
-  through?: string
   account?: string
   name?: string
   inputs: Record<string, unknown>
@@ -29,8 +28,9 @@ export class Log {
     return to === 'stdout' || (to.startsWith('https://') && URL.canParse(to))
   }
 
-  /** Writes `entry`; one that its address doesn't take goes to stdout with why. */
-  write(entry: Entry): void {
+  /** Writes that what `ran` since `start`, in milliseconds, ended as `status`; a line that the log's address doesn't take goes to stdout with why. */
+  write(start: number, { call, spot, action, through, account, name, inputs }: Omit<Entry, 'time' | 'status' | 'error' | 'ms'>, status: Entry['status'], error?: string): void {
+    const entry: Entry = { time: new Date(start).toISOString(), call, spot, action, through, account, name, inputs, status, error, ms: Date.now() - start }
     if (this.to === 'stdout') console.log(JSON.stringify(entry))
     else this.wait(this.send(entry))
   }
