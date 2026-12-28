@@ -6,6 +6,7 @@ final class FakeHost: SpotsHost {
     var restarts = 0
     var dismissals = 0
     var rowsAtDismissal: [[String]] = []
+    var focusReturns: [Bool] = []
     var formsAtDismissal: [String?] = []
     var edgeChanges: [(motion: PanelMotion?, edges: FlowEdges, rows: [String])] = []
     var shows = 0
@@ -34,7 +35,8 @@ final class FakeHost: SpotsHost {
     nonisolated deinit {}
 
 
-    func dismiss() {
+    func dismiss(returnsFocus: Bool) {
+        focusReturns.append(returnsFocus)
         dismissals += 1
         formsAtDismissal.append(model?.form?.draft.form.title)
         rowsAtDismissal.append(model?.openItems?.shown.map(\.title) ?? [])

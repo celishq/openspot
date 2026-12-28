@@ -39,7 +39,7 @@ extension SpotsModel {
         asOnePress {
             guard card(id: id)?.spot.floats == true else { return false }
             if !runs.floating.contains(id) { float(id, isHung: false) } else { _ = host.raise(id) }
-            if isShown { host.dismiss() }
+            if isShown { host.dismiss(returnsFocus: false) }
             return true
         }
     }

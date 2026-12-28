@@ -7,7 +7,7 @@ final class SpotQuietHost: SpotsHost {
 
     nonisolated deinit {}
 
-    func dismiss() {}
+    func dismiss(returnsFocus: Bool) {}
     func show() {}
     func present() {}
     func takeFocus() {}

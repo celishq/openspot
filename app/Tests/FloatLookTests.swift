@@ -84,6 +84,7 @@ final class FloatLookTests: PanelCase {
         XCTAssertTrue(model.openInFloat("note"))
 
         XCTAssertEqual(host.dismissals, dismissals + 1)
+        XCTAssertEqual(host.focusReturns.last, false)
         XCTAssertTrue(model.runs.floating.contains("note"))
         XCTAssertTrue(model.runsByID["note"]?.textFiles["note"] === file)
     }
