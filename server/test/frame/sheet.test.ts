@@ -78,4 +78,12 @@ describe('a frame that a page shows', () => {
     expect(sheet('frame=\nclass=gap-inner\n\ntext=t\nuntil=1970-01-01T00:03:42Z\n')).not.toContain('3:42')
     expect(html.sheet(new Frame('frame=\nclass=gap-inner\n\ntext=t\nuntil=1970-01-01T00:03:42Z\n').at(0))).toContain('3:42')
   })
+
+  it('keeps its fields, its rows and its menus when it holds a view that only the Mac app draws', () => {
+    const drawn = form('form=refund\n\nchart=c\n\nfield=amount\nparent=c\ntitle=Amount\n\nchart=refund\ntitle=Chart\n\nbutton=refund\ntitle=Send\n')
+    expect(drawn).toContain('data-field="amount"')
+    expect(drawn).toContain('>Send<')
+    const list = new Frame('frame=\n\nchart=sales\nclass=sheet:h-20\n\nitem=a\n\nitem=b\n\nbutton=trash\n')
+    expect([list.tree.rows.length, list.menu.ofSpot.length]).toEqual([2, 0])
+  })
 })

@@ -44,7 +44,7 @@ describe('a teammate with no Mac', () => {
     await picture('1-sign-in')
     await page.getByRole('button', { name: "I'm new here" }).click()
     await page.getByLabel('Your name').fill('Maria Silva')
-    await page.getByRole('button', { name: 'Make a passkey' }).click()
+    await page.keyboard.press('Control+Enter')
     line = (await page.locator('pre').textContent()) ?? ''
     expect(line).toMatch(/^maria-silva = "npub1[a-z0-9]{58}"$/)
     await picture('2-join')

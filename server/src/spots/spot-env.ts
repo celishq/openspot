@@ -50,6 +50,6 @@ export function spotEnv(call: Call, spot: Spot, reach: Reach, fields: Field[] = 
     limit: async () => (await env.LIMIT.limit({ key: `${id}/${ip}` })).success,
     settings: settings.values,
     setting: { get: async (name: string) => settings.get(name) },
-    ...(jobs.length ? { job: { start: (name, input, { title } = {}) => own.start(name, input, { ...reach, call: next() }, title), waiting: () => own.waiting() } satisfies Given['job'] } : {}),
+    ...(jobs.length ? { job: { start: (name, input, more) => own.start(name, input, { ...reach, call: next() }, more?.title), waiting: () => own.waiting() } satisfies Given['job'] } : {}),
   }
 }

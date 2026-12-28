@@ -9,6 +9,8 @@ const DRAWN = new Set([...PART_WORDS, 'frame', 'form', 'error', 'out', 'option',
 /** A frame that a page shows, read once: its parts, its menus, and what it asks of the page. */
 export class Frame {
   readonly tree: Tree
+  /** The tree with the views that only the Mac app draws, each in its place, as a sheet lays them out. */
+  readonly laid: Tree
   readonly menu: Menu
   /** Whether a part of it counts down. */
   readonly countsDown: boolean
@@ -19,7 +21,9 @@ export class Frame {
     this.text = text
     this.read = blocks(text)
     const whole = patched(grouped(this.read))
-    this.tree = treeOf(whole, this.read.map(word).filter((kind) => !DRAWN.has(kind) && !kind.startsWith('out.')))
+    const views = this.read.map(word).filter((kind) => !DRAWN.has(kind) && !kind.startsWith('out.'))
+    this.tree = treeOf(whole, [])
+    this.laid = views.length ? treeOf(whole, views) : this.tree
     this.menu = menuOf(whole, this.tree)
     this.countsDown = countsDown(this.read)
   }

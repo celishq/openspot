@@ -9,7 +9,7 @@ import { type Controls, part, type Place, root } from './part.ts'
 import { CARD_RADIUS, PADDING } from './sizes.ts'
 
 /** `frame` drawn as a sheet of a web page, its list less the items that `query` doesn't find. */
-export function sheet({ tree, menu }: Frame, query = ''): string {
+export function sheet({ laid: tree, menu }: Frame, query = ''): string {
   const rows = (of: Tree, columns?: number) => list(of.rows, { query: query.trim(), menuOf: menu.ofItem, columns })
   const live: Controls = { button: liveButton, field: ({ block }) => liveField(block), rows: (of, look) => rows(of, look.arrangement === 'grid' ? look.columns ?? 1 : undefined) }
   const place: Place = { active: new Set(['sheet']), radius: CARD_RADIUS, live }

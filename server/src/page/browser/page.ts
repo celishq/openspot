@@ -131,6 +131,13 @@ class Page implements Surroundings {
     this.draw({ screen })
   }
 
+  /** Sends the form that is shown, or else presses the main button of the open spot. */
+  private confirm(): void {
+    const form = this.root.querySelector<HTMLFormElement>('.w-form')
+    if (form) form.requestSubmit()
+    else this.spot?.confirm()
+  }
+
   private listen(): void {
     this.root.addEventListener('click', (event) => {
       const from = event.target instanceof Element ? event.target : undefined
@@ -164,7 +171,7 @@ class Page implements Surroundings {
       const control = event.target as HTMLInputElement
       if (control.type === 'range' && !control.closest('form')) this.spot?.changed(control)
     })
-    new Keyboard(this.root, { confirm: () => this.spot?.confirm(), leave: () => (this.state.menu ? this.draw({ menu: undefined }) : this.spot?.back()) }).listen()
+    new Keyboard(this.root, { confirm: () => this.confirm(), leave: () => (this.state.menu ? this.draw({ menu: undefined }) : this.spot?.back()) }).listen()
     addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') this.spot?.refresh()
     })

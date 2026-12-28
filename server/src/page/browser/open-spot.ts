@@ -120,11 +120,13 @@ export class OpenSpot {
     this.page.draw()
   }
 
+  /** Runs each command of `press` in turn, until one fails or the person leaves the spot. */
   async press(press: Press): Promise<void> {
     const { block, item, fallback } = press
     const commands = values(block, 'action')
     const given = inputsOf(press)
     for (const text of commands.length ? commands : [fallback]) {
+      if (!this.sheet) return
       const command = commandOf(text)
       if (command.does === 'nothing') return this.page.toasts.show({ words: `${labelOf(block)} works only in the Mac app.`, isBad: true })
       if (command.does === 'back') this.pop(command.toRoot)
@@ -242,11 +244,9 @@ export class OpenSpot {
     void this.press({ block, item: isButton ? undefined : block, fallback: isButton ? name : 'press' })
   }
 
-  /** Saves the form that is shown, or else presses the button that takes ⌘↩. */
+  /** Presses the button that takes ⌘↩, if there is one. */
   confirm(): void {
-    const form = this.page.root.querySelector<HTMLFormElement>('.w-form')
-    if (form) form.requestSubmit()
-    const main = form ? undefined : [...this.frame.tree.nodes.values()].find((node) => node.kind === 'button' && value(node.block, 'shortcut') === 'cmd+return')
+    const main = [...this.frame.tree.nodes.values()].find((node) => node.kind === 'button' && value(node.block, 'shortcut') === 'cmd+return')
     if (main) this.pressed(main.id)
   }
 }

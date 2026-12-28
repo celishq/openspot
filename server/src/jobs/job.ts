@@ -33,6 +33,7 @@ class Ended extends NonRetryableError {}
 export function jobOf(config: Config, served: Record<string, Served>): new (ctx: ExecutionContext, env: Env) => WorkflowEntrypoint<Env> {
   return class Job extends WorkflowEntrypoint<Env> {
     async run({ instanceId: id }: WorkflowEvent<unknown>, step: WorkflowStep): Promise<void> {
+      if (!this.env.JOB_RECORDS) throw new NonRetryableError('This server has no JOB_RECORDS.')
       const job: JobRecord | null = JSON.parse(await step.do('read the job', async () => JSON.stringify((await jobRecordsOf(this.env).find(id)) ?? null)))
       if (!job) throw new NonRetryableError(`There is no job ${id}.`)
       try {
