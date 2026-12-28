@@ -4,8 +4,7 @@ struct SpotPath {
     let given: String
     let url: URL
     private let data: URL?
-    private let own: [String: String]
-    private let fence: (caller: Spot, sandbox: Sandbox)?
+    private let fence: (caller: Spot, reach: SpotFence)?
 
     init(_ given: String, in context: CallContext) {
         let home = Self.home(of: context)
@@ -21,8 +20,7 @@ struct SpotPath {
         self.given = given
         url = URL(fileURLWithPath: expanded, relativeTo: folder).standardizedFileURL
         data = Self.data(of: context)
-        own = Self.environment(of: context)
-        fence = context.readFence()
+        fence = context.readFence().map { ($0.caller, SpotFence($0.sandbox, of: $0.caller, in: Self.environment(of: context))) }
     }
 
     private static func environment(of context: CallContext) -> [String: String] {
@@ -46,22 +44,14 @@ struct SpotPath {
     }
 
     func readable() throws -> URL {
-        guard let fence, !fence.sandbox.allows(reading: url, data: data?.path, temp: temp(of: fence.caller), home: home) else { return url }
+        guard let fence, !fence.reach.allows(reading: url) else { return url }
         throw SpotError.fault("Openspot keeps \(fence.caller.name) from reading \(url.path). Add its folder to `files` in its spot.toml.")
     }
 
     func writable() throws -> URL {
         guard let fence else { return url }
         let climbs = given.split(separator: "/").contains("..")
-        guard climbs || !fence.sandbox.allows(writing: url, data: data?.path, temp: temp(of: fence.caller), home: home) else { return url }
+        guard climbs || !fence.reach.allows(writing: url) else { return url }
         throw SpotError.fault("Openspot keeps \(fence.caller.name) from writing \(url.path). Name a file in its data folder or a temp folder, or add its folder to `files` in its spot.toml.")
-    }
-
-    private var home: String {
-        own["HOME"] ?? NSHomeDirectory()
-    }
-
-    private func temp(of caller: Spot) -> String {
-        caller.dataName.map { ScriptProcess.tempFolder(base: own, dataName: $0).path } ?? own["TMPDIR"] ?? NSTemporaryDirectory()
     }
 }

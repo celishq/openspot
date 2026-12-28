@@ -212,10 +212,10 @@ public struct BlockKind: Sendable, Equatable {
     public static let field = BlockKind(
         name: "field",
         keys: fieldKeys,
-        control: { .text($0.value("value") ?? "", placeholder: $0.value("placeholder"), isReadOnly: $0.flag("readonly") ?? false) },
+        control: text(of:),
         faults: { block in
             var faults = BlockKind.keyFaults(in: block)
-            if editsFile(block), block.value("value")?.hasPrefix("/") != true {
+            if case .textFile(let path, _, _) = text(of: block), !path.hasPrefix("/") {
                 faults.append("the field \(block.value("field") ?? "") edits a file, so its value is the file's whole path, from /")
             }
             guard let line = block.value(caretKey), Int(line).map({ $0 > 0 }) != true || block.value(variantKey) != ViewNode.multiline else { return faults }

@@ -549,8 +549,8 @@ value=/Users/anna/Notes/notes.md
 - It's saved after a short pause in the typing, and as the sheet closes. Then `action` runs with the path as
   `input.openspot.value`. A file that isn't there is made with the first words.
 - A change by your script or by another app shows at once, and the text that people type meanwhile stays. When both change
-  the same words, the typed ones win, and Openspot keeps the other version in `copies` of the data folder, which holds the
-  newest 14, and says so.
+  the same words, the typed ones win, and Openspot keeps the other version in `copies/conflicts` of the data folder, which
+  holds the newest 14, and says so.
 - It takes UTF-8 text of up to 32 MB.
 
 ### The looks of a type

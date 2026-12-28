@@ -91,7 +91,7 @@ noted() {
 copy() {
   [ -s "$file" ] || return 0
   mkdir -p "$copies" && cp "$file" "$copies/$1.md" || return 1
-  ls -1r "$copies" | tail -n +15 | while IFS= read -r old; do rm -f "$copies/$old"; done
+  ls -1r "$copies" | grep '\.md$' | tail -n +15 | while IFS= read -r old; do rm -f "$copies/$old"; done
 }
 
 # Writes stdin over the file in place, so that the file a person picked stays the same file. A stop waits for the end.

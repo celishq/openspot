@@ -1,44 +1,22 @@
 import Foundation
 
 extension SpotRun {
-    func keepTextFiles() {
-        guard showsSheet, let parts = panel?.parts else { return }
-        let paths = Dictionary(parts.compactMap { part in part.filePath.map { (part.id, $0) } }) { first, _ in first }
-        guard !paths.isEmpty || !textFiles.isEmpty else { return }
-        for (id, file) in textFiles where paths[id] != file.place.url.path { leave(file, of: id) }
-        for (id, path) in paths {
-            if let file = textFiles[id] { file.look() } else { textFiles[id] = textFile(id, at: path) }
+    func followTextFiles() {
+        guard let parts = showsSheet ? panel?.parts : [] else { return }
+        textFiles.follow(parts) { part, path in
+            let place = place(ofFileAt: path)
+            return TextFile(place, clock: runs.clock) { [weak self] event in self?.take(event, of: part.id, in: place, action: part.act?.word) }
         }
     }
 
-    func leaveTextFiles() {
-        guard !showsSheet else { return }
-        for (id, file) in textFiles { leave(file, of: id) }
-    }
-
-    private func leave(_ file: TextFile, of id: String) {
-        textFiles[id] = nil
-        Task { await file.leave() }
-    }
-
-    private func textFile(_ id: String, at path: String) -> TextFile {
-        let action = panel?.parts.first { $0.id == id }?.act?.word
-        let place = place(ofFileAt: path)
-        return TextFile(place, clock: runs.clock) { [weak self] event in self?.take(event, of: id, in: place, action: action) }
-    }
-
     private func place(ofFileAt path: String) -> TextFilePlace {
-        let environment = runs.environment
-        let data = ScriptProcess.dataFolder(base: environment, dataName: spot.dataName).standardizedFileURL
-        let temp = ScriptProcess.tempFolder(base: environment, dataName: spot.dataName ?? spot.id).path
-        let home = environment["HOME"] ?? NSHomeDirectory()
-        let sandbox = spot.fence(in: runs.settings)
+        let fence = spot.fence(in: runs.settings).map { SpotFence($0, of: spot, in: runs.environment) }
         let url = URL(fileURLWithPath: path).standardizedFileURL
-        return TextFilePlace(url: url, copiesFolder: data.appendingPathComponent("copies", isDirectory: true)) {
+        let data = ScriptProcess.dataFolder(base: runs.environment, dataName: spot.dataName)
+        return TextFilePlace(url: url, conflictsFolder: data.appendingPathComponent("copies/conflicts", isDirectory: true)) {
             let real = URL(fileURLWithPath: Sandbox.real(url.path))
-            guard let sandbox else { return real.path }
-            let isAllowed = sandbox.allows(reading: real, data: data.path, temp: temp, home: home) && sandbox.allows(writing: real, data: data.path, temp: temp, home: home)
-            return isAllowed ? real.path : nil
+            guard let fence else { return real.path }
+            return fence.allows(reading: real) && fence.allows(writing: real) ? real.path : nil
         }
     }
 

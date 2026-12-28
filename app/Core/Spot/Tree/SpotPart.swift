@@ -22,6 +22,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         case swatches([Option], value: String?)
         case menu([Option], value: String?)
         case text(String, placeholder: String?, isReadOnly: Bool)
+        case textFile(String, placeholder: String?, isReadOnly: Bool)
         case list([Option], value: String?)
         case number(NumberReading)
         case image(String)
@@ -86,7 +87,6 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public let isTick: Bool
     public let isMultiline: Bool
     public let caretLine: Int?
-    public let filePath: String?
     public let isSelectable: Bool
     let act: BlockAct?
     let carried: [TextBlock.Field]
@@ -116,7 +116,6 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         isTick = kind.takesTick && block.value(BlockKind.variantKey) == "tick"
         isMultiline = kind == .field && block.value(BlockKind.variantKey) == ViewNode.multiline
         caretLine = isMultiline ? block.value(BlockKind.caretKey).flatMap { Int($0) } : nil
-        filePath = isMultiline && BlockKind.editsFile(block) ? block.value("value") : nil
         carried = kind.presses ? block.carried : []
         let icon = Icon(text: block.value("icon"))
         let color = block.value("color").flatMap(PartColor.init(text:))
@@ -128,18 +127,6 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         self.icon = round == nil ? icon : nil
         press = kind.presses ? round.map(Press.round) ?? .line : .none
         control = kind.control(block)
-    }
-
-    public static func end(ofLine line: Int, in text: NSString) -> Int {
-        var end = 0
-        for number in 1...max(line, 1) {
-            let start = number == 1 ? 0 : end + 1
-            guard start <= text.length else { return text.length }
-            let next = text.range(of: "\n", options: .literal, range: NSRange(location: start, length: text.length - start))
-            guard next.location != NSNotFound else { return text.length }
-            end = next.location
-        }
-        return end
     }
 
     public var numberPieces: [NumberPiece] {
@@ -171,14 +158,14 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         case .toggle(let on): on ? "true" : "false"
         case .slider(let level, _, _): String(Int(level.rounded()))
         case .swatches(_, let value), .menu(_, let value), .list(_, let value): value
-        case .text(let text, _, _): text
+        case .text(let text, _, _), .textFile(let text, _, _): text
         case .shortcut(let text): text
         }
     }
 
     public var closesOnSet: Bool {
         switch control {
-        case .text, .slider: false
+        case .text, .textFile, .slider: false
         default: after == .close
         }
     }
@@ -186,7 +173,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public var fillsHeight: Bool {
         switch control {
         case .text: isMultiline
-        case .list, .number, .image: true
+        case .textFile, .list, .number, .image: true
         default: false
         }
     }
@@ -207,14 +194,20 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     }
 
     public var isEditable: Bool {
-        if case .text(_, _, false) = control { return true }
-        return false
+        switch control {
+        case .text(_, _, let isReadOnly), .textFile(_, _, let isReadOnly): !isReadOnly
+        default: false
+        }
+    }
+
+    var textFile: String? {
+        if case .textFile(let path, _, _) = control { path } else { nil }
     }
 
     public var isFocusable: Bool {
         switch control {
         case .toggle, .shortcut, .menu, .slider: true
-        case .text(_, _, let isReadOnly): !isReadOnly
+        case .text(_, _, let isReadOnly), .textFile(_, _, let isReadOnly): !isReadOnly
         default: press != .none || isSelectable
         }
     }
@@ -225,7 +218,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
 
     public mutating func set(_ value: String) {
         switch control {
-        case .none, .number, .image: break
+        case .none, .number, .image, .textFile: break
         case .list(let items, _): control = .list(items, value: value)
         case .toggle: control = .toggle(value == "true")
         case .slider(_, let low, let high): control = .slider(level: Double(value) ?? low, min: low, max: high)

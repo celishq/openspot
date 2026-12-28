@@ -292,7 +292,7 @@ public final class SpotRun {
     @ObservationIgnored var eventAgain: ShowEvent?
     @ObservationIgnored var moves: [RowMove] = []
     @ObservationIgnored var pauses: [String: Task<Void, Never>] = [:]
-    public internal(set) var textFiles: [String: TextFile] = [:]
+    public let textFiles = OpenTextFiles()
     @ObservationIgnored var typedChanges: [String: () -> Void] = [:]
     @ObservationIgnored var editing: String?
     @ObservationIgnored var typed: String?

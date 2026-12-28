@@ -29,6 +29,26 @@ final class FileFieldTests: PanelCase {
         XCTAssertEqual(model.runsByID["note"]?.textFiles.isEmpty, true)
     }
 
+    func testAConflictKeepsTheOtherVersionApartFromTheCopiesOfTheSpot() async throws {
+        try await note("$([ -f \"$OPENSPOT_DATA/a.md\" ] || printf old > \"$OPENSPOT_DATA/a.md\"; echo $OPENSPOT_DATA/a.md)")
+        let copies = try data.appendingPathComponent("copies")
+        try FileManager.default.createDirectory(at: copies, withIntermediateDirectories: true)
+        for day in 10..<24 { try "kept".write(to: copies.appendingPathComponent("2020-01-\(day).md"), atomically: true, encoding: .utf8) }
+        let file = try XCTUnwrap(model.runsByID["note"]?.textFiles["note"])
+        let surface = FakeTextSurface()
+        file.attach(surface)
+
+        let change = TextChange(range: NSRange(location: 0, length: 3), words: "mine")
+        surface.apply(change)
+        file.edited(change, in: surface)
+        try "theirs".write(to: try data.appendingPathComponent("a.md"), atomically: true, encoding: .utf8)
+        await file.save().value
+
+        let names = { (folder: URL) in ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasSuffix(".md") } }
+        XCTAssertEqual(names(copies).count, 14)
+        XCTAssertEqual(names(copies.appendingPathComponent("conflicts")).count, 1)
+    }
+
     func testAFileOutsideWhatTheSpotMayWriteStaysShut() async throws {
         let secret = homeFolder.appendingPathComponent("secret.txt")
         try "secret".write(to: secret, atomically: true, encoding: .utf8)

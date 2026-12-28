@@ -17,7 +17,7 @@ extension SpotRun {
         }
         show(need: need)
         if !isShowing, !hasAnswer { dropUnshownSheet() }
-        keepTextFiles()
+        followTextFiles()
         runs.updateClock()
     }
 
@@ -47,7 +47,7 @@ extension SpotRun {
         if panel?.isSelectionMoved == true { panel?.clearSelection() }
         link.settle()
         stopUnwantedShow()
-        leaveTextFiles()
+        followTextFiles()
         runs.updateClock()
     }
 
@@ -96,7 +96,7 @@ extension SpotRun {
         list.selectFirst()
         if panel?.holdsParts != true, hasAnswer { panel = (shownAnswer?.frame).flatMap { SheetParts(output: $0, variants: runs.variants(of: spot.id)) } }
         show(event: spot.kind.opensSheet ? .sheet : .panel)
-        keepTextFiles()
+        followTextFiles()
         link.settle()
         runs.updateClock()
     }
@@ -115,7 +115,7 @@ extension SpotRun {
                 if wasOpen { onReport(.closed) }
             }
         }
-        leaveTextFiles()
+        followTextFiles()
         leftSight()
     }
 

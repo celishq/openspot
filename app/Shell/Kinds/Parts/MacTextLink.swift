@@ -79,7 +79,7 @@ final class MacTextLink: NSObject, NSTextViewDelegate, @preconcurrency NSTextSto
 
     private func placeCaret() {
         guard let view else { return }
-        let place = caretLine.map { SpotPart.end(ofLine: $0, in: text) } ?? text.length
+        let place = caretLine.map(text.end(ofLine:)) ?? text.length
         let range = NSRange(location: place, length: 0)
         view.setSelectedRange(range)
         view.scrollRangeToVisible(range)

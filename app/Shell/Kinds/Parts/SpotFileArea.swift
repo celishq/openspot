@@ -11,11 +11,7 @@ struct SpotFileArea: View {
         ZStack(alignment: .topLeading) {
             MacTextArea(source: .file(file, isReadOnly: isReadOnly), caretLine: caretLine)
                 .padding(.horizontal, -SpotTokens.editorInset)
-            if let words {
-                Text(words)
-                    .foregroundStyle(SpotTheme.ink.opacity(SpotTheme.secondary))
-                    .allowsHitTesting(false)
-            }
+            SpotTextHint(words: words)
         }
     }
 

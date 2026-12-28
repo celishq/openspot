@@ -33,7 +33,7 @@ final class FieldPeekTests: PanelCase {
         XCTAssertEqual(faults("variant=multiline\ncaret=2"), 0)
         XCTAssertEqual(faults("variant=multiline\ncaret=end"), 1)
         XCTAssertEqual(faults("caret=2"), 1)
-        XCTAssertEqual([1, 2, 3, 9].map { SpotPart.end(ofLine: $0, in: "a\n\nb") }, [1, 2, 4, 4])
+        XCTAssertEqual([1, 2, 3, 9].map { ("a\n\nb" as NSString).end(ofLine: $0) }, [1, 2, 4, 4])
     }
 
     func testCommandPOpensThePeekOfTheFieldPeopleTypeInAndClosesItAgain() async throws {

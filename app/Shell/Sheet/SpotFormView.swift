@@ -131,7 +131,7 @@ struct SpotFormView: View {
             .frame(height: SpotTokens.listRow)
             .background(SpotTheme.ink.opacity(SpotTheme.fill), in: shape)
         case .multiline:
-            SpotTextArea(text: draft.values[field.name] ?? "") { onValue($0, field.name) }
+            MacTextArea(source: .value(draft.values[field.name] ?? "") { onValue($0, field.name) }, caretLine: nil)
                 .font(SpotType.body)
                 .foregroundStyle(SpotTheme.ink)
                 .focused($focus, equals: field.name)

@@ -43,7 +43,7 @@ final class OneBigTextFileSpotTests: RepoSpotsCase {
             try notes.run("show", "input.openspot.event=openspot.panel.open")
             XCTAssertEqual(notes.kept, "Ideas\n\n## 2026-12-27\n\nold\n")
 
-            XCTAssertEqual(try notes.open().filePath, notes.file.path)
+            XCTAssertEqual(try notes.open().textFile, notes.file.path)
             XCTAssertEqual(notes.kept, "Ideas\n\n## 2026-12-28\n\n\n## 2026-12-27\n\nold\n")
 
             try notes.open(on: "2026-12-29")
@@ -62,7 +62,7 @@ final class OneBigTextFileSpotTests: RepoSpotsCase {
             let ahead = { (order: String) in
                 let part = try notes.open("setting.order=\(order)")
                 let text = notes.kept as NSString
-                return text.substring(to: SpotPart.end(ofLine: try XCTUnwrap(part.caretLine), in: text))
+                return text.substring(to: text.end(ofLine: try XCTUnwrap(part.caretLine)))
             }
             XCTAssertEqual(try ahead("At the top"), "## 2026-12-28\n\n")
 

@@ -336,7 +336,7 @@ public final class SpotRuns {
 
     public func quit() {
         hasQuit = true
-        byID.values.flatMap(\.textFiles.values).forEach { $0.saveAtQuit() }
+        byID.values.forEach { $0.textFiles.saveAtQuit() }
         clipboardLoans.endAll()
         clockWatch.stop()
         timerWatch.stop()

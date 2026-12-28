@@ -25,7 +25,7 @@ final class TextFileTests: XCTestCase {
 
     private func open(allowed: Bool = true) async throws -> (TextFile, FakeTextSurface) {
         let path = url.path
-        let place = TextFilePlace(url: url, copiesFolder: folder.appendingPathComponent("copies")) { allowed ? path : nil }
+        let place = TextFilePlace(url: url, conflictsFolder: folder.appendingPathComponent("copies")) { allowed ? path : nil }
         let file = TextFile(place, clock: RunClock()) { [weak self] in self?.events.append($0) }
         let surface = FakeTextSurface()
         file.attach(surface)
