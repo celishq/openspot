@@ -33,7 +33,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     let isReadOnly: Bool
 
     public var pick: FilePick {
-        FilePick(takes: kind == .sound ? ["audio"] : takes ?? [])
+        FilePick(takes: takes ?? [])
     }
 
     public var isSpotKey: Bool {
@@ -53,7 +53,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     }
 
     public var followsApp: Bool {
-        group == .sound
+        group == .notifications
     }
 
     init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil, isChangeable: Bool = false, takesTurns: Bool = false, takes: [String] = [], pictures: String? = nil, group: Group = .own, isReadOnly: Bool = false) {

@@ -60,7 +60,7 @@ public final class SettingsBook {
 
     public func value(of row: SettingRow) -> SettingValue {
         if pending[row.item] == nil, row.spot == ReservedSetting.appSpot, row.value == SettingRow.unreadValue { return .unread }
-        let text = pending[row.item] ?? row.value
+        let text = chosen(row)
         return SettingValue(text.flatMap { $0.isEmpty && (row.kind != .files || row.default == nil) ? nil : $0 } ?? row.default ?? "", of: row.kind)
     }
 
@@ -309,8 +309,8 @@ public final class SettingsBook {
         sample = sound == .silence ? nil : model?.toasts.ring(Chime(sound: sound))
     }
 
-    public func chosen(_ row: SettingRow) -> String {
-        pending[row.item] ?? row.value ?? ""
+    public func chosen(_ row: SettingRow) -> String? {
+        pending[row.item] ?? row.value
     }
 
     public func choose(_ value: String, for row: SettingRow) async {

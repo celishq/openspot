@@ -30,7 +30,7 @@ public struct SpotSettings: Equatable, Sendable {
         let keys = rows.filter { $0.group == .shortcut }
         use = rows.first { $0.group == .use }
         own = Self.groups(of: rows.filter { $0.group == .own })
-        notifications = rows.filter { $0.group == .sound }
+        notifications = rows.filter { $0.group == .notifications }
         places = rows.filter { $0.place?.isOfSearch == false }
         search = rows.filter { $0.place?.isOfSearch == true }
         alias = rows.first { $0.group == .alias }

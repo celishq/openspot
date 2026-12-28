@@ -118,8 +118,7 @@ extension SettingsPageView {
     private func menu(_ row: SettingRow) -> some View {
         Picker("", selection: choice(row)) {
             if row.followsApp {
-                Text(row.defaultWord).tag("")
-                Divider()
+                SettingsDefaultChoice(row: row)
             } else if book.value(of: row) == .unset { Text(SettingValue.unset.word).tag("") }
             ForEach(row.choices, id: \.self) { Text($0).tag($0) }
         }
@@ -129,7 +128,7 @@ extension SettingsPageView {
     }
 
     private func choice(_ row: SettingRow) -> Binding<String> {
-        Binding(get: { row.followsApp ? book.chosen(row) : book.value(of: row).text }, set: { value in act { await $0.choose(value, for: row) } })
+        Binding(get: { row.followsApp ? book.chosen(row) ?? "" : book.value(of: row).text }, set: { value in act { await $0.choose(value, for: row) } })
     }
 
     func keyLine(_ row: SettingRow, isOutOfSpot: Bool = false, isAmongRemovable: Bool = false) -> some View {

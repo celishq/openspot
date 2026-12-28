@@ -9,6 +9,7 @@ extension AppSetting {
         let section: SettingsPage.Section
         var group = SettingRow.Group.titled(nil)
         var options: [String] = []
+        var takes: [String] = []
     }
 
     var facts: Facts {
@@ -43,7 +44,7 @@ extension AppSetting {
         case .sound: Facts(
             title: "Sound",
             detail: "Plays with a notification that asks for a sound, such as a timer that ends",
-            icon: "speaker.wave.2", kind: .sound, section: .notifications, options: Sound.names
+            icon: "speaker.wave.2", kind: .sound, section: .notifications, options: Sound.names, takes: ["audio"]
         )
         case .soundRepeat: Facts(
             title: "Repeat",

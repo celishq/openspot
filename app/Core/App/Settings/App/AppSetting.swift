@@ -25,7 +25,7 @@ enum AppSetting: String, CaseIterable {
         allCases.compactMap { setting in
             let facts = setting.facts
             return values[setting].map {
-                SettingRow(spot: ReservedSetting.appSpot, name: name, key: setting.rawValue, title: facts.title, value: $0, kind: facts.kind, section: facts.section, icon: facts.icon, detail: facts.detail, options: facts.options, group: facts.group)
+                SettingRow(spot: ReservedSetting.appSpot, name: name, key: setting.rawValue, title: facts.title, value: $0, kind: facts.kind, section: facts.section, icon: facts.icon, detail: facts.detail, options: facts.options, takes: facts.takes, group: facts.group)
             }
         }
     }

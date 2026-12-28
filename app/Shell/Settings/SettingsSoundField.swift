@@ -7,7 +7,7 @@ struct SettingsSoundField: View {
     @State private var isMissing = false
 
     var body: some View {
-        let chosen = book.chosen(row)
+        let chosen = book.chosen(row) ?? ""
         let sound = Sound(text: chosen.isEmpty ? row.default ?? "" : chosen)
         let file: String? = if case .file(let path)? = sound { path } else { nil }
         HStack(spacing: SpotTokens.pageValueGap) {
@@ -20,8 +20,7 @@ struct SettingsSoundField: View {
             Menu {
                 Picker("", selection: Binding(get: { chosen }, set: choose)) {
                     if row.followsApp {
-                        Text(row.defaultWord).tag("")
-                        Divider()
+                        SettingsDefaultChoice(row: row)
                     }
                     ForEach(row.choices, id: \.self) { Text($0).tag($0) }
                     if let file, file == chosen {

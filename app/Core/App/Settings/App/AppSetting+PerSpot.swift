@@ -15,7 +15,7 @@ extension AppSetting {
         let facts = facts
         return SettingRow(
             spot: spot, name: name, key: rawValue, title: facts.title, value: AppValue(config.setting(rawValue, of: spot), of: self)?.text, kind: facts.kind, section: nil,
-            icon: facts.icon, detail: facts.detail, options: facts.options, default: config.text(of: self), group: .sound
+            icon: facts.icon, detail: facts.detail, options: facts.options, default: config.text(of: self), takes: facts.takes, group: .notifications
         )
     }
 }
