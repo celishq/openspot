@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { webkit } from 'playwright'
 import { CSS } from '../../src/page/assets.ts'
+import { Frame } from '../../src/frame/frame.ts'
 import { form, sheet } from '../../src/frame/html/sheet.ts'
 
 /** Draws each sample frame of the app in WebKit, on one picture a theme, in .temp/. */
@@ -11,8 +12,8 @@ const names = readdirSync(folder)
 if (!names.length) throw new Error('There is no sample frame to draw.')
 mkdirSync(out, { recursive: true })
 const drawn = names.map((name) => {
-  const text = readFileSync(new URL(name, folder), 'utf8')
-  return `<figure style="margin:0;width:330px;break-inside:avoid;padding-bottom:16px"><figcaption>${name}</figcaption><section class="f-surface w-sheet">${text.startsWith('form=') ? form(text) : sheet(text)}</section></figure>`
+  const frame = new Frame(readFileSync(new URL(name, folder), 'utf8'))
+  return `<figure style="margin:0;width:330px;break-inside:avoid;padding-bottom:16px"><figcaption>${name}</figcaption><section class="f-surface w-sheet">${frame.isForm ? form(frame) : sheet(frame)}</section></figure>`
 })
 const browser = await webkit.launch()
 for (const colorScheme of ['dark', 'light'] as const) {

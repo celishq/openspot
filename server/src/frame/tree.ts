@@ -43,8 +43,10 @@ const startsRoot = (block: Block) => ['frame', 'form', 'error'].includes(word(bl
 const isSearch = (block: Block) => word(block) === 'field' && value(block, 'variant') === 'search'
 
 /** Reads a frame, knowing the words of the spot's own views, such as chart. */
-export function readFrame(text: string, views: string[] = []): Tree {
-  const read = patched(grouped(blocks(text)))
+export const readFrame = (text: string, views: string[] = []): Tree => treeOf(patched(grouped(blocks(text))), views)
+
+/** The tree of the blocks `read`, knowing the words of the spot's own `views`. */
+export function treeOf(read: Block[], views: string[]): Tree {
   const kinds = new Set([...PART_WORDS, ...views])
   const root = read.find(startsRoot)
   const rootStyle = style(value(root ?? { fields: [], children: [] }, 'class'))

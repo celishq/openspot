@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { blocks, value, word } from '../../src/frame/blocks.ts'
+import { Frame } from '../../src/frame/frame.ts'
 import { form, sheet } from '../../src/frame/html/sheet.ts'
 import { readFrame } from '../../src/frame/tree.ts'
 
@@ -15,7 +16,7 @@ it('has the sample frames of the app to draw', () => {
 })
 
 it.each(frames)('draws every item of %s, each field as a control, and reads each class', (_, text) => {
-  const drawn = text.startsWith('form=') ? form(text) : sheet(text)
+  const drawn = text.startsWith('form=') ? form(new Frame(text)) : sheet(new Frame(text))
   const read = blocks(text)
   const items = read.filter((block) => word(block) === 'item' && !(value(block, 'class') ?? '').includes('hidden')).map((block) => value(block, 'title')).filter((title) => title !== undefined)
   for (const title of items) expect(plain(drawn)).toContain(title)

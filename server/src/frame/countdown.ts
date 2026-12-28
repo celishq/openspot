@@ -11,12 +11,11 @@ export function left(end: number, now: number): string {
 
 const counts = (block: Block) => ['text', 'number'].includes(block.fields[0].key) && value(block, 'until') !== undefined
 
-/** Whether a part of the frame `text` counts down. */
-export const countsDown = (text: string) => text.includes('until=') && blocks(text).some(counts)
+/** Whether one of the blocks `read` counts down. */
+export const countsDown = (read: Block[]) => read.some(counts)
 
 /** The frame `text` with the time left at `now` as the value of each part that counts down. */
 export function counted(text: string, now: number): string {
-  if (!countsDown(text)) return text
   return blocks(text).map((block) => {
     const end = Date.parse(value(block, 'until') ?? '')
     const fields = !counts(block) || Number.isNaN(end) ? block.fields : [...block.fields.filter(({ key }) => key !== 'value'), { key: block.fields[0].key === 'text' ? 'value' : 'display', value: left(end, now) }]

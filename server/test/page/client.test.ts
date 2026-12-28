@@ -77,5 +77,5 @@ it('counts down to the time a part names', () => {
 it('lists the titled actions of a spot with no sheet, less one that needs an input', () => {
   const toml = new SpotToml('title = "Water"\n[on]\n"openspot.sheet.text" = true\n[actions.drink]\ntitle = "Drink"\n[actions.fill]\ntitle = "Fill"\ninputs.size = { type = "number", required = true }\n[actions]\nhidden = {}\n'.replace('[actions]\nhidden = {}\n', '[actions.hidden]\n'))
   expect(toml.hears).toEqual(['openspot.sheet.text'])
-  expect(actionsSheet(toml)).toBe('frame=\n\nitem=drink\ntitle=Drink\naction=drink\n')
+  expect(actionsSheet(toml).tree.rows.map(({ block }) => block.fields)).toEqual([[{ key: 'item', value: 'drink' }, { key: 'title', value: 'Drink' }, { key: 'action', value: 'drink' }]])
 })

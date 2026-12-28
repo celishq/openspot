@@ -2,15 +2,14 @@ import { type Block, id, labelOf, value } from '../frame/blocks.ts'
 import { icon } from '../frame/html/words.ts'
 import { escaped } from '../frame/html/escaped.ts'
 import { form, sheet } from '../frame/html/sheet.ts'
-import { readFrame } from '../frame/tree.ts'
-import { counted } from '../frame/countdown.ts'
+import type { Frame } from '../frame/frame.ts'
 
 /** One sheet of the open spot: the route that `show` prints it for, or the form that an action asked with, and what the person typed there. */
 export interface Sheet {
   id: number
   route: string
   title?: string
-  text?: string
+  frame?: Frame
   item?: Block
   query: string
   typed: Record<string, string[]>
@@ -76,16 +75,15 @@ function open(state: State): string {
   const { sheets, isBusy, waits, hasActions, searches, now } = state
   const shown = sheets.at(-1)
   if (!shown) return '<main class="w-open" data-key="none"><p class="w-empty">Choose a spot.</p></main>'
-  const text = counted(shown.text ?? '', now)
-  const tree = readFrame(text)
-  const head = tree.root
-  const isForm = head?.fields[0].key === 'form'
+  const frame = shown.frame?.at(now)
+  const head = frame?.tree.root
+  const isForm = frame?.isForm === true
   const title = (head && value(head, 'title')) ?? shown.title ?? state.title ?? ''
   const detail = head && value(head, 'detail')
   const progress = Number(head && value(head, 'progress'))
   const search = searches && !isForm ? `<input type="search" class="f-field w-text w-search" data-search aria-label="Search" placeholder="Search" value="${escaped(shown.query)}" autocomplete="off">` : ''
-  const body = shown.text === undefined ? (shown.error ? `<p class="w-error" role="alert">${escaped(shown.error)}</p>` : '<p class="w-empty">Loading…</p>')
-    : isForm ? form(text, shown.typed, shown.error) : sheet(text, shown.query)
+  const body = frame === undefined ? (shown.error ? `<p class="w-error" role="alert">${escaped(shown.error)}</p>` : '<p class="w-empty">Loading…</p>')
+    : isForm ? form(frame, shown.typed, shown.error) : sheet(frame, shown.query)
   return `<main class="w-open" data-key="open"><header class="w-head">${sheets.length > 1 ? button('back', 'Back', 'chevron.left') : button('spots', 'All spots', 'chevron.left', 'w-tool w-only-narrow')}<span class="f-words"><h1 class="f-title f-truncate">${escaped(title)}</h1>${detail ? `<span class="f-detail f-truncate">${escaped(detail)}</span>` : ''}</span><span class="f-grow"></span>${isBusy ? `<span class="w-busy" role="status">${escaped(waits ?? 'Working…')}</span>` : ''}${hasActions && !isForm ? button('actions', 'Actions', 'ellipsis') : ''}</header>${progress > 0 && progress <= 1 ? `<span class="f-bar w-progress"><i style="left:0;width:${progress * 100}%;background:var(--f-accent)"></i></span>` : ''}${search}<section class="f-surface w-sheet" data-key="sheet:${shown.id}"${isBusy ? ' aria-busy="true"' : ''}>${body}</section></main>`
 }
 

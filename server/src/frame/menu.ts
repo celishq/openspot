@@ -1,5 +1,5 @@
-import { type Block, blocks, grouped, id, patched, value, values, word } from './blocks.ts'
-import { readFrame } from './tree.ts'
+import { type Block, id, value, values, word } from './blocks.ts'
+import type { Tree } from './tree.ts'
 
 /** The buttons of a frame that show in a menu: those that act on an item, and those that act on the spot. */
 export interface Menu {
@@ -7,10 +7,8 @@ export interface Menu {
   ofSpot: Block[]
 }
 
-/** The menus of the frame `text`, with the buttons inside a button in its place. A button that stands in a layout is in none, since it shows there. */
-export function menuOf(text: string): Menu {
-  const read = patched(grouped(blocks(text)))
-  const { written, rows } = readFrame(text)
+/** The menus of the blocks `read`, whose tree is given, with the buttons inside a button in its place. A button that stands in a layout is in none, since it shows there. */
+export function menuOf(read: Block[], { written, rows }: Tree): Menu {
   const kinds = new Map(read.map((block) => [id(block), word(block)]))
   const parentOf = (block: Block) => value(block, 'parent')
   const isIn = (block: Block, ...of: string[]) => of.includes(kinds.get(parentOf(block) ?? '') ?? '')

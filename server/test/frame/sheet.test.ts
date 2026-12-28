@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { form, sheet } from '../../src/frame/html/sheet.ts'
-import { menuOf } from '../../src/frame/menu.ts'
+import { Frame } from '../../src/frame/frame.ts'
+import * as html from '../../src/frame/html/sheet.ts'
 import { id } from '../../src/frame/blocks.ts'
+
+const sheet = (text: string, query?: string) => html.sheet(new Frame(text), query)
+const form = (text: string, typed?: Record<string, string[]>, error?: string) => html.form(new Frame(text), typed, error)
 
 const LIST = 'frame=\n\nitem=a\ntitle=Alpha\nkeywords=first\n\nitem=b\ntitle=Beta\ndetail=Second one\nhides=trash\n\nitem=note\ntitle=A note\nselectable=false\n\nbutton=trash\ntitle=Trash\n\nbutton=refresh\ntitle=Refresh\nscope=spot\n'
 
@@ -54,8 +57,25 @@ describe('a form of a page', () => {
 
 describe('the menus of a frame', () => {
   it('part the buttons of an item from those of the spot, and leave out one that a layout shows', () => {
-    expect(menuOf(LIST).ofSpot.map(id)).toEqual(['refresh'])
-    expect(menuOf('frame=\nclass=gap-inner\n\nbutton=go\ntitle=Go\n').ofSpot).toEqual([])
-    expect(menuOf('frame=\n\ntext=a\nvalue=A\n\nbutton=go\ntitle=Go\n').ofSpot.map(id)).toEqual(['go'])
+    expect(new Frame(LIST).menu.ofSpot.map(id)).toEqual(['refresh'])
+    expect(new Frame('frame=\nclass=gap-inner\n\nbutton=go\ntitle=Go\n').menu.ofSpot).toEqual([])
+    expect(new Frame('frame=\n\ntext=a\nvalue=A\n\nbutton=go\ntitle=Go\n').menu.ofSpot.map(id)).toEqual(['go'])
+  })
+})
+
+describe('a frame that a page shows', () => {
+  it('knows whether it is a form, can be searched and what it offers', () => {
+    const form = new Frame('form=refund\n\nfield=order\n')
+    const list = new Frame('frame=\n\nfield=find\nvariant=search\n\nitem=a\naction=open\n\nbutton=go\n')
+    expect([form.isForm, form.searches, list.isForm, list.searches]).toEqual([true, false, false, true])
+    expect(['open', 'go', 'a'].map((name) => list.offers(name))).toEqual([true, true, false])
+    expect([list.find('a'), list.find('go'), list.find('none')].map((block) => block && id(block))).toEqual(['a', 'go', undefined])
+  })
+
+  it('is read again only when a part of it counts down', () => {
+    const still = new Frame('frame=\n\ntext=t\nvalue=Hi\n')
+    expect(still.at(1)).toBe(still)
+    expect(sheet('frame=\nclass=gap-inner\n\ntext=t\nuntil=1970-01-01T00:03:42Z\n')).not.toContain('3:42')
+    expect(html.sheet(new Frame('frame=\nclass=gap-inner\n\ntext=t\nuntil=1970-01-01T00:03:42Z\n').at(0))).toContain('3:42')
   })
 })

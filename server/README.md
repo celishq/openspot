@@ -14,14 +14,14 @@ This folder is an npm package with its own checks and its own version. It takes 
 | In `src/` | Is |
 |---|---|
 | `server.ts` | the routes, over one `SpotServer`: its spots, who may run them and its log |
-| `access/` | members, roles and known accounts |
+| `access/` | who signed a call, their roles, and what those let them run |
 | `spots/` | a spot, and each call of it with its inputs and settings |
 | `jobs/` | the work that waits, and who approves it |
 | [`channels/`](src/channels/README.md) | the channels, which the server also serves under `/channels` |
-| `page/` | the page in a browser: its sign-in, its calls, and in `browser/` what runs there |
+| `page/` | the page in a browser: its sign-in, its calls, and in `browser/` what runs there: `Page`, and the `OpenSpot` in it |
 | `frame/` | the language that the app and a spot speak, and in `html/` its drawing |
 | [`nostr/`](src/nostr/README.md) | events, keys, signed requests, gifts and a relay |
-| `build/` | reads a server's folder, and writes its Worker |
+| `build/` | the command that reads a server's folder and writes its Worker |
 | `testing/` | a person and their signed calls, for the tests of a server |
 
 ## Work on it
