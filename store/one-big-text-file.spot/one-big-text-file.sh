@@ -146,8 +146,12 @@ show() {
   openspot_kv value "$file"
   printf '\nbox=preview\nrole=peek\nparent=notes\n\ntext=formatted\nparent=preview\nvariant=markdown\n'
   openspot_kv value "$(newest < "$file")"
-  printf '\ntext=today\nvariant=markdown\nclass=hidden large:flex\n'
-  openspot_kv value "$(printf '%s\n' "${words:-Nothing yet today}" | grep . | tail -n 5)"
+  if [ -n "$words" ]; then
+    printf '\ntext=today\nvariant=markdown\nclass=hidden large:flex\n'
+    openspot_kv value "$(printf '%s\n' "$words" | grep . | tail -n 5)"
+  else
+    printf '\nbox=today\nclass=hidden large:flex grow items-center justify-center gap-2\n\npicture=today-icon\nparent=today\nclass=size-6 text-secondary\nvalue=square.and.pencil\n\nbox=today-words\nparent=today\nclass=items-center\n\ntext=today-title\nparent=today-words\nclass=font-title\nvalue=Nothing yet today\n\ntext=today-detail\nparent=today-words\nclass=font-detail text-secondary\nvalue=Type /note to add a line\n'
+  fi
 }
 
 # Prints one day, formatted, for a line that the search found.

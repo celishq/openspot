@@ -209,6 +209,17 @@ final class OneBigTextFileSpotTests: RepoSpotsCase {
         }
     }
 
+    func testADayWithNoWordsInvitesToWriteAndADayWithWordsShowsThem() async throws {
+        try await withNotes { notes in
+            let words = { try Frame(text: notes.run("show").output).tree.nodes.values.filter { $0.kind == .text }.compactMap(\.value) }
+            XCTAssertTrue(try words().contains("Type /note to add a line"))
+
+            try notes.keep("## 2026-12-28\n\nCall Anna\n")
+            XCTAssertTrue(try words().contains("Call Anna"))
+            XCTAssertFalse(try words().contains("Type /note to add a line"))
+        }
+    }
+
     func testTheSheetHasNoFaults() async throws {
         try await withNotes { notes in
             let page = FrameCheck(text: try notes.run("show").output)
