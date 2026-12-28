@@ -56,6 +56,11 @@ struct NodeFace: View {
                     SpotCountdown(countdown: countdown)
                 }
             }
+        case .text where node.markdown != nil:
+            MarkdownView(blocks: node.markdown ?? [])
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle((style.ink == nil ? colour : nil) ?? SpotTheme.ink)
+                .allowsHitTesting(false)
         case .text, .item: NodeText(title: node.title ?? node.value, detail: node.detail, tone: node.tone, icon: node.icon, colour: style.ink == nil ? colour : nil)
         case .picture where node.isMark:
             let fits = style.width != nil

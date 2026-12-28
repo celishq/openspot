@@ -1,12 +1,12 @@
 import OpenspotCore
 import SwiftUI
 
-struct ReadmeText: View {
+struct MarkdownText: View {
     let shown: Text
     let hasLinks: Bool
     @State private var hover: CGPoint?
 
-    init(_ paragraphs: [ReadmeBlock.Paragraph]) {
+    init(_ paragraphs: [MarkdownBlock.Paragraph]) {
         var joined = AttributedString()
         for (index, paragraph) in paragraphs.enumerated() {
             if index > 0 {

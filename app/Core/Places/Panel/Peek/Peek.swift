@@ -52,6 +52,10 @@ public struct Peek: Equatable, Sendable {
         if case .link = look { Self.linkWordLines } else { 1 }
     }
 
+    var isLaidOut: Bool {
+        if case .blocks = look { true } else { false }
+    }
+
     var isRead: Bool {
         switch look {
         case .picture, .file, .video: true

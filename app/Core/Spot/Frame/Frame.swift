@@ -109,6 +109,7 @@ public struct Frame: Equatable, Sendable {
         var unknown: [String] = []
         let blocks = GuideBox.laidOut(TextBlock.patching([], with: written) { ViewTree.patchID(of: $0, in: kinds) }.map { Self.known($0, kinds: kinds, unknown: &unknown) })
         unknownKeys = unknown
+        MarkdownCache.shared.readAhead(blocks)
         let frame = FrameRoot(blocks: blocks, kinds: kinds)
         isPicture = frame.isPicture
         isMark = frame.isMark

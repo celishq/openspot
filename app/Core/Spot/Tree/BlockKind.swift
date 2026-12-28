@@ -80,6 +80,7 @@ public struct BlockKind: Sendable, Equatable {
     static let selectedKey = "selected"
     static let variantKey = "variant"
     static let typeKey = "type"
+    static let markdown = "markdown"
 
     static func of(_ block: TextBlock, in kinds: [BlockKind]) -> BlockKind? {
         guard let word = block.fields.first?.key else { return nil }
@@ -105,11 +106,17 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let text = BlockKind(
         name: "text",
-        keys: ["value", "color", Countdown.untilKey, selectableKey],
+        keys: ["value", "color", variantKey, Countdown.untilKey, selectableKey],
         holdsValue: true,
         isReading: true,
         takesColor: true,
-        faults: { BlockKind.keyFaults(in: $0) + Countdown.faults(in: $0) }
+        faults: { block in
+            let faults = BlockKind.keyFaults(in: block) + Countdown.faults(in: block)
+            guard let look = block.value(variantKey) else { return faults }
+            let id = block.value("text") ?? ""
+            guard look == markdown else { return faults + ["the text \(id) has an unknown variant: \(look). Use markdown"] }
+            return block.value(Countdown.untilKey) == nil ? faults : faults + ["the text \(id) has variant=\(look) and until. A countdown takes no variant"]
+        }
     )
 
     public static let item = BlockKind(

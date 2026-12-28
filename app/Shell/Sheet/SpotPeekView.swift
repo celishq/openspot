@@ -59,6 +59,31 @@ private struct PeekText: View {
     }
 }
 
+private struct PeekBlocks: View {
+    let model: SpotsModel
+    let tree: ViewTree
+
+    var body: some View {
+        GeometryReader { proxy in
+            NodeTree(tree: tree, pictureTimes: [:])
+                .environment(\.spotNode, NodeContext(variants: Peek.variants))
+                .padding(SpotTokens.padding)
+                .modifier(PeekRoom(height: proxy.size.height))
+                .onGeometryChange(for: CGFloat.self) { $0.size.height - proxy.size.height } action: { model.peekPane.measure(beyond: $0) }
+                .modifier(PeekScroll(pane: model.peekPane))
+        }
+        .clipped()
+    }
+}
+
+private struct PeekScroll: ViewModifier {
+    let pane: PeekPane
+
+    func body(content: Content) -> some View {
+        content.offset(y: -pane.scroll)
+    }
+}
+
 private struct PeekFace: View {
     let model: SpotsModel
     let peek: Peek
@@ -122,11 +147,7 @@ private struct PeekFace: View {
             }
             .padding(SpotTokens.padding)
         case .blocks(let tree):
-            NodeTree(tree: tree, pictureTimes: [:])
-                .environment(\.spotNode, NodeContext(variants: Peek.variants))
-                .padding(SpotTokens.padding)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .clipped()
+            PeekBlocks(model: model, tree: tree)
         }
     }
 }

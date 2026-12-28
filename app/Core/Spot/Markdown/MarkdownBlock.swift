@@ -1,6 +1,6 @@
 import Foundation
 
-public enum ReadmeBlock: Equatable, Sendable {
+public enum MarkdownBlock: Equatable, Sendable {
     public struct Paragraph: Equatable, Sendable {
         public let level: Int?
         public let text: AttributedString
@@ -9,7 +9,19 @@ public enum ReadmeBlock: Equatable, Sendable {
     public struct Item: Equatable, Sendable {
         public let marker: String
         public let depth: Int
+        public let isDone: Bool?
         public let text: AttributedString
+
+        init(marker: String, depth: Int, isDone: Bool? = nil, text: AttributedString) {
+            self.marker = marker
+            self.depth = depth
+            self.isDone = isDone
+            self.text = text
+        }
+
+        func adding(_ more: AttributedString) -> Item {
+            Item(marker: marker, depth: depth, isDone: isDone, text: text + AttributedString("\n") + more)
+        }
     }
 
     case text([Paragraph])
@@ -22,9 +34,37 @@ public enum ReadmeBlock: Equatable, Sendable {
 
     private typealias Leaf = (intent: PresentationIntent, text: AttributedString)
 
-    static func blocks(of markdown: String, in folder: URL) -> [ReadmeBlock] {
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .full)
-        guard let parsed = try? AttributedString(markdown: markdown, options: options, baseURL: folder.appendingPathComponent(Readme.name)) else { return [] }
+    static let limit = 16 << 10
+    private static let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .full)
+    private static let marks: [(words: String, isDone: Bool)] = [("[ ] ", false), ("[x] ", true), ("[X] ", true)]
+
+    static func blocks(of markdown: String, in folder: URL) -> [MarkdownBlock] {
+        (try? AttributedString(markdown: markdown, options: options, baseURL: folder.appendingPathComponent(Readme.name))).map(blocks(of:)) ?? []
+    }
+
+    static func blocks(typed markdown: String) -> [MarkdownBlock] {
+        (try? AttributedString(markdown: start(of: markdown), options: options)).map { blocks(of: asTyped($0)) } ?? []
+    }
+
+    private static func start(of markdown: String) -> String {
+        guard let end = markdown.index(markdown.startIndex, offsetBy: limit, limitedBy: markdown.endIndex), end < markdown.endIndex else { return markdown }
+        let start = markdown[..<end]
+        return String(start.lastIndex(of: "\n").map { start[..<$0] } ?? start)
+    }
+
+    private static func asTyped(_ parsed: AttributedString) -> AttributedString {
+        var typed = parsed
+        for run in parsed.runs.reversed() where run.imageURL != nil || run.inlinePresentationIntent?.contains(.softBreak) == true {
+            var attributes = run.attributes
+            attributes.imageURL = nil
+            let words = String(parsed[run.range].characters)
+            let shown = run.imageURL.map { words == "\u{FFFC}" ? $0.lastPathComponent : words } ?? "\n"
+            typed.replaceSubrange(run.range, with: AttributedString(shown, attributes: attributes))
+        }
+        return typed
+    }
+
+    private static func blocks(of parsed: AttributedString) -> [MarkdownBlock] {
         var groups: [[Leaf]] = []
         for (intent, range) in parsed.runs[AttributeScopes.FoundationAttributes.PresentationIntentAttribute.self] {
             guard let intent else { continue }
@@ -45,7 +85,7 @@ public enum ReadmeBlock: Equatable, Sendable {
         }
     }
 
-    private static func blocks(of group: [Leaf]) -> [ReadmeBlock] {
+    private static func blocks(of group: [Leaf]) -> [MarkdownBlock] {
         guard let kind = group.first?.intent.components.last?.kind else { return [] }
         switch kind {
         case .codeBlock:
@@ -75,12 +115,15 @@ public enum ReadmeBlock: Equatable, Sendable {
             guard let at = kinds.firstIndex(where: \.kind.isItem), case .listItem(let ordinal) = kinds[at].kind else { continue }
             let text = inline(leaf.text)
             if let last = items.last, last.id == kinds[at].identity {
-                items[items.count - 1].item = Item(marker: last.item.marker, depth: last.item.depth, text: last.item.text + AttributedString("\n") + text)
+                items[items.count - 1].item = last.item.adding(text)
                 continue
             }
             let isOrdered = kinds.indices.contains(at + 1) && kinds[at + 1].kind == .orderedList
             let depth = kinds.filter(\.kind.isItem).count - 1
-            items.append((kinds[at].identity, Item(marker: isOrdered ? "\(ordinal)." : "•", depth: depth, text: text)))
+            let words = String(text.characters.prefix(4))
+            let mark = marks.first { words == $0.words }
+            let rest = mark == nil ? text : AttributedString(text[text.index(text.startIndex, offsetByCharacters: 4)...])
+            items.append((kinds[at].identity, Item(marker: isOrdered ? "\(ordinal)." : "•", depth: depth, isDone: mark?.isDone, text: rest)))
         }
         return items.map(\.item)
     }
@@ -109,8 +152,8 @@ public enum ReadmeBlock: Equatable, Sendable {
         return text
     }
 
-    private static func media(in text: AttributedString) -> [ReadmeBlock]? {
-        var found: [ReadmeBlock] = []
+    private static func media(in text: AttributedString) -> [MarkdownBlock]? {
+        var found: [MarkdownBlock] = []
         for (url, range) in text.runs[AttributeScopes.FoundationAttributes.ImageURLAttribute.self] {
             let words = String(text[range].characters).replacingOccurrences(of: "\u{FFFC}", with: "")
             guard let url else {

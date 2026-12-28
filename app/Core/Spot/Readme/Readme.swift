@@ -5,13 +5,13 @@ public struct Readme: Equatable, Sendable {
     static let fileExtension = "md"
 
     public let text: String
-    public let blocks: [ReadmeBlock]
+    public let blocks: [MarkdownBlock]
     let folder: URL
 
     public init(_ text: String, in folder: URL) {
         self.text = text
         self.folder = folder
-        blocks = ReadmeBlock.blocks(of: text, in: folder)
+        blocks = MarkdownBlock.blocks(of: text, in: folder)
     }
 
     public static func url(beside file: URL) -> URL {
@@ -22,7 +22,7 @@ public struct Readme: Equatable, Sendable {
         (try? String(contentsOf: url, encoding: .utf8)) ?? ""
     }
 
-    public func blocks(under title: String) -> [ReadmeBlock] {
+    public func blocks(under title: String) -> [MarkdownBlock] {
         guard case .text(let paragraphs)? = blocks.first, let first = paragraphs.first, first.level == 1, String(first.text.characters) == title else { return blocks }
         let rest = Array(paragraphs.dropFirst())
         return (rest.isEmpty ? [] : [.text(rest)]) + blocks.dropFirst()

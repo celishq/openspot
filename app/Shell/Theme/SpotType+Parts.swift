@@ -1,3 +1,4 @@
+import OpenspotCore
 import SwiftUI
 
 extension SpotType {
@@ -24,8 +25,8 @@ extension SpotType {
 
     static func readmeHeading(_ level: Int) -> Font {
         switch level {
-        case 1: .system(size: bodySize + 5, weight: .bold)
-        case 2: .system(size: bodySize + 2, weight: .semibold)
+        case 1: .system(size: bodySize + SpotTokens.readmeHeadingRise(level), weight: .bold)
+        case 2: .system(size: bodySize + SpotTokens.readmeHeadingRise(level), weight: .semibold)
         default: readmeStrong
         }
     }

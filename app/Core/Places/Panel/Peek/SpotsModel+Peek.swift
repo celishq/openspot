@@ -18,9 +18,7 @@ extension SpotsModel {
     }
 
     public func scrollPeek(by distance: CGFloat) {
-        let end = max(0, peekPane.content - (peekPane.rect?.height ?? peekPane.content))
-        let next = min(max(peekPane.scroll + distance, 0), end)
-        if next != peekPane.scroll { peekPane.scroll = next }
+        peekPane.scroll(by: distance)
     }
 
     var peekEscapeRow: KeyRow {
@@ -83,10 +81,13 @@ extension SpotsModel {
         let next = pane.isPeeking ? peekedItem.flatMap(peek(of:)) : nil
         placePeek(beside: next == nil ? nil : openSheet?.sheetRect)
         if let next, next != pane.peek {
+            let isSame = next.run == pane.peek?.run
+            let isMeasured = next.isLaidOut && pane.peek?.isLaidOut == true
             pane.peek = next
             if pane.isPaused { pane.isPaused = false }
-            pane.content = host.peekHeight(of: next) ?? 0
-            if pane.scroll != 0 { pane.scroll = 0 }
+            if !isMeasured { pane.content = host.peekHeight(of: next) ?? 0 }
+            if !isSame, pane.scroll != 0 { pane.scroll = 0 }
+            if isSame, !next.isLaidOut { scrollPeek(by: 0) }
         }
         readAhead(around: next == nil ? nil : peekedItem)
     }

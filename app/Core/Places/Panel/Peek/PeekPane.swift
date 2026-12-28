@@ -30,5 +30,16 @@ public final class PeekPane {
     public internal(set) var scroll: CGFloat = 0
     @ObservationIgnored var content: CGFloat = 0
 
+    func scroll(by distance: CGFloat) {
+        let end = max(0, content - (rect?.height ?? content))
+        let next = min(max(scroll + distance, 0), end)
+        if next != scroll { scroll = next }
+    }
+
+    public func measure(beyond room: CGFloat) {
+        content = (rect?.height ?? 0) + room
+        scroll(by: 0)
+    }
+
     nonisolated deinit {}
 }

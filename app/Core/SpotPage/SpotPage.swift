@@ -4,7 +4,7 @@ public struct SpotPage: Identifiable, Equatable, Sendable {
     public let id: String
     public let spot: Spot
     public let readme: Readme
-    public let shown: [ReadmeBlock]
+    public let shown: [MarkdownBlock]
     public let trust: [ReviewLine]
     public let canDo: SpotCanDo?
     private let level: SpotLevel?

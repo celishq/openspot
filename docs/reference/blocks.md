@@ -146,8 +146,8 @@ detail=postgres
 
 - `role=peek` makes the box the [peek](../show/peek.md) of its `parent`. A `parent` that names no selectable block is a
   fault of the frame.
-- A peek takes `text`, `number`, `picture` and `box` blocks. It's 340 points wide and up to 380 tall by default, and the
-  rest is cut off.
+- A peek takes `text`, `number`, `picture` and `box` blocks. It's 340 points wide and up to 380 tall by default, and people
+  scroll to the rest. It keeps its place when your spot prints its item again.
 - A frame holds one list at most, and a list alone gives the frame a layout.
 - The arrow keys move among a list's selectable children, but a list makes no child selectable.
 - With `class=grid grid-cols-4`, a list shows its children as tiles.
@@ -280,7 +280,8 @@ A `text` is words. A class sets its font, such as `font-title` or `font-detail`.
 | Key          | Value    | Default     | Is                                                |
 | ------------ | -------- | ----------- | ------------------------------------------------- |
 | `value`      | text     | none        | The words.                                        |
-| `until`      | a time   | none        | An ISO 8601 time to [count down](#a-countdown) to, in place of `value`. |
+| `variant`    | `markdown` | plain words | Draws `value` as [Markdown](#markdown).         |
+| `until`      | a time   | none        | An ISO 8601 time to [count down](#a-countdown) to, in place of `value`. Not with a `variant`. |
 | `color`      | a colour | the theme's | Their colour.                                     |
 | `selectable` | bool     | `false`     | `true` lets people [select](#selected-blocks) it. |
 
@@ -297,6 +298,27 @@ text=time
 class=font-detail
 value=2:14 / 3:40
 ```
+
+### Markdown
+
+With `variant=markdown`, a `text` draws the Markdown in its `value` on a card, a sheet and a [peek](#a-list-and-a-peek):
+
+```ini
+frame=
+class=gap-inner
+
+text=today
+variant=markdown
+value=## Today\n\nCall **Anna** at noon\n\n- [ ] Book a table\n- [x] Send the invoice
+```
+
+- It draws headings, bold, italic, strikethrough, code, links, lists, tasks, quotes, tables and lines.
+- Each line stays a line of its own, as you wrote it.
+- It only shows. A link doesn't open, a task doesn't turn, and a picture shows as its name.
+- Openspot sets the fonts, so a font class changes nothing.
+- It draws the first 16,384 characters, up to the end of a line.
+- As a row of a list, it shows its `value` as plain words.
+- An Openspot older than the variant shows the `value` as you wrote it.
 
 ## Numbers
 

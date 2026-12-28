@@ -479,6 +479,14 @@ extension SpotTokens {
     public static let readmeWidth: CGFloat = 520
     public static let readmeBlockGap: CGFloat = 12
     public static let readmeLineGap: CGFloat = 4
+    public static let readmeParagraphGap: CGFloat = 8
+    public static func readmeHeadingRise(_ level: Int?) -> CGFloat {
+        switch level {
+        case 1: 5
+        case 2: 2
+        default: 0
+        }
+    }
     public static let readmeMarkerWidth: CGFloat = 18
     public static let readmeQuoteBar: CGFloat = 3
     public static let readmeCodePadding: CGFloat = 8
