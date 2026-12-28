@@ -6,12 +6,12 @@ export type Value = string | { env: string; default?: string }
 
 /**
  * What `server.toml` says: the server's public address, when a proxy hides it, each member's account
- * id or hex key by name, each role by name, the settings it gives each spot, and where its log goes,
+ * id or hex key by name, or each of them, each role by name, the settings it gives each spot, and where its log goes,
  * stdout when it doesn't say.
  */
 export type Config = {
   url?: Value
-  members: Record<string, string>
+  members: Record<string, string | string[]>
   roles: Record<string, Role>
   settings: Record<string, Record<string, Value>>
   log?: Value

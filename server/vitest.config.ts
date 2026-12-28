@@ -1,7 +1,7 @@
 import { cloudflareTest } from '@cloudflare/vitest-plugin'
 import { defineConfig } from 'vitest/config'
 
-const ACCOUNTS = 'test/host/known-account.test.ts'
+const OBJECTS = ['test/host/known-account.test.ts', 'test/host/job-book.test.ts']
 
 /** A project whose tests run in the Workers runtime, with the worker and the bindings of `folder`. */
 const workers = (name: string, folder: string, include: string[]) => ({
@@ -12,8 +12,9 @@ const workers = (name: string, folder: string, include: string[]) => ({
 export default defineConfig({
   test: {
     projects: [
-      { test: { name: 'node', include: ['test/*.test.ts', 'test/{host,nostr,web}/**/*.test.ts'], exclude: [ACCOUNTS] } },
-      workers('accounts', './test/host', [ACCOUNTS]),
+      { test: { name: 'node', include: ['test/*.test.ts', 'test/{host,nostr,web}/**/*.test.ts'], exclude: OBJECTS } },
+      { test: { name: 'jobs', include: ['test/jobs/*.test.ts'], testTimeout: 30_000, hookTimeout: 30_000 } },
+      workers('objects', './test/host', OBJECTS),
       workers('channels', './test/channels', ['test/channels/*.test.ts']),
     ],
   },

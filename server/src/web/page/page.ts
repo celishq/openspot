@@ -203,7 +203,7 @@ class Page {
     try {
       if (confirm && !(await this.waits(confirm))) return false
       await this.remote.session?.confirm()
-      const answer = await this.remote.call(spot, action, inputs)
+      const answer = await this.remote.call(spot, action, { ...inputs, ...(from.route ? { 'openspot.route': from.route } : {}) })
       isDone = answer.kind !== 'error'
       if (this.sheet !== from) return isDone
       return await this.take(answer, from, declared?.title ?? (block ? labelOf(block) : action), item)
@@ -239,7 +239,7 @@ class Page {
       if (shown) shown.text = answer.text
       this.draw()
     } else await this.show()
-    if (isForm) this.toast({ words: `${title}: done.` })
+    if (isForm && answer.kind !== 'frame') this.toast({ words: `${title}: done.` })
     return true
   }
 

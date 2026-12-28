@@ -18,6 +18,11 @@ export class Grant {
     return this.spot === undefined || this.spot === spot
   }
 
+  /** Whether it gives `action` of `spot` by name, or everything of the server. */
+  names(spot: string, action: string): boolean {
+    return this.spot === undefined || (this.spot === spot && this.action === action)
+  }
+
   /** Whether it lets its holder run `word` of `spot`. */
   allows(spot: string, word: string): boolean {
     return this.opens(spot) && (this.action === undefined || this.action === word)

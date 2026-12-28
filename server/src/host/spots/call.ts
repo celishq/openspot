@@ -6,6 +6,7 @@ import type { Entry, Log } from '../log.ts'
 import type { Env } from '../env.ts'
 import { refusalOf } from '../refusal.ts'
 import { CallSettings } from './settings.ts'
+import { Desk } from '../jobs/desk.ts'
 import type { AppEnv, Spot } from './spot.ts'
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -13,8 +14,8 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 /** What a call runs in: the server's config, its spots and who may run them, the Worker's env, and its log. */
 export type Home = { config: Config; spots: Record<string, Spot>; access: Access; env: Env; log: Log }
 
-/** How a spot is reached: the id of the call, the caller's own settings, and the spot that called when it wasn't the person. */
-type Way = { id: string; fields?: Field[]; through?: string }
+/** How a spot is reached: the id of the call, the caller's own settings, the spot that called when it wasn't the person, and the action that runs. */
+type Way = { id: string; fields?: Field[]; through?: string; action?: string }
 
 /** One person's call to a server, which each spot it reaches runs as the same person. */
 export class Call {
@@ -42,7 +43,7 @@ export class Call {
     }
     try {
       if (!this.home.access.allows(this.caller, spot.id, word)) throw new Refusal(`You can't run ${spot.id}.${word} on this server.`, 403)
-      const outputs = await spot.run(word, spot.checked(word, input), this.envOf(spot, way))
+      const outputs = await spot.run(word, spot.checked(word, input), this.envOf(spot, { ...way, action: word }))
       write('done')
       return outputs
     } catch (error) {
@@ -51,7 +52,9 @@ export class Call {
     }
   }
 
-  private envOf({ id, facts }: Spot, { id: call, fields = [] }: Way): AppEnv {
+  /** The env that `spot` gets when it's reached by `way`. */
+  envOf(spot: Spot, { id: call, fields = [], action = '' }: Way): AppEnv {
+    const { id, facts } = spot
     const { config, spots, env } = this.home
     const settings = new CallSettings(facts.settings, config.settings[id] ?? {}, fields, env)
     let count = 0
@@ -63,7 +66,13 @@ export class Call {
       limit: async () => (await env.LIMIT.limit({ key: `${id}/${this.ip}` })).success,
       settings: settings.values,
       setting: { get: async (name: string) => settings.get(name) },
+      ...(spot.jobs.length ? { job: this.jobsOf(spot, action, next) } : {}),
     }
+  }
+
+  private jobsOf(spot: Spot, action: string, next: () => Way): AppEnv['job'] {
+    const desk = new Desk(this.home, this.caller, spot)
+    return { start: (name, input, more = {}) => desk.start(name, input, { ...more, action, call: next().id }), waiting: () => desk.waiting() }
   }
 
   /** Each action of `spot` as a function of its inputs, each call reached by the `next` way, which answers its outputs, or null when it has none. */

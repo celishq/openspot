@@ -64,6 +64,6 @@ add your server, and [spot browse](../reference/commands-spots.md#spot-browse) s
 
 ## See also
 
-- [The spot server](https://github.com/celishq/openspot/tree/main/server) runs the spots of a team on Cloudflare, with roles and secrets.
+- [The spot server](https://github.com/celishq/openspot/tree/main/server) runs the spots of a team on Cloudflare, with roles, secrets, approvals by a second person, and a web page for people with no Mac.
 - [Write it in JavaScript](javascript.md) writes the kind of spot a server runs.
 - [`main`](../reference/spot-toml.md#the-program) says which keys mean nothing beside an address.

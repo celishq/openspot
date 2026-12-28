@@ -8,7 +8,8 @@ import { errorOf, fieldsOf, frameOf } from '../frame/lines.ts'
 import { Log } from './log.ts'
 import type { Env } from './env.ts'
 import { refusalOf } from './refusal.ts'
-import { type Handlers, Spot, type SpotFacts } from './spots/spot.ts'
+import { Desk } from './jobs/desk.ts'
+import { type Served, Spot } from './spots/spot.ts'
 import { pageAt } from './page.ts'
 
 const BODY_LIMIT = 65_536
@@ -30,7 +31,7 @@ async function isNewest({ account }: Signer, env: Env): Promise<boolean> {
  * doesn't hold answers 401, except for what is open to anyone. An error with a numeric `status` that a spot throws answers that status.
  * A call under `/channels` goes to the web door of the channels, and `GET /` gives the page that runs the spots in a browser.
  */
-export function server(config: Config, served: Record<string, SpotFacts & { handlers: Handlers }>) {
+export function server(config: Config, served: Record<string, Served>) {
   const access = new Access(config)
   const spots = Object.fromEntries(Object.entries(served).map(([id, one]) => [id, new Spot(id, one)]))
 
@@ -76,9 +77,12 @@ export function server(config: Config, served: Record<string, SpotFacts & { hand
     const word = fields.find((field) => field.key === 'arg')?.value
     if (!word) return refusal(400, 'The body names no word. Start it with arg=, such as arg=show.')
     const log = new Log((config.log && textOf(config.log, env)) ?? 'stdout', wait)
-    const call = new Call({ config, spots, access, env, log }, caller, request.headers.get('cf-connecting-ip') ?? 'unknown')
+    const home = { config, spots, access, env, log }
+    const call = new Call(home, caller, request.headers.get('cf-connecting-ip') ?? 'unknown')
     try {
-      return text(frameOf(await call.run(spot, word, spot.inputs(word, fields), { id: signed ?? crypto.randomUUID(), fields })))
+      const input = spot.inputs(word, fields)
+      const ofJob = spot.jobs.length ? await new Desk(home, caller, spot).answer(word, input) : undefined
+      return text(frameOf(ofJob ?? await call.run(spot, word, input, { id: signed ?? crypto.randomUUID(), fields })))
     } catch (error) {
       const why = refusalOf(error)
       return why ? ((why.status === 403 && fault) || why).answer() : text(errorOf(error))

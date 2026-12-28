@@ -9,10 +9,11 @@ const ORIGIN = 'http://localhost:8792'
 const TOML = 'main = "echo.js"\ntitle = "Echo"\n'
 const [alice, maria, stranger] = [person(), person(), person()]
 const bot = Key.random()
+const mac = person()
 const spot = { handlers: { show: () => 'item=a\n', find: () => 'item=b\n', refund: () => 'item=c\n' }, inputs: { find: {}, refund: {} }, settings: {}, bindings: {}, toml: TOML }
 const worker = server(
   {
-    members: { alice: alice.events[0].id, maria: maria.events[0].id, bot: bot.pubkey },
+    members: { alice: alice.events[0].id, maria: maria.events[0].id, bot: [mac.events[0].id, bot.pubkey] },
     roles: {
       support: { members: ['alice'], can: ['support', 'stripe.find'] },
       lead: { members: ['maria', 'bot'], can: ['support', 'stripe.*'] },
@@ -64,6 +65,10 @@ describe('a call', () => {
     expect(await run('stripe', 'refund', alice)).toEqual(refusal(403, "You can't run stripe.refund on this server."))
     expect(await run('stripe', 'show', alice)).toEqual(refusal(403, "You can't run stripe.show on this server."))
     for (const who of [maria, bot]) expect(await run('stripe', 'refund', who)).toEqual([200, 'item=c\n'])
+  })
+
+  it('takes each key of a member who has several as the same person', async () => {
+    for (const who of [mac, bot]) expect(await run('stripe', 'refund', who)).toEqual([200, 'item=c\n'])
   })
 
   it('finds no spot when no role of the caller names it, as when there is none', async () => {

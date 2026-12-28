@@ -34,7 +34,7 @@ to = { env = "LOG_TO", default = "stdout" }
 | Key | Is |
 |---|---|
 | `url` | the address people reach the server at, when a proxy such as Tailscale changes it, since each signature covers the address |
-| `[members]` | each person by a name of your choice: their account ID, or an `npub` for a key with no account. An account keeps its roles when it replaces its key, and the server refuses the old key once it has seen the new one. An `npub` stays that one key |
+| `[members]` | each person by one name of your choice: their account ID, an `npub` for a key with no account, or a list of both, such as for a Mac and the page. An account keeps its roles when it replaces its key, and the server refuses the old key once it has seen the new one. An `npub` stays that one key |
 | `[roles.<name>]` | who has the role, and what it `can` run: `*` is all, `support` and `support.*` each word of a spot, and `stripe.find` one action |
 | `[roles.anyone]` | what everyone can run, with no signature; it takes no `members` |
 | `[settings.<spot>]` | the settings that the server gives a spot. Each `secret` setting must be here, from a variable |
@@ -65,6 +65,7 @@ A word of the spot takes the inputs and an `env`:
 | `env.<binding>.<action>()` | an action of another spot of the server, named in `[bindings]`; it gives back its outputs, or `null` |
 | `env.settings` | each setting by name: the server's over the caller's over the default, with no secret |
 | `env.setting.get(name)` | one setting, a secret too |
+| `env.job` | starts [a job](#jobs-and-approvals), for a spot that has some |
 | `env.limit()` | false past 5 calls a minute to the spot from one IP, by the rate limit `LIMIT` |
 
 - **A bound call runs as the person who called.** Their own roles must name that action too, so no spot lends a power.
@@ -76,6 +77,54 @@ A word of the spot takes the inputs and an `env`:
 - **The settings keep secrets apart, they don't guard against a spot's code.** The spots of a server run in one Worker, so review each one you deploy.
 
 `test/host/fixture/shop` is a whole server like this: Support refunds an order through Stripe.
+
+## Jobs and approvals
+
+A job is work that outlives its call: it waits for days, goes on after a restart, and can ask a second person first.
+
+```js
+export default {
+  refund({ order, amount }, env) {
+    if (amount <= 50) return env.payments.refund({ order, amount })
+    return env.job.start("large-refund", { order, amount }, { title: `Refund of $${amount}` })
+  },
+  jobs: {
+    async "large-refund"({ order, amount }, job) {
+      await job.approval("approve-refund", { show: { order, amount: `$${amount}` }, expires: "24 hours" })
+      await job.step("refund", (env) => env.payments.refund({ order, amount }))
+    },
+  },
+}
+```
+
+- **`env.job.start(name, input, { title })`** answers the row of the job, which opens its page. The same person who starts it again with the same input, while it is open, gets the same job and the same deadline.
+- **`...(await env.job.waiting())`** in `show` adds the row "Waiting (1)" when there is something the caller asked for or may approve. The server draws the list and each page, on the Mac and in the browser.
+- **`job.step(name, work)`** runs a part once, and keeps what it returns. A part that fails runs again, up to 3 times more, with the same `env.call.id`; one that throws an error with a `status` ends the job. Change things outside only in a step, since the code around the steps runs again after a restart. Each name is used once.
+- **`job.approval(action, { show, expires })`** waits for a person, 24 hours unless `expires` says. A no, a withdrawal or no answer ends the job.
+
+**Who approves is a role.** Declare the action, `[actions.approve-refund]`, and name it in `can`: `support.approve-refund`. The grant `support` alone doesn't give it, and `*` does.
+
+- **Nobody approves their own request.** The server tells people apart by their name in `[members]`, so give each person one name.
+- **What is approved is what was shown.** The input can't change, and an answer to an older question of the job doesn't count.
+- **A job runs as the person who started it,** with the roles they have when each step runs.
+- **The log gets each answer and each end,** under the id of the job. The server forgets a job 30 days after it ends.
+
+The `wrangler.toml` of a server whose spots have jobs names the workflow and the record:
+
+```toml
+[[workflows]]
+name = "jobs"
+binding = "JOBS"
+class_name = "Job"
+
+[[durable_objects.bindings]]
+name = "JOB_BOOK"
+class_name = "JobBook"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["JobBook"]
+```
 
 ## The calls
 
@@ -104,7 +153,7 @@ This folder is the npm package `openspot-server`, with its own checks and its ow
 
 | Folder of `src/` | Is |
 |---|---|
-| `host/` | the server: who may call, and each call of a spot |
+| `host/` | the server: who may call, each call of a spot, and in `jobs/` the work that waits |
 | `folder/` | reads a server's folder, and writes its Worker |
 | [`channels/`](src/channels/README.md) | the channels, which the server also serves under `/channels` |
 | `web/` | the page: `draw/` turns a frame into HTML, `client/` speaks to the server, and `page/` runs in the browser |
@@ -122,7 +171,7 @@ npm run verify
 npm run browser
 ```
 
-`npm run browser` uses the page in Chromium, with a passkey of its own, and in WebKit; `node test/browser/frames.ts` draws the sample frames of the app into
+`test/jobs` runs whole servers in the runtime of Cloudflare and in `workerd` alone, and restarts them while a job waits. `npm run browser` uses the page in Chromium, with a passkey of its own, and in WebKit; `node test/browser/frames.ts` draws the sample frames of the app into
 `.temp/`. `npm run icons` writes the icons again from Lucide.
 
 `test/web/frames/`, `test/host/fixture/cities.spot` and `cities.jsonl`, and `test/nostr/fixture/gifts.jsonl`, are copies of files of the app. A test runs each call

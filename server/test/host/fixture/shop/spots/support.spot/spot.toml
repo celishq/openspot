@@ -9,3 +9,5 @@ payments = { spot = "stripe" }
 title = "Refund"
 inputs.order = "text"
 inputs.amount = "number"
+
+[actions.approve-refund]

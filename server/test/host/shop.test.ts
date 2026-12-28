@@ -12,7 +12,7 @@ type Worker = ReturnType<typeof server>
 
 const temp = mkdtempSync(join(tmpdir(), 'openspot-api-'))
 const [alice, victor, stranger] = [person(), person(), person()]
-const base = { STRIPE_KEY: 'key', ACCOUNTS: { idFromName: (id: string) => id, get: () => ({ holds: async () => true }) } }
+const base = { STRIPE_KEY: 'key', ACCOUNTS: { idFromName: (id: string) => id, get: () => ({ holds: async () => true }) }, JOB_BOOK: { idFromName: (id: string) => id, get: () => ({ list: async () => [] }) } }
 const env = base as never
 
 describe('a server of Support, which binds Stripe', () => {

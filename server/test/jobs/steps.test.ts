@@ -1,0 +1,57 @@
+import { fileURLToPath } from 'node:url'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { person } from '../../src/testing/person.ts'
+import { House } from './house.ts'
+
+const [alice, maria] = [person(), person()]
+
+describe('a job', () => {
+  const house = new House(fileURLToPath(new URL('fixture/tasks', import.meta.url)))
+  const start = async (job: string) => /^item=(.+)$/m.exec((await house.run('tasks', alice, 'arg=go', `input.job=${job}`))[1])?.[1] ?? ''
+  const page = async (id: string, who = alice) => (await house.run('tasks', who, 'arg=show', `input.openspot.route=job/${id}`))[1]
+  const agree = (id: string, round: number) => house.run('tasks', maria, 'arg=agree', `input.openspot.route=job/${id}`, 'input.openspot.item.data.answer=approve', `input.openspot.item.data.round=${round}`)
+  const sent = (name: string) => house.refunds.filter(({ body }) => body === name)
+
+  beforeAll(() => house.start(`[members]\nalice = "${alice.events[0].id}"\nmaria = "${maria.events[0].id}"\n[roles.member]\nmembers = ["alice", "maria"]\n`))
+  afterAll(() => house.stop())
+
+  it('expires with no answer, and does nothing more though its code goes on', async () => {
+    const id = await start('lapses')
+    await vi.waitFor(async () => expect(await page(id)).toContain('detail=Expired with no answer'), { timeout: 10_000, interval: 300 })
+    expect((await agree(id, 1))[0]).toBe(409)
+    expect(sent('lapses')).toEqual([])
+  })
+
+  it('runs a part that failed again with the same id, until it is done', async () => {
+    house.isStripeDown = true
+    const id = await start('retries')
+    house.isStripeDown = false
+    await vi.waitFor(async () => expect(await page(id)).toContain('detail=Done'), { timeout: 20_000, interval: 300 })
+    expect(sent('retries')).toHaveLength(2)
+    expect(new Set(sent('retries').map(({ key }) => key)).size).toBe(1)
+  })
+
+  it('stops at a part that refuses, and says why in its own words', async () => {
+    const shown = await page(await start('refuses'))
+    expect(shown).toContain('detail=Failed')
+    expect(shown).toContain('detail=The order is closed.')
+    expect(sent('refuses')).toHaveLength(1)
+  })
+
+  it('has one part of each name, since the id of a part comes from its name', async () => {
+    expect(await page(await start('twins'))).toContain('detail=The job twins has two parts named send.')
+    expect(sent('twins')).toHaveLength(1)
+  })
+
+  it('asks only for an action that the spot declares', async () => {
+    expect(await page(await start('unnamed'))).toContain('detail=tasks declares no action nobody')
+  })
+
+  it('takes no approval of what it asked before for what it asks now', async () => {
+    const id = await start('twice')
+    expect((await agree(id, 1))[0]).toBe(200)
+    await vi.waitFor(async () => expect(await page(id)).toContain('detail=second'))
+    expect(await agree(id, 1)).toEqual([409, JSON.stringify({ error: 'This request changed. Look at it again.' })])
+    expect((await agree(id, 2))[1]).toContain('detail=Done')
+  })
+})

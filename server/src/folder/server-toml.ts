@@ -23,7 +23,8 @@ function textsOf(value: TomlValue | undefined, name: string): string[] {
   return Array.isArray(value) && value.every((each) => typeof each === 'string') ? (value as string[]) : fail(`${name} is not a list of texts.`)
 }
 
-function memberOf(name: string, value: TomlValue): string {
+function memberOf(name: string, value: TomlValue): string | string[] {
+  if (Array.isArray(value) && value.length) return value.flatMap((each) => memberOf(name, each))
   const id = typeof value === 'string' ? hexKey(value) : ''
   return /^[0-9a-f]{64}$/.test(id) ? id : fail(`the member ${name} is not an account id of 64 hex characters, or an npub.`)
 }
@@ -35,7 +36,7 @@ function checkGrant(text: string, role: string, spots: Record<string, SpotFolder
   if (action !== undefined && !Object.hasOwn(spots[spot].inputs, action)) fail(`the role ${role} can ${text}, and ${spot} has no action ${action}.`)
 }
 
-function roleOf(name: string, value: TomlValue, members: Record<string, string>, spots: Record<string, SpotFolder>): Role {
+function roleOf(name: string, value: TomlValue, members: Config['members'], spots: Record<string, SpotFolder>): Role {
   const table = tableOf(value, `[roles.${name}]`, name === ANYONE ? ['can'] : ['members', 'can'])
   const role = { members: textsOf(table.members, `members of ${name}`), can: textsOf(table.can, `can of ${name}`) }
   const stranger = role.members.find((member) => !Object.hasOwn(members, member))

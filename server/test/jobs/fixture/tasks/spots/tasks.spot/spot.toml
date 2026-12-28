@@ -1,0 +1,7 @@
+main = "tasks.js"
+title = "Tasks"
+
+[actions.go]
+inputs.job = { type = "text", required = true }
+
+[actions.agree]

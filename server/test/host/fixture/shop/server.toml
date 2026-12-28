@@ -3,6 +3,9 @@ url = { env = "SERVER_URL", default = "http://localhost:8792" }
 [roles.support]
 can = ["support", "stripe.find", "stripe.refund"]
 
+[roles.manager]
+can = ["support", "support.approve-refund", "stripe.find", "stripe.refund"]
+
 [roles.viewer]
 can = ["support"]
 
