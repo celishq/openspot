@@ -206,16 +206,13 @@ final class FakeHost: SpotsHost {
 
     var floatsFollowingDrag: [Bool] = []
 
-    func float(_ entry: SpotsModel.Entry, followsDrag: Bool) {
+    func float(_ entry: SpotsModel.Entry, as kind: FloatKind, followsDrag: Bool) {
+        guard kind != .menuItem else { return hangs.append(entry.id) }
         floats.append(entry.id)
         floatsFollowingDrag.append(followsDrag)
     }
 
     var hangs: [String] = []
-
-    func hang(_ entry: SpotsModel.Entry) {
-        hangs.append(entry.id)
-    }
 
     var raisesFloats = false
     var raises: [String] = []

@@ -44,7 +44,7 @@ final class SpotFloatPanel: NSPanel, FloatFrame {
         if let entry = model?.card(id: id) { take(SurfaceEdge(float: entry.kind, size: entry.size)) }
     }
 
-    static func make(model: SpotsModel, id: String, at anchor: FloatAnchor?) -> SpotFloatPanel {
+    static func make(model: SpotsModel, id: String, as kind: FloatKind, at anchor: FloatAnchor?) -> SpotFloatPanel {
         let panel = SpotFloatPanel(
             contentRect: NSRect(x: 0, y: 0, width: SpotTokens.panelWidth, height: SpotTokens.cell),
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
@@ -56,7 +56,7 @@ final class SpotFloatPanel: NSPanel, FloatFrame {
         panel.anchor = anchor
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.take(clear: SpotFloatView(model: model, id: id, isHung: anchor?.hangs == true) { [weak panel] in panel?.fit($0) }, hasShadow: true)
+        panel.take(clear: SpotFloatView(model: model, id: id, kind: kind) { [weak panel] in panel?.fit($0) }, hasShadow: true)
         return panel
     }
 }

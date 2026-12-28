@@ -11,7 +11,7 @@ final class FloatWindow: AppWindow, FloatFrame {
         self.id = id
         let size = model.floatWindow(of: id)
         weak var shown: FloatWindow?
-        super.init(title: model.card(id: id)?.state.title ?? "", name: "float-window", size: size, minSize: .zero, remembers: false, content: SpotFloatView(model: model, id: id, isInWindow: true) { shown?.fit($0) })
+        super.init(title: model.card(id: id)?.state.title ?? "", name: "float-window", size: size, minSize: .zero, remembers: false, content: SpotFloatView(model: model, id: id, kind: .window) { shown?.fit($0) })
         shown = self
         titleVisibility = .visible
         let buttons = NSTitlebarAccessoryViewController()

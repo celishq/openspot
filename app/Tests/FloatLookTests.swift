@@ -90,7 +90,7 @@ final class FloatLookTests: PanelCase {
     }
 
     func testTheMenuOffersAFloatOnACardAndInItsOpenSheetUntilItFloats() async throws {
-        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/place.sh"), toml: "title = 'Place'\n\n[actions.go]\ntitle = 'Open in Float'\noffers = ['actions off-float']\n\n[actions.other]\ntitle = 'Other'\noffers = ['actions']")
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/place.sh"), toml: "title = 'Place'\n\n[actions.go]\ntitle = 'Open in Float'\noffers = ['actions off-float, over-sheet']\n\n[actions.other]\ntitle = 'Other'\noffers = ['actions']")
         try script("note", toml: "title = 'Note'\n\n\(TestSpot.sheet)", "printf 'frame=\\nclass=gap-inner\\n\\nfield=note\\nvariant=multiline\\nvalue=a\\n'")
         await model.reload()
         await openPanel()
@@ -140,15 +140,21 @@ final class FloatLookTests: PanelCase {
 
     func testASheetFloatsInAWindowUnlessItIsPassing() async throws {
         try await note()
-        XCTAssertTrue(model.floatsInWindow("note", followsDrag: false))
-        XCTAssertFalse(model.floatsInWindow("note", followsDrag: true))
+        XCTAssertEqual(model.runs.floats["note"], .window)
         model.land("note")
-        model.float("note", isHung: true)
-        XCTAssertFalse(model.floatsInWindow("note", followsDrag: false))
+
+        host.isMouseDown = true
+        model.float("note")
+        XCTAssertEqual(model.runs.floats["note"], .pointer)
+        model.land("note")
+        host.isMouseDown = false
+
+        model.float("note", fromMenuBar: true)
+        XCTAssertEqual(model.runs.floats["note"], .menuItem)
         model.land("note")
 
         try await note(toml: "float-at = 'text-cursor'")
-        XCTAssertFalse(model.floatsInWindow("note", followsDrag: false))
+        XCTAssertEqual(model.runs.floats["note"], .textCursor)
     }
 
     func testAFloatSizeIsAWidthAndAHeight() {

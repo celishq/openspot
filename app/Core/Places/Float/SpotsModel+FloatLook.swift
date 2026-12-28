@@ -11,11 +11,6 @@ extension SpotsModel {
         return CGSize(width: SpotTokens.floatMinSize.width + peekWidth(ofFloat: id), height: SpotTokens.floatMinSize.height)
     }
 
-    public func floatsInWindow(_ id: String, followsDrag: Bool) -> Bool {
-        guard let entry = card(id: id), entry.kind.opensSheet, !followsDrag, !runs.isHung(id) else { return false }
-        return !entry.spot.floatsAtTextCursor && id != runs.sheet(for: .access)
-    }
-
     public func isPinned(float id: String) -> Bool {
         floatLooks[id]?.isPinned == true
     }
@@ -38,7 +33,7 @@ extension SpotsModel {
     public func openInFloat(_ id: String) -> Bool {
         asOnePress {
             guard card(id: id)?.spot.floats == true else { return false }
-            if !runs.floating.contains(id) { float(id, isHung: false) } else { _ = host.raise(id) }
+            if !runs.floating.contains(id) { float(id, fromMenuBar: false) } else { _ = host.raise(id) }
             if isShown { host.dismiss(returnsFocus: false) }
             return true
         }

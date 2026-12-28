@@ -4,8 +4,7 @@ import SwiftUI
 struct SpotFloatView: View {
     let model: SpotsModel
     let id: String
-    var isHung = false
-    var isInWindow = false
+    let kind: FloatKind
     let onSize: (CGSize) -> Void
 
     @State private var dropTarget: String?
@@ -44,7 +43,7 @@ struct SpotFloatView: View {
 
     @ViewBuilder
     private func sheet(_ entry: SpotsModel.Entry, _ run: SpotRun) -> some View {
-        if isInWindow {
+        if kind == .window {
             page(run)
                 .environment(\.spotSurfaceEdge, .sheet)
                 .overlay { FloatDropWords(words: dropWords, shape: Rectangle()) }
@@ -61,14 +60,14 @@ struct SpotFloatView: View {
         GeometryReader { window in
             let peek = model.floatPeek(of: id)
             let width = window.size.width - (peek == nil ? 0 : SpotTokens.peekWidth)
-            let top = isInWindow ? 0 : SheetTop.bare.contentTop
+            let top = kind == .window ? 0 : SheetTop.bare.contentTop
             let room = CGSize(width: width - 2 * SpotTokens.padding, height: max(window.size.height - top - SpotTokens.padding, 0))
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
                     header()
                     SpotSheetBody(panel: run.panel, host: FloatHost(model: model, run: run), size: room)
                 }
-                .padding(isInWindow ? [.horizontal, .bottom] : .all, SpotTokens.padding)
+                .padding(kind == .window ? [.horizontal, .bottom] : .all, SpotTokens.padding)
                 .frame(width: width, height: window.size.height, alignment: .topLeading)
                 if let peek {
                     PeekFace(model: model, peek: peek)
@@ -76,7 +75,7 @@ struct SpotFloatView: View {
                 }
             }
         }
-        .environment(\.spotNode.variants, isHung ? [.sheet, .menubarSheet] : [.sheet])
+        .environment(\.spotNode.variants, kind == .menuItem ? [.sheet, .menubarSheet] : [.sheet])
     }
 
     private func header(_ entry: SpotsModel.Entry, _ run: SpotRun) -> some View {
@@ -88,7 +87,7 @@ struct SpotFloatView: View {
                 SpotRoundButton(icon: .symbol("sidebar.right"), label: words) { model.togglePeek(inFloat: id) }
                     .help("⌘P")
             }
-            if !isHung { SpotRoundButton(icon: .symbol("xmark"), label: "Close") { model.land(id) } }
+            if kind != .menuItem { SpotRoundButton(icon: .symbol("xmark"), label: "Close") { model.land(id) } }
         }
     }
 

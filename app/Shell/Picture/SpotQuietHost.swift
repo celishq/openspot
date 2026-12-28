@@ -23,7 +23,7 @@ final class SpotQuietHost: SpotsHost {
     func hideSubmenu() {}
     func hasRoomRight(of sheet: CGRect, for width: CGFloat) -> Bool { true }
     func reach(_ rect: CGRect?) {}
-    func float(_ entry: SpotsModel.Entry, followsDrag: Bool) {}
+    func float(_ entry: SpotsModel.Entry, as kind: FloatKind, followsDrag: Bool) {}
     func land(_ id: String) {}
     var isPointerOverDrop: Bool { false }
     var draggedPaths: [String] { [] }

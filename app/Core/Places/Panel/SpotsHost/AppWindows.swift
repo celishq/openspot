@@ -2,8 +2,7 @@ import Foundation
 
 @MainActor
 public protocol AppWindows: AnyObject {
-    func float(_ entry: SpotsModel.Entry, followsDrag: Bool)
-    func hang(_ entry: SpotsModel.Entry)
+    func float(_ entry: SpotsModel.Entry, as kind: FloatKind, followsDrag: Bool)
     func raise(_ id: String) -> Bool
     func land(_ id: String)
     func showDesktop(_ cards: [DesktopCard])
@@ -20,10 +19,6 @@ public protocol AppWindows: AnyObject {
 }
 
 extension AppWindows {
-    public func hang(_ entry: SpotsModel.Entry) {
-        float(entry, followsDrag: false)
-    }
-
     public func raise(_ id: String) -> Bool { false }
 
     public func showDesktop(_ cards: [DesktopCard]) {}

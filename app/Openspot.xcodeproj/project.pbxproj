@@ -2447,6 +2447,7 @@
 		DB4C5B3F70470A6975F07CCA /* MacAccesses.swift in Sources */ = {isa = PBXBuildFile; fileRef = 021522D190C731F69556AD54 /* MacAccesses.swift */; };
 		DB4E1FA97DA9B3701641E7AC /* SpotTipPill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66CC2CA9017F5941A2873127 /* SpotTipPill.swift */; };
 		DB64ABE769BF17B49ADF3400 /* LogoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FB0FFA4FB28600B0175360 /* LogoTests.swift */; };
+		DB767493DE8699C2720E25F3 /* FloatKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE31DA12EE3CDEFC32F4AB96 /* FloatKind.swift */; };
 		DB770133EB25229F4357CCF2 /* StateChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = F72D6E9E34138C279C92D505 /* StateChange.swift */; };
 		DB93016041ECEBA8CCEF34DF /* SpotSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E0B67E537A4FA55D86942D0 /* SpotSurface.swift */; };
 		DBB70A5863CFD01ADAD59AB6 /* CoreSpotPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 696828121EDBE83CB133C1E9 /* CoreSpotPageTests.swift */; };
@@ -5381,6 +5382,7 @@
 		EDA1AB36388F54C3C02B43E4 /* SettingsKeyboardPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsKeyboardPage.swift; sourceTree = "<group>"; };
 		EDA20B45AB6D274A97306325 /* SettingRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingRows.swift; sourceTree = "<group>"; };
 		EDD03376B36B8E902F1A2559 /* BindingEdgesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BindingEdgesTests.swift; sourceTree = "<group>"; };
+		EE31DA12EE3CDEFC32F4AB96 /* FloatKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatKind.swift; sourceTree = "<group>"; };
 		EE3B8F7AB4FD2121EE1DDF6A /* SlowApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlowApp.swift; sourceTree = "<group>"; };
 		EE406D9FB1C486B12642980F /* StillLoadsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StillLoadsTests.swift; sourceTree = "<group>"; };
 		EE7779293C11A896F41A0356 /* FieldValues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldValues.swift; sourceTree = "<group>"; };
@@ -6220,6 +6222,7 @@
 			children = (
 				3D8984E41129CE8C45ED8337 /* FloatAnchor.swift */,
 				1641774BBCE29D49012F87CE /* FloatHold.swift */,
+				EE31DA12EE3CDEFC32F4AB96 /* FloatKind.swift */,
 				45C34A660EDA2CF5C17E0A80 /* FloatLook.swift */,
 				EAC6CCF42910D1840F84B326 /* FloatScene.swift */,
 				E21229EFE6099A52F4BE3848 /* SpotsModel+Float.swift */,
@@ -11014,6 +11017,7 @@
 				93DF5E20F365AEE542341606 /* Fix.swift in Sources */,
 				BE4ECFC691A1BC24164A00F9 /* FloatAnchor.swift in Sources */,
 				822383E7FFA48BF0D0AE88E2 /* FloatHold.swift in Sources */,
+				DB767493DE8699C2720E25F3 /* FloatKind.swift in Sources */,
 				606B164D7A5C636466C12ABF /* FloatLook.swift in Sources */,
 				2D1C20FF246BED52C67EF24B /* FloatScene.swift in Sources */,
 				08949965E30C7073FF333348 /* Flow.swift in Sources */,
