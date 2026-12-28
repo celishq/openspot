@@ -366,6 +366,7 @@
 		1FD64982F9FB37A3E2CFA008 /* SpotCallers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E0B1D0A8CC6E5375CA15960 /* SpotCallers.swift */; };
 		200004F656088702EA89BF03 /* HexColor+CSS.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9930A4029B59054B4797756 /* HexColor+CSS.swift */; };
 		205196C4A093294B682F8846 /* StatsLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CABC8E2EADDC7B68D038B071 /* StatsLog.swift */; };
+		207643BF8D95802F7FC5B91F /* OneBigTextFileSpotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90209294E38E91E3EA36A8CC /* OneBigTextFileSpotTests.swift */; };
 		2078DA3F4A96542772BA21FA /* ContentTypeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD197ADEADC9431757B1FAD7 /* ContentTypeTests.swift */; };
 		207CBDFF418C6A51F4711D9A /* PanelTransaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98D3947CD99C055E78A3A5C9 /* PanelTransaction.swift */; };
 		20806F6FA11B793193541B6E /* SiteProxyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63715247D48C7D3E45267BD0 /* SiteProxyTests.swift */; };
@@ -1021,6 +1022,7 @@
 		5C3C315ACA76EF30813AA845 /* TimelineCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C4290CDD4C723B49EABBEE6 /* TimelineCall.swift */; };
 		5C5C1A9A7FD23F645C70B5C0 /* ItemList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71EE86CA082B640237E85728 /* ItemList.swift */; };
 		5C5FA1E8320BBD063BD6B3B5 /* ClipboardOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8D91C1A25892B10857DE803 /* ClipboardOutput.swift */; };
+		5C6CA43509730919CB607B85 /* OneBigTextFilePanelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB0E3DE37B34CE9E74ABF381 /* OneBigTextFilePanelTests.swift */; };
 		5C791DA679D64085AAC5E6BA /* SpotRowNumber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20F04F8AA11A2B8E9E10F04C /* SpotRowNumber.swift */; };
 		5CDFB50ABE7CD8DEDEB2EAA6 /* Spot+Places.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A87909602E4630F13E94E3B /* Spot+Places.swift */; };
 		5D043D37CE650077F452F1C6 /* FrameSyntaxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E5ED3AC9756DD3FD6EAE0E1 /* FrameSyntaxTests.swift */; };
@@ -4404,6 +4406,7 @@
 		8FC1B64A0A4ABAD5CE4EF96F /* SpotKeysTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotKeysTests.swift; sourceTree = "<group>"; };
 		8FC3B9A8DAF091E92CE2FE8F /* PanePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanePreview.swift; sourceTree = "<group>"; };
 		8FF76E13A19D66D45CDCEF4F /* SpotLinkWeb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotLinkWeb.swift; sourceTree = "<group>"; };
+		90209294E38E91E3EA36A8CC /* OneBigTextFileSpotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OneBigTextFileSpotTests.swift; sourceTree = "<group>"; };
 		902A5BA798127BF3461BC2D3 /* SettingsBook+PublicKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsBook+PublicKey.swift"; sourceTree = "<group>"; };
 		903E1B1889B116F3E4F2E048 /* ConfigChange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigChange.swift; sourceTree = "<group>"; };
 		9051FED1F4E39B3FA592FB60 /* SpotFieldView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotFieldView.swift; sourceTree = "<group>"; };
@@ -5283,6 +5286,7 @@
 		EABEAEDEB2A38F06C714CB90 /* ClickWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickWindow.swift; sourceTree = "<group>"; };
 		EAE916D384AFEC1E8A6868B8 /* SigningDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SigningDemo.swift; sourceTree = "<group>"; };
 		EB03E532FD2F8657188BB3A1 /* TimelineReel+Sample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TimelineReel+Sample.swift"; sourceTree = "<group>"; };
+		EB0E3DE37B34CE9E74ABF381 /* OneBigTextFilePanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OneBigTextFilePanelTests.swift; sourceTree = "<group>"; };
 		EB237E53D64CA21AE2663BC7 /* SystemKeysTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemKeysTests.swift; sourceTree = "<group>"; };
 		EB5A5132DB52D26487435D95 /* MetricReading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricReading.swift; sourceTree = "<group>"; };
 		EB74CDC35B60CAB280111E77 /* WorkWindows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkWindows.swift; sourceTree = "<group>"; };
@@ -8551,6 +8555,15 @@
 			path = Import;
 			sourceTree = "<group>";
 		};
+		9F312723710AA1A27AC6A406 /* one-big-text-file */ = {
+			isa = PBXGroup;
+			children = (
+				EB0E3DE37B34CE9E74ABF381 /* OneBigTextFilePanelTests.swift */,
+				90209294E38E91E3EA36A8CC /* OneBigTextFileSpotTests.swift */,
+			);
+			path = "one-big-text-file";
+			sourceTree = "<group>";
+		};
 		A00215F4A79E38E4524037B2 /* Alias */ = {
 			isa = PBXGroup;
 			children = (
@@ -9230,6 +9243,7 @@
 				0A9A245C67A6FC0D1ACC637F /* draw */,
 				C82182DF663339FB916FB067 /* junk */,
 				8A775DFF3449F5423563BCD2 /* last-window */,
+				9F312723710AA1A27AC6A406 /* one-big-text-file */,
 				4261F424148780C7AE7D97C9 /* pen */,
 				E334EBB4FDB3FC5873C11C6D /* processes */,
 				B4E61E9D8EDDB9D0B2237D3A /* reminders */,
@@ -12814,6 +12828,8 @@
 				2511E4FD7DC67F65C43CDD39 /* NumberReading+Lines.swift in Sources */,
 				E6D63917C420DB2BDD26C10B /* NumberReadingTests.swift in Sources */,
 				E80B85A698F3ED45801AFB87 /* OnTableTests.swift in Sources */,
+				5C6CA43509730919CB607B85 /* OneBigTextFilePanelTests.swift in Sources */,
+				207643BF8D95802F7FC5B91F /* OneBigTextFileSpotTests.swift in Sources */,
 				C728444C8EDE0B759369C9DE /* OneSpotLinkTests.swift in Sources */,
 				429C3B940C6B2FF8DDDC8423 /* OpenCallTests.swift in Sources */,
 				5B0CA2B1F69416A37A419FCA /* OpenRowsTests.swift in Sources */,

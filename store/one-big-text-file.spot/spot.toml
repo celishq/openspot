@@ -1,0 +1,37 @@
+id = "one-big-text-file"
+main = "one-big-text-file.sh"
+title = "One Big Text File"
+icon = "text.page"
+detail = "Your notes, all in one place"
+size = ["large", "wide"]
+keywords = ["obtf", "notes", "journal", "diary", "log", "daily", "markdown", "write", "remember", "forgot", "нотатки", "щоденник", "notas", "diario"]
+
+[on]
+"openspot.panel.open" = true
+"openspot.sheet.open" = true
+search = true
+command = ["note"]
+
+[settings]
+file = { type = "file", title = "File", icon = "doc.text", description = "The Markdown file of your notes, such as one in iCloud Drive. A file of its own by default.", takes = ["text"] }
+order = { type = "choice", title = "New Day", icon = "arrow.up.arrow.down", description = "Where the heading of a new day goes", options = ["At the top", "At the bottom"], default = "At the top" }
+
+[actions.write]
+close = false
+
+[actions.add]
+title = "Add a Note"
+detail = "Adds a line under today, as /note does."
+icon = "plus"
+close = false
+inputs.text = { type = "text", description = "What to note" }
+
+[actions.open]
+title = "Open in Editor"
+detail = "Opens the file in your app for Markdown."
+icon = "arrow.up.forward.app"
+
+[actions.copies]
+title = "Show Copies"
+detail = "Opens the folder with the last 14 copies of the file."
+icon = "clock.arrow.circlepath"
