@@ -11,6 +11,7 @@ public final class SpotsModel {
         public let action: CommandAction
         public let item: SpotItem?
         public let openedSheet: Bool
+        var openedPanel = false
         var page: FlowSheet?
         var isPage = false
 
@@ -311,6 +312,7 @@ public final class SpotsModel {
     public var form: FormSession? {
         didSet {
             formPane.take(form?.draft, rows: formRows)
+            if form == nil, oldValue != nil, formPane.saving != nil { formPane.saving = nil }
             takeMode()
         }
     }

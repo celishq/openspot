@@ -189,7 +189,14 @@ extension SpotsModel {
     }
 
     func showInPanel(_ form: ItemForm, of action: CommandAction, on target: Target) {
-        afterShowing({ showWindow() }) { [weak self] in self?.show(.form(form), of: action, on: target, prefill: "") }
+        guard !isHubOpen, !isShown else {
+            let opensPanel = isHubOpen
+            return afterShowing({ showWindow() }) { [weak self] in self?.show(.form(form), of: action, on: target, prefill: "", opensPanel: opensPanel) }
+        }
+        asOnePress {
+            showWindow()
+            show(.form(form), of: action, on: target, prefill: "", opensPanel: true, moves: false)
+        }
     }
 
     func hidePanel(after: AfterPress = .close) {
@@ -229,14 +236,14 @@ extension SpotsModel {
         }
     }
 
-    func show(_ answer: CallAnswer, of action: CommandAction, on target: Target, prefill: String) {
+    func show(_ answer: CallAnswer, of action: CommandAction, on target: Target, prefill: String, opensPanel: Bool = false, moves: Bool? = nil) {
         let id = target.entry.id
         switch answer {
         case .form(let form):
             closeMenu()
             let opensSheet = openSheetID != id
-            if opensSheet { pushFirst(id, moving: isShown, source: selectedEntry.flatMap { $0.spot.id == id ? $0.id : nil }) }
-            self.form = FormSession(draft: FormDraft(form: form, prefill: prefill), entry: target.entry, action: action, item: target.item, openedSheet: opensSheet, page: FlowSheet(spot: id, route: opensSheet ? nil : runsByID[id]?.route))
+            if opensSheet { pushFirst(id, moving: moves ?? isShown, source: selectedEntry.flatMap { $0.spot.id == id ? $0.id : nil }) }
+            self.form = FormSession(draft: FormDraft(form: form, prefill: prefill), entry: target.entry, action: action, item: target.item, openedSheet: opensSheet, openedPanel: opensPanel, page: FlowSheet(spot: id, route: opensSheet ? nil : runsByID[id]?.route))
         case .shown where target.entry.spot.kind.opensSheet:
             if openSheetID != id { pushFirst(id, moving: isShown) }
         case .shown, .done:
@@ -296,9 +303,14 @@ extension SpotsModel {
     public func cancelForm() {
         formPane.pendingAsk = nil
         guard let form else { return }
+        if form.openedPanel, isShown { return hidePanelWithForm() }
         if !form.openedSheet, form.route != nil, popPage() { return }
-        self.form = nil
         if form.openedSheet || form.route != nil { closeSheet(moving: true) }
+        self.form = nil
+    }
+
+    private func hidePanelWithForm() {
+        close(on: Press(after: .close), closing: .form) {}
     }
 
     func showPageForm(_ form: ItemForm, of id: String) {
@@ -373,13 +385,13 @@ extension SpotsModel {
         }
         formPane.saving = "\(draft.form.wait ?? form.action.wait ?? "Saving")…"
         Task {
-            defer { formPane.saving = nil }
+            defer { if sheetClosing == nil { formPane.saving = nil } }
             do {
                 switch try await runsByID[form.entry.id]?.submit(form.action, item: form.item, draft: draft) {
                 case .done? where self.form?.id == form.id:
-                    self.form = nil
+                    if isShown, form.openedPanel || form.action.after == .close { return hidePanelWithForm() }
                     if form.openedSheet { closeSheet(moving: isShown) }
-                    hidePanel(after: form.action.after)
+                    self.form = nil
                 case .form(let next)? where self.form?.id == form.id:
                     let kept = FormDraft(form: next, after: self.form?.draft ?? draft)
                     self.form?.draft = kept

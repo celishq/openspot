@@ -17,7 +17,7 @@ extension SpotsModel {
     }
 
     private var backdropSheetRect: CGRect? {
-        formPane.rect ?? backdropSheet?.sheetRect ?? (transition.id == nil ? nil : SpotTokens.sheetRect())
+        formRect ?? backdropSheet?.sheetRect ?? (transition.id == nil ? nil : SpotTokens.sheetRect())
     }
 
     private static func foot(of sheet: CGRect) -> CGFloat {

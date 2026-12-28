@@ -130,6 +130,10 @@ extension SpotsModel {
         return held
     }
 
+    public var formRect: CGRect? {
+        formPane.rect ?? transition.id.flatMap(leavingSheet).flatMap { $0.page.form == nil ? nil : $0.page.rect }
+    }
+
     func present(_ id: String, moving: Bool, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         if let shown = openSheetID, shown != id { stopRecording() }
         runsByID[id]?.open(waits: moving) { [weak self] in
@@ -142,7 +146,7 @@ extension SpotsModel {
         asOnePress {
             if openSheetID != nil, openSheetID == runs.sheet(for: .access) { endGrant() }
             let closing = moving ? openSheetID.flatMap { id in
-                runsByID[id].map { ClosingSheet(id: id, page: SheetPage(run: $0, rect: $0.sheetRect, query: searchText), entry: sheetEntry(id)) }
+                runsByID[id].map { ClosingSheet(id: id, page: SheetPage(run: $0, rect: formPane.rect ?? $0.sheetRect, query: searchText, form: form?.draft), entry: sheetEntry(id)) }
             } : nil
             if closing != closingSheet { closingSheet = closing }
             formPane.pendingAsk = nil

@@ -6,6 +6,7 @@ final class FakeHost: SpotsHost {
     var restarts = 0
     var dismissals = 0
     var rowsAtDismissal: [[String]] = []
+    var formsAtDismissal: [String?] = []
     var edgeChanges: [(motion: PanelMotion?, edges: FlowEdges, rows: [String])] = []
     var shows = 0
     var isPointerOverDrop = false
@@ -35,6 +36,7 @@ final class FakeHost: SpotsHost {
 
     func dismiss() {
         dismissals += 1
+        formsAtDismissal.append(model?.form?.draft.form.title)
         rowsAtDismissal.append(model?.openItems?.shown.map(\.title) ?? [])
         model?.panelWillHide()
         model?.panelDidHide()

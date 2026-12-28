@@ -15,9 +15,10 @@ public struct SheetPage: Equatable, Sendable {
     public let query: String
     public let recording: String?
     public let keyStatus: KeyStatus?
+    public let form: FormDraft?
 
     @MainActor
-    init(run: SpotRun, rect: CGRect, query: String, recording: String? = nil, keyStatus: KeyStatus? = nil) {
+    init(run: SpotRun, rect: CGRect, query: String, recording: String? = nil, keyStatus: KeyStatus? = nil, form: FormDraft? = nil) {
         spot = run.spot.id
         route = run.route
         state = run.sheetState
@@ -32,5 +33,6 @@ public struct SheetPage: Equatable, Sendable {
         self.query = query
         self.recording = recording
         self.keyStatus = keyStatus
+        self.form = form
     }
 }
