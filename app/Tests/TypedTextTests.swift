@@ -11,7 +11,7 @@ final class TypedTextTests: PanelCase {
         try script("links", toml: "title = 'Links'\nplaces = ['card', 'search']\n[actions.fill]\n[actions.drop]\n[actions.send]\n[on]\n\"openspot.panel.open\" = true", """
         input=$(cat)
         case "$1" in
-          show) printf 'item=hub\\ntitle=GitHub: Search\\naction=fill\\nclose=false\\nplaceholder=Query\\n\\nitem=mail\\ntitle=Mail\\n\\nitem=exact\\ntitle=GitHub openspot\\n\\nitem=up\\ntitle=Follow-up\\ndetail=Hi {name}, thanks\\nplaceholder=Name\\n\\nbutton=drop\\ntitle=Drop\\nscope=item\\nclose=false\\n\\nbutton=send\\ntitle=Send\\nscope=item\\nshortcut=cmd+return\\nclose=false\\n' ;;
+          show) printf 'item=hub\\ntitle=GitHub: Search\\naction=fill\\nclose=done\\nplaceholder=Query\\n\\nitem=mail\\ntitle=Mail\\n\\nitem=exact\\ntitle=GitHub openspot\\n\\nitem=up\\ntitle=Follow-up\\ndetail=Hi {name}, thanks\\nplaceholder=Name\\n\\nbutton=drop\\ntitle=Drop\\nscope=item\\nclose=false\\n\\nbutton=send\\ntitle=Send\\nscope=item\\nshortcut=cmd+return\\n' ;;
           *) { echo "$1"; printf '%s\\n' "$input" | grep '^input\\.'; } >> '\(log.path)' ;;
         esac
         """)
@@ -80,7 +80,7 @@ final class TypedTextTests: PanelCase {
         }
     }
 
-    func testOnlyTheActionOfCommandReturnClosesThePanelWithTypedText() async throws {
+    func testAnActionOfAnItemThatClosesWhenDoneClosesThePanelAtItsEndUnlessItStays() async throws {
         try await open()
         model.query = "gh one"
         model.selection = .card(0)

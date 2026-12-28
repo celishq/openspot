@@ -26,9 +26,9 @@ public struct ItemList: Equatable, Sendable {
     public private(set) var loadingWords: String?
     public private(set) var hasFailed = false
     private(set) var all: [SpotItem] {
-        didSet { askingItems = all.compactMap(AskingItem.init) }
+        didSet { takingItems = all.compactMap(TakingItem.init) }
     }
-    private(set) var askingItems: [AskingItem] = []
+    private(set) var takingItems: [TakingItem] = []
     private(set) var searchIndex = SearchIndex()
     private var pinnedAbove: [SpotItem] = []
     private var pinnedBelow: [SpotItem] = []
@@ -61,7 +61,7 @@ public struct ItemList: Equatable, Sendable {
         typed = ListSearch(search)
         self.prompt = prompt
         all = items
-        askingItems = items.compactMap(AskingItem.init)
+        takingItems = items.compactMap(TakingItem.init)
         self.recent = recent
         weights = PickWeights(recent)
         reindex()

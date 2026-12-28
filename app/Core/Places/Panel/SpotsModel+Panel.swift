@@ -129,7 +129,6 @@ extension SpotsModel {
     private func runShown(_ entry: Entry) {
         if openWaiting(entry) || openStackPage(of: entry) { return }
         if searchPane.content == .slash, entry.role == .command { return launch(entry, with: searchPane.slash?.text ?? "") }
-        if let item = entry.item, item.typed != nil, let list = self.entry(entry.spot.id) { return launch(item, of: list) }
         run(seen: entry)
     }
 

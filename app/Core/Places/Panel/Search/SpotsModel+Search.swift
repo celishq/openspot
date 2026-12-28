@@ -53,7 +53,8 @@ extension SpotsModel {
         let answers = answers(of: answering).prefix(Self.searchLimit)
         let search = runs.search(of: text)
         let named = config.search.alias(named: search)?.row
-        let lead = named.flatMap(found) ?? typedAlias(text)
+        let typed = typedRows(text)
+        let lead = named.flatMap(found) ?? typed.lead
         let ask = SearchAsk(
             query: search,
             sources: searchPane.sources.filter(\.isOn).map { (spot: $0.id == Self.spotNames.id ? nil : $0.spot, list: list(of: $0), hidden: named.map($0.runs(hiding:)) ?? $0.hiddenRuns, aliases: $0.aliases) },
@@ -62,7 +63,7 @@ extension SpotsModel {
             answers: Array(answers),
             isWhole: !answering.contains { runsByID[$0.id]?.isAnswering == true },
             lead: lead,
-            typed: typedNames(text)
+            typed: typed.named
         )
         takeFound(ask)
     }
@@ -92,10 +93,8 @@ extension SpotsModel {
         }
         let named = Set(foundSpots.filter { $0.item == nil }.map(\.spot.id))
         let answers = ask.answers.filter { !searchPane.answersBelow.contains($0.spot.id) || !named.contains($0.spot.id) }
-        let shown = ids.union(foundSpots.map(\.id))
-        let typed = ask.typed.filter { !shown.contains($0.id) }.prefix(max(Self.searchLimit - shown.count, 0))
-        let withText = Dictionary(ask.typed.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let rows = placed(answers, around: foundSpots.filter { !ids.contains($0.id) }.map { withText[$0.id] ?? $0 } + typed)
+        let others = Self.merged(foundSpots.filter { !ids.contains($0.id) }, with: ask.typed.filter { !ids.contains($0.id) }, room: Self.searchLimit - ids.count - foundSpots.count)
+        let rows = placed(answers, around: others)
         let next = [ask.lead].compactMap { $0 } + rows.filter { $0.id != ask.lead?.id }
         if next.isEmpty, !ask.isWhole, !visible.isEmpty {
             searchPane.holdsRows = true

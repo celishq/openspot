@@ -43,8 +43,8 @@ const today = () => new Date().toLocaleDateString(undefined, { dateStyle: "long"
 
 /** What a page that asks for the gaps of a snippet was opened with. */
 function filling(input) {
-  const [, page, rest] = (input["openspot.route"] || "").match(/^(fill|fill-paste):(.*)$/s) || []
-  return page ? { page, ...JSON.parse(rest) } : undefined
+  const [, rest] = (input["openspot.route"] || "").match(/^fill:(.*)$/s) || []
+  return rest ? JSON.parse(rest) : undefined
 }
 
 /** The text that comes with a press, from the search or from what the person handed over. */
@@ -67,12 +67,12 @@ async function copied(env) {
   return text
 }
 
-/** Runs `use` on the text of a snippet, or first opens a page that asks for its gaps. */
-async function complete(input, env, page, use) {
+/** Runs `use` on the text of a snippet, or first opens a page that asks for its gaps and calls `action` with them. */
+async function complete(input, env, action, use) {
   const snippet = await find(env, filling(input)?.id || input["openspot.item"])
   const text = await filled(input, env, snippet)
   if (text !== undefined) return use(text)
-  await env.route.push(`${page}:${JSON.stringify({ id: snippet.id, text: typed(input) })}`, { title: snippet.title })
+  await env.route.push(`fill:${JSON.stringify({ action, id: snippet.id, text: typed(input) })}`, { title: snippet.title })
 }
 
 function copy(input, env) {
@@ -83,7 +83,7 @@ function copy(input, env) {
 }
 
 function paste(input, env) {
-  return complete(input, env, "fill-paste", (text) => env.clipboard.paste(undefined, { text }))
+  return complete(input, env, "paste", (text) => env.clipboard.paste(undefined, { text }))
 }
 
 /** The first line with words, cut to 40 characters, which names a snippet with no name of its own. */
@@ -118,46 +118,38 @@ function form(action, title, snippet) {
   ]
 }
 
-/** How a snippet with gaps differs from the others. It keeps the panel open while a value is missing. */
-function gapKeys(snippet, text) {
-  if (!gaps(snippet).length) return { hides: "fill-paste" }
-  const names = asked(snippet)
-  const isReady = names.length <= (text ? 1 : 0)
-  return {
-    action: "fill",
-    close: isReady ? undefined : false,
-    placeholder: names.length ? label(names[0]) : undefined,
-    hides: isReady ? "fill-paste" : "paste",
-  }
+/** How a snippet with gaps differs from the others. It keeps the panel open until its press is done, since it may ask. */
+function gapKeys(snippet) {
+  const [name] = asked(snippet)
+  return gaps(snippet).length ? { action: "fill", close: "done", placeholder: name && label(name) } : {}
 }
 
-function row(snippet, text) {
+function row(snippet) {
   const { id, title, content } = snippet
-  return { item: id, title, detail: start(content), text: content, ...gapKeys(snippet, text) }
+  return { item: id, title, detail: start(content), text: content, ...gapKeys(snippet) }
 }
 
 /** Asks for each value that a snippet needs. */
-function gapForm(snippet, { page, text }) {
+function gapForm(snippet, { action, text }) {
   const fields = asked(snippet).map((name, index) => ({ field: `gap-${index}`, title: label(name), value: index ? "" : text, required: true }))
-  return [{ form: page, title: snippet.title }, ...fields, { button: page, title: page === "fill" ? "Copy" : "Paste", close: true }]
+  return [{ form: action, title: snippet.title }, ...fields, { button: action, title: action === "fill" ? "Copy" : "Paste", close: true }]
 }
 
 /** The snippets that take a text the person handed over. */
-async function takers(env, text) {
+async function takers(env) {
   const snippets = (await load(env)).filter((snippet) => asked(snippet).length)
   if (!snippets.length) return [{ text: "none", value: "No snippet takes text yet. Put a {gap} in one, and turn on Fill in {gaps}." }]
-  return [{ box: "list", role: "list", hotkeys: true, children: snippets.map((snippet) => row(snippet, text)) }, ...copies]
+  return [{ box: "list", role: "list", hotkeys: true, children: snippets.map(row) }, ...copies]
 }
 
 const copies = [
   { button: "press", title: "Copy", scope: "item" },
   { button: "paste", title: "Paste", shortcut: "cmd+return", scope: "item" },
-  { button: "fill-paste", title: "Paste", shortcut: "cmd+return", scope: "item", close: false },
 ]
 
 async function list(env) {
   return [
-    { box: "list", role: "list", hotkeys: true, new: "new", reorder: "move", children: (await load(env)).map((snippet) => row(snippet)) },
+    { box: "list", role: "list", hotkeys: true, new: "new", reorder: "move", children: (await load(env)).map(row) },
     ...copies,
     { button: "edit", title: "Edit", shortcut: "cmd+e", scope: "item", close: false },
     { button: "delete", title: "Delete", shortcut: "cmd+backspace", scope: "item", confirm: "Deleting the snippet.", close: false },
@@ -172,13 +164,12 @@ export default {
     if (page === "edit") return form("edit", "Edit snippet", await find(env, rest))
     const asking = filling(input)
     if (asking) return gapForm(await find(env, asking.id), asking)
-    return input.text ? takers(env, input.text) : list(env)
+    return input.text ? takers(env) : list(env)
   },
 
   press: copy,
   fill: copy,
   paste,
-  "fill-paste": paste,
 
   async new(input, env) {
     const { title, content = "", fills } = input

@@ -77,9 +77,7 @@ public struct SpotItem: Equatable, Sendable {
 
     func typing(_ text: String) -> SpotItem {
         var item = self
-        var next = extras?.value ?? .none
-        next.typed = text
-        item.extras = OneCopy(next)
+        item.extras = extras?.with(\.typed, text)
         return item
     }
 
@@ -167,7 +165,7 @@ public struct SpotItem: Equatable, Sendable {
             pin: block.value(ItemKey.pin).flatMap(Pin.init(rawValue:)),
             openTitle: block.children.first(where: Self.isPress)?.value(ItemKey.title),
             wait: block.value(ItemKey.wait),
-            after: AfterPress(close: block.flag(ItemKey.close), act: act, else: kind.word == BlockKind.field.word ? .stay : .close),
+            after: AfterPress(close: block.flag(ItemKey.close), act: act, else: block.value(ItemKey.close) == AfterPress.done.rawValue ? .done : kind.word == BlockKind.field.word ? .stay : .close),
             move: FlowMove(act),
             section: section,
             number: number,

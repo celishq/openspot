@@ -98,7 +98,7 @@ final class LinksSpotTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             let item = try await self.gapLink("https://github.com/{repo}/issues?q={Query}&again={query}", in: links, folder: folder)
             XCTAssertEqual(item.placeholder, "Repo")
-            XCTAssertEqual(item.after, .stay)
+            XCTAssertEqual(item.after, .done)
             XCTAssertEqual(item.act?.word, "fill")
 
             let form = try await self.fill("fill", ["a/b", "x & y/z"], of: item, in: links, folder: folder)
@@ -129,7 +129,7 @@ final class LinksSpotTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             let item = try await self.gapLink("https://a.test/{date}?q={clipboard}", in: links, folder: folder)
             XCTAssertNil(item.placeholder)
-            XCTAssertEqual(item.after, .close)
+            XCTAssertEqual(item.after, .done)
             try "".write(to: folder.appendingPathComponent("clipboard"), atomically: true, encoding: .utf8)
             do {
                 try await links.perform("fill", input: "input.openspot.item=1\n", timeout: 60)
@@ -161,9 +161,9 @@ final class LinksSpotTests: RepoSpotsCase {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
             let item = try await self.gapLink("~/Projects/{name}", in: links, folder: folder)
-            XCTAssertEqual(item.hides, ["reveal", "copy"])
+            XCTAssertEqual(item.hides, ["reveal"])
 
-            let form = try await self.fill("fill-copy", ["my app"], of: item, in: links, folder: folder)
+            let form = try await self.fill("copy", ["my app"], of: item, in: links, folder: folder)
 
             XCTAssertEqual(form.save, "Copy")
             XCTAssertEqual(try self.read("clipboard", in: folder), "~/Projects/my app")
@@ -191,7 +191,7 @@ final class LinksSpotTests: RepoSpotsCase {
             let frame = try await Self.answer(of: links, "show", input: "input.text=hello\n")
 
             XCTAssertEqual(frame.items.map(\.title), ["One", "Two"])
-            XCTAssertEqual(frame.items.map(\.after), [.close, .stay])
+            XCTAssertEqual(frame.items.map(\.after), [.done, .done])
             try await links.perform("fill", input: "input.openspot.item=2\ninput.text=hello\n", timeout: 60)
             XCTAssertEqual(try self.read("opened", in: folder), "https://a.test/?q=hello\n")
         }
@@ -231,7 +231,7 @@ final class LinksSpotTests: RepoSpotsCase {
             XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title New link\nroute back\n")
             XCTAssertEqual(try self.read("selected", in: folder), item.run + "\n")
             XCTAssertEqual(item.subtitle, "github.com/a/b")
-            XCTAssertEqual(item.hides, ["reveal", "fill-copy"])
+            XCTAssertEqual(item.hides, ["reveal"])
 
             try await links.perform("press", input: "input.openspot.item=\(item.run)\n", timeout: 60)
             XCTAssertEqual(try self.read("opened", in: folder), "https://github.com/a/b\n")
@@ -485,7 +485,7 @@ final class LinksSpotTests: RepoSpotsCase {
             XCTAssertEqual(items.map(\.title), ["Downloads", "Documents"])
             XCTAssertEqual(items.first?.subtitle, "~/Downloads")
             XCTAssertEqual(items.first?.iconFile, "~/Downloads")
-            XCTAssertEqual(items.first?.hides, ["fill-copy"])
+            XCTAssertNil(items.first?.hides)
         }
     }
 

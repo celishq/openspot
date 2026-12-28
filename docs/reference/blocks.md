@@ -203,7 +203,7 @@ An `item` is one entry of a list. A press runs `press`, or its `action`.
 | `app`         | a bundle ID                                          | none    | The app the value came from.          |
 | `action`      | a word or a command                                  | `press` | What a press runs; see [below](#what-a-press-runs). |
 | `wait`        | text                                                 | Loading…, after a moment | What it says while its press waits, such as Reading the page. When the press closed the panel, a toast says it after 3 seconds. |
-| `close`       | bool                                                 | `true`  | A press closes the panel at once. `false` keeps it open, and runs `show` again. A press that shows a [form](../act/forms.md) or pushes a page needs it. |
+| `close`       | bool or `done`                                       | `true`  | A press closes the panel at once. `false` keeps it open, and runs `show` again. `done` closes it when the press is done, unless it shows a [form](../act/forms.md) or pushes a page, and also holds for each button of the item that closes the panel. A press that shows a form or pushes a page needs `false` or `done`. |
 | `placeholder` | text                                                 | none    | The name of the text it takes, such as Query. With it, [text after its name](#an-item-that-takes-text) in the search goes to its press. |
 | `selectable`  | bool                                                 | `true`  | `false` keeps it from being [selected](#selected-blocks). An item of a [guide](#boxes) never is. |
 | `selected`    | bool                                                 | `false` | `true` selects it, in place of the first item, when the list opens with no words typed. |
@@ -249,13 +249,14 @@ item=docs
 title=Docs
 action=open
 placeholder=Query
+close=done
 ```
 
 - An alias goes first. A name goes below each item that matches all the words.
 - The words before the text are whole words from the start of the title. Words that all start a word of the title are its
   name, not text.
-- With no text after the name, a press sends no `text`, so your spot can ask for it in a [form](../act/forms.md).
-- The panel closes when the action of Return or `⌘` Return ends, unless it shows a form or pushes a page.
+- With no text after the name, a press sends no `text`, so your spot can ask for it in a [form](../act/forms.md). With
+  `close=done`, the panel then stays open for the form, and closes after a press that needs none.
 - An item whose `action` is a command of Openspot takes no text.
 
 ### What a press runs

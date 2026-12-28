@@ -18,7 +18,7 @@ inputs.text = { type = "text", required = true, description = "The text to keep"
 [on]
 "openspot.panel.open" = true
 
-[actions.with]
+[actions.fill-with]
 title = "Fill a Snippet…"
 offers = ["attachments"]
 close = false
@@ -28,9 +28,6 @@ inputs.text = { type = "text", required = true, description = "What goes in the 
 uses = { clipboard-read = "Fills {clipboard} in a snippet you copy." }
 
 [actions.paste]
-uses = { paste = "Types the snippet into your app.", clipboard-read = "Fills {clipboard} in a snippet you paste." }
-
-[actions.fill-paste]
 uses = { paste = "Types the snippet into your app.", clipboard-read = "Fills {clipboard} in a snippet you paste." }
 
 [actions.delete]

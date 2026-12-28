@@ -21,11 +21,19 @@ public struct Press: Equatable, Sendable {
         self.init(after: action.after, wait: action.wait)
     }
 
+    init(_ action: CommandAction, on item: SpotItem?) {
+        self.init(after: action.after == .close && item?.after == .done ? .done : action.after, wait: action.wait)
+    }
+
     init(_ action: Manifest.Action) {
         self.init(after: action.after, wait: action.wait)
     }
 
     var closes: Bool {
         after == .close
+    }
+
+    var closesWhenDone: Bool {
+        after == .done
     }
 }

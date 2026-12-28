@@ -50,8 +50,8 @@ function today() {
 
 /** What a page that asks for the gaps of a link was opened with. */
 function filling(input) {
-  const [, page, rest] = (input["openspot.route"] || "").match(/^(fill|fill-copy):(.*)$/s) || []
-  return page ? { page, ...JSON.parse(rest) } : undefined
+  const [, rest] = (input["openspot.route"] || "").match(/^fill:(.*)$/s) || []
+  return rest ? JSON.parse(rest) : undefined
 }
 
 /** The text that comes with a press, from the search or from what the person handed over. */
@@ -73,12 +73,12 @@ async function copied(env) {
   return text
 }
 
-/** Runs `use` on the address of a link, or first opens a page that asks for its gaps. */
-async function complete(input, env, page, use) {
+/** Runs `use` on the address of a link, or first opens a page that asks for its gaps and calls `action` with them. */
+async function complete(input, env, action, use) {
   const link = await find(env, filling(input)?.id || input["openspot.item"])
   const url = await filled(input, env, link.url)
   if (url) return use(url, link)
-  await env.route.push(`${page}:${JSON.stringify({ id: link.id, text: typed(input) })}`, { title: link.title })
+  await env.route.push(`fill:${JSON.stringify({ action, id: link.id, text: typed(input) })}`, { title: link.title })
 }
 
 function open(input, env) {
@@ -89,7 +89,7 @@ function open(input, env) {
 }
 
 function copy(input, env) {
-  return complete(input, env, "fill-copy", async (url) => {
+  return complete(input, env, "copy", async (url) => {
     await env.clipboard.copy(undefined, { stdin: url })
     await env.notify("Copied")
   })
@@ -257,47 +257,36 @@ async function icons(env, links) {
   return new Map(pages.map((page) => [page.url, page.icon]))
 }
 
-/** How a link with gaps differs from the others. It keeps the panel open while a value is missing. */
-function gapKeys(url, text) {
-  if (!hasGaps(url)) return { hides: ["fill-copy"] }
-  const names = asked(url)
-  const isReady = names.length <= (text ? 1 : 0)
-  return {
-    action: "fill",
-    close: isReady ? undefined : false,
-    placeholder: names.length ? label(names[0]) : undefined,
-    hides: ["reveal", isReady ? "fill-copy" : "copy"],
-  }
+/** How a link with gaps differs from the others. It keeps the panel open until its press is done, since it may ask. */
+function gapKeys(url) {
+  const [name] = asked(url)
+  return hasGaps(url) ? { action: "fill", close: "done", placeholder: name && label(name), hides: "reveal" } : {}
 }
 
-function row(link, icons, text) {
+function row(link, icons) {
   const { id: item, title, url, folder } = link
-  const keys = gapKeys(url, text)
+  const keys = gapKeys(url)
   if (isPath(url)) return { item, title, detail: url, icon: hasGaps(url) ? "folder" : url, keywords: folder || undefined, ...keys }
   const detail = link.description || place(url)
   const keywords = [place(url), brand(url), link.original, folder].filter((word) => word && word !== detail)
-  const hides = [...new Set(["reveal", ...keys.hides])]
-  return { item, title, detail, keywords, icon: icons.get(source(url)) || "link", url: hasGaps(url) ? undefined : url, ...keys, hides }
+  return { item, title, detail, keywords, icon: icons.get(source(url)) || "link", url: hasGaps(url) ? undefined : url, hides: "reveal", ...keys }
 }
 
 /** Asks for each value that a link needs. */
-function gapForm(link, { page, text }) {
+function gapForm(link, { action, text }) {
   const fields = asked(link.url).map((name, index) => ({ field: `gap-${index}`, title: label(name), value: index ? "" : text, required: true }))
-  return [{ form: page, title: link.title }, ...fields, { button: page, title: page === "fill" ? "Open" : "Copy", close: true }]
+  return [{ form: action, title: link.title }, ...fields, { button: action, title: action === "fill" ? "Open" : "Copy", close: true }]
 }
 
 /** The links that take a text the person handed over. */
-async function takers(env, text) {
+async function takers(env) {
   const links = (await load(env)).filter((link) => asked(link.url).length)
   if (!links.length) return [{ text: "none", value: "No link takes text yet. Put {query} in the address of one, such as example.com/search?q={query}." }]
   const kept = await icons(env, links)
-  return [{ box: "list", role: "list", hotkeys: true, children: links.map((link) => row(link, kept, text)) }, ...copies]
+  return [{ box: "list", role: "list", hotkeys: true, children: links.map((link) => row(link, kept)) }, copyButton]
 }
 
-const copies = [
-  { button: "copy", title: "Copy", shortcut: "cmd+return", scope: "item" },
-  { button: "fill-copy", title: "Copy", shortcut: "cmd+return", scope: "item", close: false },
-]
+const copyButton = { button: "copy", title: "Copy", shortcut: "cmd+return", scope: "item" }
 
 async function list(env) {
   const links = await load(env)
@@ -313,7 +302,7 @@ async function list(env) {
   })
   return [
     { box: "list", role: "list", hotkeys: true, new: "new", reorder: order === own ? "move" : undefined, children: rows },
-    ...copies,
+    copyButton,
     { button: "reveal", title: "Show in Finder", shortcut: "cmd+r", scope: "item" },
     { button: "edit", title: "Edit", shortcut: "cmd+e", scope: "item", close: false },
     { button: "delete", title: "Delete", shortcut: "cmd+backspace", scope: "item", confirm: "Deleting the link.", close: false },
@@ -337,13 +326,12 @@ export default {
     if (page === "edit") return form("edit", "Edit link", await find(env, rest))
     const asking = filling(input)
     if (asking) return gapForm(await find(env, asking.id), asking)
-    return input.text ? takers(env, input.text) : list(env)
+    return input.text ? takers(env) : list(env)
   },
 
   press: open,
   fill: open,
   copy,
-  "fill-copy": copy,
 
   async new(input, env) {
     if (input.title !== undefined && input.url) return keep(input, env, {})

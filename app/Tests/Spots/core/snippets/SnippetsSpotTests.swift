@@ -198,9 +198,9 @@ final class SnippetsSpotTests: RepoSpotsCase {
             try self.keep(#"[{"id":"1","title":"Reply","content":"Hi {name}, {Name}!\n{note} $& {date}","fills":true}]"#, of: "snippets", in: folder)
             let kept = try await snippets.items(timeout: 60).items
             let item = try XCTUnwrap(kept.first)
-            XCTAssertEqual(item.after, .stay)
+            XCTAssertEqual(item.after, .done)
 
-            for (button, save, target) in [("fill", "Copy", "clipboard"), ("fill-paste", "Paste", "pasted")] {
+            for (button, save, target) in [("fill", "Copy", "clipboard"), ("paste", "Paste", "pasted")] {
                 let action = CommandAction(id: button, title: button)
                 let (form, page) = try await self.pushedForm(action, of: snippets, item: item, input: "input.openspot.text=Ann\n", in: folder)
                 XCTAssertEqual(form.fields.map(\.label), ["Name", "Note"])

@@ -177,7 +177,7 @@ extension SpotsModel {
             let press = Press(action)
             close(on: press, shutsHub: true) { runsByID[target.entry.id]?.pressKey(command, as: press) }
         } else {
-            let press = Press(action)
+            let press = Press(action, on: target.item)
             guard target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] else {
                 if press.closes, let item = target.item { return pick(item, of: target.entry, action: action) }
                 hidePanel(after: press.after)
@@ -207,7 +207,7 @@ extension SpotsModel {
             self?.waitLine.end(wait)
             guard let self, isShown else { return }
             if case .form(let form) = answer { return show(.form(form), of: action, on: target, prefill: "") }
-            if answer == .done, target.item?.typed != nil, action.key == ActionKey(name: "return", isCommand: true) { hidePanel() }
+            if answer == .done, Press(action, on: target.item).closesWhenDone { hidePanel() }
         }
     }
 

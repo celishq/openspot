@@ -34,7 +34,7 @@ order = { type = "choice", title = "Sort by", icon = "arrow.up.arrow.down", opti
 [on]
 "openspot.panel.open" = true
 
-[actions.with]
+[actions.open-with]
 title = "Open with a Link…"
 offers = ["attachments"]
 close = false
@@ -44,9 +44,6 @@ inputs.text = { type = "text", required = true, description = "What goes in the 
 uses = { clipboard-read = "Fills {clipboard} in a link you open." }
 
 [actions.copy]
-uses = { clipboard-read = "Fills {clipboard} in a link you copy." }
-
-[actions.fill-copy]
 uses = { clipboard-read = "Fills {clipboard} in a link you copy." }
 
 [actions.delete]

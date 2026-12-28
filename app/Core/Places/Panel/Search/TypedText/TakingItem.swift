@@ -1,6 +1,6 @@
 import Foundation
 
-struct AskingItem: Equatable, Sendable {
+struct TakingItem: Equatable, Sendable {
     let item: SpotItem
     let name: [[UInt32]]
 
