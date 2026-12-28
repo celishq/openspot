@@ -20,6 +20,9 @@ export default {
         throw Object.assign(new Error("The order is closed."), { status: 409 })
       })
     },
+    async once(_, job) {
+      await job.step("send", (env) => post("once", env).then(() => {}))
+    },
     async twins(_, job) {
       await job.step("send", (env) => post("twins", env).then(() => {}))
       await job.step("send", (env) => post("twins", env).then(() => {}))

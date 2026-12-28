@@ -35,9 +35,9 @@ export class Access {
     return this.grants(caller).some((grant) => grant.opens(spot))
   }
 
-  /** Whether `caller` may run `word` of `spot`. */
-  allows(caller: Caller, spot: string, word: string): boolean {
-    return this.grants(caller).some((grant) => grant.allows(spot, word))
+  /** Whether `caller` may run `word` of `spot`, called by the spot `through` when it isn't the person. */
+  allows(caller: Caller, spot: string, word: string, through?: string): boolean {
+    return this.grants(caller).some((grant) => grant.allows(spot, word, through))
   }
 
   /** Whether `caller` may approve what waits for `action` of `spot`: a role names that action itself, since the spot alone doesn't give it. */

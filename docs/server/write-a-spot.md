@@ -109,8 +109,8 @@ orders = { spot = "orders" }
 
 Then call it by that name, such as `await env.orders.find({ order })`. It gives back the outputs of the action, or `null`.
 
-The call runs as the person who pressed, so one of their roles must name `orders.find` too. That also lets them call it with no
-Refunds between, so each action must check its own limits.
+The call runs as the person who pressed, so one of their roles must name it too. Write `orders.find through refunds`, so they
+[can't call it themselves](people-and-roles.md#keep-an-action-behind-a-spot).
 
 ## Know what it can't do
 

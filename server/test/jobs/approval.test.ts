@@ -37,6 +37,11 @@ describe('a refund of $80, which another person approves', () => {
     expect(refundsOf('ch_restart')).toEqual([{ body: 'charge=ch_restart&amount=8000&metadata%5Bby%5D=alice', key: `${id}.refund.1` }])
   })
 
+  it("can't be skipped by a call of Stripe itself", async () => {
+    for (const who of [alice, maria]) expect((await house.run('stripe', who, 'arg=refund', 'input.order=ch_direct', 'input.amount=80'))[0]).toBe(404)
+    expect(refundsOf('ch_direct')).toEqual([])
+  })
+
   it("can't be approved by the person who asked, nor by one whose role doesn't name the approval, nor unseen", async () => {
     const id = await ask('ch_own')
     expect(await page(id, alice)).not.toContain('data.answer=approve')

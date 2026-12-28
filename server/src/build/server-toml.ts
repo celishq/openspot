@@ -30,7 +30,11 @@ function memberOf(name: string, value: TomlValue): string | string[] {
 }
 
 function checkGrant(text: string, role: string, spots: Record<string, SpotFolder>): void {
-  const { spot, action } = new Grant(text)
+  const { spot, action, through } = new Grant(text)
+  if (through !== undefined) {
+    if (!Object.hasOwn(spots, through)) fail(`the role ${role} can ${text}, and this server has no spot ${through}.`)
+    if (spot !== undefined && !spots[through].binds(spot)) fail(`the role ${role} can ${text}, and ${through} has no binding to ${spot}.`)
+  }
   if (spot === undefined) return
   if (!Object.hasOwn(spots, spot)) fail(`the role ${role} can ${text}, and this server has no spot ${spot}.`)
   if (action !== undefined && !Object.hasOwn(spots[spot].inputs, action)) fail(`the role ${role} can ${text}, and ${spot} has no action ${action}.`)

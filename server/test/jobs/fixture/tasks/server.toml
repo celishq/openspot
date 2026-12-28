@@ -1,2 +1,5 @@
 [roles.member]
 can = ["tasks", "tasks.agree"]
+
+[roles.guest]
+can = ["desk", "tasks.go through desk"]

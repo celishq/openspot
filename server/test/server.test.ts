@@ -250,6 +250,8 @@ describe('the build', () => {
       ['[log]\nto = { env = "LOG_TO", default = "disk" }\n', 'got disk'],
       ['[roles.anyone]\ncan = ["city"]\n', 'has no spot city'],
       ['[roles.anyone]\ncan = ["cities.fly"]\n', 'cities has no action fly'],
+      ['[roles.anyone]\ncan = ["cities through city"]\n', 'has no spot city'],
+      ['[roles.anyone]\ncan = ["cities through cities"]\n', 'cities has no binding to cities'],
     ]
     for (const [toml, why] of faults) refused(same, toml).toThrow(why)
   })

@@ -79,8 +79,9 @@ Nobody approves their own request. The server knows people by their name in `[me
 [give each person one name](people-and-roles.md#name-a-person).
 
 > **Important**
-> Keep the check and the payment in one spot. If Refunds paid through an action of another spot, its role would have to name that
-> action, and people could call it with no approval.
+> If Refunds pays through an action of another spot, let the role run that action only
+> [through Refunds](people-and-roles.md#keep-an-action-behind-a-spot). A role that names the action alone lets people call it with no
+> approval.
 
 ## Know how a request ends
 

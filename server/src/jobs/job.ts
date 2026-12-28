@@ -53,10 +53,10 @@ export function jobOf(config: Config, served: Record<string, Served>): new (ctx:
     }
 
     /** The member who started `job` with the roles they have now; throws when they may no longer run the action that started it. */
-    private callerOf({ asker, spot, action }: Kept): Caller {
+    private callerOf({ asker, spot, action, through }: Kept): Caller {
       const { access } = this.server
       const caller = access.member(asker)
-      if (!caller || !access.allows(caller, spot, action)) throw new NonRetryableError(`${asker} can't run ${spot}.${action} on this server any more.`)
+      if (!caller || !access.allows(caller, spot, action, through)) throw new NonRetryableError(`${asker} can't run ${spot}.${action} on this server any more.`)
       return caller
     }
 

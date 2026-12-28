@@ -22,16 +22,16 @@ export class SpotJobs {
   }
 
   /**
-   * Starts the job `name` with `input`, as the action `action` of the call `call`, and answers its row. The same input again, while that job
+   * Starts the job `name` with `input`, as the action `action` of the call `call`, which the spot `through` made when it wasn't the person, and answers its row. The same input again, while that job
    * is open, answers the same job.
    */
-  async start(name: string, input: Record<string, unknown>, { title = titleOf(name), action, call }: { title?: string; action: string; call: string }): Promise<Block[]> {
+  async start(name: string, input: Record<string, unknown>, { title = titleOf(name), action, through, call }: { title?: string; action: string; through?: string; call: string }): Promise<Block[]> {
     const { JOBS } = this.server.env
     if (!this.spot.jobs.includes(name)) throw new Error(`${this.spot.id} has no job ${name}.`)
     if (!JOBS) throw new Error('This server has no JOBS. Add the workflow to its wrangler.toml.')
     if (this.caller.name === undefined) throw new Refusal('Only a member can start this.', 403)
     const id = call.replace(/[^\w-]/g, '-')
-    const { job, isNew } = await this.records.start({ id, spot: this.spot.id, name, title, action, asker: this.caller.name, input: JSON.stringify(input) })
+    const { job, isNew } = await this.records.start({ id, spot: this.spot.id, name, title, action, through, asker: this.caller.name, input: JSON.stringify(input) })
     if (isNew) {
       try {
         await JOBS.create({ id })

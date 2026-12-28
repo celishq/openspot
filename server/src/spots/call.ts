@@ -37,7 +37,7 @@ export class Call {
       this.server.log.write({ time: new Date(start).toISOString(), call: way.id, spot: spot.id, action: word, through: way.through, account, name, inputs: input, status, error: why, ms: Date.now() - start })
     }
     try {
-      if (!this.server.access.allows(this.caller, spot.id, word)) throw new Refusal(`You can't run ${spot.id}.${word} on this server.`, 403)
+      if (!this.server.access.allows(this.caller, spot.id, word, way.through)) throw new Refusal(`You can't run ${spot.id}.${word} on this server.`, 403)
       const outputs = await spot.run(word, spot.checked(word, input), this.envOf(spot, { ...way, action: word }))
       write('done')
       return outputs
@@ -48,7 +48,7 @@ export class Call {
   }
 
   /** The env that `spot` gets when it's reached by `way`. */
-  envOf(spot: Spot, { id: call, fields = [], action = '' }: Way): AppEnv {
+  envOf(spot: Spot, { id: call, fields = [], action = '', through }: Way): AppEnv {
     const { id, facts } = spot
     const { config, spots, env } = this.server
     const settings = new CallSettings(facts.settings, config.settings[id] ?? {}, fields, env)
@@ -61,13 +61,13 @@ export class Call {
       limit: async () => (await env.LIMIT.limit({ key: `${id}/${this.ip}` })).success,
       settings: settings.values,
       setting: { get: async (name: string) => settings.get(name) },
-      ...(spot.jobs.length ? { job: this.jobsOf(spot, action, next) } : {}),
+      ...(spot.jobs.length ? { job: this.jobsOf(spot, { action, through }, next) } : {}),
     }
   }
 
-  private jobsOf(spot: Spot, action: string, next: () => Way): AppEnv['job'] {
+  private jobsOf(spot: Spot, by: { action: string; through?: string }, next: () => Way): AppEnv['job'] {
     const jobs = new SpotJobs(this.server, this.caller, spot)
-    return { start: (name, input, more = {}) => jobs.start(name, input, { ...more, action, call: next().id }), waiting: () => jobs.waiting() }
+    return { start: (name, input, more = {}) => jobs.start(name, input, { ...more, ...by, call: next().id }), waiting: () => jobs.waiting() }
   }
 
   /** Each action of `spot` as a function of its inputs, each call reached by the `next` way, which answers its outputs, or null when it has none. */

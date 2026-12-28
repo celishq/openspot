@@ -43,12 +43,29 @@ For someone who uses both, write a list, as for Maria. Never give one person two
 | `refunds.refund`  | One action of the spot. The spot shows, but its sheet doesn't. |
 | `refunds.approve` | One action, and what waits for its approval.                 |
 | `*`               | Everything on the server, approvals too.                     |
+| `stripe.refund through refunds` | One action, only when the Refunds spot calls it. |
 
 A person can have several roles, and gets what each one opens. A spot that no role of theirs names isn't in their list, and
 answers as if it didn't exist.
 
 A role says who can run an action, not with which values. Write a limit such as "up to $100" in
 [the action itself](write-a-spot.md#refuse-a-call).
+
+## Keep an action behind a spot
+
+When a spot [calls another](write-a-spot.md#call-another-spot-of-the-server), the person needs a role for both. Say `through`, so they
+can't call the second one themselves:
+
+```toml
+[roles.support]
+members = ["alice", "maria"]
+can = ["refunds", "stripe.refund through refunds"]
+```
+
+Now Alice refunds only as Refunds lets her, with its limits and its approval. Stripe isn't in her list, and a call to it answers as if
+it didn't exist. `through` works after a whole spot too, such as `stripe through refunds`, but it never lets a person approve.
+
+A person who has both `stripe.refund` and the form with `through` can still call it directly, so check each of their roles.
 
 ## Open a spot to everyone
 

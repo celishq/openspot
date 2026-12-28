@@ -31,6 +31,11 @@ export class SpotFolder {
     return typeof main === 'string' && /^[\w.-]+\.js$/.test(main) ? join(this.path, main) : this.fail('a server runs only a spot whose main is a .js file.')
   }
 
+  /** Whether it has a binding to `spot`. */
+  binds(spot: string): boolean {
+    return Object.values(table(this.toml.tables.bindings)).some((value) => table(value).spot === spot)
+  }
+
   /**
    * What the server needs to know of it: `given` names the settings that the server gives it, `ids` each spot it may bind, and `isOpen`
    * says whether anyone may run it. Throws when it asks for more than a server gives.

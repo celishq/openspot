@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { person } from '../../src/testing/person.ts'
 import { House } from './house.ts'
 
-const [alice, maria] = [person(), person()]
+const [alice, maria, gus] = [person(), person(), person()]
 
 describe('a job', () => {
   const house = new House(fileURLToPath(new URL('fixture/tasks', import.meta.url)))
@@ -12,7 +12,7 @@ describe('a job', () => {
   const agree = (id: string, round: number) => house.run('tasks', maria, 'arg=agree', `input.openspot.route=job/${id}`, 'input.openspot.item.data.answer=approve', `input.openspot.item.data.round=${round}`)
   const sent = (name: string) => house.refunds.filter(({ body }) => body === name)
 
-  beforeAll(() => house.start(`[members]\nalice = "${alice.events[0].id}"\nmaria = "${maria.events[0].id}"\n[roles.member]\nmembers = ["alice", "maria"]\n`))
+  beforeAll(() => house.start(`[members]\nalice = "${alice.events[0].id}"\nmaria = "${maria.events[0].id}"\ngus = "${gus.events[0].id}"\n[roles.member]\nmembers = ["alice", "maria"]\n[roles.guest]\nmembers = ["gus"]\n`))
   afterAll(() => house.stop())
 
   it('expires with no answer, and does nothing more though its code goes on', async () => {
@@ -36,6 +36,12 @@ describe('a job', () => {
     expect(shown).toContain('detail=Failed')
     expect(shown).toContain('detail=The order is closed.')
     expect(sent('refuses')).toHaveLength(1)
+  })
+
+  it('goes on for a person who may start it only through another spot', async () => {
+    expect((await house.run('tasks', gus, 'arg=go', 'input.job=once'))[0]).toBe(404)
+    expect((await house.run('desk', gus, 'arg=once'))[0]).toBe(200)
+    await vi.waitFor(() => expect(sent('once')).toHaveLength(1), { timeout: 5000, interval: 100 })
   })
 
   it('has one part of each name, since the id of a part comes from its name', async () => {
