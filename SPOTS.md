@@ -54,10 +54,17 @@ and the program prints what to show.
 
 - [Keep your spot running](docs/further/staying.md): one process that keeps its values in memory.
 - [Write it in JavaScript](docs/further/javascript.md): a spot that runs inside Openspot.
-- [Run your spot on a server](docs/further/server.md): a spot whose program a server runs.
+- [Write your own server](docs/further/server.md): a program of yours that answers each word.
 - [Build a compiled spot](docs/further/swift.md): a program in Swift or Rust, built from its source.
 - [Draw your own view](docs/further/views.md): a block drawn in SwiftUI.
 - [Share your spot](docs/further/share.md): a signed file, or a store.
+
+## Run a server
+
+- [Run a spot server for your team](docs/server/start.md): from an empty folder to a first spot.
+- [Say who can run what](docs/server/people-and-roles.md): people, and a role for each part of the work.
+- [Write a spot for your team](docs/server/write-a-spot.md): a key that nobody sees, and a spot that knows who presses.
+- [Ask for approval](docs/server/approvals.md): a second person agrees before an action runs.
 
 ## Reference
 
@@ -81,6 +88,7 @@ and the program prints what to show.
 - [The .spot file](docs/reference/spot-file.md)
 - [The sandbox](docs/reference/sandbox.md)
 - [config.toml](docs/reference/config.md)
+- [server.toml](docs/reference/server-toml.md)
 - [The keys of a theme](docs/reference/theme-keys.md)
 
 ## The model

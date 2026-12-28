@@ -1,7 +1,10 @@
-# Run your spot on a server
+# Write your own server
 
-A spot can run on a server, and Openspot draws what the server answers as it draws any spot. The spot on your Mac is one
-`spot.toml` whose `main` is the server's address, so no program starts on your Mac.
+Any server can run a spot, and Openspot draws what it answers as it draws any spot. For a team, you can
+[run the spot server](../server/start.md), which has roles, approvals and a page for a browser. This page is for a server of
+your own.
+
+The spot on your Mac is one `spot.toml` whose `main` is the server's address, so no program starts on your Mac.
 
 Cities, in `examples/cities.spot`, shows the time in four cities. Its `cities.js` runs on your Mac and on a server
 unchanged:
@@ -64,6 +67,5 @@ add your server, and [spot browse](../reference/commands-spots.md#spot-browse) s
 
 ## See also
 
-- [The spot server](https://github.com/celishq/openspot/tree/main/server) runs the spots of a team on Cloudflare, with roles, secrets, approvals by a second person, and a web page for people with no Mac.
 - [Write it in JavaScript](javascript.md) writes the kind of spot a server runs.
 - [`main`](../reference/spot-toml.md#the-program) says which keys mean nothing beside an address.

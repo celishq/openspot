@@ -19,3 +19,8 @@ authorizes as you tells its server who you are, also with that switch off.
 ## Remove a server
 
 To remove a server, select it in Remote spots and press `⌘⌫`. Your remote spots on it go too.
+
+## See also
+
+- [Use your team's spots in a browser](in-the-browser.md) needs no Mac.
+- [Run a spot server for your team](../server/start.md) sets up a server.

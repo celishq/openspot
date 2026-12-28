@@ -76,4 +76,4 @@ A spot in JavaScript reaches files, programs and the web only through `env`.
 ## See also
 
 - [Answer as people type](../react/typing.md) shows the three ways into the search.
-- [Run your spot on a server](server.md) runs the same file on a server.
+- [Run a spot server for your team](../server/start.md) runs such a file for your team.

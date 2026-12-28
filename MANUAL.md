@@ -20,6 +20,7 @@ Each card on the panel is a spot, such as Clipboard or Links.
 - [Get spots in the Store](docs/use/store.md): install, update and import spots.
 - [Share a spot you made](docs/use/publish.md): send it to a friend, or publish it to the Store.
 - [Add spots from a server](docs/use/remote-spots.md): use a spot that runs somewhere else.
+- [Use your team's spots in a browser](docs/use/in-the-browser.md): join a spot server with no Mac.
 - [Change Settings](docs/use/change-settings.md): change a shortcut, allow a permission, or start over.
 - [Change the look of Openspot](docs/use/themes.md): choose a theme, or make your own.
 - [Switch between setups](docs/use/setups.md): keep one panel for work and another for home.

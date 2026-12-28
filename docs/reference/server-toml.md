@@ -1,0 +1,111 @@
+# server.toml
+
+`server.toml` says who may run what on a spot server, and which settings its spots get. It sits beside `wrangler.toml` and
+`spots/`. [Run a spot server for your team](../server/start.md) makes the first one.
+
+A mistake stops the build and names it, such as a key it doesn't know, a role that names no member, or an action that no spot has.
+
+## Keys
+
+| Key                 | Is                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| `url`               | The address people reach the server at, when a proxy changes it. Each signature covers the address. |
+| `[members]`         | Each person by a name of your choice: an account ID, an `npub`, or a list of them. See [Name a person](../server/people-and-roles.md#name-a-person). |
+| `[roles.<name>]`    | A role: its `members`, and what it `can` run. See [Give a role what it can run](../server/people-and-roles.md#give-a-role-what-it-can-run). |
+| `[roles.anyone]`    | What everyone can run, with no signature. It takes only `can`.                             |
+| `[settings.<spot>]` | The settings that the server gives a spot. Each `secret` setting of the spot must be here, from a variable. |
+| `[log]`             | `to` is where [the log](#the-log) goes: `stdout`, or an `https` address.                   |
+
+`url`, `to` and each setting take a text, or a variable of the server with a default:
+
+```toml
+url = { env = "SERVER_URL", default = "https://spots.example.com" }
+
+[log]
+to = "stdout"
+```
+
+Under `wrangler dev`, the keys of `server.local.toml` win over the file, so you can be a member of only your own copy.
+
+## The env of a call
+
+Each word of a spot takes its inputs and an `env`:
+
+| `env`                      | Is                                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `caller`                   | Who calls: `name` in `[members]`, `roles`, and `account`, their account ID.         |
+| `call.id`                  | The id of the call. The same request sent again has the same id. A call to a bound spot has its own. |
+| `settings`                 | Each setting by its name, but no secret. The server's value wins over the person's, and that over the default. |
+| `setting.get(name)`        | One setting, a secret too. It waits.                                                |
+| `<binding>.<action>(inputs)` | Runs an action of a spot in `[bindings]`, and gives its outputs or `null`. It waits. |
+| `limit()`                  | `false` past 5 calls a minute to the spot from one IP address. It waits, and needs `LIMIT` in [wrangler.toml](#wranglertoml). |
+| `job.start(name, inputs, { title })` | Starts a job, and gives the item that opens it. It waits.                 |
+| `job.waiting()`            | The item that opens what waits, or nothing. It waits.                               |
+
+`job` is there only for a spot that exports `jobs`. A binding can't have the name of another key of `env`.
+
+A job takes its inputs and a `job`:
+
+| `job`                                | Does                                                                      |
+| ------------------------------------ | ------------------------------------------------------------------------- |
+| `step(name, work)`                   | Runs `work(env)` once, and gives what it returned.                        |
+| `approval(action, { show, expires })` | Waits for a person who can run `action`, and gives their name as `by`. `show` holds the values they see. |
+
+[Ask for approval](../server/approvals.md) shows both.
+
+## wrangler.toml
+
+`main` is `.temp/index.ts`, and `[build]` runs `npx openspot-server build`, which writes it. The server uses these bindings:
+
+| Binding       | Kind                          | Needed for                                                     |
+| ------------- | ----------------------------- | -------------------------------------------------------------- |
+| `ACCOUNTS`    | Durable Object `KnownAccount` | People with an account. It refuses a key they replaced.        |
+| `JOBS`        | Workflow `Job`                | [Jobs](../server/approvals.md#turn-jobs-on).                   |
+| `JOB_RECORDS` | Durable Object `JobRecords`   | [Jobs](../server/approvals.md#turn-jobs-on).                   |
+| `LIMIT`       | Rate limit                    | `env.limit()`, and new channels.                               |
+| `INBOXES`     | Durable Object `Inbox`        | [Channels](config.md#servers) that people keep on your server. |
+| `SENDS`       | Rate limit                    | The messages of one channel.                                   |
+
+Channels also need the variable `HOLD`, the most seconds that a call waits for an answer, such as `55`.
+
+## The calls
+
+| Call                        | Answers                                                              |
+| --------------------------- | -------------------------------------------------------------------- |
+| `GET /`                     | The page for [people in a browser](../use/in-the-browser.md).        |
+| `GET /spots`                | The spots that the caller can run, as items.                         |
+| `GET /spots/<id>/spot.toml` | The `spot.toml` of one, less its bindings and the settings that the server gives. |
+| `POST /spots/<id>`          | The frame of one word, as [the protocol](protocol.md#a-spot-on-a-server) says. |
+
+A signature follows [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md). A refusal is JSON, such as
+`{ "error": "This server has no spot cities." }`:
+
+| Status | When                                                                    |
+| ------ | ----------------------------------------------------------------------- |
+| 400    | The body names no word, or an input is missing or has the wrong type.   |
+| 401    | The signature doesn't hold.                                             |
+| 403    | The caller sees the spot, but can't run this word. Or the account replaced its key. |
+| 404    | No role of the caller names the spot, or there is none.                 |
+| 409    | The request was answered already, changed, or expired.                  |
+| 413    | The body is over 64 KB.                                                 |
+
+An error that a spot throws with a `status` answers that status. Any other error answers a frame, `error=<why>`.
+
+## The log
+
+Each action writes one line of JSON, and so does each answer to a request and the end of each job:
+
+| Key       | Is                                                             |
+| --------- | -------------------------------------------------------------- |
+| `time`    | When it started.                                               |
+| `call`    | The id of the call, or of the job.                             |
+| `spot`, `action` | What ran.                                               |
+| `through` | The spot that called it, when it wasn't the person.            |
+| `account`, `name` | Who called.                                            |
+| `inputs`  | The inputs as they came. Never take a secret as an input.      |
+| `status`  | `done`, `refused` or `failed`.                                 |
+| `error`   | Why it was refused or failed.                                  |
+| `ms`      | How long it took.                                              |
+
+A word that is no action, such as `show`, writes no line. A line that the `https` address doesn't take goes to `stdout`. On
+Cloudflare, `npx wrangler tail` prints `stdout` as it comes.
