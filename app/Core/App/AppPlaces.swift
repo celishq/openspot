@@ -201,6 +201,14 @@ public struct AppPlaces: Sendable {
         defaults.set(rows, forKey: Self.recentKey(id))
     }
 
+    func floatLook(of id: String) -> FloatLook? {
+        (defaults.array(forKey: Self.floatKey(id)) as? [Double]).flatMap(FloatLook.init(kept:))
+    }
+
+    func keep(_ look: FloatLook, of id: String) {
+        defaults.set(look.kept, forKey: Self.floatKey(id))
+    }
+
     public func readPanelSeen() -> Date? {
         defaults.object(forKey: Self.panelSeenKey) as? Date
     }
@@ -210,6 +218,10 @@ public struct AppPlaces: Sendable {
     }
 
     private static let panelSeenKey = "grid.seen"
+
+    private static func floatKey(_ id: String) -> String {
+        "float.\(id)"
+    }
 
     private static func recentKey(_ id: String) -> String {
         "recent.\(id)"

@@ -4,6 +4,7 @@ title = "One Big Text File"
 icon = "text.page"
 detail = "Your notes, all in one place"
 size = ["large", "wide"]
+float-size = "560x600"
 keywords = ["obtf", "notes", "journal", "diary", "log", "daily", "markdown", "write", "remember", "forgot", "нотатки", "щоденник", "notas", "diario"]
 
 [on]

@@ -15,6 +15,7 @@ extension SpotsModel {
             run.afterAnswer { [weak self] in self?.float(id, isHung: isHung) }
             return
         }
+        readFloatLook(of: id)
         runs.float(id, isHung: isHung)
         if isHung { host.hang(entry) } else { host.float(entry, followsDrag: host.isMouseDown) }
     }
@@ -53,6 +54,7 @@ extension SpotsModel {
                 run(action, on: Target(entry: entry, item: item, in: .float))
                 return true
             },
+            KeyRow("p", command: true) { [self] _ in toggleFloatPeek(id) ? true : nil },
             KeyRow("escape", does: { [self] _ in land(id) }),
             KeyRow("up", command: nil, does: move(-1)),
             KeyRow("down", command: nil, does: move(1)),

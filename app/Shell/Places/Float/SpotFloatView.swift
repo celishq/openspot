@@ -37,10 +37,38 @@ struct SpotFloatView: View {
         guard entry.kind.opensSheet else {
             return CGSize(width: SpotTokens.width(columns: entry.size.columns), height: SpotTokens.height(rows: entry.size.rows))
         }
-        return SpotTokens.sheetRect(run.lines, parts: run.panel, top: .bare).size
+        return model.floatLook(of: id)?.window ?? SpotTokens.sheetRect(run.lines, parts: run.panel, top: .bare).size
     }
 
+    @ViewBuilder
     private func sheet(_ entry: SpotsModel.Entry, _ run: SpotRun, size: CGSize) -> some View {
+        if let look = model.floatLook(of: id) {
+            GeometryReader { window in
+                HStack(spacing: 0) {
+                    let width = look.showsPeek ? (window.size.width / 2).rounded() : window.size.width
+                    let isRoomy = window.size.height > SpotTokens.sheetRowsTop
+                    VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
+                        header(entry, run)
+                        if isRoomy {
+                            SpotSheetBody(panel: run.panel, host: FloatHost(model: model, run: run), size: CGSize(width: width - 2 * SpotTokens.padding, height: window.size.height - 2 * SpotTokens.padding - SpotTokens.glyph - SpotTokens.rowGap))
+                        }
+                    }
+                    .padding(SpotTokens.padding)
+                    .frame(width: width, height: window.size.height, alignment: .topLeading)
+                    if look.showsPeek, let peek = model.floatPeek(of: id) {
+                        FloatPeek(peek: peek)
+                            .frame(width: window.size.width - width, height: window.size.height)
+                    }
+                }
+            }
+            .environment(\.spotNode.variants, isHung ? [.sheet, .menubarSheet] : [.sheet])
+            .modifier(FloatSurface(dropWords: dropWords))
+        } else {
+            still(entry, run, size: size)
+        }
+    }
+
+    private func still(_ entry: SpotsModel.Entry, _ run: SpotRun, size: CGSize) -> some View {
         VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
             header(entry, run)
             SpotSheetBody(panel: run.panel, host: FloatHost(model: model, run: run))
@@ -57,6 +85,11 @@ struct SpotFloatView: View {
                 .modifier(SpotFileDragSource(items: run.list.shown, hasFiles: run.list.hasFiles, onDrop: { model.dragOut($0, of: id) }))
             SpotSheetTitle(title: run.shownState.title, subtitle: run.shownState.subtitle)
             Spacer(minLength: 0)
+            if model.floatPeek(of: id) != nil {
+                let words = model.floatLook(of: id)?.showsPeek == true ? "Close Peek" : "Peek"
+                SpotRoundButton(icon: .symbol("sidebar.right"), label: words) { model.toggleFloatPeek(id) }
+                    .help("⌘P")
+            }
             if !isHung { SpotRoundButton(icon: .symbol("xmark"), label: "Close") { model.land(id) } }
         }
     }

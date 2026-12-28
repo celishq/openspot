@@ -158,7 +158,7 @@ private struct SheetContentView: View {
     }
 
     private var sheetWordsWidth: CGFloat {
-        rect.width - SpotTokens.padding - SpotTokens.glyph - 2 * SpotTokens.wordsGap - SpotTokens.glyph - SpotTokens.padding
+        rect.width - SpotTokens.padding - SpotTokens.glyph - 2 * SpotTokens.wordsGap - SpotTokens.glyph - SpotTokens.padding - (floats ? SpotTokens.glyph + SpotTokens.rowGap : 0)
     }
 
     private var cardWordsWidth: CGFloat {
@@ -167,10 +167,20 @@ private struct SheetContentView: View {
         return max(cardWidth - SpotTokens.arrowRowInset - arrow - SpotTokens.padding - SpotTokens.glyph - SpotTokens.wordsGap, 0)
     }
 
+    private var floats: Bool {
+        !isHeld && form == nil && content.panel?.isResizable == true
+    }
+
     @ViewBuilder
     private var closeButton: some View {
         let button = SpotRoundButton(icon: .symbol("xmark"), label: "Close") {
             model.closeSheet(moving: true)
+        }
+        .overlay(alignment: .leading) {
+            if floats {
+                SpotRoundButton(icon: .symbol("macwindow.on.rectangle"), label: "Open in Float") { model.openInFloat(entry.id) }
+                    .offset(x: -SpotTokens.glyph - SpotTokens.rowGap)
+            }
         }
         if let closeShift {
             button

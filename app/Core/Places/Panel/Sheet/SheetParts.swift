@@ -55,6 +55,10 @@ public struct SheetParts: Equatable, Sendable {
         shown.compactMap(part)
     }
 
+    public var isResizable: Bool {
+        parts.contains(where: \.isMultiline)
+    }
+
     private func part(_ id: String) -> SpotPart? {
         tree.node(id)?.part
     }

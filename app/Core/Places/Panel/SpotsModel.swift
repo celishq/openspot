@@ -382,6 +382,7 @@ public final class SpotsModel {
     @ObservationIgnored public let channels: Channels
     @ObservationIgnored public let settingsBook = SettingsBook()
     @ObservationIgnored private(set) var assignedKeys = SharedKeys()
+    var floatLooks: [String: FloatLook] = [:]
     @ObservationIgnored var floatHold: FloatHold?
     @ObservationIgnored var floatCycle: Task<Void, Never>?
 

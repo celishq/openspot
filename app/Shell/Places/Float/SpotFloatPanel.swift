@@ -2,7 +2,7 @@ import AppKit
 import OpenspotCore
 import SwiftUI
 
-final class SpotFloatPanel: NSPanel {
+final class SpotFloatPanel: NSPanel, NSWindowDelegate {
     private var model: SpotsModel?
     private var id = ""
     var anchor: FloatAnchor?
@@ -37,10 +37,25 @@ final class SpotFloatPanel: NSPanel {
         }
     }
 
+    func windowDidEndLiveResize(_ notification: Notification) {
+        model?.resizeFloat(id, to: frame.size)
+    }
+
+    private func takeResizing() {
+        let isResizable = model?.floatLook(of: id) != nil
+        guard isResizable != styleMask.contains(.resizable) else { return }
+        if isResizable { styleMask.insert(.resizable) } else { styleMask.remove(.resizable) }
+        minSize = isResizable ? SpotTokens.floatMinSize : .zero
+    }
+
     func fit(_ size: CGSize) {
+        takeResizing()
         if size != frame.size {
             var next = NSRect(x: frame.minX, y: frame.maxY - size.height, width: size.width, height: size.height)
-            if let area = screen?.visibleFrame, next.minY < area.minY { next.origin.y = area.minY }
+            if let area = screen?.visibleFrame {
+                if next.minY < area.minY { next.origin.y = area.minY }
+                if isVisible, next.maxX > area.maxX { next.origin.x = max(area.minX, area.maxX - next.width) }
+            }
             setFrame(next, display: true)
         }
         if let entry = model?.card(id: id) { take(SurfaceEdge(float: entry.kind, size: entry.size)) }
@@ -56,6 +71,7 @@ final class SpotFloatPanel: NSPanel {
         panel.model = model
         panel.id = id
         panel.anchor = anchor
+        panel.delegate = panel
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.take(clear: SpotFloatView(model: model, id: id, isHung: anchor?.hangs == true) { [weak panel] in panel?.fit($0) }, hasShadow: true)
