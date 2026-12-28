@@ -3,5 +3,6 @@
 	"root": true,
 	"files": { "includes": ["src/**/*.ts", "test/**/*.ts"] },
 	"formatter": { "enabled": false },
-	"linter": { "enabled": true, "rules": { "preset": "recommended" } }
+	"linter": { "enabled": true, "rules": { "preset": "recommended" } },
+	"overrides": [{ "includes": ["src/web/draw/**", "test/web/**"], "linter": { "rules": { "style": { "noNonNullAssertion": "off" }, "suspicious": { "noAssignInExpressions": "off" } } } }]
 }

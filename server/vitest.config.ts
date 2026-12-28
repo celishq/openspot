@@ -12,7 +12,7 @@ const workers = (name: string, folder: string, include: string[]) => ({
 export default defineConfig({
   test: {
     projects: [
-      { test: { name: 'node', include: ['test/*.test.ts', 'test/{host,nostr}/**/*.test.ts'], exclude: [ACCOUNTS] } },
+      { test: { name: 'node', include: ['test/*.test.ts', 'test/{host,nostr,web}/**/*.test.ts'], exclude: [ACCOUNTS] } },
       workers('accounts', './test/host', [ACCOUNTS]),
       workers('channels', './test/channels', ['test/channels/*.test.ts']),
     ],
