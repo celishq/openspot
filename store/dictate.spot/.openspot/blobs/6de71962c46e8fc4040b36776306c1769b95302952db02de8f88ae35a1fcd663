@@ -1,0 +1,28 @@
+id = "dictate"
+main = "dictate"
+build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift sources/*.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output dictate; rm -f .arm64 .x86_64"
+title = "Dictate"
+icon = "mic"
+detail = "Type with your voice"
+stay = true
+places = ["card"]
+
+[uses]
+clipboard = "Copies what you said."
+paste = "Types what you said into your app."
+network = "Downloads its speech model from Hugging Face once, then works offline."
+timeline = "Keeps each dictation in the Timeline."
+overlay = "Shows a pill you click or drag while you speak."
+
+[actions.dictate]
+title = "Dictate"
+icon = "mic"
+
+[on]
+"openspot.sheet.open" = true
+
+[settings]
+history = { type = "bool", title = "Keep history", default = true }
+
+[authors]
+anastasiianahaiska = "e5a38e79913312af40f17334d4fec0fcdbfeee76e853d89e699f98ea9e34d7ef"
