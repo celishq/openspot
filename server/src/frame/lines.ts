@@ -1,7 +1,9 @@
 export type Field = { key: string; value: string }
 
 const read = (value: string) => value.replace(/\\(n|\\)/g, (_, kind) => (kind === 'n' ? '\n' : '\\'))
-const written = (value: unknown) => String(value).replace(/\\/g, '\\\\').replace(/\n/g, '\\n')
+
+/** A value as a line writes it, its new lines and backslashes escaped. */
+export const written = (value: unknown) => String(value).replace(/\\/g, '\\\\').replace(/\n/g, '\\n')
 
 /** The `key=value` lines of a call, each value read back from its escapes. */
 export function fieldsOf(text: string): Field[] {

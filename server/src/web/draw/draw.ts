@@ -13,11 +13,11 @@ export type Size = keyof typeof SIZES
 const CELL = lengthOf('cell')
 const COLUMN_GAP = lengthOf('column-gap')
 const ROW_GAP = lengthOf('row-gap')
-const PADDING = lengthOf('padding')
+export const PADDING = lengthOf('padding')
 const GLYPH_INSET = lengthOf('glyph-inset')
 const CONTROL_PADDING = lengthOf('control-padding')
-const LIST_ROW = lengthOf('row')
-const CARD_RADIUS = lengthOf('card-radius')
+export const LIST_ROW = lengthOf('row')
+export const CARD_RADIUS = lengthOf('card-radius')
 const PART = lengthOf('part')
 const GROUP = lengthOf('group')
 const RING_GAP = 0.012
@@ -43,14 +43,22 @@ function cardCorner(size: Size): string {
   return 2 * radius >= cardSize(size).height ? `border-radius:${px(radius)}` : `border-radius:${px(radius)};corner-shape:squircle`
 }
 
-/** Where a frame is drawn: the places and states its classes may name, and the corner of the surface around it. */
-interface Place {
+/** What draws the parts that a person can press or change, in place of their still pictures. */
+export interface Live {
+  button: (node: Node, look: Look) => string
+  field: (node: Node, look: Look) => string
+  rows: (tree: Tree, look: Look) => string
+}
+
+/** Where a frame is drawn: the places and states its classes may name, the corner of the surface around it, and what draws its controls when they work. */
+export interface Place {
   active: Set<Variant>
   radius: number
   colour?: string
+  live?: Live
 }
 
-const px = (points: number) => `${Math.round(points * 100) / 100}px`
+export const px = (points: number) => `${Math.round(points * 100) / 100}px`
 
 /** A length as CSS, in points of the panel. */
 function length(given: Length): string {
@@ -63,7 +71,7 @@ function length(given: Length): string {
 }
 
 /** The colour a tone such as good or bad gives its words. */
-const toneColour = (tone?: string) => (tone === 'good' || tone === 'warn' || tone === 'bad' ? colourOf(tone) : undefined)
+export const toneColour = (tone?: string) => (tone === 'good' || tone === 'warn' || tone === 'bad' ? colourOf(tone) : undefined)
 
 const ALIGN = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' }
 const JUSTIFY = { start: 'flex-start', center: 'center', end: 'flex-end', between: 'space-between' }
@@ -169,19 +177,19 @@ function arranged(look: Look): string[] {
   ]
 }
 
-const attrs = (classes: string[], css: string[]) => {
+export const attrs = (classes: string[], css: string[]) => {
   const names = classes.filter(Boolean).join(' ')
   const style = css.filter(Boolean).join(';')
   return `${names ? ` class="${names}"` : ''}${style ? ` style="${escaped(style)}"` : ''}`
 }
 
-const icon = (name?: string, classes = 'f-icon') => (name ? `<span class="${classes}">${iconSVG(name)}</span>` : '')
+export const icon = (name?: string, classes = 'f-icon') => (name ? `<span class="${classes}">${iconSVG(name)}</span>` : '')
 
 /** A picture: a file the site serves with the store, or an icon. */
-const picture = (name?: string) => (name?.startsWith('/store/') ? `<img src="${escaped(name)}" alt="" loading="lazy">` : icon(name))
+const picture = (name?: string, isLive = false) => (name?.startsWith('/store/') || (isLive && name?.startsWith('https://')) ? `<img src="${escaped(name)}" alt="" loading="lazy">` : icon(name))
 
 /** A title over a detail, as the app's words of a part draw them. */
-function titled(block: Block, colour?: string, size?: string): string {
+export function titled(block: Block, colour?: string, size?: string): string {
   const title = value(block, 'title') ?? (block.fields[0].key === 'text' ? value(block, 'value') : undefined)
   const detail = value(block, 'detail')
   const tone = toneColour(value(block, 'tone'))
@@ -193,7 +201,7 @@ function titled(block: Block, colour?: string, size?: string): string {
 }
 
 /** A switch drawn on or off. */
-const toggle = (on: boolean, mini: boolean) => `<span class="f-switch${on ? ' f-on' : ''}${mini ? ' f-mini' : ''}"></span>`
+export const toggle = (on: boolean, mini: boolean) => `<span class="f-switch${on ? ' f-on' : ''}${mini ? ' f-mini' : ''}"></span>`
 
 /** A number's words with its unit in the secondary ink. */
 function figure(text: string, unit?: string): string {
@@ -219,7 +227,7 @@ function ring(parts: { from: number; to: number; colour: string }[]): string {
 }
 
 /** The bars of a series, the newest at the right and full, the older ones faded. */
-function trend(points: (number | undefined)[], colour: string): string {
+export function trend(points: (number | undefined)[], colour: string): string {
   const bars = points.slice(-40).map((point, index, shown) => point === undefined ? '<i class="f-gap"></i>'
     : `<i style="height:max(${point * 100}%,3px);background:${colour};opacity:${index === shown.length - 1 ? 1 : 0.4}"></i>`).join('')
   return `<span class="f-trend">${bars}</span>`
@@ -260,7 +268,7 @@ function number(node: Node, height?: number): string {
 }
 
 /** The look of a control a part's fill or corner asks for: a tile, a chip, a strong button or a bare line. */
-function controlLook(look: Look): 'tile' | 'chip' | 'strong' | 'bare' | undefined {
+export function controlLook(look: Look): 'tile' | 'chip' | 'strong' | 'bare' | undefined {
   if (look.fill === 'accent') return 'strong'
   if (look.fill === 'tile') return 'tile'
   if (look.fill === 'transparent') return 'bare'
@@ -268,7 +276,7 @@ function controlLook(look: Look): 'tile' | 'chip' | 'strong' | 'bare' | undefine
 }
 
 /** A line of a part: an icon, a title, a detail at the far side, and a control at the end. */
-function line(block: Block, end = ''): string {
+export function line(block: Block, end = ''): string {
   const iconName = value(block, 'icon')
   const title = value(block, 'title')
   const detail = value(block, 'detail')
@@ -276,16 +284,16 @@ function line(block: Block, end = ''): string {
 }
 
 /** Whether a button is a round icon: it has an icon, no words to show and a full corner. */
-const isRound = (block: Block, look: Look) => (value(block, 'title') === undefined || look.hidesWords) && look.corner === 'full' && value(block, 'icon') !== undefined
+export const isRound = (block: Block, look: Look) => (value(block, 'title') === undefined || look.hidesWords) && look.corner === 'full' && value(block, 'icon') !== undefined
 
 /** Whether a button is a bar across its room: it has a strong or a toned fill, or it grows with no look of its own. */
-function isFilled(node: Node, look: Look): boolean {
+export function isFilled(node: Node, look: Look): boolean {
   if (node.kind !== 'button' || node.children.length || isRound(node.block, look)) return false
   return look.fill === 'accent' || toneOf(look) !== undefined || (controlLook(look) === undefined && node.style.base.grows === true)
 }
 
 /** The tone a part is filled with. */
-const toneOf = (look: Look) => (look.fill === 'good' || look.fill === 'warn' || look.fill === 'bad' ? look.fill : undefined)
+export const toneOf = (look: Look) => (look.fill === 'good' || look.fill === 'warn' || look.fill === 'bad' ? look.fill : undefined)
 
 /** How far a box of nothing but filled buttons reaches past the side padding of its card, so the bars keep one distance to every edge. */
 function reach(tree: Tree, node: Node, place: Place): number {
@@ -340,7 +348,7 @@ function choice(node: Node): string {
 }
 
 /** The look a field asks for: its variant, else its type, such as slider, tick, bool, choice or shortcut. */
-const fieldLook = (block: Block) => value(block, 'variant') ?? value(block, 'type')
+export const fieldLook = (block: Block) => value(block, 'variant') ?? value(block, 'type')
 
 /** A field: a slider, a key, a switch, a menu, or a box of text with its value or its placeholder. */
 function field(node: Node, place: Place): string {
@@ -394,8 +402,11 @@ function rows(given: Row[]): string {
 /** The natural height of a part whose content fills the room it gets, such as a number or a picture. */
 const natural: Record<string, number> = { number: LIST_ROW, series: LIST_ROW, picture: CELL, items: LIST_ROW, icon: 24 }
 
+/** The mark by which a page finds the part again when the frame changes; a still picture needs none. */
+const keyed = (node: Node, place: Place) => (place.live ? ` data-key="${escaped(node.id)}"` : '')
+
 /** One part of the tree, with the parts inside it, or nothing where its classes hide it. */
-function part(tree: Tree, node: Node, place: Place, parent: Look['arrangement'], room?: number): string {
+export function part(tree: Tree, node: Node, place: Place, parent: Look['arrangement'], room?: number): string {
   const look = resolved(node.style, place.active)
   if (look.hidden) return ''
   const colour = colourOf(value(node.block, 'color')?.split(',')[0]) ?? place.colour
@@ -408,7 +419,9 @@ function part(tree: Tree, node: Node, place: Place, parent: Look['arrangement'],
     const past = reach(tree, node, place)
     css.push(...arranged(look), 'position:relative', past ? `margin-inline:-${px(past)}` : '')
     const children = tree.stack === node.id ? node.children.filter((key) => tree.nodes.get(key)!.kind === 'box').slice(0, 1) : node.children
-    return `<div${attrs(classes, css)}>${children.map((key) => part(tree, tree.nodes.get(key)!, here, look.arrangement ?? 'column')).join('')}</div>`
+    const inside = children.map((key) => part(tree, tree.nodes.get(key)!, here, look.arrangement ?? 'column')).join('')
+    const pressed = place.live && (node.kind === 'button' || value(node.block, 'selectable') === 'true')
+    return pressed ? `<button type="button"${keyed(node, place)} data-press="${escaped(node.id)}"${attrs(classes, css)}>${inside}</button>` : `<div${keyed(node, place)}${attrs(classes, css)}>${inside}</div>`
   }
   if (natural[node.kind] !== undefined && parent !== 'grid' && !look.height && !grows(node, look) && !look.square) {
     css.push(`height:${px(natural[node.kind])}`)
@@ -427,32 +440,33 @@ function part(tree: Tree, node: Node, place: Place, parent: Look['arrangement'],
       content = icon(value(node.block, 'value') ?? value(node.block, 'icon'))
       break
     case 'picture':
-      content = `<span class="f-picture${look.width ? ' f-fits' : ''}">${picture(value(node.block, 'value') ?? value(node.block, 'icon'))}</span>`
+      content = `<span class="f-picture${look.width ? ' f-fits' : ''}">${picture(value(node.block, 'value') ?? value(node.block, 'icon'), place.live !== undefined)}</span>`
       break
     case 'button':
-      content = button(node, look)
+      content = place.live?.button(node, look) ?? button(node, look)
       break
     case 'switch':
-      content = switchPart(node, here)
+      content = place.live?.field(node, look) ?? switchPart(node, here)
       break
     case 'choice':
-      content = choice(node)
+      content = place.live?.field(node, look) ?? choice(node)
       break
     case 'field':
-      content = field(node, here)
+      content = place.live?.field(node, look) ?? field(node, here)
       break
     case 'number':
     case 'series':
       content = number(node, fixed ?? room)
       break
     case 'items':
-      content = rows(tree.rows)
+      content = place.live?.rows(tree, look) ?? rows(tree.rows)
       break
     default:
       content = ''
       classes.push('f-view')
   }
-  return `<div${attrs(classes, css)}>${content}</div>`
+  const isPressed = place.live && value(node.block, 'selectable') === 'true'
+  return isPressed ? `<button type="button"${keyed(node, place)} data-press="${escaped(node.id)}"${attrs(classes, css)}>${content}</button>` : `<div${keyed(node, place)}${attrs(classes, css)}>${content}</div>`
 }
 
 /** The padding a card gives a frame, wider at the sides but on the smallest card. */
@@ -463,7 +477,7 @@ function cardPadding(size: Size): Look['padding'] {
 }
 
 /** The root of a frame's tree laid out as its classes ask, with its own padding over that of the card. */
-function root(tree: Tree, place: Place, padding: Look['padding'], room?: number): string {
+export function root(tree: Tree, place: Place, padding: Look['padding'], room?: number): string {
   const written = resolved(tree.style, place.active)
   const look = { ...written, padding: { ...padding, ...written.padding } }
   if (look.hidden) return ''
