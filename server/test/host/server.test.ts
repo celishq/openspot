@@ -70,6 +70,43 @@ describe('a call', () => {
     expect(JSON.parse(await answer.text())).toEqual([{ n: 4, on: true, tags: ['a'], files: [], other: 'b\\c\nd', more: ['1', '2'] }, ['call', 'caller', 'limit', 'settings', 'setting']])
   })
 
+  it('refuses an input that is missing or not of its type, before the spot runs', async () => {
+    const go = vi.fn(() => 'ran')
+    const inputs = { go: {
+      amount: { type: 'number', required: true }, order: { type: 'text', required: true }, on: { type: 'bool' }, day: { type: 'date' }, size: { type: 'choice', options: ['s', 'm'] }, counts: { type: '[number]' },
+    } }
+    const worker = echo({ go }, { inputs, title: 'Echo' })
+    const ask = async (more: string) => {
+      const answer = await post(worker, '/spots/echo', `arg=go\n${more}`)
+      return [answer.status, answer.status === 200 ? await answer.text() : ((await answer.json()) as { error: string }).error]
+    }
+    expect(await ask('input.order=1\n')).toEqual([400, 'go needs amount.'])
+    expect(await ask('input.order=1\ninput.amount=\n')).toEqual([400, 'go needs amount.'])
+    expect(await ask('input.order=\ninput.amount=1\n')).toEqual([400, 'go needs order.'])
+    const given = 'input.order=1\ninput.amount=5\n'
+    expect(await ask('input.order=1\ninput.amount=abc\n')).toEqual([400, 'amount must be a number.'])
+    expect(await ask('input.order=1\ninput.amount=Infinity\n')).toEqual([400, 'amount must be a number.'])
+    expect(await ask(`${given}input.on=maybe\n`)).toEqual([400, 'on must be true or false.'])
+    expect(await ask(`${given}input.day=soon\n`)).toEqual([400, 'day must be a date, such as 2026-11-22 or 2026-11-22T09:00:00Z.'])
+    expect(await ask(`${given}input.size=xl\n`)).toEqual([400, 'size must be one of: s, m.'])
+    expect(await ask(`${given}input.counts=1\ninput.counts=x\n`)).toEqual([400, 'counts must be a number.'])
+    expect(go).not.toHaveBeenCalled()
+    expect(await ask(`${given}input.on=false\ninput.day=2026-11-22\ninput.size=m\ninput.counts=1\n`)).toEqual([200, 'ran'])
+  })
+
+  it('gives an input that is not sent its default, and checks what one spot passes to another', async () => {
+    const inputs = { go: { n: { type: 'number', default: 2 } }, add: { n: { type: 'number', required: true } } }
+    const add = vi.fn(({ n }: Record<string, unknown>) => ({ n }))
+    const worker = server(OPEN, {
+      echo: { handlers: { go: ({ n }) => String(n), pass: (_, env) => (env.other as { add: (input: object) => unknown }).add({ n: Number.NaN }) }, inputs, settings: {}, bindings: { other: 'other' }, toml: '', title: 'Echo' },
+      other: { handlers: { add }, inputs, settings: {}, bindings: {}, toml: '', title: 'Other' },
+    })
+    expect(await (await post(worker, '/spots/echo', 'arg=go\n')).text()).toBe('2')
+    const passed = await post(worker, '/spots/echo', 'arg=pass\n')
+    expect([passed.status, await passed.json()]).toEqual([400, { error: 'n must be a number.' }])
+    expect(add).not.toHaveBeenCalled()
+  })
+
   it("gives a spot its settings: the server's over the caller's over the default, and a secret only by setting.get", async () => {
     const read = (_: unknown, env: AppEnv) => env.setting.get('key')
     const declared = { step: { type: 'number', default: 1 }, city: { type: 'text', default: 'Oslo' }, repo: { type: 'text' }, key: { type: 'secret' } }

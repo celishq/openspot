@@ -29,7 +29,7 @@ export class Call {
   }
 
   /**
-   * What `word` of `spot` returns for `input`, reached by `way`; throws a refusal for one the caller may not run. The log gets each action.
+   * What `word` of `spot` returns for `input`, reached by `way`; throws a refusal for one the caller may not run, or for inputs that aren't as declared. The log gets each action.
    */
   async run(spot: Spot, word: string, input: Record<string, unknown>, way: Way): Promise<unknown> {
     if (!spot.runs(word)) return undefined
@@ -42,7 +42,7 @@ export class Call {
     }
     try {
       if (!this.home.access.allows(this.caller, spot.id, word)) throw new Refusal(`You can't run ${spot.id}.${word} on this server.`, 403)
-      const outputs = await spot.run(word, input, this.envOf(spot, way))
+      const outputs = await spot.run(word, spot.checked(word, input), this.envOf(spot, way))
       write('done')
       return outputs
     } catch (error) {

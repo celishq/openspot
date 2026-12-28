@@ -1,13 +1,13 @@
 import type { Field } from '../../frame/lines.ts'
 
-/** An input or a setting as a `spot.toml` declares it: its type, such as `number` or `[text]`, whether it must be there, and its default. */
-export type Declared = { type: string; required?: boolean; default?: unknown }
+/** An input or a setting as a `spot.toml` declares it: its type, such as `number` or `[text]`, whether it must be there, its default, the options of a choice, and its pattern. */
+export type Declared = { type: string; required?: boolean; default?: unknown; options?: string[]; pattern?: string }
 
 /** Each declared input of an action, or setting of a spot, by its name. */
 export type Types = Record<string, Declared>
 
 function oneOf(text: string, type: string): unknown {
-  if (type === 'bool') return text === 'true'
+  if (type === 'bool') return text === 'true' || (text === 'false' ? false : text)
   if (type !== 'number' && type !== 'duration') return text
   return text.trim() === '' || Number.isNaN(Number(text)) ? text : Number(text)
 }

@@ -7,8 +7,8 @@ import { servedToml } from './served-toml.ts'
 import { isTable, mapped, table } from './toml.ts'
 
 const declaredOf = (_: string, value: TomlValue): Declared => {
-  const { type, required, default: other } = isTable(value) ? value : { type: value }
-  return { type: typeof type === 'string' ? type : 'text', ...(required === true ? { required } : {}), ...(other === undefined ? {} : { default: other }) }
+  const { type, required, default: other, options, pattern } = isTable(value) ? value : { type: value }
+  return { type: typeof type === 'string' ? type : 'text', ...(required === true ? { required } : {}), ...(other === undefined ? {} : { default: other }), ...(Array.isArray(options) ? { options: options.map(String) } : {}), ...(typeof pattern === 'string' ? { pattern } : {}) }
 }
 
 /** The folder of a spot that a server runs, such as `stripe.spot`, and what its `spot.toml` says. */

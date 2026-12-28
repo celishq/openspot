@@ -1,5 +1,6 @@
 import type { Caller } from '../access/access.ts'
 import type { Field } from '../../frame/lines.ts'
+import { checkedInputs } from './inputs.ts'
 import { textsOf, type Types, typed } from './values.ts'
 
 /**
@@ -57,15 +58,24 @@ export class Spot {
 
   /** The inputs of `word` that `fields` hold, each by the type its action declares; a required list with no value is empty. */
   inputs(word: string, fields: Field[]): Record<string, unknown> {
-    const types = Object.hasOwn(this.facts.inputs, word) ? this.facts.inputs[word] : {}
+    const types = this.typesOf(word)
     const texts = textsOf(fields, 'input.')
     const empty = Object.entries(types).filter(([name, { type, required }]) => type.startsWith('[') && required && !texts.has(name)).map(([name]): [string, unknown] => [name, []])
     const given = [...texts].map(([name, each]): [string, unknown] => [name, Object.hasOwn(types, name) ? typed(each, types[name].type) : each.length === 1 ? each[0] : each])
     return Object.fromEntries([...empty, ...given])
   }
 
+  /** The `input` of `word` with its defaults; throws a refusal when it lacks a required one, or one isn't of its type. */
+  checked(word: string, input: Record<string, unknown>): Record<string, unknown> {
+    return checkedInputs(word, input, this.typesOf(word))
+  }
+
   /** What its function for `word` returns. */
   run(word: string, input: Record<string, unknown>, env: AppEnv): unknown {
     return this.handlers[word](input, env)
+  }
+
+  private typesOf(word: string): Types {
+    return Object.hasOwn(this.facts.inputs, word) ? this.facts.inputs[word] : {}
   }
 }
