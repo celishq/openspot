@@ -46,6 +46,21 @@ final class SpotBuildTests: XCTestCase {
         XCTAssertEqual(builds, 2)
     }
 
+    func testTheBuildScriptOfTheRepoSeesANewerFileThroughAPathWithDots() throws {
+        let script = Repo.root.appendingPathComponent("scripts/spot-build.sh").path
+        let spot = root.path + "/spots/../spots/cups.spot"
+        func build() throws -> Int32 {
+            try URL(fileURLWithPath: "/bin/sh").run([script, spot], environment: ["PATH": "/usr/bin:/bin"], in: root).code
+        }
+
+        XCTAssertEqual(try build(), 0)
+        XCTAssertEqual(try build(), 0)
+        XCTAssertEqual(builds, 1)
+        try age("cups.src", by: 60)
+        XCTAssertEqual(try build(), 0)
+        XCTAssertEqual(builds, 2)
+    }
+
     func testSpotBuildOfAFolderRunsItsBuild() async throws {
         let answer = try await call(["spot", "build", "spots/cups.spot"])
 

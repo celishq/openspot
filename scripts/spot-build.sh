@@ -7,7 +7,7 @@ for spot in "$@"; do
   build=$(spot_key build "$toml")
   [ -n "$build" ] || continue
   main=$(spot_key main "$toml")
-  if [ -e "$spot/$main" ] && [ -z "$(find "$spot" -type f -newer "$spot/$main" ! -path "*/.*" ! -path "$spot/tests/*" | head -n 1)" ]; then
+  if [ -e "$spot/$main" ] && [ -z "$(cd "$spot" && find . -type f -newer "$main" ! -path "*/.*" ! -path "./tests/*" | head -n 1)" ]; then
     continue
   fi
   echo "Building $spot"
