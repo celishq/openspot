@@ -5,6 +5,10 @@ import XCTest
 final class ShippedChipRowsTests: AttachmentCase {
     private let shipped = ["links", "snippets", "reminders"]
 
+    override var defaultConfig: URL? {
+        Repo.root.appendingPathComponent("app/defaults.toml")
+    }
+
     func testALinkChipOffersTheVerbsOfLinksAndReminders() async throws {
         let shown = try await rows(of: "url=https://example.com/a title=A app=com.apple.Safari", in: shipped)
 
