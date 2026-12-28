@@ -5,4 +5,4 @@ Counts down any time you type, and shows what is left in your menu bar while a t
 - **Pause or stop a timer.** Click the time in the menu bar, then Pause (`⌘1`) or Stop (`⌘2`). The largest card has both buttons.
 - **Add five minutes.** Press `⌘K` in the sheet.
 
-When a timer ends, a notification stays until you click it. Timer reads only its own timers, and sends nothing over the network.
+When a timer ends, it plays a sound, and a notification stays for 10 minutes or until you click it. Choose the sound under Notifications in its Settings. Timer reads only its own timers, and sends nothing over the network.

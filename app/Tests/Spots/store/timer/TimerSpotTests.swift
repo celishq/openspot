@@ -104,4 +104,17 @@ final class TimerSpotTests: XCTestCase {
     func testAChangeThatFailsKeepsTheTimer() throws {
         XCTAssertEqual(try kept(after: "env.isFull = true; handlers.extend(input, env).catch((error) => errors.push(error.message))"), "600,full")
     }
+
+    func testATimerThatEndsPlaysTheSoundAndStaysTenMinutes() throws {
+        let context = try context()
+        context.evaluateScript("""
+        var said
+        env.notify = async (words, options) => { said = [words, options.sound, options.timeout].join("|") }
+        env.timer = { list: async () => "" }
+        handlers.ring({ id: "tea", name: "Tea", seconds: "600", end: new Date(Date.now()).toISOString() }, env)
+        """)
+
+        XCTAssertNil(context.exception)
+        XCTAssertEqual(context.evaluateScript("said")?.toString(), "Tea is done.|default|10m")
+    }
 }

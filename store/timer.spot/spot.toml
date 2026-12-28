@@ -34,4 +34,5 @@ inputs.left = "number"
 inputs.end = "text"
 
 [settings]
+sound = {}
 presets = { type = "text", title = "Presets", description = "The timers that wait in the sheet, split by commas, such as 4m tea, 25m", icon = "list.bullet", default = "5m, 10m, 25m" }
