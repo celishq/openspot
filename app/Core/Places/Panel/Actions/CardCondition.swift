@@ -6,5 +6,6 @@ public enum CardCondition: String, CaseIterable, Sendable {
     case desktopFront = "desktop-front"
     case desktopBack = "desktop-back"
     case offFloat = "off-float"
+    case overSheet = "over-sheet"
     case running
 }

@@ -22,7 +22,7 @@ final class ActionsSpotTests: BuiltInCase {
         XCTAssertEqual(titles { $0.conditions == [.running] }, ["Stop"])
         XCTAssertEqual(titles { $0.isSearchOnly }, ["Change Icon", "Draw…", "Choose File…", "Reset Icon", "Remove from Store"])
         XCTAssertEqual(titles { $0.section == .use }, ["Stop", "Open in Float"])
-        XCTAssertEqual(titles { $0.conditions == [.offFloat] }, ["Open in Float"])
+        XCTAssertEqual(titles { $0.conditions == [.offFloat, .overSheet] }, ["Open in Float"])
         XCTAssertEqual(titles { $0.section == .away }, ["Add to Panel", "Remove from Panel", "Put on Desktop", "Move to Front", "Move to Back", "Remove from Desktop", "Move to Trash"])
         XCTAssertEqual(offers.filter { $0.action.confirm != nil }.map(\.action.confirm), ["Removing your spot from the Store."])
         XCTAssertFalse(actions.isFound)

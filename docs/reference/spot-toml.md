@@ -512,7 +512,8 @@ Words after `actions`, with commas between them, choose the cards, such as `["ac
 | `on-panel`, `off-panel`   | Only on a spot that is on the panel, or off it.             |
 | `on-desktop`, `off-desktop` | Only on a spot whose card is on the desktop, or could be.  |
 | `desktop-front`, `desktop-back` | Only on a spot whose card on the desktop is in front of the windows, or behind them. |
-| `off-float`               | Only on a spot with a sheet that isn't in a float, also while the sheet is open. |
+| `off-float`               | Only on a spot with a sheet that isn't in a float.          |
+| `over-sheet`              | Also while the sheet of the spot is open.                   |
 | `running`                 | Only while the spot has a program running in the background. |
 | `search`                  | Only when people type in the menu.                          |
 

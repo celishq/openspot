@@ -55,7 +55,7 @@ offers = ["actions on-panel, away"]
 [scripts.actions.actions.float]
 title = "Open in Float"
 close = false
-offers = ["actions off-float, use"]
+offers = ["actions off-float, over-sheet, use"]
 
 [scripts.actions.actions.desktop]
 title = "Put on Desktop"
