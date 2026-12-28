@@ -108,8 +108,8 @@ public struct SheetParts: Equatable, Sendable {
         hint(stopping: { _ in false })
     }
 
-    public func hint(escape: String = "Close", stopping isRunning: (SpotPart) -> Bool, actions: Bool = false) -> HintWords {
-        let keys = parts.compactMap { part in part.key.map { HintWords.Group(key: $0.label, words: isRunning(part) ? "Stop" : part.label) } }
+    public func hint(escape: String = "Close", stopping isRunning: (SpotPart) -> Bool, actions: Bool = false, peek: HintWords.Group? = nil) -> HintWords {
+        let keys = parts.compactMap { part in part.key.map { HintWords.Group(key: $0.label, words: isRunning(part) ? "Stop" : part.label) } } + [peek].compactMap { $0 }
         if actions { return HintWords(keys + [HintWords.Group(key: ActionMenu.key, words: "Actions")]) }
         let close = parts.contains { $0.key == ActionKey(name: "escape") } ? [] : [HintWords.Group(key: "Esc", words: escape)]
         return HintWords(keys + close)
@@ -140,6 +140,11 @@ public struct SheetParts: Equatable, Sendable {
         if let selected, order.contains(selected) { return part(selected) }
         guard takesArrows else { return nil }
         return (order.first { part($0)?.isEditable == true } ?? order.first).flatMap(part)
+    }
+
+    var peekedField: SpotItem? {
+        guard let part = selectedPart, part.isEditable, let node = tree.node(part.id), node.block.children.contains(where: BlockKind.peek.holds) else { return nil }
+        return SpotItem(block: node.block, kind: node.kind, section: nil)
     }
 
     public mutating func move(by step: Int, toEdge: Bool = false) {

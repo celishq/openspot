@@ -101,7 +101,10 @@ extension SpotsModel {
                     openMenu(on: target)
                     return menu != nil
                 },
+                peekEscapeRow,
                 KeyRow("escape", does: { [self] _ in if !stepBack() { endSession() } }),
+                peekRow,
+            ] + peekPageRows + [
                 closeRow,
                 KeyRow("up", act: scroll(-1)),
                 KeyRow("down", act: scroll(1)),

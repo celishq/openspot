@@ -10,7 +10,7 @@ extension SpotsModel {
     var peekPageRows: [KeyRow] {
         [("pageup", -1.0), ("pagedown", 1.0)].map { name, step in
             KeyRow(name) { [self] _ in
-                guard peekPane.isPeeking, let rect = peekPane.rect else { return nil }
+                guard peekPane.isPeeking, openParts?.selectedPart?.isEditable != true, let rect = peekPane.rect else { return nil }
                 scrollPeek(by: step * (rect.height - SpotTokens.peekTextFrame))
                 return true
             }
@@ -35,7 +35,7 @@ extension SpotsModel {
     }
 
     var peekedItem: SpotItem? {
-        guard openSheetID != nil, let item = target?.item, peek(of: item) != nil else { return nil }
+        guard openSheetID != nil, let item = target?.item ?? openParts?.peekedField, peek(of: item) != nil else { return nil }
         return item
     }
 

@@ -146,6 +146,8 @@ detail=postgres
 
 - `role=peek` makes the box the [peek](../show/peek.md) of its `parent`. A `parent` that names no selectable block is a
   fault of the frame.
+- A `text` field that people type in takes a peek too. `⌘P` shows it beside the sheet while they type, and it follows
+  each frame your spot prints.
 - A peek takes `text`, `number`, `picture` and `box` blocks. It's 340 points wide and up to 380 tall by default, and people
   scroll to the rest. It keeps its place when your spot prints its item again.
 - A frame holds one list at most, and a list alone gives the frame a layout.

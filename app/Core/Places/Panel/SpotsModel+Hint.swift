@@ -10,7 +10,7 @@ extension SpotsModel {
         let escape = [escapeRow.group].compactMap { $0 }
         if let parts = openParts, !parts.showsRows || parts.drawsKeys {
             let hasActions = target.flatMap(actionMenu(on:)) != nil
-            return parts.hint(escape: escapeWords, stopping: { act(of: $0) != nil }, actions: hasActions)
+            return parts.hint(escape: escapeWords, stopping: { act(of: $0) != nil }, actions: hasActions, peek: peekRow.group)
         }
         if isChipMenu, let menu {
             let run = menu.putsFirst ? HintWords.Group(key: "⌥⏎", words: ActionMenu.alwaysFirst) : menu.selectedRow.map { HintWords.Group(key: "⏎", words: menu.title(of: $0)) }

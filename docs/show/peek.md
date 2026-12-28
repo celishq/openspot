@@ -99,6 +99,26 @@ variant=markdown
 value=## Groceries\n\n- [ ] Milk\n- [x] Bread
 ```
 
+## Preview what people type
+
+Give a `text` field a peek, and `⌘P` shows it while people type. Print the sheet again after each change, and the peek
+follows:
+
+```ini
+field=note
+variant=multiline
+value=## Groceries\n\n- [ ] Milk
+
+box=note-preview
+role=peek
+parent=note
+
+text=note-words
+parent=note-preview
+variant=markdown
+value=## Groceries\n\n- [ ] Milk
+```
+
 ## Open the peek with the sheet
 
 To show the peek of the selected item as soon as the sheet opens, give the list `peek=true`:
