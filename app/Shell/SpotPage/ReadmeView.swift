@@ -8,7 +8,7 @@ struct ReadmeView: View {
     @State private var isCopied = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpotTokens.readmeBlockGap) {
+        VStack(alignment: .leading, spacing: SpotTokens.markdownBlockGap) {
             if blocks.isEmpty {
                 Text("\(name) has no readme yet.")
                     .foregroundStyle(SpotTheme.ink.opacity(SpotTheme.secondary))

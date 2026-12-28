@@ -15,7 +15,7 @@ final class FloatWindows {
         let pointer = NSEvent.mouseLocation
         let anchor = item.map(FloatAnchor.menuItem) ?? (kind == .textCursor ? TextCursor.rect().map(FloatAnchor.caret) : nil)
         if let shown = floats[entry.id] {
-            (shown as? SpotFloatPanel)?.anchor = anchor
+            (shown as? FloatPanel)?.anchor = anchor
             shown.show(at: pointer, isDragging: followsDrag)
             return
         }
@@ -41,7 +41,7 @@ final class FloatWindows {
     }
 
     private func make(_ id: String, as kind: FloatKind, at anchor: FloatAnchor?) -> any FloatFrame {
-        guard kind == .window else { return SpotFloatPanel.make(model: model, id: id, as: kind, at: anchor) }
+        guard kind == .window else { return FloatPanel.make(model: model, id: id, as: kind, at: anchor) }
         let window = FloatWindow(model: model, id: id)
         window.closed = { [model] in
             if model.runs.floating.contains(id) { model.land(id) }

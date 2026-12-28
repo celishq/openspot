@@ -2,7 +2,7 @@ import AppKit
 import OpenspotCore
 import SwiftUI
 
-final class SpotFloatPanel: NSPanel, FloatFrame {
+final class FloatPanel: NSPanel, FloatFrame {
     private var model: SpotsModel?
     private var id = ""
     var anchor: FloatAnchor?
@@ -44,8 +44,8 @@ final class SpotFloatPanel: NSPanel, FloatFrame {
         if let entry = model?.card(id: id) { take(SurfaceEdge(float: entry.kind, size: entry.size)) }
     }
 
-    static func make(model: SpotsModel, id: String, as kind: FloatKind, at anchor: FloatAnchor?) -> SpotFloatPanel {
-        let panel = SpotFloatPanel(
+    static func make(model: SpotsModel, id: String, as kind: FloatKind, at anchor: FloatAnchor?) -> FloatPanel {
+        let panel = FloatPanel(
             contentRect: NSRect(x: 0, y: 0, width: SpotTokens.panelWidth, height: SpotTokens.cell),
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
             backing: .buffered,

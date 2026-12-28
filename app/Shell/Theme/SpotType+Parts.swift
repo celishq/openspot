@@ -18,16 +18,16 @@ extension SpotType {
     static let itemGlyphShare = 0.8
     static let itemSymbolShare: CGFloat = 0.7
 
-    static let readmeGap = Font.system(size: 6)
+    static let markdownGap = Font.system(size: 6)
 
-    static var readmeStrong: Font { .system(size: bodySize, weight: .semibold) }
-    static var readmeCode: Font { .system(size: bodySize - 1, design: .monospaced) }
+    static var markdownStrong: Font { .system(size: bodySize, weight: .semibold) }
+    static var markdownCode: Font { .system(size: bodySize - 1, design: .monospaced) }
 
-    static func readmeHeading(_ level: Int) -> Font {
+    static func markdownHeading(_ level: Int) -> Font {
         switch level {
-        case 1: .system(size: bodySize + SpotTokens.readmeHeadingRise(level), weight: .bold)
-        case 2: .system(size: bodySize + SpotTokens.readmeHeadingRise(level), weight: .semibold)
-        default: readmeStrong
+        case 1: .system(size: bodySize + SpotTokens.markdownHeadingRise(level), weight: .bold)
+        case 2: .system(size: bodySize + SpotTokens.markdownHeadingRise(level), weight: .semibold)
+        default: markdownStrong
         }
     }
 

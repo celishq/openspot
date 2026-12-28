@@ -11,11 +11,11 @@ struct MarkdownText: View {
         for (index, paragraph) in paragraphs.enumerated() {
             if index > 0 {
                 var gap = AttributedString(paragraph.level == nil ? "\n\n" : "\n\n\n")
-                gap.font = SpotType.readmeGap
+                gap.font = SpotType.markdownGap
                 joined += gap
             }
             var text = paragraph.text
-            if let level = paragraph.level { text.font = SpotType.readmeHeading(level) }
+            if let level = paragraph.level { text.font = SpotType.markdownHeading(level) }
             joined += text
         }
         self.init(joined)
@@ -24,7 +24,7 @@ struct MarkdownText: View {
     init(_ text: AttributedString) {
         var styled = text
         for (intent, range) in text.runs[AttributeScopes.FoundationAttributes.InlinePresentationIntentAttribute.self] where intent?.contains(.code) == true {
-            styled[range].font = SpotType.readmeCode
+            styled[range].font = SpotType.markdownCode
         }
         for (link, range) in text.runs[AttributeScopes.FoundationAttributes.LinkAttribute.self] where link != nil {
             styled[range].foregroundColor = SpotTheme.accent.color

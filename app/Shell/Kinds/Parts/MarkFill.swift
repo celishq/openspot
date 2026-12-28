@@ -47,7 +47,7 @@ struct MarkFill: TextRenderer {
                 context.draw(run)
                 if let link, let hovered, run[Link.self] == hovered {
                     let bounds = run.typographicBounds
-                    let under = CGRect(x: bounds.rect.minX, y: bounds.origin.y + SpotTokens.readmeLinkDrop, width: bounds.width, height: SpotTokens.readmeLinkLine)
+                    let under = CGRect(x: bounds.rect.minX, y: bounds.origin.y + SpotTokens.markdownLinkDrop, width: bounds.width, height: SpotTokens.markdownLinkLine)
                     context.fill(Path(under), with: .color(link))
                 }
             }
@@ -56,7 +56,7 @@ struct MarkFill: TextRenderer {
 
     private func draw(_ rect: CGRect, in context: inout GraphicsContext) {
         let padded = rect.insetBy(dx: SpotTokens.toastKeySpace - SpotTokens.hintKeyPadding, dy: 0)
-        let path = shape == .capsule ? Capsule().path(in: padded) : SpotRoundShape(radius: SpotTokens.readmeCodeRadius).path(in: padded)
+        let path = shape == .capsule ? Capsule().path(in: padded) : SpotRoundShape(radius: SpotTokens.markdownCodeRadius).path(in: padded)
         context.fill(path, with: .color(fill))
     }
 }
