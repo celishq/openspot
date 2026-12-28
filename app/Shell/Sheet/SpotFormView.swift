@@ -108,6 +108,7 @@ struct SpotFormView: View {
             ZStack(alignment: .leading) {
                 if (draft.values[field.name] ?? "").isEmpty {
                     Text(field.placeholder ?? field.label)
+                        .lineLimit(1)
                         .foregroundStyle(SpotTheme.ink.opacity(SpotTheme.secondary))
                         .allowsHitTesting(false)
                 }

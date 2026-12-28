@@ -235,7 +235,7 @@ async function keep(input, env, tab) {
 function form(action, title, link) {
   return [
     { form: action, title },
-    { field: "url", title: "Link", value: link.url, required: true, placeholder: "example.com or example.com/search?q={query}" },
+    { field: "url", title: "Link", value: link.url, required: true, placeholder: "example.com" },
     { field: "title", title: "Name", value: link.title, placeholder: "From the page" },
     { field: "description", title: "Description", value: link.description, placeholder: "From the page" },
     { field: "folder", title: "Folder", value: link.folder, placeholder: "None" },
