@@ -1,6 +1,6 @@
 import { schnorr } from '@noble/curves/secp256k1.js'
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js'
-import { hexFrom } from './base32.ts'
+import { base32Of, hexFrom } from './base32.ts'
 import { Conversation } from './conversation.ts'
 import { eventId, type NostrEvent } from './event.ts'
 
@@ -48,6 +48,8 @@ const BECH32 = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'
 const NPUB = new RegExp(`^npub1[${BECH32}]{58}$`)
 const GENERATOR = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3]
 
+const digitsOf = (text: string) => [...text].map((char) => BECH32.indexOf(char))
+
 /** The bech32 checksum of `digits`, each of 5 bits, after the prefix npub. */
 function checksum(digits: number[]): number {
   const prefix = [...'npub'].map((char) => char.charCodeAt(0))
@@ -58,14 +60,13 @@ function checksum(digits: number[]): number {
 }
 
 /** Whether the last six characters of the npub `key` are the bech32 checksum of the rest. */
-const isChecked = (key: string) => checksum([...key.slice(5)].map((char) => BECH32.indexOf(char))) === 1
+const isChecked = (key: string) => checksum(digitsOf(key.slice(5))) === 1
 
 /** The NIP-19 npub of the hex public key `key`. */
 export function npub(key: string): string {
-  const bits = [...hexToBytes(key)].map((byte) => byte.toString(2).padStart(8, '0')).join('').padEnd(260, '0')
-  const digits = Array.from({ length: 52 }, (_, index) => Number.parseInt(bits.slice(index * 5, index * 5 + 5), 2))
-  const sum = checksum([...digits, 0, 0, 0, 0, 0, 0]) ^ 1
-  return `npub1${[...digits, ...[25, 20, 15, 10, 5, 0].map((shift) => (sum >>> shift) & 31)].map((digit) => BECH32[digit]).join('')}`
+  const text = base32Of(key, BECH32)
+  const sum = checksum([...digitsOf(text), 0, 0, 0, 0, 0, 0]) ^ 1
+  return `npub1${text}${[25, 20, 15, 10, 5, 0].map((shift) => BECH32[(sum >>> shift) & 31]).join('')}`
 }
 
 /** The hex public key of `key`, given in hex or as an NIP-19 npub; a text that is no npub, such as one with a typo, stays as it is, so it is no one's key. */
