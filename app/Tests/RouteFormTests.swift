@@ -41,6 +41,35 @@ final class RouteFormTests: PanelCase {
         XCTAssertEqual(try String(contentsOfFile: presses, encoding: .utf8), "input.minutes=45 input.openspot.route=custom ")
     }
 
+    func testAFormWhoseButtonClosesHidesThePanelAsItIsSentAndLeavesItsPage() async throws {
+        try script("asks", toml: "title = 'Asks'\n[actions.wait]", """
+        input=$(cat)
+        route=$(printf '%s\\n' "$input" | \(TestSpot.input("route")))
+        case "$1 $route" in
+          'show custom') printf 'form=wait\\ntitle=How long\\n\\nfield=minutes\\ntitle=Minutes\\n\\nbutton=wait\\ntitle=Start\\nclose=true\\n' ;;
+          'show ') printf 'item=custom\\ntitle=Custom\\naction=route push custom\\n' ;;
+          wait*) printf '%s\\n' "$input" | grep '^input\\.' | sort | tr '\\n' ' ' >> '\(presses)' ;;
+        esac
+        """)
+        await openPanel()
+        model.press("asks")
+        try await wait("the open list") { self.model.transition.phase == .open && self.titles == ["Custom"] }
+        model.runSelectedItem()
+        try await wait("the form page") { self.model.form?.draft.form.title == "How long" }
+        XCTAssertEqual(host.dismissals, 0)
+
+        model.setFormValue("45", for: "minutes")
+        model.submitForm()
+
+        XCTAssertEqual(host.dismissals, 1)
+        model.panelWillHide()
+        model.panelDidHide()
+        XCTAssertNil(model.form)
+        XCTAssertNil(model.openSheetID)
+        try await wait("the action") { ((try? String(contentsOfFile: self.presses, encoding: .utf8)) ?? "").contains("input.minutes=45") }
+        XCTAssertEqual(try String(contentsOfFile: presses, encoding: .utf8), "input.minutes=45 input.openspot.route=custom ")
+    }
+
     func testCancelOnAFormPageGoesBackToTheList() async throws {
         try await openAsks()
 

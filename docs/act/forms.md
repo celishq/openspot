@@ -97,6 +97,8 @@ button=copy
 title=Copy Command
 ```
 
+To close the panel as the form is sent, such as before a paste, add `close=true` to the button.
+
 ## Act on each change
 
 A field doesn't need a form. In a `frame=`, such as a volume slider on your card, a field runs its action as people type or

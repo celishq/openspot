@@ -77,6 +77,143 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
 
+    private func gapLink(_ url: String, in links: Spot, folder: URL) async throws -> SpotItem {
+        let list = [["id": "1", "title": "Site", "url": url]]
+        try keep(String(decoding: try JSONSerialization.data(withJSONObject: list), as: UTF8.self), of: "links", in: folder)
+        let items = try await links.items(timeout: 60).items
+        return try XCTUnwrap(items.first)
+    }
+
+    private func fill(_ button: String, _ values: [String], of item: SpotItem, in links: Spot, folder: URL) async throws -> ItemForm {
+        let action = CommandAction(id: button, title: button)
+        let (form, page) = try await pushedForm(action, of: links, item: item, in: folder)
+        var draft = FormDraft(form: form)
+        for (index, value) in values.enumerated() { draft.set(value, for: "gap-\(index)") }
+        _ = try await links.submit(action, item: nil, draft: draft, page: page, timeout: 60)
+        return form
+    }
+
+    func testALinkWithGapsAsksForEachOnceThenOpensWithEachValueEncoded() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            let item = try await self.gapLink("https://github.com/{repo}/issues?q={Query}&again={query}", in: links, folder: folder)
+            XCTAssertEqual(item.placeholder, "Repo")
+            XCTAssertEqual(item.after, .done)
+            XCTAssertEqual(item.act?.word, "fill")
+
+            let form = try await self.fill("fill", ["a/b", "x & y/z"], of: item, in: links, folder: folder)
+
+            XCTAssertEqual(form.fields.map(\.label), ["Repo", "Query"])
+            XCTAssertEqual(form.save, "Open")
+            XCTAssertTrue(form.closes)
+            XCTAssertEqual(try self.read("opened", in: folder), "https://github.com/a/b/issues?q=x%20%26%20y%2Fz&again=x%20%26%20y%2Fz\n")
+        }
+    }
+
+    func testTypedTextFillsTheFirstGapAndTheFormAsksForTheRest() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            var item = try await self.gapLink("https://a.test/?q={query}", in: links, folder: folder)
+            try await links.perform("fill", input: "input.openspot.item=1\ninput.openspot.text=open spot\n", timeout: 60)
+            XCTAssertEqual(try self.read("opened", in: folder), "https://a.test/?q=open%20spot\n")
+            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("routes").path))
+
+            item = try await self.gapLink("https://a.test/{one}/{two}", in: links, folder: folder)
+            let form = try await self.pushedForm(CommandAction(id: "fill", title: ""), of: links, item: item, input: "input.openspot.text=first\n", in: folder).form
+            XCTAssertEqual(form.fields.map(\.value), ["first", nil])
+        }
+    }
+
+    func testADateAndTheClipboardFillThemselves() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            let item = try await self.gapLink("https://a.test/{date}?q={clipboard}", in: links, folder: folder)
+            XCTAssertNil(item.placeholder)
+            XCTAssertEqual(item.after, .close)
+            try "".write(to: folder.appendingPathComponent("clipboard"), atomically: true, encoding: .utf8)
+            do {
+                try await links.perform("fill", input: "input.openspot.item=1\n", timeout: 60)
+                XCTFail("an empty clipboard filled a gap")
+            } catch let error as SpotError {
+                XCTAssertEqual(error.reason, "Copy some text first, since this link takes it from the clipboard.")
+            }
+            try "a b".write(to: folder.appendingPathComponent("clipboard"), atomically: true, encoding: .utf8)
+
+            try await links.perform("fill", input: "input.openspot.item=1\n", timeout: 60)
+
+            let opened = try self.read("opened", in: folder)
+            XCTAssertNotNil(opened.range(of: #"^https://a\.test/\d{4}-\d\d-\d\d\?q=a%20b\n$"#, options: .regularExpression), opened)
+        }
+    }
+
+    func testAGapInTheSiteTakesAPortOrAWholeAddress() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            for (url, text, opened) in [("http://{host}/admin", "localhost:3000", "http://localhost:3000/admin"), ("https://{page}", "https://a.test/b?c=d", "https://a.test/b?c=d")] {
+                _ = try await self.gapLink(url, in: links, folder: folder)
+                try await links.perform("fill", input: "input.openspot.item=1\ninput.openspot.text=\(text)\n", timeout: 60)
+                XCTAssertEqual(try self.read("opened", in: folder), opened + "\n")
+            }
+        }
+    }
+
+    func testCopyFillsTheGapsToo() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            let item = try await self.gapLink("~/Projects/{name}", in: links, folder: folder)
+            XCTAssertEqual(item.hides, ["reveal", "ask"])
+
+            let form = try await self.fill("copy", ["my app"], of: item, in: links, folder: folder)
+
+            XCTAssertEqual(form.save, "Copy")
+            XCTAssertEqual(try self.read("clipboard", in: folder), "~/Projects/my app")
+        }
+    }
+
+    func testANewLinkWithGapsIsNamedByItsSiteAndReadsOnlyTheSite() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            try await links.perform("add", input: "input.url=pages.test/find?q={my query}\n", timeout: 60)
+            try await links.perform("add", input: "input.url=https://{team}.slack.com/x\n", timeout: 60)
+
+            let saved = try await links.items(timeout: 60).items.suffix(2)
+            XCTAssertEqual(saved.map(\.title), ["Pages", "Slack"])
+            XCTAssertEqual(saved.map(\.subtitle), ["pages.test/find?q={my query}", "{team}.slack.com/x"])
+            XCTAssertEqual(try self.read("fetched", in: folder), "https://pages.test\n")
+        }
+    }
+
+    func testASavedSearchAsksEachTimeOnceItsActionIsPressed() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            try self.keep(#"[{"id":"1","title":"Shop: Big Cats","url":"https://shop.test/find?page=1&q=big+cats&sort=new#top","description":"Results for big cats"},{"id":"2","title":"My search","url":"https://a.test/?query=a"},{"id":"3","title":"Page","url":"https://a.test/?id=q"},{"id":"4","title":"Empty","url":"https://a.test/?q="}]"#, of: "links", in: folder)
+            let before = try await links.items(timeout: 60).items
+            XCTAssertEqual(before.map(\.hides), [["reveal"], ["reveal"], ["reveal", "ask"], ["reveal", "ask"]])
+
+            for id in ["1", "2"] { try await links.perform("ask", input: "input.openspot.item=\(id)\n", timeout: 60) }
+
+            let after = try await links.items(timeout: 60).items
+            XCTAssertEqual(after.prefix(2).map(\.title), ["Shop", "My search"])
+            XCTAssertEqual(after.first?.subtitle, "shop.test/find?page=1&q={query}&sort=new#top")
+            XCTAssertEqual(after.prefix(2).map(\.placeholder), ["Query", "Query"])
+            XCTAssertEqual(after.first?.hides, ["reveal", "ask"])
+        }
+    }
+
+    func testTextHandedOverShowsOnlyTheLinksThatTakeIt() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            try self.keep(#"[{"id":"1","title":"Plain","url":"https://a.test"},{"id":"2","title":"One","url":"https://a.test/?q={q}"},{"id":"3","title":"Two","url":"https://a.test/{a}/{b}"}]"#, of: "links", in: folder)
+
+            let frame = try await Self.answer(of: links, "show", input: "input.text=hello\n")
+
+            XCTAssertEqual(frame.items.map(\.title), ["One", "Two"])
+            XCTAssertEqual(frame.items.map(\.after), [.done, .done])
+            try await links.perform("fill", input: "input.openspot.item=2\ninput.text=hello\n", timeout: 60)
+            XCTAssertEqual(try self.read("opened", in: folder), "https://a.test/?q=hello\n")
+        }
+    }
+
     func testNewTakesTheTextOfASlashCommandAsItsLink() async throws {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
@@ -111,7 +248,7 @@ final class LinksSpotTests: RepoSpotsCase {
             XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title New link\nroute back\n")
             XCTAssertEqual(try self.read("selected", in: folder), item.run + "\n")
             XCTAssertEqual(item.subtitle, "github.com/a/b")
-            XCTAssertEqual(item.hides, ["reveal"])
+            XCTAssertEqual(item.hides, ["reveal", "ask"])
 
             try await links.perform("press", input: "input.openspot.item=\(item.run)\n", timeout: 60)
             XCTAssertEqual(try self.read("opened", in: folder), "https://github.com/a/b\n")
@@ -228,7 +365,7 @@ final class LinksSpotTests: RepoSpotsCase {
 
             XCTAssertEqual(item?.title, "Mine")
             XCTAssertEqual(item?.subtitle, "What it is")
-            XCTAssertEqual(all.map(\.title), ["Downloads", "Documents", "Mine", "Site: Another"])
+            XCTAssertEqual(all.map(\.title), ["Downloads", "Documents", "Google", "GitHub", "Mine", "Site: Another"])
             XCTAssertEqual(selected[0], selected[1])
         }
     }
@@ -248,8 +385,8 @@ final class LinksSpotTests: RepoSpotsCase {
             let kept = try await links.items(timeout: 60).items
 
             XCTAssertEqual(said, "out=\nadded=4\nskipped=4\n")
-            XCTAssertEqual(items.map(\.title), ["Downloads", "Documents", "Loose", "Cloudflare", "Stripe: Refunds", "Pages"])
-            XCTAssertEqual(items.map(\.section), [nil, nil, nil, "Favorites", "Work", "Work"])
+            XCTAssertEqual(items.map(\.title), ["Downloads", "Documents", "Google", "GitHub", "Loose", "Cloudflare", "Stripe: Refunds", "Pages"])
+            XCTAssertEqual(items.map(\.section), [nil, nil, nil, nil, nil, "Favorites", "Work", "Work"])
             XCTAssertEqual(items.last?.subtitle, "Keeps every page you write")
             XCTAssertTrue(items.last?.keywords.contains("Work") == true)
             XCTAssertEqual(again, "out=\nadded=0\nskipped=8\n")
@@ -362,10 +499,14 @@ final class LinksSpotTests: RepoSpotsCase {
 
             XCTAssertTrue(frame.hotkeys)
 
-            XCTAssertEqual(items.map(\.title), ["Downloads", "Documents"])
+            XCTAssertEqual(items.map(\.title), ["Downloads", "Documents", "Google", "GitHub"])
             XCTAssertEqual(items.first?.subtitle, "~/Downloads")
             XCTAssertEqual(items.first?.iconFile, "~/Downloads")
-            XCTAssertNil(items.first?.hides)
+            XCTAssertEqual(items.first?.hides, ["ask"])
+            XCTAssertEqual(items.last?.placeholder, "Query")
+            XCTAssertEqual(items.last?.subtitle, "github.com/search?q={query}")
+            try await links.perform("fill", input: "input.openspot.item=google\ninput.openspot.text=big cats\n", timeout: 60)
+            XCTAssertEqual(try self.read("opened", in: folder), "https://www.google.com/search?q=big%20cats\n")
         }
     }
 
@@ -381,7 +522,7 @@ final class LinksSpotTests: RepoSpotsCase {
             _ = try await (first, second)
 
             let left = try await links.items(timeout: 60).items
-            XCTAssertEqual(left.map(\.title), [])
+            XCTAssertEqual(left.map(\.title), ["Google", "GitHub"])
         }
     }
 
@@ -396,7 +537,7 @@ final class LinksSpotTests: RepoSpotsCase {
             _ = try await (first, second)
 
             let kept = try await links.items(timeout: 60).items
-            XCTAssertEqual(kept.map(\.title), ["Loads", "Documents", "Site"])
+            XCTAssertEqual(kept.map(\.title), ["Loads", "Documents", "Google", "GitHub", "Site"])
         }
     }
 
@@ -416,7 +557,7 @@ final class LinksSpotTests: RepoSpotsCase {
             }
 
             let left = try await links.items(timeout: 60).items
-            XCTAssertEqual(left.map(\.title), ["Downloads", "Documents"])
+            XCTAssertEqual(left.map(\.title), ["Downloads", "Documents", "Google", "GitHub"])
         }
     }
 

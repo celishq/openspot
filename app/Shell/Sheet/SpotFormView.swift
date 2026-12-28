@@ -85,6 +85,7 @@ struct SpotFormView: View {
             focus = next
         }
         .onChange(of: focus) { _, name in
+            if name != nil { DispatchQueue.main.async { FieldCaret.shared.makeRoom(in: NSApp.keyWindow) } }
             if name.map(FormStop.field) != focused, name != nil || typed(focused?.field) != nil { onFocus(name) }
         }
     }
@@ -108,6 +109,7 @@ struct SpotFormView: View {
             ZStack(alignment: .leading) {
                 if (draft.values[field.name] ?? "").isEmpty {
                     Text(field.placeholder ?? field.label)
+                        .lineLimit(1)
                         .foregroundStyle(SpotTheme.ink.opacity(SpotTheme.secondary))
                         .allowsHitTesting(false)
                 }

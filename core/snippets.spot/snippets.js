@@ -29,6 +29,57 @@ async function find(env, id) {
   return snippet
 }
 
+/** The gaps of a snippet, or none when its switch is off. */
+const gaps = ({ content, fills }) => openspot.gaps(fills ? content : "")
+const asked = (snippet) => gaps(snippet).asked
+const label = (name) => name.charAt(0).toUpperCase() + name.slice(1)
+const today = () => new Date().toLocaleDateString(undefined, { dateStyle: "long" })
+
+/** What a page that asks for the gaps of a snippet was opened with. */
+function filling(input) {
+  const [, rest] = (input["openspot.route"] || "").match(/^fill:(.*)$/s) || []
+  return rest ? JSON.parse(rest) : undefined
+}
+
+/** The text that comes with a press, from the search or from what the person handed over. */
+const typed = (input) => input["openspot.text"] ?? input.text ?? ""
+
+/** The text of a snippet with each gap filled, or nothing when a value is missing. */
+async function filled(input, env, snippet) {
+  const names = gaps(snippet).names.map((name) => name.toLowerCase())
+  if (!names.length) return snippet.content
+  const values = new Map(asked(snippet).map((name, index) => [name.toLowerCase(), input[`gap-${index}`] || (index ? "" : typed(input))]))
+  if ([...values.values()].some((value) => !value)) return undefined
+  if (names.includes("date")) values.set("date", today())
+  if (names.includes("clipboard")) values.set("clipboard", await copied(env))
+  return gaps(snippet).fill((name) => values.get(name))
+}
+
+async function copied(env) {
+  const text = await env.clipboard.read()
+  if (!text.trim()) throw new Error("Copy some text first, since this snippet takes it from the clipboard.")
+  return text
+}
+
+/** Runs `use` on the text of a snippet, or first opens a page that asks for its gaps and calls `action` with them. */
+async function complete(input, env, action, use) {
+  const snippet = await find(env, filling(input)?.id || input["openspot.item"])
+  const text = await filled(input, env, snippet)
+  if (text !== undefined) return use(text)
+  await env.route.push(`fill:${JSON.stringify({ action, id: snippet.id, text: typed(input) })}`, { title: snippet.title })
+}
+
+function copy(input, env) {
+  return complete(input, env, "fill", async (text) => {
+    await env.clipboard.copy(undefined, { stdin: text })
+    await env.notify("Copied")
+  })
+}
+
+function paste(input, env) {
+  return complete(input, env, "paste", (text) => env.clipboard.paste(undefined, { text }))
+}
+
 /** The first line with words, cut to 40 characters, which names a snippet with no name of its own. */
 function firstLine(text) {
   const line = text.split("\n").find((line) => line.trim()) || ""
@@ -46,9 +97,9 @@ async function finish(input, env, id) {
   await env.select(id)
 }
 
-async function keep(input, env, title, content) {
+async function keep(input, env, title, content, fills) {
   const id = newID()
-  await change(env, (snippets) => [...snippets, { id, title: title || firstLine(content), content }])
+  await change(env, (snippets) => [...snippets, { id, title: title || firstLine(content), content, fills }])
   await finish(input, env, id)
 }
 
@@ -57,18 +108,43 @@ function form(action, title, snippet) {
     { form: action, title },
     { field: "content", title: "Text", variant: "multiline", value: snippet.content, required: true },
     { field: "title", title: "Name", value: snippet.title },
+    { field: "fills", title: "Fill in {gaps}", type: "bool", value: snippet.fills === true },
   ]
 }
 
-function row({ id, title, content }) {
-  return { item: id, title, detail: start(content), text: content }
+/** How a snippet with gaps differs from the others. One that may ask keeps the panel open until its press is done. */
+function gapKeys(snippet) {
+  const [name] = asked(snippet)
+  return gaps(snippet).names.length ? { action: "fill", close: name && "done", placeholder: name && label(name) } : {}
 }
+
+function row(snippet) {
+  const { id, title, content } = snippet
+  return { item: id, title, detail: start(content), text: content, ...gapKeys(snippet) }
+}
+
+/** Asks for each value that a snippet needs. */
+function gapForm(snippet, { action, text }) {
+  const fields = asked(snippet).map((name, index) => ({ field: `gap-${index}`, title: label(name), value: index ? "" : text, required: true }))
+  return [{ form: action, title: snippet.title }, ...fields, { button: action, title: action === "fill" ? "Copy" : "Paste", close: true }]
+}
+
+/** The snippets that take a text the person handed over. */
+async function takers(env) {
+  const snippets = (await load(env)).filter((snippet) => asked(snippet).length)
+  if (!snippets.length) return [{ text: "none", value: "No snippet takes text yet. Put a {gap} in one, and turn on Fill in {gaps}." }]
+  return [{ box: "list", role: "list", hotkeys: true, children: snippets.map(row) }, ...copies]
+}
+
+const copies = [
+  { button: "press", title: "Copy", scope: "item" },
+  { button: "paste", title: "Paste", shortcut: "cmd+return", scope: "item" },
+]
 
 async function list(env) {
   return [
     { box: "list", role: "list", hotkeys: true, new: "new", reorder: "move", children: (await load(env)).map(row) },
-    { button: "press", title: "Copy", scope: "item" },
-    { button: "paste", title: "Paste", shortcut: "cmd+return", scope: "item" },
+    ...copies,
     { button: "edit", title: "Edit", shortcut: "cmd+e", scope: "item", close: false },
     { button: "delete", title: "Delete", shortcut: "cmd+backspace", scope: "item", confirm: "Deleting the snippet.", close: false },
     { button: "new", title: "New snippet", shortcut: "cmd+n", scope: "spot", close: false, placeholder: "Text to keep" },
@@ -80,34 +156,31 @@ export default {
     const [, page, rest] = (input["openspot.route"] || "").match(/^(new|edit):(.*)$/s) || []
     if (page === "new") return form("new", "New snippet", JSON.parse(rest))
     if (page === "edit") return form("edit", "Edit snippet", await find(env, rest))
-    return list(env)
+    const asking = filling(input)
+    if (asking) return gapForm(await find(env, asking.id), asking)
+    return input.text ? takers(env) : list(env)
   },
 
-  async press(input, env) {
-    await env.clipboard.copy(undefined, { stdin: (await find(env, input["openspot.item"])).content })
-    await env.notify("Copied")
-  },
-
-  async paste(input, env) {
-    await env.clipboard.paste(undefined, { text: (await find(env, input["openspot.item"])).content })
-  },
+  press: copy,
+  fill: copy,
+  paste,
 
   async new(input, env) {
-    const { title, content = "" } = input
-    if (title !== undefined && content) return keep(input, env, title, content)
-    await env.route.push(`new:${JSON.stringify({ title, content })}`, { title: "New snippet" })
+    const { title, content = "", fills } = input
+    if (title !== undefined && content) return keep(input, env, title, content, fills === true)
+    await env.route.push(`new:${JSON.stringify({ title, content, fills: fills !== false })}`, { title: "New snippet" })
   },
 
   /** Keeps a text that another spot or app hands over. */
   async save(input, env) {
-    if (input.text.trim()) await keep(input, env, "", input.text)
+    if (input.text.trim()) await keep(input, env, "", input.text, false)
   },
 
   async edit(input, env) {
-    const { title = "", content = "" } = input
+    const { title = "", content = "", fills } = input
     if (!title && !content) return env.route.push(`edit:${input["openspot.item"]}`, { title: "Edit snippet" })
     const id = (input["openspot.route"] || "").replace(/^edit:/, "") || input["openspot.item"]
-    const changed = { title: title || firstLine(content), content }
+    const changed = { title: title || firstLine(content), content, ...(fills === undefined ? {} : { fills }) }
     await change(env, (snippets) => snippets.map((snippet) => (snippet.id === id ? { ...snippet, ...changed } : snippet)))
     await finish(input, env, id)
   },

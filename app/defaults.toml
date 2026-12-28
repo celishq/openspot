@@ -157,5 +157,5 @@ search = false
 [action-order]
 file = ["openspot/things.file", "openspot/things.reveal", "openspot/things.path", "openspot/things.open", "openspot/things.paste", "*"]
 link = ["openspot/things.url", "openspot/things.link", "*"]
-text = ["openspot/things.copy", "*"]
+text = ["openspot/things.copy", "*", "links.open-with", "snippets.fill-with"]
 color = ["openspot/things.copy", "*"]

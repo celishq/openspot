@@ -73,6 +73,11 @@ When your answers are the items your spot already shows, such as a list of bookm
 places = ["card", "search"]
 ```
 
+## Take text after an item's name
+
+To let people type `docs open panel` and run your item Docs with "open panel", give the item a `placeholder`; see
+[An item that takes text](../reference/blocks.md#an-item-that-takes-text).
+
 ## See also
 
 - [`[on]`](../reference/spot-toml.md#on) says which words a command may take.

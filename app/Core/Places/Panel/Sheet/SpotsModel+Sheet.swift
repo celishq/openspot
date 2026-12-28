@@ -172,7 +172,7 @@ extension SpotsModel {
         attachments.end.cancel()
         if !shakes.isEmpty { shakes = [:] }
         noteMiss()
-        finishPick()
+        finishClosing()
         for entry in entries where entry.spot.answersSearch { runsByID[entry.id]?.answer("") }
         runs.panelClosed(keepsAnswers: sessions.park.isParked)
         if isFirstLaunch, !isWarming { isFirstLaunch = false }
@@ -359,10 +359,10 @@ extension SpotsModel {
         pick(item, of: entry)
     }
 
-    public func finishPick() {
-        guard let pick = closingPick else { return }
-        closingPick = nil
-        remember(pick.item, of: pick.entry)
+    func finishClosing() {
+        guard let closing = sheetClosing else { return }
+        if case .pick(let item, let entry) = closing { remember(item, of: entry) }
+        sheetClosing = nil
         closeSheet(moving: false)
     }
 
@@ -402,18 +402,21 @@ extension SpotsModel {
                 }
             }
             if press.closes, action == nil, entry.spot.takesHandlers, let run = runsByID[entry.id] {
-                return close(on: press, picking: (item, entry)) { run.pick(item, as: press) }
+                return close(on: press, closing: .pick(item, of: entry)) { run.pick(item, as: press) }
             }
-            close(on: press, picking: (item, entry)) {}
+            close(on: press, closing: .pick(item, of: entry)) {}
             if let action {
                 perform(action, on: Target(entry: entry, item: item))
             } else if entry.spot.takesHandlers, let run = runsByID[entry.id] {
                 let wait = waitLine.start(item.wait, or: "Loading", on: item.run)
+                let end = end(of: press)
                 run.pick(item) { [weak self] answer in
                     guard let self else { return }
                     waitLine.end(wait)
+                    if answer == .done { return close(at: end, closing: .pick(item, of: entry)) }
+                    if press.closesWhenDone, answer != .stopped { remember(item, of: entry) }
                     guard case .form(let form) = answer else { return }
-                    let press = CommandAction(id: ScriptEntry.press.name, title: item.title, wait: item.wait)
+                    let press = CommandAction(id: ScriptEntry.press.name, title: item.title, after: press.closesWhenDone ? .close : .stay, wait: item.wait)
                     switch place {
                     case .float: showInPanel(form, of: press, on: Target(entry: entry, item: item))
                     case .panel: if isShown { show(.form(form), of: press, on: Target(entry: entry, item: item), prefill: "") }

@@ -45,7 +45,7 @@ extension SpotRun {
             perform(act)
             return answered(.done)
         }
-        press(picking(item), then: answered)
+        press(picking(item), untilDone: item.after == .done, then: answered)
     }
 
     func perform(_ act: BlockAct) {
@@ -72,25 +72,25 @@ extension SpotRun {
     }
 
     public func answer(to action: CommandAction, item: SpotItem?) async -> CallAnswer {
-        await answer(toPress: acting(action, item: item))
+        await answer(toPress: acting(action, item: item), untilDone: Press(action, on: item).closesWhenDone)
     }
 
-    func answer(toPress message: Message) async -> CallAnswer {
+    func answer(toPress message: Message, untilDone: Bool = false) async -> CallAnswer {
         await withCheckedContinuation { waiting in
-            press(message) { waiting.resume(returning: $0) }
+            press(message, untilDone: untilDone) { waiting.resume(returning: $0) }
         }
     }
 
-    func press(_ message: Message, then answered: @escaping @MainActor (CallAnswer) -> Void) {
+    func press(_ message: Message, untilDone: Bool = false, then answered: @escaping @MainActor (CallAnswer) -> Void) {
         let key = Self.key(of: message)
         if let running = running(key) {
             pressAgain(running)
             return answered(.stopped)
         }
         expireAnswer()
-        let first = FirstFrame { answered((try? $0.get()) ?? .stopped) }
-        if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) {
-            first.end(.stopped)
+        send(message, key: key, untilDone: untilDone) { [weak self] first in
+            if case .failure(let error) = first { self?.fail(error) }
+            answered((try? first.get()) ?? .stopped)
         }
     }
 

@@ -203,7 +203,8 @@ An `item` is one entry of a list. A press runs `press`, or its `action`.
 | `app`         | a bundle ID                                          | none    | The app the value came from.          |
 | `action`      | a word or a command                                  | `press` | What a press runs; see [below](#what-a-press-runs). |
 | `wait`        | text                                                 | Loading…, after a moment | What it says while its press waits, such as Reading the page. When the press closed the panel, a toast says it after 3 seconds. |
-| `close`       | bool                                                 | `true`  | A press closes the panel at once. `false` keeps it open, and runs `show` again. A press that shows a [form](../act/forms.md) or pushes a page needs it. |
+| `close`       | bool or `done`                                       | `true`  | A press closes the panel at once. `false` keeps it open, and runs `show` again. `done` closes it when the press is done, unless it shows a [form](../act/forms.md) or pushes a page, and also holds for each button of the item that closes the panel. A press that shows a form or pushes a page needs `false` or `done`. |
+| `placeholder` | text                                                 | none    | The name of the text it takes, such as Query. With it, [text after its name](#an-item-that-takes-text) in the search goes to its press. |
 | `selectable`  | bool                                                 | `true`  | `false` keeps it from being [selected](#selected-blocks). An item of a [guide](#boxes) never is. |
 | `selected`    | bool                                                 | `false` | `true` selects it, in place of the first item, when the list opens with no words typed. |
 | `data.<key>`  | text                                                 | none    | Your own key, which a press sends back. |
@@ -237,6 +238,26 @@ With no peek of its own, an item's peek shows its whole `text`, the link and hos
 `file`, or the colour of `icon=#rrggbb`, with `title` and `detail` under it, on up to five lines each for a `url`
 and on one line each for the others. A `.mov`, `.mp4` or `.m4v` plays muted on a loop once the peek is open, and `⌘K`
 pauses it.
+
+### An item that takes text
+
+An item with a `placeholder` in the search takes the words typed after its name or its alias. Here, `docs open panel` shows
+Docs with "open panel", and Return runs `open` with the item and `input.openspot.text=open panel`:
+
+```ini
+item=docs
+title=Docs
+action=open
+placeholder=Query
+close=done
+```
+
+- An alias goes first. A name goes below each item that matches all the words.
+- The words before the text are whole words from the start of the title. Words that all start a word of the title are its
+  name, not text.
+- With no text after the name, a press sends no `text`, so your spot can ask for it in a [form](../act/forms.md). With
+  `close=done`, the panel then stays open for the form, and closes after a press that needs none.
+- An item whose `action` is a command of Openspot takes no text.
 
 ### What a press runs
 
@@ -419,7 +440,8 @@ confirm=Clearing all.
   layout. Anywhere else, it draws where the layout puts it.
 - `button=press` names Return, with its `title` in the footer, or Return of the item or number its `parent` names.
 - In a `form=`, a button whose id is the form's action gives Save its `title`, such as `Copy Command`. `⌘` Return still
-  sends the form.
+  sends the form. With `close=true`, the panel closes as the form is sent, so a paste goes to the app in front. The action
+  then can't answer with a form.
 - With `confirm`, the action gets the values the button had at the press, also when a new frame changes them during the
   wait.
 - A button whose `parent` is a button is an action of its submenu. A button with children opens it and runs nothing.

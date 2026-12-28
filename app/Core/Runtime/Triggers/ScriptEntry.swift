@@ -6,7 +6,7 @@ public struct ScriptEntry: Equatable, Sendable {
     private static let value = Manifest.Parameter(name: "openspot.value", type: text, isRequired: false)
 
     public static let show = ScriptEntry(name: "show", inputs: [.init(name: "openspot.event", type: ValueType(.choice), isRequired: false, options: ShowEvent.options)])
-    static let press = ScriptEntry(name: "press", inputs: [.init(name: "openspot.item", type: text)])
+    static let press = ScriptEntry(name: "press", inputs: [.init(name: "openspot.item", type: text), .init(name: SpotItem.textInput, type: text, isRequired: false)])
     static let command = ScriptEntry(name: "command", inputs: [.init(name: "openspot.name", type: text), .init(name: "openspot.text", type: text)])
     static let search = ScriptEntry(name: "search", inputs: [.init(name: "openspot.query", type: text), alt])
     static let every = ScriptEntry(name: "every", inputs: [])

@@ -116,7 +116,7 @@ extension SpotsModel {
     func afterUndo(of action: CommandAction, on target: Target, _ start: @escaping @MainActor () -> Void) {
         guard let words = action.confirm else { return start() }
         closeMenu()
-        hidePanel(after: action.after)
+        hidePanel(after: Press(action, on: target.item).after)
         guard action.key == .remove, let row = target.item?.run, let run = runsByID[target.entry.id] else { return wait(words, of: target.entry.id, start) }
         run.list.leave(run: row)
         wait(words, of: target.entry.id, undo: { [weak self, weak run] in self?.asOnePress { run?.list.comeBack(run: row) } }) { [weak run] in
@@ -177,7 +177,7 @@ extension SpotsModel {
             let press = Press(action)
             close(on: press, shutsHub: true) { runsByID[target.entry.id]?.pressKey(command, as: press) }
         } else {
-            let press = Press(action)
+            let press = Press(action, on: target.item)
             guard target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] else {
                 if press.closes, let item = target.item { return pick(item, of: target.entry, action: action) }
                 hidePanel(after: press.after)
@@ -202,11 +202,13 @@ extension SpotsModel {
             return
         }
         let wait = waitLine.start(action.wait, or: "Loading", on: target.item?.run)
+        let end = end(of: Press(action, on: target.item))
         Task { [weak self] in
             let answer = await run.answer(to: action, item: target.item)
             self?.waitLine.end(wait)
-            guard case .form(let form) = answer, let self, isShown else { return }
-            show(.form(form), of: action, on: target, prefill: "")
+            guard let self, isShown else { return }
+            if case .form(let form) = answer { return show(.form(form), of: action, on: target, prefill: "") }
+            if answer == .done { close(at: end) }
         }
     }
 
@@ -366,6 +368,9 @@ extension SpotsModel {
     func send(_ form: FormSession, _ draft: FormDraft) {
         if case .secret(let key) = form.action.kind { return keepSecret(key, form, draft) }
         if case .option(let key) = form.action.kind { return keepOption(key, form, draft) }
+        if draft.form.closes, let run = runsByID[form.entry.id] {
+            return close(on: Press(after: .close), closing: .form) { run.submitClosing(form.action, item: form.item, draft: draft) }
+        }
         formPane.saving = "\(draft.form.wait ?? form.action.wait ?? "Saving")…"
         Task {
             defer { formPane.saving = nil }

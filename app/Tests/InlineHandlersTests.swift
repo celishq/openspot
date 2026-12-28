@@ -399,4 +399,20 @@ final class InlineHandlersTests: SpotRunsCase {
 
         XCTAssertEqual(Frame(text: text).outputs, [.init(key: "log", value: "0 no 2 of 3")], text)
     }
+
+    func testGapsReadsEachNameOnceAndFillsEachPlace() async throws {
+        try inline("gaps", toml: "[actions.read]\noutputs.log = 'text'", """
+        export default {
+          async read() {
+            const gaps = openspot.gaps("{Name}/{date}?{name}&{my key}{1}{ x}")
+            const filled = gaps.fill((name, before) => `<${name} ${before.length}>`)
+            return { log: [gaps.names.join(), gaps.asked.join(), filled, openspot.gaps("{a}").fill(() => "$&")].join(" | ") }
+          },
+        }
+        """)
+
+        let text = try await runs.answer(of: try spot("gaps"), "read", input: "", limit: 60)
+
+        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "log", value: "Name,date,my key | Name,my key | <name 0>/<date 7>?<name 14>&<my key 21>{1}{ x} | $&")], text)
+    }
 }

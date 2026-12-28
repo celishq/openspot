@@ -28,6 +28,7 @@ Openspot
 | sheet       | What a card opens in the panel's place. A sheet can push more sheets, and `⌘[` goes back.   |
 | item        | One entry of a list, such as a file, a port or a copy. You select, press and peek at items. |
 | alias       | A short word of yours for a spot or an item. Type it in the search, and what it names comes first. |
+| gap         | A name in braces in a link or a snippet, such as `{query}`. Each use fills it with what you type, or with the date or the clipboard. |
 | slash command | A word after `/` that starts a spot with what you type, such as `/translate`.          |
 | action      | Something a spot does, such as Copy or Stop. Return runs the first one, and `⌘K` lists all. |
 | menu        | The list of actions that `⌘K` opens on a card, an item or an attachment.                    |

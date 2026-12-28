@@ -10,6 +10,12 @@ final class OneCopy<Value: Equatable & Sendable>: Equatable, Sendable {
         value[keyPath: part]
     }
 
+    func with<Part>(_ part: WritableKeyPath<Value, Part>, _ new: Part) -> OneCopy {
+        var next = value
+        next[keyPath: part] = new
+        return OneCopy(next)
+    }
+
     static func == (left: OneCopy, right: OneCopy) -> Bool {
         left === right || left.value == right.value
     }

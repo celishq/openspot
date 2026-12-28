@@ -333,7 +333,7 @@ final class ArrangeStoreTests: PanelCase {
         model.runSelected()
 
         try await wait("the Store tab", until: { model.hub.tab == .store && model.isHubOpen })
-        try await wait("the run ends", until: { model.closingPick == nil })
+        try await wait("the run ends", until: { model.sheetClosing == nil })
         XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(model.hub.tab, .store)
     }

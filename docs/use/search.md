@@ -13,6 +13,16 @@ An alias is a short word of yours that puts one thing first, such as `gh` for yo
 To change or remove your aliases, search for Aliases. To hand text to a spot by its alias, type `/` before it, such as
 `/cal lunch`.
 
+## Type what goes in a gap
+
+A gap is a name in braces, such as `{query}`, in a link or a snippet of yours. To fill it from the search, type the name or
+the alias, then the text.
+
+For example, keep `https://github.com/search?q={query}` in Links with the name GitHub and the alias `gh`. Then type
+`gh openspot`, and press Return.
+
+With no text, or with more gaps, a form asks for the rest. Openspot fills `{date}` and `{clipboard}` for you.
+
 ## Use a slash command
 
 To start a spot with some words, type its slash command, such as `/translate good morning`. Tab completes the command.

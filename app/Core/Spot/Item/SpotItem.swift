@@ -17,9 +17,12 @@ public struct SpotItem: Equatable, Sendable {
         var badge: String?
         var dot: PartColor?
         var switchID: String?
+        var placeholder: String?
+        var typed: String?
     }
 
     static let newRun = "openspot.new"
+    static let textInput = "openspot.text"
 
     public let title: String
     public let subtitle: String?
@@ -64,6 +67,19 @@ public struct SpotItem: Equatable, Sendable {
     public var badge: String? { extras?.badge }
     public var dot: PartColor? { extras?.dot }
     public var switchID: String? { extras?.switchID }
+    public var placeholder: String? { extras?.placeholder }
+    public var typed: String? { extras?.typed }
+
+    var takesText: Bool {
+        guard placeholder != nil else { return false }
+        return act == nil || act?.word != nil
+    }
+
+    func typing(_ text: String) -> SpotItem {
+        var item = self
+        item.extras = extras?.with(\.typed, text)
+        return item
+    }
 
     public var cardIcon: Icon? {
         guard let picture else { return nil }
@@ -74,7 +90,7 @@ public struct SpotItem: Equatable, Sendable {
         }
     }
 
-    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, dot: PartColor? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, wait: String? = nil, after: AfterPress = .close, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = [], isSelectable: Bool = true, startsSelected: Bool = false, switchID: String? = nil) {
+    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, dot: PartColor? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, wait: String? = nil, after: AfterPress = .close, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = [], isSelectable: Bool = true, startsSelected: Bool = false, switchID: String? = nil, placeholder: String? = nil) {
         self.title = title
         self.subtitle = subtitle
         self.run = run
@@ -91,7 +107,7 @@ public struct SpotItem: Equatable, Sendable {
         self.showsWords = showsWords
         self.isSelectable = isSelectable
         self.startsSelected = startsSelected
-        let extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, wait: wait, move: move, peek: peek, number: number, badge: badge, dot: dot, switchID: switchID)
+        let extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, wait: wait, move: move, peek: peek, number: number, badge: badge, dot: dot, switchID: switchID, placeholder: placeholder)
         self.extras = extras == .none ? nil : OneCopy(extras)
     }
 
@@ -117,7 +133,7 @@ public struct SpotItem: Equatable, Sendable {
     }
 
     var carried: [TextBlock.Field] {
-        TextBlock(fields: fields).carried
+        TextBlock(fields: fields).carried + (typed.map { [TextBlock.Field(key: Self.textInput, value: $0)] } ?? [])
     }
 
     init?(block: TextBlock, kind: BlockKind, section: String?) {
@@ -149,7 +165,7 @@ public struct SpotItem: Equatable, Sendable {
             pin: block.value(ItemKey.pin).flatMap(Pin.init(rawValue:)),
             openTitle: block.children.first(where: Self.isPress)?.value(ItemKey.title),
             wait: block.value(ItemKey.wait),
-            after: AfterPress(close: block.flag(ItemKey.close), act: act, else: kind.word == BlockKind.field.word ? .stay : .close),
+            after: AfterPress(close: block.flag(ItemKey.close), act: act, else: block.value(ItemKey.close) == AfterPress.done.rawValue ? .done : kind.word == BlockKind.field.word ? .stay : .close),
             move: FlowMove(act),
             section: section,
             number: number,
@@ -157,7 +173,8 @@ public struct SpotItem: Equatable, Sendable {
             peek: held.first.map(BlockKind.peek.holds) == true ? held : [],
             isSelectable: BlockKind.isSelectable(block),
             startsSelected: block.flag(BlockKind.selectedKey) == true,
-            switchID: toggle?.value(BlockKind.toggle.word)
+            switchID: toggle?.value(BlockKind.toggle.word),
+            placeholder: block.value(ItemKey.placeholder)
         )
     }
 
