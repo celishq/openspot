@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -11,6 +12,7 @@ import { writeWorker } from '../../src/build/worker.ts'
 import { authorization } from '../../src/nostr/http.ts'
 import { type Person, person } from '../../src/testing/person.ts'
 
+const { default: workerd } = createRequire(import.meta.url)('workerd') as { default: string }
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 const temp = mkdtempSync(join(tmpdir(), 'openspot-workerd-'))
 const [alice, maria] = [person(), person()]
@@ -27,7 +29,7 @@ async function freePort(): Promise<number> {
 }
 
 async function start(): Promise<void> {
-  child = spawn(at('../../node_modules/.bin/workerd'), ['serve', temp, '--experimental', '--data-dir', join(temp, 'data'), '--socket-addr', `http=localhost:${new URL(origin).port}`])
+  child = spawn(workerd, ['serve', temp, '--experimental', '--data-dir', join(temp, 'data'), '--socket-addr', `http=localhost:${new URL(origin).port}`])
   child.stderr?.on('data', (chunk) => {
     said += chunk
   })
@@ -70,6 +72,7 @@ it('goes on in workerd alone, with no Cloudflare, after the process is killed wh
   const page = () => run(alice, 'arg=show', `input.openspot.route=job/${id}`)
   expect(await page(), said).toContain('detail=first')
   await stop()
+  await expect(fetch(origin)).rejects.toThrow()
   await start()
   await agree(1)
   await vi.waitFor(async () => expect(await page(), said).toContain('detail=second'), { timeout: 8000, interval: 200 })

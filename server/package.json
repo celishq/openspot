@@ -73,6 +73,7 @@
     "playwright": "^1.66.0",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12",
+    "workerd": "^1.20261217.1",
     "wrangler": "^4.119.0"
   }
 }
