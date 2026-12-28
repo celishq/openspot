@@ -10,12 +10,20 @@ extension SpotRun {
         let handler = part.act?.word ?? part.id
         let send: () -> Void = { [weak self] in self?.change(handler, to: value, key: key, generation: generation, keeping: keeping, showsAfter: true) }
         switch part.control {
-        case .text: after(Self.textPause, key: key, send)
+        case .text:
+            typedChanges[key] = send
+            after(Self.textPause, key: key) { [weak self] in self?.typedChanges.removeValue(forKey: key)?() }
         case .slider: after(Self.sliderPause, key: key, send)
         default:
             pauses[key]?.cancel()
             send()
         }
+    }
+
+    func sendTypedNow() {
+        let waiting = typedChanges
+        typedChanges = [:]
+        waiting.values.forEach { $0() }
     }
 
     public var isCardRunning: Bool {

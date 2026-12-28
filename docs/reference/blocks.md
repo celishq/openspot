@@ -518,7 +518,8 @@ title=Low quality
 
 #### How a change runs, and Return in a form
 
-- Each change runs `action` as people type or drag, with the new value as `input.openspot.value`.
+- Each change runs `action` as people type or drag, with the new value as `input.openspot.value`. Text waits for a short
+  pause in the typing, and goes at once when the sheet closes.
 - The answer to a change, and the page drawn again after it, keep the text of the field that people type in, so a
   script needn't keep it.
 - In a form, Return acts on the part in focus: it moves on from a field, opens a menu, flips a switch, or saves on Save.

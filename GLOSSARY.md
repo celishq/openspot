@@ -36,7 +36,7 @@ Openspot
 | alert       | What a program, such as a coding agent, asks or tells you on the Alerts card, until you answer or dismiss it. |
 | channel     | A private address of yours. What a script, a server or a phone sends there comes to the spots you choose. |
 | toast       | A short message under the menu bar, such as one that undoes a deletion. Click it to undo or fix what it says. The place `notification` and the `notify` command show one. |
-| peek        | A quick look at the selected item, card or attachment, which `⌘P` opens.                    |
+| peek        | A quick look at the selected item, card or attachment, or at the text you type, which `⌘P` opens.                    |
 | Arrange     | The action that opens the Hub, where you choose which spots sit on the panel, and where.    |
 | Hub         | The window of Settings, your spots and the Store, with the panel in a pane at its right.    |
 | Spots       | The tab of the Hub that lists your spots.                                                   |

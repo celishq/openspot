@@ -33,6 +33,7 @@ extension SpotRun {
         runs.didClose(self)
         settle()
         sendMovesNow()
+        sendTypedNow()
         for (key, pause) in pauses where key != Self.levelKey {
             pause.cancel()
             pauses[key] = nil
