@@ -10,7 +10,7 @@ struct NodeField: View {
         if let part = context.host.part(of: node) {
             let host = context.host
             NodePartFrame(node: node, part: part, look: look) { size in
-                FieldDrawing(part: part, size: size, isCard: context.isCard, call: context.call(of: part), isRecording: host.recordingPart == part.id, keys: host.keys, focus: context.focus, onRecord: { host.record(part) }) { context.host.set(part, to: $0) }
+                FieldDrawing(part: part, size: size, isCard: context.isCard, call: context.call(of: part), file: part.filePath == nil ? nil : host.textFile(of: part), isRecording: host.recordingPart == part.id, keys: host.keys, focus: context.focus, onRecord: { host.record(part) }) { context.host.set(part, to: $0) }
             }
         }
     }
@@ -21,6 +21,7 @@ private struct FieldDrawing: View {
     let size: CGSize
     let isCard: Bool
     let call: ScriptCall?
+    let file: TextFile?
     let isRecording: Bool
     let keys: KeyRecording?
     let focus: FocusState<String?>.Binding?
@@ -30,6 +31,11 @@ private struct FieldDrawing: View {
 
     var body: some View {
         switch part.control {
+        case .text(let path, _, _) where isCard && part.filePath != nil:
+            Text(URL(fileURLWithPath: path).lastPathComponent)
+                .font(SpotType.body)
+                .foregroundStyle(SpotTheme.ink)
+                .lineLimit(1)
         case .text(let text, let placeholder, let isReadOnly) where isCard:
             CardField(text: text, placeholder: placeholder ?? part.title ?? "", isReadOnly: isReadOnly, onSubmit: onSet)
         case .text(let text, let placeholder, let isReadOnly) where part.isMultiline:
@@ -122,7 +128,11 @@ private struct FieldDrawing: View {
             ? EdgeInsets(top: inset, leading: inset, bottom: inset, trailing: inset)
             : EdgeInsets(top: line, leading: inset, bottom: line, trailing: inset)
         ZStack(alignment: .topLeading) {
-            if isReadOnly {
+            if part.filePath != nil {
+                SpotFileArea(file: file, placeholder: placeholder, caretLine: part.caretLine, isReadOnly: isReadOnly)
+                    .modifier(FieldFocus(focus: focus, id: part.id))
+                    .padding(space)
+            } else if isReadOnly {
                 ScrollView(showsIndicators: false) {
                     Text(text)
                         .textSelection(.enabled)
@@ -136,7 +146,7 @@ private struct FieldDrawing: View {
                     .padding(.horizontal, -SpotTokens.editorInset)
                     .padding(space)
             }
-            if text.isEmpty, let placeholder {
+            if text.isEmpty, part.filePath == nil, let placeholder {
                 Text(placeholder)
                     .foregroundStyle(SpotTheme.ink.opacity(SpotTheme.secondary))
                     .allowsHitTesting(false)

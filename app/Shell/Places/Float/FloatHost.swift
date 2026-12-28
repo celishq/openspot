@@ -17,6 +17,10 @@ struct FloatHost: NodeHost, ItemsHost, @MainActor Equatable {
         model.set(part, of: run.spot.id, to: value, in: .float(run.spot.id))
     }
 
+    func textFile(of part: SpotPart) -> TextFile? {
+        run.textFiles[part.id]
+    }
+
     func press(_ part: SpotPart) {
         model.press(part, of: run.spot.id, in: .float(run.spot.id))
     }

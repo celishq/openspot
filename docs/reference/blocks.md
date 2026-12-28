@@ -526,6 +526,33 @@ title=Low quality
 - In a form, Return acts on the part in focus: it moves on from a field, opens a menu, flips a switch, or saves on Save.
   `⌘` Return saves from any part. A form of one field saves on Return, and the arrow keys move between parts.
 
+### Edit a text file
+
+A `field` with `type=file` and `variant=multiline` shows the text of the file whose whole path is its `value`, and
+Openspot reads and saves the file itself. So a file of several MB opens and types as fast as a short one, since your
+script never gets its text.
+
+```ini
+frame=
+class=gap-inner
+
+field=notes
+type=file
+variant=multiline
+action=saved
+placeholder=Write anything
+value=/Users/anna/Notes/notes.md
+```
+
+- The file is in the data folder of your spot, or one that people let it [write](sandbox.md#what-a-spot-can-reach), such
+  as the file of a setting. Openspot shows any other file as out of reach, and never writes it.
+- It's saved after a short pause in the typing, and as the sheet closes. Then `action` runs with the path as
+  `input.openspot.value`. A file that isn't there is made with the first words.
+- A change by your script or by another app shows at once, and the text that people type meanwhile stays. When both change
+  the same words, the typed ones win, and Openspot keeps the other version in `copies` of the data folder, which holds the
+  newest 14, and says so.
+- It takes UTF-8 text of up to 32 MB.
+
 ### The looks of a type
 
 | Type       | Draws                                    | With a `variant`                                              |
@@ -536,7 +563,7 @@ title=Low quality
 | `date`     | A day or a time.                         |                                                               |
 | `duration` | A number of seconds.                     |                                                               |
 | `bool`     | A switch.                                | `tick`: a checkbox.                                           |
-| `file`     | A file people choose.                    |                                                               |
+| `file`     | A file people choose.                    | `multiline`: [the text of the file](#edit-a-text-file), to edit. |
 | `secret`   | Hidden words.                            |                                                               |
 | `shortcut` | A key to record.                         |                                                               |
 | `choice`   | A menu of its options, or a spinner while it has none. | `list`: items. `swatches`: colours.             |

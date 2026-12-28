@@ -214,8 +214,12 @@ public struct BlockKind: Sendable, Equatable {
         keys: fieldKeys,
         control: { .text($0.value("value") ?? "", placeholder: $0.value("placeholder"), isReadOnly: $0.flag("readonly") ?? false) },
         faults: { block in
-            guard let line = block.value(caretKey), Int(line).map({ $0 > 0 }) != true || block.value(variantKey) != ViewNode.multiline else { return BlockKind.keyFaults(in: block) }
-            return BlockKind.keyFaults(in: block) + ["the field \(block.value("field") ?? "") has caret=\(line). Use the number of a line, from 1, on a field with variant=multiline"]
+            var faults = BlockKind.keyFaults(in: block)
+            if editsFile(block), block.value("value")?.hasPrefix("/") != true {
+                faults.append("the field \(block.value("field") ?? "") edits a file, so its value is the file's whole path, from /")
+            }
+            guard let line = block.value(caretKey), Int(line).map({ $0 > 0 }) != true || block.value(variantKey) != ViewNode.multiline else { return faults }
+            return faults + ["the field \(block.value("field") ?? "") has caret=\(line). Use the number of a line, from 1, on a field with variant=multiline"]
         },
         field: { block, name, label in
             let type: ItemForm.Field.Kind = block.value(variantKey) == ItemForm.Field.Kind.multiline.rawValue ? .multiline : .text

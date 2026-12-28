@@ -4,11 +4,11 @@ detail=2 open tasks today
 
 field=notes
 variant=multiline
-action=write
+action=saved
 class=card:hidden
 placeholder=Write anything
 caret=7
-value=## 2026-12-28\n\nCall **Anna** about the trip\n\n- [ ] Book a table for six\n- [ ] Buy candles\n- [x] Send the invoice\n\n## 2026-12-27\n\nThe new route by the river takes 40 minutes.\n> Slow is smooth, smooth is fast.\n\n- [x] Fix the bike\n
+value=## 2026-12-28\n\nCall **Anna** about the trip\n\n- [ ] Book a table for six\n- [ ] Buy candles\n- [x] Send the invoice\n\n## 2026-12-27\n\nThe new route by the river takes 40 minutes.\n> Slow is smooth, smooth is fast.\n\n- [x] Fix the bike
 
 box=preview
 role=peek

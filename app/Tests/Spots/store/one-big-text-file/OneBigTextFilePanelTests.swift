@@ -42,21 +42,21 @@ final class OneBigTextFilePanelTests: PanelCase {
         model.followHint()
     }
 
-    private func type(_ words: String) throws {
-        let part = try XCTUnwrap(model.openParts?.selectedPart)
-        model.set(part, of: id, to: words, in: .sheet(id))
-    }
-
     func testWhatPeopleTypeIsKeptAndFollowedByThePreview() async throws {
         try await openSheet()
-        XCTAssertEqual(kept, "")
+        let surface = FakeTextSurface()
+        try await wait("the file") { self.model.runsByID[self.id]?.textFiles["notes"]?.phase == .ready }
+        let file = try XCTUnwrap(model.runsByID[id]?.textFiles["notes"])
+        file.attach(surface)
+        try await wait("the heading of today") { surface.words.hasPrefix("## 20") }
+        let heading = surface.words
 
         XCTAssertTrue(model.handlePanelKey(ActionKey(name: "p", isCommand: true)))
-        try type("## 2026-12-28\n\n- [ ] Call Anna\n")
+        surface.type("- [ ] Call Anna\n", in: file)
 
-        try await wait("the kept words") { self.kept == "## 2026-12-28\n\n- [ ] Call Anna\n" }
-        try await wait("the preview") { self.preview == "## 2026-12-28\n\n- [ ] Call Anna" }
-        XCTAssertEqual(model.openParts?.selectedPart?.value, "## 2026-12-28\n\n- [ ] Call Anna\n")
+        try await wait("the kept words") { self.kept == heading + "- [ ] Call Anna\n" }
+        try await wait("the preview") { self.preview?.hasSuffix("- [ ] Call Anna") == true }
+        XCTAssertEqual(surface.words, heading + "- [ ] Call Anna\n")
     }
 
     func testALineFoundInTheSearchOpensItsDay() async throws {

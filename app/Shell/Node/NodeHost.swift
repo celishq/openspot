@@ -8,6 +8,7 @@ protocol NodeHost {
     func press(_ part: SpotPart)
     func record(_ part: SpotPart)
     func focus(_ part: SpotPart)
+    func textFile(of part: SpotPart) -> TextFile?
     func act(of part: SpotPart) -> ScriptCall?
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool
     func selectedRun() -> String?
@@ -32,6 +33,7 @@ extension NodeHost {
     func press(_ part: SpotPart) {}
     func record(_ part: SpotPart) {}
     func focus(_ part: SpotPart) {}
+    func textFile(of part: SpotPart) -> TextFile? { nil }
     func act(of part: SpotPart) -> ScriptCall? { nil }
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool { tree.isSelected(node) { selectedPart } }
     func selectedRun() -> String? { items.flatMap { $0.list.run(at: $0.selectedRow()) } }

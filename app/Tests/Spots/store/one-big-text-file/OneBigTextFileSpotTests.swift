@@ -19,9 +19,10 @@ final class OneBigTextFileSpotTests: RepoSpotsCase {
             return try script.run([word], environment: values, input: input.map { $0 + "\n" }.joined())
         }
 
-        func field(on day: String = "2026-12-28", _ input: String...) throws -> String? {
+        @discardableResult
+        func open(on day: String = "2026-12-28", _ input: String...) throws -> SpotPart {
             let page = try run("show", (["input.openspot.event=openspot.sheet.open"] + input).joined(separator: "\n"), on: day)
-            return Frame(text: page.output).tree.node("notes")?.value
+            return try XCTUnwrap(Frame(text: page.output).parts.first { $0.id == "notes" })
         }
 
         func keep(_ text: String) throws {
@@ -35,29 +36,41 @@ final class OneBigTextFileSpotTests: RepoSpotsCase {
         try await withPrivateHome { try body(Notes(folder: $0, spot: spot, script: spot.url)) }
     }
 
-    func testTodayHasItsHeadingInTheSheetAndTheFileGetsItOnlyWithTheFirstWords() async throws {
+    func testTheFileGetsTheHeadingOfTodayAsTheSheetOpensAndLosesTheHeadingOfADayWithNoWords() async throws {
         try await withNotes { notes in
             try notes.keep("Ideas\n\n## 2026-12-27\n\nold\n")
 
-            XCTAssertEqual(try notes.field(), "Ideas\n\n## 2026-12-28\n\n\n## 2026-12-27\n\nold\n")
-            XCTAssertEqual(try notes.field("setting.order=At the bottom"), "Ideas\n\n## 2026-12-27\n\nold\n\n## 2026-12-28\n\n")
+            try notes.run("show", "input.openspot.event=openspot.panel.open")
             XCTAssertEqual(notes.kept, "Ideas\n\n## 2026-12-27\n\nold\n")
+
+            XCTAssertEqual(try notes.open().filePath, notes.file.path)
+            XCTAssertEqual(notes.kept, "Ideas\n\n## 2026-12-28\n\n\n## 2026-12-27\n\nold\n")
+
+            try notes.open(on: "2026-12-29")
+            XCTAssertEqual(notes.kept, "Ideas\n\n## 2026-12-29\n\n\n## 2026-12-27\n\nold\n")
+
+            try notes.keep("Ideas\n\n## 2026-12-27\n\nold\n")
+            try notes.open("setting.order=At the bottom")
+            XCTAssertEqual(notes.kept, "Ideas\n\n## 2026-12-27\n\nold\n\n## 2026-12-28\n\n")
+            try notes.open(on: "2026-12-29", "setting.order=At the bottom")
+            XCTAssertEqual(notes.kept, "Ideas\n\n## 2026-12-27\n\nold\n\n## 2026-12-29\n\n")
         }
     }
 
     func testTheCaretStartsWhereTheNextWordsOfTodayGo() async throws {
         try await withNotes { notes in
             let ahead = { (order: String) in
-                let page = Frame(text: try notes.run("show", "setting.order=\(order)").output)
-                let part = try XCTUnwrap(page.parts.first { $0.id == "notes" })
-                guard case .text(let text, _, _) = part.control else { return "" }
-                return String(text[..<SpotPart.end(ofLine: try XCTUnwrap(part.caretLine), in: text)])
+                let part = try notes.open("setting.order=\(order)")
+                let text = notes.kept as NSString
+                return text.substring(to: SpotPart.end(ofLine: try XCTUnwrap(part.caretLine), in: text))
             }
             XCTAssertEqual(try ahead("At the top"), "## 2026-12-28\n\n")
 
             try notes.keep("Ideas\n\n## 2026-12-27\n\nold\n")
             XCTAssertEqual(try ahead("At the top"), "Ideas\n\n## 2026-12-28\n\n")
-            XCTAssertEqual(try ahead("At the bottom"), "Ideas\n\n## 2026-12-27\n\nold\n\n## 2026-12-28\n\n")
+
+            try notes.keep("## 2026-12-27\n\nold\n")
+            XCTAssertEqual(try ahead("At the bottom"), "## 2026-12-27\n\nold\n\n## 2026-12-28\n\n")
 
             try notes.keep("## 2026-12-28\n\none\ntwo\n\n## 2026-12-27\n\nold\n")
             XCTAssertEqual(try ahead("At the top"), "## 2026-12-28\n\none\ntwo")
@@ -76,35 +89,14 @@ final class OneBigTextFileSpotTests: RepoSpotsCase {
         }
     }
 
-    func testTheTypedTextIsKeptAsItIsAndTheFirstWriteOfADayKeepsACopy() async throws {
+    func testTheFirstOpenOfADayKeepsACopyOfTheFile() async throws {
         try await withNotes { notes in
-            try notes.keep("## 2026-12-28\n\nmorning\n")
-            _ = try notes.field()
+            try notes.keep("## 2026-12-27\n\nold\n")
 
-            try notes.run("write", #"input.openspot.value=## 2026-12-28\n\nmorning\nnoon \\ day\n\n"#)
-            try notes.run("write", #"input.openspot.value=## 2026-12-28\n\nnight"#)
+            try notes.open()
 
-            XCTAssertEqual(notes.kept, "## 2026-12-28\n\nnight")
             XCTAssertEqual(notes.copies, ["2026-12-28.md"])
-            XCTAssertEqual(try String(contentsOf: notes.data.appendingPathComponent("copies/2026-12-28.md"), encoding: .utf8), "## 2026-12-28\n\nmorning\n")
-            XCTAssertEqual(notes.toasts, "")
-        }
-    }
-
-    func testAWriteOverWordsFromElsewhereKeepsACopyOfThemFirst() async throws {
-        try await withNotes { notes in
-            try notes.keep("## 2026-12-28\n\nmine\n")
-            _ = try notes.field()
-            try notes.run("write", #"input.openspot.value=## 2026-12-28\n\nmine 2"#)
-            try notes.keep("## 2026-12-28\n\nfrom the phone\n")
-            try notes.run("show", #"input.notes=## 2026-12-28\n\nmine 2"#)
-
-            try notes.run("write", #"input.openspot.value=## 2026-12-28\n\nmine 3"#)
-
-            XCTAssertEqual(notes.kept, "## 2026-12-28\n\nmine 3")
-            let copies = try notes.copies.map { try String(contentsOf: notes.data.appendingPathComponent("copies/\($0)"), encoding: .utf8) }
-            XCTAssertTrue(copies.contains("## 2026-12-28\n\nfrom the phone\n"), "\(copies)")
-            XCTAssertTrue(notes.toasts.contains("changed outside this sheet"), notes.toasts)
+            XCTAssertEqual(try String(contentsOf: notes.data.appendingPathComponent("copies/2026-12-28.md"), encoding: .utf8), "## 2026-12-27\n\nold\n")
         }
     }
 
@@ -124,8 +116,8 @@ final class OneBigTextFileSpotTests: RepoSpotsCase {
         try await withNotes { notes in
             let away = notes.folder.appendingPathComponent("away/notes.md").path
 
-            for word in ["show", "write", "add", "command"] {
-                let end = try notes.run(word, "setting.file=\(away)", "input.openspot.value=a", "input.text=a", "input.openspot.text=a")
+            for word in ["show", "add", "command"] {
+                let end = try notes.run(word, "setting.file=\(away)", "input.openspot.event=openspot.sheet.open", "input.text=a", "input.openspot.text=a")
                 XCTAssertTrue(end.output.hasPrefix("error=Your notes are not at"), word)
             }
 
@@ -140,9 +132,9 @@ final class OneBigTextFileSpotTests: RepoSpotsCase {
             let number = { try FileManager.default.attributesOfItem(atPath: mine.path)[.systemFileNumber] as? Int }
             let before = try number()
 
-            try notes.run("write", "setting.file=\(mine.path)", "input.openspot.value=y")
+            try notes.run("add", "setting.file=\(mine.path)", "input.text=y")
 
-            XCTAssertEqual(try String(contentsOf: mine, encoding: .utf8), "y")
+            XCTAssertEqual(try String(contentsOf: mine, encoding: .utf8), "x\n\n## 2026-12-28\n\ny\n")
             XCTAssertEqual(try number(), before)
             XCTAssertEqual(notes.kept, "")
         }

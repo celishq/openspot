@@ -304,6 +304,7 @@ extension SpotRun {
     }
 
     private func takePanel(_ lines: Frame, generation: Int?, keeping: String?, isNewPage: Bool = false, rows: () -> Void) {
+        defer { keepTextFiles() }
         if lines.parts.isEmpty {
             rows()
             panel = SheetParts(output: lines, variants: runs.variants(of: spot.id))

@@ -3,7 +3,6 @@
 picked=$(value setting.file)
 file=${picked:-$OPENSPOT_DATA/notes.md}
 order=$(value setting.order)
-known=$OPENSPOT_DATA/known
 copies=$OPENSPOT_DATA/copies
 today=${NOTES_TODAY:-$(date +%F)}
 day='^## [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
@@ -15,10 +14,6 @@ check() {
   exit 1
 }
 
-stamp() {
-  /usr/bin/cksum | tr ' ' -
-}
-
 # Holds the file until the script ends, so that two writes keep their order and no one reads half a write.
 hold() {
   mkdir -p "$OPENSPOT_DATA"
@@ -26,22 +21,28 @@ hold() {
   /usr/bin/lockf 9
 }
 
-# Prints the file with a heading for today, which the file itself gets with the first words under it.
+# Prints the file with a heading for today, and without the heading of a day that got no words.
 page() {
-  if [ ! -s "$file" ]; then
-    printf '## %s\n\n' "$today"
-  elif grep -q "^## $today" "$file"; then
-    cat "$file"
-  elif [ "$order" = "At the bottom" ]; then
-    awk '{ print } END { if ($0 != "") print "" }' "$file"
-    printf '## %s\n\n' "$today"
-  else
-    awk -v head="## $today" -v day="$day" '
-      !done && $0 ~ day { print head "\n\n"; done = 1 }
-      { if (done) print; else { line[++n] = $0; print } }
-      END { if (!done) print (n && line[n] != "" ? "\n" : "") head "\n" }
-    ' "$file"
-  fi
+  awk -v head="## $today" -v day="$day" -v last="$([ "$order" != "At the bottom" ] || echo 1)" '
+    function flush() {
+      if (at && !words && line[at] != head) { n = at - 1; while (last && n && line[n] == "") n-- }
+      at = 0
+    }
+    $0 ~ day { flush(); if (!first) first = n + 1; at = n + 1; words = 0 }
+    !($0 ~ day) && $0 != "" { words = 1 }
+    { line[++n] = $0; if ($0 == head) has = 1 }
+    END {
+      flush()
+      if (!first || first > n) first = n + 1
+      if (has) { for (i = 1; i <= n; i++) print line[i]; exit }
+      if (last) first = n + 1
+      for (i = 1; i < first; i++) print line[i]
+      if (first > 1 && line[first - 1] != "") print ""
+      print head "\n"
+      if (first <= n) print ""
+      for (i = first; i <= n; i++) print line[i]
+    }
+  ' "$1"
 }
 
 # Prints the words of a day from stdin, with no empty lines around them.
@@ -65,7 +66,7 @@ line() {
 # Prints the end of the text on stdin where the newest day is, in whole lines, as much as a peek draws.
 newest() {
   if [ "$order" = "At the bottom" ]; then
-    awk '{ line[NR] = $0 } END { for (from = NR; from > 1 && size + length(line[from]) < 15000; from--) size += length(line[from]) + 1; for (i = from; i <= NR; i++) print line[i] }'
+    LC_ALL=C awk '{ line[NR] = $0 } END { for (from = NR; from > 1 && size + length(line[from]) < 15000; from--) size += length(line[from]) + 1; for (i = from; i <= NR; i++) print line[i] }'
   else
     awk '{ size += length($0) + 1; if (size > 16000) exit; print }'
   fi
@@ -100,36 +101,26 @@ keep() {
   cat > "$OPENSPOT_DATA/next" && cat "$OPENSPOT_DATA/next" > "$file"
 }
 
-# Writes the typed text. When the file is not as this sheet showed it, keeps a copy of it first.
-write() {
-  typed=$(value openspot.value; printf x)
-  typed=${typed%x}
-  hold || exit 1
-  now=$([ ! -f "$file" ] || stamp < "$file")
-  if [ -n "$now" ] && ! grep -qxF -- "$now" "$known" 2>/dev/null; then
-    copy "$today-$(date +%H%M%S)" || exit 1
-    openspot notify "Your notes changed outside this sheet. Show Copies has that version."
-  fi
-  printf '%s\n%s\n' "$now" "$(printf '%s' "$typed" | stamp)" > "$known"
-  printf '%s' "$typed" | keep
+# Gives the file its heading for today as the sheet opens, before Openspot reads it.
+begin() {
+  [ -f "$file" ] || : > "$file"
+  ! grep -qxF "## $today" "$file" || return 0
+  page "$file" > "$OPENSPOT_DATA/begun" && keep < "$OPENSPOT_DATA/begun"
 }
 
 add() {
   hold || exit 1
-  page | noted "$1" > "$OPENSPOT_DATA/added" && keep < "$OPENSPOT_DATA/added" || exit 1
+  [ -f "$file" ] || : > "$file"
+  page "$file" | noted "$1" > "$OPENSPOT_DATA/added" && keep < "$OPENSPOT_DATA/added" || exit 1
   openspot notify "Added to today."
 }
 
-# Prints the sheet with the whole file, its peek, and the last lines of today for the card.
+# Prints the sheet, whose text field edits the file itself, its preview, and the last lines of today for the card.
 show() {
   hold
-  text=$(page; printf x)
-  text=${text%x}
-  # After a change, the sheet keeps the typed text, so only a sheet that opens takes the file as it is.
-  if openspot_has input.openspot.event || ! openspot_has input.notes; then
-    [ ! -f "$file" ] || stamp < "$file" > "$known"
-  fi
-  words=$(printf '%s' "$text" | section "$today")
+  case ${1:-$(value openspot.event)} in openspot.sheet.open) begin ;; esac
+  [ -f "$file" ] || : > "$file"
+  words=$(section "$today" < "$file")
   open=$(printf '%s\n' "$words" | grep -c '^ *[-*+] \[ \]')
   printf 'frame=\nclass=gap-inner\n'
   case $open in
@@ -137,10 +128,10 @@ show() {
     1) printf 'detail=1 open task today\n' ;;
     *) printf 'detail=%s open tasks today\n' "$open" ;;
   esac
-  printf '\nfield=notes\nvariant=multiline\naction=write\nclass=card:hidden\nplaceholder=Write anything\ncaret=%s\n' "$(printf '%s' "$text" | line)"
-  openspot_kv value "$text"
+  printf '\nfield=notes\ntype=file\nvariant=multiline\naction=saved\nclass=card:hidden\nplaceholder=Write anything\ncaret=%s\n' "$(line < "$file")"
+  openspot_kv value "$file"
   printf '\nbox=preview\nrole=peek\nparent=notes\n\ntext=formatted\nparent=preview\nvariant=markdown\n'
-  openspot_kv value "$(printf '%s' "$text" | newest)"
+  openspot_kv value "$(newest < "$file")"
   printf '\ntext=today\nvariant=markdown\nclass=hidden large:flex\n'
   openspot_kv value "$(printf '%s\n' "${words:-Nothing yet today}" | grep . | tail -n 5)"
 }
@@ -171,7 +162,7 @@ search() {
 }
 
 case "$1" in
-  write | add | command | open | show | search) check ;;
+  add | command | open | show | search) check ;;
 esac
 
 case "$1" in
@@ -179,7 +170,7 @@ case "$1" in
     route=$(value openspot.route)
     if [ -n "$route" ]; then show_day "$route"; else show; fi
     ;;
-  write) write ;;
+  saved) ;;
   add)
     words=$(value text)
     if [ -n "$words" ]; then
@@ -190,11 +181,11 @@ case "$1" in
     ;;
   command)
     words=$(value openspot.text)
-    if [ -n "$words" ]; then add "$words"; else show; fi
+    if [ -n "$words" ]; then add "$words"; else show openspot.sheet.open; fi
     ;;
   search) search ;;
   open)
-    [ -f "$file" ] || page | keep
+    [ -f "$file" ] || : > "$file"
     open "$file"
     ;;
   copies)

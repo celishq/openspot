@@ -16,7 +16,7 @@ command = ["note"]
 file = { type = "file", title = "File", icon = "doc.text", description = "The Markdown file of your notes, such as one in iCloud Drive. A file of its own by default.", takes = ["text"] }
 order = { type = "choice", title = "New Day", icon = "arrow.up.arrow.down", description = "Where the heading of a new day goes", options = ["At the top", "At the bottom"], default = "At the top" }
 
-[actions.write]
+[actions.saved]
 close = false
 
 [actions.add]

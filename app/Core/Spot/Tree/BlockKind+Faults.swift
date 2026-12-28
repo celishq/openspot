@@ -15,6 +15,10 @@ extension BlockKind {
     static let numberKeys: Set<String> = ["title", "detail", "value", Countdown.untilKey, "max", "unit", "display", variantKey, TextBlock.addKey, "keep", "color", selectableKey]
     static let fieldKeys: Set<String> = ["title", "value", typeKey, variantKey, "min", "max", "placeholder", "required", "readonly", caretKey, BlockAct.key, selectableKey]
 
+    static func editsFile(_ block: TextBlock) -> Bool {
+        block.value(typeKey) == "file" && block.value(variantKey) == ViewNode.multiline
+    }
+
     static func isSelectable(_ block: TextBlock) -> Bool {
         block.fields.first?.key == item.word ? block.flag(selectableKey) != false : block.flag(selectableKey) == true
     }
