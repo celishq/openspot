@@ -23,7 +23,7 @@ Openspot
 | panel       | What the shortcut opens: the search field, the cards under it, and a hint.                 |
 | spot        | One tool in Openspot, such as Ports or Clipboard. You install, arrange and remove spots.   |
 | card        | A spot on the panel or the desktop. A card has a size, from one cell to four by two.                       |
-| float       | A spot in a small window at the pointer. A shortcut or a shake opens it.                    |
+| float       | A spot in a window of its own. Its `⌘K` menu, a shortcut or a shake opens it.               |
 | hint        | The line under the panel that names the keys of what's selected, such as ⏎ Open.            |
 | sheet       | What a card opens in the panel's place. A sheet can push more sheets, and `⌘[` goes back.   |
 | item        | One entry of a list, such as a file, a port or a copy. You select, press and peek at items. |
@@ -36,7 +36,7 @@ Openspot
 | alert       | What a program, such as a coding agent, asks or tells you on the Alerts card, until you answer or dismiss it. |
 | channel     | A private address of yours. What a script, a server or a phone sends there comes to the spots you choose. |
 | toast       | A short message under the menu bar, such as one that undoes a deletion. Click it to undo or fix what it says. The place `notification` and the `notify` command show one. |
-| peek        | A quick look at the selected item, card or attachment, which `⌘P` opens.                    |
+| peek        | A quick look at the selected item, card or attachment, or at the text you type, which `⌘P` opens.                    |
 | Arrange     | The action that opens the Hub, where you choose which spots sit on the panel, and where.    |
 | Hub         | The window of Settings, your spots and the Store, with the panel in a pane at its right.    |
 | Spots       | The tab of the Hub that lists your spots.                                                   |

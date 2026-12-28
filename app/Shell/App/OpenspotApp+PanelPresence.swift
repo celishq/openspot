@@ -2,9 +2,9 @@ import AppKit
 import OpenspotCore
 
 extension OpenspotApp: PanelPresence {
-    func dismiss() {
+    func dismiss(returnsFocus: Bool) {
         panel?.hide()
-        guard NSApp.isActive else { return }
+        guard returnsFocus, NSApp.isActive else { return }
         if mac.front.returnsToOwn, let window = NSApp.orderedWindows.first(where: { $0.isVisible && $0.canBecomeKey && !($0 is SpotsPanel) }) {
             window.makeKeyAndOrderFront(nil)
         } else {

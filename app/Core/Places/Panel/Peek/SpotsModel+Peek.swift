@@ -1,16 +1,16 @@
 import Foundation
 
 extension SpotsModel {
-    var peekRow: KeyRow {
-        KeyRow("p", command: true, words: peekWords) { [self] _ in
-            togglePeek() ? true : nil
+    func peekRow(of id: String?, in place: SheetPlace = .panel) -> KeyRow {
+        KeyRow("p", command: true, words: peekWords(of: id, in: place)) { [self] _ in
+            togglePeek(of: id, in: place) ? true : nil
         }
     }
 
     var peekPageRows: [KeyRow] {
         [("pageup", -1.0), ("pagedown", 1.0)].map { name, step in
             KeyRow(name) { [self] _ in
-                guard peekPane.isPeeking, let rect = peekPane.rect else { return nil }
+                guard peekPane.isPeeking, openParts?.selectedPart?.isEditable != true, let rect = peekPane.rect else { return nil }
                 scrollPeek(by: step * (rect.height - SpotTokens.peekTextFrame))
                 return true
             }
@@ -18,9 +18,7 @@ extension SpotsModel {
     }
 
     public func scrollPeek(by distance: CGFloat) {
-        let end = max(0, peekPane.content - (peekPane.rect?.height ?? peekPane.content))
-        let next = min(max(peekPane.scroll + distance, 0), end)
-        if next != peekPane.scroll { peekPane.scroll = next }
+        peekPane.scroll(by: distance)
     }
 
     var peekEscapeRow: KeyRow {
@@ -31,29 +29,55 @@ extension SpotsModel {
         }
     }
 
-    private var peekWords: String? {
-        guard peekedItem != nil else { return nil }
-        return peekPane.isPeeking ? "Close Peek" : "Peek"
+    public func peekWords(of id: String?, in place: SheetPlace = .panel) -> String? {
+        guard let id, peekSource(of: id, in: place) != nil else { return nil }
+        return isPeeking(id, in: place) ? "Close Peek" : "Peek"
     }
 
-    var peekedItem: SpotItem? {
-        guard openSheetID != nil, let item = target?.item, peek(of: item) != nil else { return nil }
-        return item
+    private var openPeekSource: PeekSource? {
+        openSheetID.flatMap { peekSource(of: $0, in: .panel) }
+    }
+
+    private func peekSource(of id: String, in place: SheetPlace) -> PeekSource? {
+        guard let run = runsByID[id] else { return nil }
+        let parts = place == .panel ? shownParts(of: id) : run.panel
+        guard let source = run.targetItem.map(PeekSource.item) ?? parts?.peekedField, peek(of: source) != nil else { return nil }
+        return source
+    }
+
+    func peek(of id: String, in place: SheetPlace) -> Peek? {
+        peekSource(of: id, in: place).flatMap(peek(of:))
+    }
+
+    private func isPeeking(_ id: String, in place: SheetPlace) -> Bool {
+        switch place {
+        case .panel: peekPane.isPeeking
+        case .float: floatLooks[id]?.showsPeek == true
+        }
     }
 
     @discardableResult
-    func togglePeek() -> Bool {
-        guard peekPane.isPeeking || peekedItem != nil else { return false }
+    public func togglePeek(of id: String?, in place: SheetPlace = .panel) -> Bool {
         asOnePress {
-            peekPane.isPeeking.toggle()
-            takePeek()
+            guard let id, isPeeking(id, in: place) || peekSource(of: id, in: place) != nil else { return false }
+            switch place {
+            case .panel:
+                peekPane.isPeeking.toggle()
+                takePeek()
+            case .float: change(floatLookOf: id) { $0.showsPeek.toggle() }
+            }
+            return true
         }
-        return true
     }
 
-    func peek(of item: SpotItem) -> Peek? {
-        Peek(item: item)
+    func peek(of source: PeekSource) -> Peek? {
+        if let kept = keptPeeks.first(where: { $0.source == source }) { return kept.peek }
+        let peek = Peek(source)
+        keptPeeks = [(source, peek)] + keptPeeks.prefix(Self.peeksKept - 1)
+        return peek
     }
+
+    private static let peeksKept = 4
 
     public var peekPlays: Bool {
         guard isShown, peekPane.isGrown, !peekPane.isPaused, case .video = peekPane.peek?.look else { return false }
@@ -75,30 +99,34 @@ extension SpotsModel {
         peekTakes += 1
         let pane = peekPane
         if openSheetID == nil, pane.isPeeking { pane.isPeeking = false }
-        if openSheetID != pane.openedFor, openSheet?.list.opensPeek == true, peekedItem != nil {
+        if openSheetID != pane.openedFor, openSheet?.list.opensPeek == true, openPeekSource != nil {
             pane.openedFor = openSheetID
             if !pane.isPeeking { pane.isPeeking = true }
         }
         if openSheetID == nil, pane.openedFor != nil { pane.openedFor = nil }
-        let next = pane.isPeeking ? peekedItem.flatMap(peek(of:)) : nil
+        let source = pane.isPeeking ? openPeekSource : nil
+        let next = source.flatMap(peek(of:))
         placePeek(beside: next == nil ? nil : openSheet?.sheetRect)
         if let next, next != pane.peek {
+            let isSame = next.run == pane.peek?.run
+            let isMeasured = next.isLaidOut && pane.peek?.isLaidOut == true
             pane.peek = next
             if pane.isPaused { pane.isPaused = false }
-            pane.content = host.peekHeight(of: next) ?? 0
-            if pane.scroll != 0 { pane.scroll = 0 }
+            if !isMeasured { pane.content = host.peekHeight(of: next) ?? 0 }
+            if !isSame, pane.scroll != 0 { pane.scroll = 0 }
+            if isSame, !next.isLaidOut { scrollPeek(by: 0) }
         }
-        readAhead(around: next == nil ? nil : peekedItem)
+        readAhead(around: source)
     }
 
-    private func readAhead(around item: SpotItem?) {
-        guard let item else {
+    private func readAhead(around source: PeekSource?) {
+        guard let source else {
             peekPane.read = []
             return
         }
         let rows = openSheet?.list.shown ?? []
-        let at = rows.firstIndex { $0.run == item.run }
-        let around = [item] + [at.map { $0 + 1 }, at.map { $0 - 1 }].compactMap { $0 }.filter(rows.indices.contains).map { rows[$0] }
+        let at = rows.firstIndex { $0.run == source.run }
+        let around = [source] + [at.map { $0 + 1 }, at.map { $0 - 1 }].compactMap { $0 }.filter(rows.indices.contains).map { PeekSource.item(rows[$0]) }
         let looks = around.compactMap(peek(of:)).filter(\.isRead).map(\.look)
         guard looks != peekPane.read else { return }
         peekPane.read = looks

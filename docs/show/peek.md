@@ -80,6 +80,45 @@ An item with no peek of its own still gets one: its whole `text=`, its `url=`, `
 A `button` in a peek becomes an action in the item's `⌘K` menu. Paste HEX runs its two `action=` lines in order. Rename
 has none, so it runs `swatches.sh rename` with the item's id.
 
+## Show formatted words
+
+To show a note or a long answer with its headings and lists, give a `text` of the peek
+[`variant=markdown`](../reference/blocks.md#markdown):
+
+```ini
+item=note
+title=Groceries
+
+box=note-peek
+role=peek
+parent=note
+
+text=note-words
+parent=note-peek
+variant=markdown
+value=## Groceries\n\n- [ ] Milk\n- [x] Bread
+```
+
+## Preview what people type
+
+Give a `text` field a peek, and `⌘P` shows it while people type. Print the sheet again after each change, and the peek
+follows:
+
+```ini
+field=note
+variant=multiline
+value=## Groceries\n\n- [ ] Milk
+
+box=note-preview
+role=peek
+parent=note
+
+text=note-words
+parent=note-preview
+variant=markdown
+value=## Groceries\n\n- [ ] Milk
+```
+
 ## Open the peek with the sheet
 
 To show the peek of the selected item as soon as the sheet opens, give the list `peek=true`:

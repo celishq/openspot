@@ -165,7 +165,7 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertEqual(model.menuTarget?.item?.run, "b")
         XCTAssertEqual(model.menu?.rows.map(\.title).contains("Rename"), true)
         model.runItem(banana)
-        XCTAssertNil(model.sheetClosing)
+        XCTAssertNil(model.afterHide)
         XCTAssertEqual(model.openSheet?.calls.allSatisfy { $0.handler == ScriptEntry.show.name }, true)
 
         XCTAssertTrue(model.handleKey(escape))

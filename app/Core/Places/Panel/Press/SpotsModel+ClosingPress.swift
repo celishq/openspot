@@ -13,18 +13,18 @@ extension SpotsModel {
         return end
     }
 
-    func close(at end: PressEnd?, closing: SheetClosing? = nil) {
+    func close(at end: PressEnd?, ending: AfterHide? = nil) {
         guard let end, isShown, form == nil, formPane.pendingAsk == end.ask, flow.current == end.page else { return }
         formPane.pendingAsk = nil
-        close(on: Press(after: .close), closing: closing) {}
+        close(on: Press(after: .close), ending: ending) {}
     }
 
-    func close(on press: Press, closing: SheetClosing? = nil, shutsHub: Bool = false, _ send: () -> Void) {
+    func close(on press: Press, ending: AfterHide? = nil, shutsHub: Bool = false, _ send: () -> Void) {
         guard press.closes else { return send() }
         let hides = isShown && (shutsHub || !isHubOpen)
         if hides { runs.isPanelClosing = true }
         send()
-        if let closing { sheetClosing = closing }
+        if let ending { afterHide = ending }
         if hides { host.dismiss() } else { finishClosing() }
     }
 }

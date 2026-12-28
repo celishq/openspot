@@ -127,6 +127,7 @@ public struct SpotFile: Equatable, Sendable {
         command.floatsAtTextCursor = manifest.floatAt == "text-cursor"
         command.floatKey = manifest.floatKey
         command.takesSound = manifest.takesSound
+        command.floatSize = manifest.floatSize
         if manifest.offersSizes, !sizes.isEmpty { command.sizes = sizes }
         self.init(id: id, spots: [command])
     }

@@ -46,6 +46,8 @@ enum SpotCommandLine {
             HubPicture.run(path: path, scene: scene)
         case RenderCall.panel(let path, let scene) as RenderCall:
             SpotPanelPicture.run(path: path, scene: scene)
+        case RenderCall.float(let path, let scene) as RenderCall:
+            SpotFloatPicture.run(path: path, scene: scene)
         case RenderCall.store(let path, let scene) as RenderCall:
             HubPicture.run(path: path, scene: PanelScene(arranging: .hub, isLight: scene.isLight), store: scene)
         case RenderCall.settings(let at, let path, let isLight, let isSmallest) as RenderCall:

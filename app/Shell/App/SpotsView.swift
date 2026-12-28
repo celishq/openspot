@@ -132,7 +132,7 @@ struct SpotsView: View {
     }
 
     private var sheetRect: CGRect {
-        model.formPane.rect ?? rect(of: sheetID)
+        model.formRect ?? rect(of: sheetID)
     }
 
     private func rect(of id: String?) -> CGRect {

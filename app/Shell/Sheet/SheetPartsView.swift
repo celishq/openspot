@@ -4,6 +4,7 @@ import SwiftUI
 struct SheetPartsView: View {
     let panel: SheetParts
     let host: any NodeHost
+    var size: CGSize?
     @State private var scroll = ListScroll()
     @FocusState private var focus: String?
     @Environment(\.spotIsHeld) private var isHeld
@@ -23,7 +24,7 @@ struct SheetPartsView: View {
 
     private var tree: some View {
         ScrollView(showsIndicators: false) {
-            NodeRoom(height: panel.height, fits: panel.tree.holdsScroll) {
+            NodeRoom(height: height, fits: panel.tree.holdsScroll) {
                 NodeTree(tree: panel.tree, pictureTimes: panel.pictureTimes, foot: panel.foot)
                     .environment(\.spotNode.host, host)
                     .environment(\.spotNode.panel, panel)
@@ -33,8 +34,12 @@ struct SheetPartsView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .modifier(SpotArrowScroll(nudge: { [host] in host.nudge }, searches: host.items?.list.landedSearches ?? 0, scroll: scroll))
-        .frame(width: SpotTokens.partsWidth + 2 * SpotTokens.padding, height: panel.height + 2 * SpotTokens.padding, alignment: .topLeading)
+        .frame(width: (size?.width ?? SpotTokens.partsWidth) + 2 * SpotTokens.padding, height: height + 2 * SpotTokens.padding, alignment: .topLeading)
         .padding(-SpotTokens.padding)
+    }
+
+    private var height: CGFloat {
+        size?.height ?? panel.height
     }
 
     private var selectedID: () -> String? {

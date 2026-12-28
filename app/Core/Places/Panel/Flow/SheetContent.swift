@@ -22,7 +22,7 @@ public struct SheetContent {
         list = page.list
         state = page.state
         top = page.top
-        form = nil
+        form = page.form
         recording = page.recording
         keys = KeyRecording(status: page.keyStatus)
         takesFiles = false

@@ -13,7 +13,6 @@ public final class IncomingDrop {
     var isOverHub = false
     public internal(set) var field: SpotDrop?
     public internal(set) var showsField = false
-    @ObservationIgnored public internal(set) var openedPanel = false
     @ObservationIgnored var isSettling = false
 
     nonisolated deinit {}

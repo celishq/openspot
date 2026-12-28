@@ -2,12 +2,12 @@ import AppKit
 import OpenspotCore
 
 extension OpenspotApp: AppWindows {
-    func float(_ entry: SpotsModel.Entry, followsDrag: Bool) {
-        floats.float(entry, followsDrag: followsDrag)
+    func float(_ entry: SpotsModel.Entry, as kind: FloatKind, followsDrag: Bool) {
+        floats.float(entry, as: kind, followsDrag: followsDrag, under: kind == .menuItem ? menuBar?.frame(of: entry.id) : nil)
     }
 
-    func hang(_ entry: SpotsModel.Entry) {
-        floats.float(entry, followsDrag: false, under: menuBar?.frame(of: entry.id))
+    func raise(_ id: String) -> Bool {
+        floats.raise(id)
     }
 
     func land(_ id: String) {

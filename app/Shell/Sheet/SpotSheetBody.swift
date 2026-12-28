@@ -6,11 +6,12 @@ struct SpotSheetBody: View {
     let host: any NodeHost & ItemsHost
     var search: String?
     var room = SpotTokens.listRoom
+    var size: CGSize?
 
     var body: some View {
         if let panel, panel.holdsParts {
             if let search, panel.top.hasField { SpotSheetSearchRow(word: host.list.prompt ?? SearchPrompt.word(for: search)) }
-            SheetPartsView(panel: panel, host: host)
+            SheetPartsView(panel: panel, host: host, size: size)
         } else {
             SpotItemsView(host: host, room: room)
         }

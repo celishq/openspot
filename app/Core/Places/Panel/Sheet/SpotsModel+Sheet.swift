@@ -130,6 +130,10 @@ extension SpotsModel {
         return held
     }
 
+    public var formRect: CGRect? {
+        formPane.rect ?? transition.id.flatMap(leavingSheet).flatMap { $0.page.form == nil ? nil : $0.page.rect }
+    }
+
     func present(_ id: String, moving: Bool, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         if let shown = openSheetID, shown != id { stopRecording() }
         runsByID[id]?.open(waits: moving) { [weak self] in
@@ -142,7 +146,7 @@ extension SpotsModel {
         asOnePress {
             if openSheetID != nil, openSheetID == runs.sheet(for: .access) { endGrant() }
             let closing = moving ? openSheetID.flatMap { id in
-                runsByID[id].map { ClosingSheet(id: id, page: SheetPage(run: $0, rect: $0.sheetRect, query: searchText), entry: sheetEntry(id)) }
+                runsByID[id].map { ClosingSheet(id: id, page: SheetPage(run: $0, rect: formPane.rect ?? $0.sheetRect, query: searchText, form: form?.draft), entry: sheetEntry(id)) }
             } : nil
             if closing != closingSheet { closingSheet = closing }
             formPane.pendingAsk = nil
@@ -360,9 +364,9 @@ extension SpotsModel {
     }
 
     func finishClosing() {
-        guard let closing = sheetClosing else { return }
-        if case .pick(let item, let entry) = closing { remember(item, of: entry) }
-        sheetClosing = nil
+        guard let ending = afterHide else { return }
+        if case .pick(let item, let entry) = ending { remember(item, of: entry) }
+        afterHide = nil
         closeSheet(moving: false)
     }
 
@@ -402,9 +406,9 @@ extension SpotsModel {
                 }
             }
             if press.closes, action == nil, entry.spot.takesHandlers, let run = runsByID[entry.id] {
-                return close(on: press, closing: .pick(item, of: entry)) { run.pick(item, as: press) }
+                return close(on: press, ending: .pick(item, of: entry)) { run.pick(item, as: press) }
             }
-            close(on: press, closing: .pick(item, of: entry)) {}
+            close(on: press, ending: .pick(item, of: entry)) {}
             if let action {
                 perform(action, on: Target(entry: entry, item: item))
             } else if entry.spot.takesHandlers, let run = runsByID[entry.id] {
@@ -413,7 +417,7 @@ extension SpotsModel {
                 run.pick(item) { [weak self] answer in
                     guard let self else { return }
                     waitLine.end(wait)
-                    if answer == .done { return close(at: end, closing: .pick(item, of: entry)) }
+                    if answer == .done { return close(at: end, ending: .pick(item, of: entry)) }
                     if press.closesWhenDone, answer != .stopped { remember(item, of: entry) }
                     guard case .form(let form) = answer else { return }
                     let press = CommandAction(id: ScriptEntry.press.name, title: item.title, after: press.closesWhenDone ? .close : .stay, wait: item.wait)

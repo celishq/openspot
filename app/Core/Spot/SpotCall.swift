@@ -78,6 +78,7 @@ public enum SpotCall: NounCall {
             return Self.pop(fit.rest[0], all: fit.has("--all"))
         },
         CommandVerb("choose", "<id>", rule: CallRule(inShow: .changes(window))) { $0.one.map(Self.choose) },
+        act(.float, rule: CallRule(inShow: .changes(window), flags: .needsPanel)),
         act(.edit, rule: CallRule(use: .spots, used: "opened the file of a spot", inShow: .changes(window), flags: .needsPanel)),
         act(.prompt, rule: CallRule(use: .spots, used: "copied a prompt to change a spot", inShow: .changes(window))),
         act(.share, rule: CallRule(use: .spots, used: "shared a spot", inShow: .changes(window))),

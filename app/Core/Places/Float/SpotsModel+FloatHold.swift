@@ -39,7 +39,7 @@ extension SpotsModel {
         liftFloatKey()
         guard let hold = floatHold else { return }
         floatHold = nil
-        guard runs.floating.contains(hold.spot), hold.pastes(at: runs.clock.now()) else { return }
+        guard runs.floating.contains(hold.spot), runsByID[hold.spot]?.selectedItem != nil, hold.pastes(at: runs.clock.now()) else { return }
         asOnePress {
             if !handleFloatKey(ActionKey(name: "return", isCommand: true), in: hold.spot) { _ = handleFloatKey(ActionKey(name: "return"), in: hold.spot) }
             land(hold.spot)

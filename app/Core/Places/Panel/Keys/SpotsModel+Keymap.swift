@@ -101,7 +101,10 @@ extension SpotsModel {
                     openMenu(on: target)
                     return menu != nil
                 },
+                peekEscapeRow,
                 KeyRow("escape", does: { [self] _ in if !stepBack() { endSession() } }),
+                peekRow(of: openSheetID),
+            ] + peekPageRows + [
                 closeRow,
                 KeyRow("up", act: scroll(-1)),
                 KeyRow("down", act: scroll(1)),
@@ -132,7 +135,7 @@ extension SpotsModel {
             .any { [self] key in key.isCommand && pressCardButton(with: key) ? true : nil },
             .any { [self] key in target.flatMap { runAction(with: key, on: $0) } },
             .any { [self] key in runNumbered(key) },
-            peekRow,
+            peekRow(of: openSheetID),
         ] + peekPageRows + [
             .any { [self] key in openSheet(on: key) ? true : nil },
             closeRow,

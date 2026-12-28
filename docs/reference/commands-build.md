@@ -47,6 +47,7 @@ openspot check spots
 | `render card`       | None    | Works     | Any spot |
 | `render spot`       | None    | Works     | Any spot |
 | `render panel`      | None    | Works     | Any spot |
+| `render float`      | None    | Works     | Any spot |
 | `render settings`   | None    | Works     | Any spot |
 | `render playground` | None    | Works     | Any spot |
 | `render timeline`   | None    | Works     | Any spot |
@@ -305,11 +306,12 @@ such as `1-sunny-morning`, and runs none of its code.
 
 ## render panel
 
-`openspot render panel [--arrange] [--at <id>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--zoom <zoom>] [--smallest] [--search <query>] [--hold] [--light] <file.png>`
+`openspot render panel [--arrange] [--at <id>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--zoom <zoom>] [--smallest] [--search <query>] [--open <id>] [--peek] [--hold] [--light] <file.png>`
 
 It draws the panel with each installed spot on it, in dark, or in light with `--light`.
 
 - `--search` alone draws what a search finds, and `--hold` the panel while `⌘` is held.
+- `--open` draws the sheet of a spot open, and `--peek` its [peek](../show/peek.md) beside it.
 - `--arrange` draws the Hub window, with the words of `--search` in its search. These flags then change what it shows:
 
 | Flag                         | Does                                                                                                                                 |
@@ -326,6 +328,17 @@ It draws the panel with each installed spot on it, in dark, or in light with `--
 | `--point`                    | Puts the pointer on the empty slot of the pane at a row and a column, such as `3,1`.                                                 |
 | `--zoom`                     | Draws the panel in the pane at `fit`, `half`, `threeQuarters` or `full` size.                                                        |
 | `--place`                    | Puts the pointer on the row of the spot's page that it names, such as `search` or `search-items`, and draws its preview.                     |
+
+</details>
+
+<details>
+<summary><code>render float</code> — Draws a spot in its float.</summary>
+
+## render float
+
+`openspot render float <id> [--size <width>x<height>] [--peek] [--light] <file.png>`
+
+`--size` draws a float that people can resize at that size, such as `560x600`, and `--peek` shows its peek beside it.
 
 </details>
 

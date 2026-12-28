@@ -142,6 +142,19 @@ final class SpotFloatTests: PanelCase {
         try await wait("the paste") { host.confirms == ["Pasted a"] }
     }
 
+    func testAFloatWithNothingToPickStaysOpenWhenItsKeyIsLetGoAfterAWhile() async throws {
+        try script("note", toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nfield=note\\nvariant=multiline\\nvalue=hi\\n'")
+        await model.reload()
+
+        model.press(try key("note"), isHeld: true)
+        try await wait("the parts") { model.runsByID["note"]?.panel != nil }
+        clock.advance(by: 2 * FloatHold.tapLimit)
+        model.releaseFloatKey()
+
+        XCTAssertEqual(model.runs.floating, ["note"])
+        XCTAssertFalse(model.isHoldingFloatKey)
+    }
+
     func testAPressThatNoKeyHoldsStartsNoHold() async throws {
         try await floatPicker()
 

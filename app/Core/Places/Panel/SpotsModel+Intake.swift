@@ -56,7 +56,7 @@ extension SpotsModel {
             try? await Task.sleep(for: Self.dropPause)
             guard !Task.isCancelled, let self else { return }
             endIncomingDrop()
-            if incomingDrop.openedPanel, isShown { host.dismiss() }
+            if panelOpener == .drag, isShown { host.dismiss() }
         }
     }
 
@@ -138,7 +138,7 @@ extension SpotsModel {
     }
 
     public func prepareForDrag() {
-        incomingDrop.openedPanel = true
+        panelOpener = .drag
         if sessions.park.isParked { sessions.park.state = .shown }
         followDrag()
         guard openSheetID != nil else { return }

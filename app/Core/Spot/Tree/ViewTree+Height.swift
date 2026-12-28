@@ -84,9 +84,12 @@ extension ViewTree {
         let room = width.map { node.icon?.symbol == nil ? $0 : $0 - SpotTokens.listIconSize - SpotTokens.partLineGap }
         let limit = style.truncates ? 1 : style.lineLimit
         let font = style.font
-        let measure = font == nil || font == .heading || font == .lead ? TextWidth.measure : nil
+        let measure = font == nil || node.markdown != nil || font == .heading || font == .lead ? TextWidth.measure : nil
         let share = font == .heading ? Self.headingLetterShare : Self.letterShare
         let width: (Substring) -> CGFloat = { word in measure?(String(word), font) ?? CGFloat(word.count) * CGFloat(face) * share }
+        if let blocks = node.markdown {
+            return MarkdownBlock.height(of: blocks, in: room) { measure?(String($0), nil) ?? CGFloat($0.count) * CGFloat(type.body) * Self.letterShare }
+        }
         let titleLines = (node.title ?? node.value).map { Self.lines(of: $0, width: width, room: room, limit: limit) } ?? 1
         let leading: CGFloat = switch style.font {
         case .heading: SpotTokens.headingLeading
@@ -99,7 +102,7 @@ extension ViewTree {
         return title + SpotTokens.textLineGap + CGFloat(detailLines) * (CGFloat(type.detail) + SpotTokens.textLeading)
     }
 
-    private static func lines(of text: String, width measure: (Substring) -> CGFloat, room: CGFloat?, limit: Int?) -> Int {
+    static func lines(of text: String, width measure: (Substring) -> CGFloat, room: CGFloat?, limit: Int?) -> Int {
         guard let room, room > 0 else { return 1 }
         let letter = measure(" ")
         var count = 0

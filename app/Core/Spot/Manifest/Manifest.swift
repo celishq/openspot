@@ -22,6 +22,7 @@ public struct Manifest: Equatable, Sendable {
     static let sheetKey = "sheet"
     static let floatAtKey = "float-at"
     static let floatPlaces = ["pointer", "text-cursor"]
+    static let floatSizeKey = "float-size"
     static let filesKey = "files"
     static let sizeKey = "size"
     static let macOSKey = "macos"
@@ -152,6 +153,7 @@ public struct Manifest: Equatable, Sendable {
     public let floatAt: String?
     public let floatKey: Trigger?
     public let takesSound: Bool
+    public let floatSize: CGSize?
     public let triggers: Triggers
     public let authorizedHosts: [AuthorizedHost: String]
     public let listed: [SpotUse: [String: String]]
@@ -228,6 +230,7 @@ public struct Manifest: Equatable, Sendable {
         floatAt = text(Self.floatAtKey)
         takesSound = script.takesSound
         floatKey = sheet == false ? nil : script.floatKey
+        floatSize = text(Self.floatSizeKey).flatMap(Self.frame(of:))
         triggers = script.triggers
         authorizedHosts = script.authorizedHosts
         listed = script.listed

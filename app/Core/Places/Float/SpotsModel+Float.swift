@@ -2,21 +2,30 @@ import Foundation
 
 extension SpotsModel {
     public func float(_ id: String) {
-        asOnePress { float(id, isHung: false) }
+        asOnePress { float(id, fromMenuBar: false) }
     }
 
-    func float(_ id: String, isHung: Bool) {
+    func float(_ id: String, fromMenuBar: Bool) {
         guard let entry = cards.first(where: { $0.id == id }) else { return }
-        if runs.floating.contains(id), isHung || !host.isMouseDown {
-            land(id)
+        if runs.floating.contains(id), fromMenuBar || !host.isMouseDown {
+            if fromMenuBar || !host.raise(id) { land(id) }
             return
         }
         if let run = runsByID[id], run.awaitsAnswer, !runs.floating.contains(id) {
-            run.afterAnswer { [weak self] in self?.float(id, isHung: isHung) }
+            run.afterAnswer { [weak self] in self?.float(id, fromMenuBar: fromMenuBar) }
             return
         }
-        runs.float(id, isHung: isHung)
-        if isHung { host.hang(entry) } else { host.float(entry, followsDrag: host.isMouseDown) }
+        readFloatLook(of: id)
+        let followsDrag = !fromMenuBar && host.isMouseDown
+        let kind = fromMenuBar ? .menuItem : floatKind(of: entry, followsDrag: followsDrag)
+        runs.float(id, as: kind)
+        host.float(entry, as: kind, followsDrag: followsDrag)
+    }
+
+    private func floatKind(of entry: Entry, followsDrag: Bool) -> FloatKind {
+        guard !followsDrag else { return .pointer }
+        if entry.spot.floatsAtTextCursor { return .textCursor }
+        return entry.kind.opensSheet && entry.id != runs.sheet(for: .access) ? .window : .pointer
     }
 
     public func land(_ id: String) {
@@ -53,6 +62,7 @@ extension SpotsModel {
                 run(action, on: Target(entry: entry, item: item, in: .float))
                 return true
             },
+            peekRow(of: id, in: .float),
             KeyRow("escape", does: { [self] _ in land(id) }),
             KeyRow("up", command: nil, does: move(-1)),
             KeyRow("down", command: nil, does: move(1)),

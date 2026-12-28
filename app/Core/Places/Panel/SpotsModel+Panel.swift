@@ -248,6 +248,6 @@ extension SpotsModel {
 
     public func openFromMenuBar(_ id: String) {
         hidePanel()
-        float(id, isHung: true)
+        float(id, fromMenuBar: true)
     }
 }

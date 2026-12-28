@@ -13,8 +13,8 @@ public final class SpotRuns {
         didSet { if oldValue, !isPanelClosing { byID.values.forEach { $0.showHeld() } } }
     }
     public private(set) var openID: String?
-    public private(set) var floating: Set<String> = []
-    private var hung: Set<String> = []
+    public private(set) var floats: [String: FloatKind] = [:]
+    public var floating: Set<String> { Set(floats.keys) }
     @ObservationIgnored public private(set) var appearance = Style.Variant.dark
     public var dragged = FileKinds() {
         didSet {
@@ -231,8 +231,7 @@ public final class SpotRuns {
         byID[id] = nil
         jobs.forgetTurns(of: id)
         if run.isOpen { onReport(id, .closed) }
-        hung.remove(id)
-        if floating.remove(id) != nil { onReport(id, .landed) }
+        if floats.removeValue(forKey: id) != nil { onReport(id, .landed) }
         run.close()
         run.endWaitToasts()
         run.stopShows()
@@ -282,16 +281,15 @@ public final class SpotRuns {
         if pushed.isWaiting(for: id) { Task { [weak self] in self?.settlePushed(of: id) } }
     }
 
-    public func float(_ id: String, isHung: Bool = false) {
-        guard let run = byID[id], floating.insert(id).inserted else { return }
-        if isHung { hung.insert(id) }
+    public func float(_ id: String, as kind: FloatKind = .window) {
+        guard let run = byID[id], floats[id] == nil else { return }
+        floats[id] = kind
         run.floated()
         run.showPlace()
     }
 
     public func land(_ id: String) {
-        guard floating.remove(id) != nil else { return }
-        hung.remove(id)
+        guard floats.removeValue(forKey: id) != nil else { return }
         byID[id]?.showPlace()
         byID[id]?.leftPlace()
         updateClock()
@@ -305,11 +303,11 @@ public final class SpotRuns {
     }
 
     func variants(of id: String) -> Set<Style.Variant> {
-        hung.contains(id) ? [.sheet, .menubarSheet, appearance] : [.sheet, appearance]
+        floats[id] == .menuItem ? [.sheet, .menubarSheet, appearance] : [.sheet, appearance]
     }
 
     func hangsEmpty(_ id: String) -> Bool {
-        guard hung.contains(id), floating.contains(id), let run = byID[id], let panel = run.panel else { return false }
+        guard floats[id] == .menuItem, let run = byID[id], let panel = run.panel else { return false }
         return panel.tree.isWritten && !run.list.holdsItems && panel.tree.shown(in: panel.variants).isEmpty
     }
 
@@ -336,6 +334,7 @@ public final class SpotRuns {
 
     public func quit() {
         hasQuit = true
+        byID.values.forEach { $0.textFiles.saveAtQuit() }
         clipboardLoans.endAll()
         clockWatch.stop()
         timerWatch.stop()

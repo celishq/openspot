@@ -27,6 +27,28 @@ final class PeekBlocksTests: PanelCase {
         XCTAssertEqual(tree.node("red")?.kind, .number)
     }
 
+    func testAPeekOfBlocksScrollsWithinItsMeasuredHeightAndKeepsItsPlaceWhenItsItemChanges() async throws {
+        let rows = { (words: String) in "item=a\ntitle=A\n\nbox=pa\nrole=peek\nparent=a\n\ntext=t\nparent=pa\nvariant=markdown\nvalue=\(words)\n\nitem=b\ntitle=B\n\nbox=pb\nrole=peek\nparent=b\n\ntext=u\nparent=pb\nvalue=B\n" }
+        try script("history", toml: "title = 'History'\n\n\(TestSpot.sheet)", "cat <<'EOF'\n\(rows("# One"))EOF")
+        await model.reload()
+        model.press("history")
+        try await wait("the open list") { self.model.openSheet?.list.shown.isEmpty == false }
+        XCTAssertTrue(model.handleKey(peekKey))
+
+        model.peekPane.measure(beyond: 100)
+        model.scrollPeek(by: 60)
+        await model.openSheet?.take(rows("# Two"), Frame(text: rows("# Two")))
+        model.takePeek()
+
+        XCTAssertEqual(model.peekPane.scroll, 60)
+        guard case .blocks(let tree) = model.peekPane.peek?.look else { return XCTFail("no blocks") }
+        XCTAssertEqual(tree.node("t")?.value, "# Two")
+        model.peekPane.measure(beyond: 20)
+        XCTAssertEqual(model.peekPane.scroll, 20)
+        _ = model.handleSearchKey(ActionKey(name: "down"))
+        XCTAssertEqual(model.peekPane.scroll, 0)
+    }
+
     func testAPeekOfOnlyUnknownBlocksFallsBackToTheRowsValue() {
         let frame = Frame(text: "item=a\ntitle=A\ntext=words\n\nbox=pa\nrole=peek\nparent=a\n\nslider=s\nparent=pa\n")
 

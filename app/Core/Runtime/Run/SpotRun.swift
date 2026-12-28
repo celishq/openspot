@@ -292,6 +292,8 @@ public final class SpotRun {
     @ObservationIgnored var eventAgain: ShowEvent?
     @ObservationIgnored var moves: [RowMove] = []
     @ObservationIgnored var pauses: [String: Task<Void, Never>] = [:]
+    public let textFiles = OpenTextFiles()
+    @ObservationIgnored var typedChanges: [String: () -> Void] = [:]
     @ObservationIgnored var editing: String?
     @ObservationIgnored var typed: String?
     @ObservationIgnored var waitingFiles: [(message: Message, pipe: CallPipe?, press: Press)] = []

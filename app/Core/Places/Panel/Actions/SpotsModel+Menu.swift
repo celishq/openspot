@@ -169,7 +169,7 @@ extension SpotsModel {
         if openSheetID(over: target) != nil, let item = target.item {
             let settings: [CommandAction] = hasSettings(target.entry) ? [.settings] : []
             let playback: [CommandAction] = if peekPane.isPeeking, case .video = peekPane.peek?.look { [.playback(isPlaying: !peekPane.isPaused)] } else { [] }
-            return (peek(of: item) == nil ? [] : [.peek]) + playback + Peek.actions(of: item.peek) + takes(of: item, from: target.entry.spot.id) + settings + aliases
+            return (peek(of: .item(item)) == nil ? [] : [.peek]) + playback + Peek.actions(of: item.peek) + takes(of: item, from: target.entry.spot.id) + settings + aliases
         }
         let hides: [CommandAction] = target.home != .panel || searchRow(of: selectedEntry) == nil ? [] : [.hide]
         guard openSheetID(over: target) == nil, target.item == nil else { return aliases + hides + (target.item.map { takes(of: $0, from: target.entry.spot.id) } ?? []) }
@@ -206,15 +206,16 @@ extension SpotsModel {
     }
 
     func offered(on target: Target, answers: inout HookAnswers, asks: Bool) -> [OfferedAction] {
-        guard openSheetID(over: target) == nil, target.item == nil, let origin = origin(of: target.entry.spot) else { return [] }
+        guard target.item == nil, let origin = origin(of: target.entry.spot) else { return [] }
         let word = OfferedAction.originWords.first { $0.value == origin }?.key ?? ""
+        let isOpen = openSheetID(over: target) != nil
         var shown: [OfferedAction] = []
         let deadline = DispatchTime.now() + runs.frameWait
         for spot in runsByID.values.lazy.map(\.spot).filter({ !$0.offeredActions.isEmpty && !$0.isMenuHidden }).sorted(by: { $0.id < $1.id }) {
             var hidden: [String] = []
             for offer in spot.offeredActions {
                 let id = offer.action.id
-                let shows = offer.fits(origin) && offer.conditions.allSatisfy { meets($0, target.entry) } && !hidden.contains { id.hasPrefix($0 + ".") }
+                let shows = offer.fits(origin) && (!isOpen || offer.conditions.contains(.overSheet)) && offer.conditions.allSatisfy { meets($0, target.entry) } && !hidden.contains { id.hasPrefix($0 + ".") }
                     && (offer.when == nil || answer(of: offer, by: spot, on: target, origin: word, until: deadline, answers: &answers, asks: asks)?.isEmpty == false)
                 if shows { shown.append(offer) } else { hidden.append(id) }
             }
@@ -230,6 +231,8 @@ extension SpotsModel {
         case .onDesktop: runs.desktop.contains(entry.id)
         case .desktopFront: runs.desktop.contains(entry.id) && arrangement.desktop(of: entry.id).isInFront
         case .desktopBack: runs.desktop.contains(entry.id) && !arrangement.desktop(of: entry.id).isInFront
+        case .offFloat: entry.spot.floats && !runs.floating.contains(entry.id)
+        case .overSheet: true
         case .running: runs.hasJob(entry.id)
         }
     }

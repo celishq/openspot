@@ -20,6 +20,7 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var floatsAtTextCursor = false
     public internal(set) var floatKey: Trigger?
     public internal(set) var takesSound = false
+    public internal(set) var floatSize: CGSize?
     public internal(set) var isOff = false
     public internal(set) var order: Int
     public internal(set) var installDate: Date?

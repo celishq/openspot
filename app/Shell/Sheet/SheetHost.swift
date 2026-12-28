@@ -37,6 +37,10 @@ struct SheetHost: NodeHost, ItemsHost, @MainActor Equatable {
         model.setPart(part, to: value)
     }
 
+    func textFile(of part: SpotPart) -> TextFile? {
+        model.runsByID[id]?.textFiles[part.id]
+    }
+
     func press(_ part: SpotPart) {
         model.pressPart(part)
     }

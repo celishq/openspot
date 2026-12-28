@@ -80,6 +80,7 @@ public struct BlockKind: Sendable, Equatable {
     static let selectedKey = "selected"
     static let variantKey = "variant"
     static let typeKey = "type"
+    static let markdown = "markdown"
 
     static func of(_ block: TextBlock, in kinds: [BlockKind]) -> BlockKind? {
         guard let word = block.fields.first?.key else { return nil }
@@ -105,11 +106,17 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let text = BlockKind(
         name: "text",
-        keys: ["value", "color", Countdown.untilKey, selectableKey],
+        keys: ["value", "color", variantKey, Countdown.untilKey, selectableKey],
         holdsValue: true,
         isReading: true,
         takesColor: true,
-        faults: { BlockKind.keyFaults(in: $0) + Countdown.faults(in: $0) }
+        faults: { block in
+            let faults = BlockKind.keyFaults(in: block) + Countdown.faults(in: block)
+            guard let look = block.value(variantKey) else { return faults }
+            let id = block.value("text") ?? ""
+            guard look == markdown else { return faults + ["the text \(id) has an unknown variant: \(look). Use markdown"] }
+            return block.value(Countdown.untilKey) == nil ? faults : faults + ["the text \(id) has variant=\(look) and until. A countdown takes no variant"]
+        }
     )
 
     public static let item = BlockKind(
@@ -205,7 +212,15 @@ public struct BlockKind: Sendable, Equatable {
     public static let field = BlockKind(
         name: "field",
         keys: fieldKeys,
-        control: { .text($0.value("value") ?? "", placeholder: $0.value("placeholder"), isReadOnly: $0.flag("readonly") ?? false) },
+        control: text(of:),
+        faults: { block in
+            var faults = BlockKind.keyFaults(in: block)
+            if case .textFile(let path, _, _) = text(of: block), !path.hasPrefix("/") {
+                faults.append("the field \(block.value("field") ?? "") edits a file, so its value is the file's whole path, from /")
+            }
+            guard let line = block.value(caretKey), Int(line).map({ $0 > 0 }) != true || block.value(variantKey) != ViewNode.multiline else { return faults }
+            return faults + ["the field \(block.value("field") ?? "") has caret=\(line). Use the number of a line, from 1, on a field with variant=multiline"]
+        },
         field: { block, name, label in
             let type: ItemForm.Field.Kind = block.value(variantKey) == ItemForm.Field.Kind.multiline.rawValue ? .multiline : .text
             return ItemForm.Field(name: name, label: label, type: type, value: block.value("value"), required: block.flag("required"), placeholder: block.value("placeholder"), isReadOnly: block.flag("readonly") ?? false)

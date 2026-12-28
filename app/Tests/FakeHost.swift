@@ -6,6 +6,8 @@ final class FakeHost: SpotsHost {
     var restarts = 0
     var dismissals = 0
     var rowsAtDismissal: [[String]] = []
+    var focusReturns: [Bool] = []
+    var formsAtDismissal: [String?] = []
     var edgeChanges: [(motion: PanelMotion?, edges: FlowEdges, rows: [String])] = []
     var shows = 0
     var isPointerOverDrop = false
@@ -33,8 +35,10 @@ final class FakeHost: SpotsHost {
     nonisolated deinit {}
 
 
-    func dismiss() {
+    func dismiss(returnsFocus: Bool) {
+        focusReturns.append(returnsFocus)
         dismissals += 1
+        formsAtDismissal.append(model?.form?.draft.form.title)
         rowsAtDismissal.append(model?.openItems?.shown.map(\.title) ?? [])
         model?.panelWillHide()
         model?.panelDidHide()
@@ -202,15 +206,20 @@ final class FakeHost: SpotsHost {
 
     var floatsFollowingDrag: [Bool] = []
 
-    func float(_ entry: SpotsModel.Entry, followsDrag: Bool) {
+    func float(_ entry: SpotsModel.Entry, as kind: FloatKind, followsDrag: Bool) {
+        guard kind != .menuItem else { return hangs.append(entry.id) }
         floats.append(entry.id)
         floatsFollowingDrag.append(followsDrag)
     }
 
     var hangs: [String] = []
 
-    func hang(_ entry: SpotsModel.Entry) {
-        hangs.append(entry.id)
+    var raisesFloats = false
+    var raises: [String] = []
+
+    func raise(_ id: String) -> Bool {
+        raises.append(id)
+        return raisesFloats
     }
 
     func land(_ id: String) {

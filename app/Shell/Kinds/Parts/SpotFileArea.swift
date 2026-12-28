@@ -1,0 +1,25 @@
+import OpenspotCore
+import SwiftUI
+
+struct SpotFileArea: View {
+    let file: TextFile?
+    let placeholder: String?
+    let caretLine: Int?
+    let isReadOnly: Bool
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            MacTextArea(source: .file(file, isReadOnly: isReadOnly), caretLine: caretLine)
+                .padding(.horizontal, -SpotTokens.editorInset)
+            SpotTextHint(words: words)
+        }
+    }
+
+    private var words: String? {
+        switch file?.phase {
+        case .failed(let words): words
+        case .ready: file?.isEmpty == true ? placeholder : nil
+        case .loading, nil: nil
+        }
+    }
+}

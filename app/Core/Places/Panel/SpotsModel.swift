@@ -4,21 +4,6 @@ import Observation
 @MainActor
 @Observable
 public final class SpotsModel {
-    public struct FormSession {
-        public let id = UUID()
-        public var draft: FormDraft
-        public let entry: Entry
-        public let action: CommandAction
-        public let item: SpotItem?
-        public let openedSheet: Bool
-        var page: FlowSheet?
-        var isPage = false
-
-        public var route: String? {
-            isPage ? page?.route : nil
-        }
-    }
-
     static let searchLimit = 8
     public static let dragWatchPause: Duration = .milliseconds(16)
     private static let loadLimit: TimeInterval = 2
@@ -187,7 +172,8 @@ public final class SpotsModel {
             }
         }
     }
-    @ObservationIgnored var sheetClosing: SheetClosing?
+    @ObservationIgnored var afterHide: AfterHide?
+    @ObservationIgnored public internal(set) var panelOpener = PanelOpener.person
     public let runs: SpotRuns
     public let toasts: Toasts
     public let waitLine: WaitLine
@@ -304,12 +290,14 @@ public final class SpotsModel {
     @ObservationIgnored var followsHint = false
     @ObservationIgnored public internal(set) var hintTakes = 0
     @ObservationIgnored var peekTakes = 0
+    @ObservationIgnored var keptPeeks: [(source: PeekSource, peek: Peek?)] = []
     @ObservationIgnored var hintIsStale = false
     @ObservationIgnored var pressDepth = 0
     @ObservationIgnored var pressChange: PressChange?
     public var form: FormSession? {
         didSet {
             formPane.take(form?.draft, rows: formRows)
+            if form == nil, oldValue != nil, formPane.saving != nil { formPane.saving = nil }
             takeMode()
         }
     }
@@ -382,6 +370,7 @@ public final class SpotsModel {
     @ObservationIgnored public let channels: Channels
     @ObservationIgnored public let settingsBook = SettingsBook()
     @ObservationIgnored private(set) var assignedKeys = SharedKeys()
+    var floatLooks: [String: FloatLook] = [:]
     @ObservationIgnored var floatHold: FloatHold?
     @ObservationIgnored var floatCycle: Task<Void, Never>?
 
@@ -638,7 +627,7 @@ public final class SpotsModel {
 
     public func panelWillShow(forDrag: Bool = false) {
         asOnePress {
-            incomingDrop.openedPanel = forDrag
+            panelOpener = forDrag ? .drag : .person
             isPanelHidden = false
             readLocks()
             readGrant()

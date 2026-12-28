@@ -146,8 +146,10 @@ detail=postgres
 
 - `role=peek` makes the box the [peek](../show/peek.md) of its `parent`. A `parent` that names no selectable block is a
   fault of the frame.
-- A peek takes `text`, `number`, `picture` and `box` blocks. It's 340 points wide and up to 380 tall by default, and the
-  rest is cut off.
+- A `text` field that people type in takes a peek too. `⌘P` shows it beside the sheet while they type, and it follows
+  each frame your spot prints.
+- A peek takes `text`, `number`, `picture` and `box` blocks. It's 340 points wide and up to 380 tall by default, and people
+  scroll to the rest. It keeps its place when your spot prints its item again.
 - A frame holds one list at most, and a list alone gives the frame a layout.
 - The arrow keys move among a list's selectable children, but a list makes no child selectable.
 - With `class=grid grid-cols-4`, a list shows its children as tiles.
@@ -280,7 +282,8 @@ A `text` is words. A class sets its font, such as `font-title` or `font-detail`.
 | Key          | Value    | Default     | Is                                                |
 | ------------ | -------- | ----------- | ------------------------------------------------- |
 | `value`      | text     | none        | The words.                                        |
-| `until`      | a time   | none        | An ISO 8601 time to [count down](#a-countdown) to, in place of `value`. |
+| `variant`    | `markdown` | plain words | Draws `value` as [Markdown](#markdown).         |
+| `until`      | a time   | none        | An ISO 8601 time to [count down](#a-countdown) to, in place of `value`. Not with a `variant`. |
 | `color`      | a colour | the theme's | Their colour.                                     |
 | `selectable` | bool     | `false`     | `true` lets people [select](#selected-blocks) it. |
 
@@ -297,6 +300,27 @@ text=time
 class=font-detail
 value=2:14 / 3:40
 ```
+
+### Markdown
+
+With `variant=markdown`, a `text` draws the Markdown in its `value` on a card, a sheet and a [peek](#a-list-and-a-peek):
+
+```ini
+frame=
+class=gap-inner
+
+text=today
+variant=markdown
+value=## Today\n\nCall **Anna** at noon\n\n- [ ] Book a table\n- [x] Send the invoice
+```
+
+- It draws headings, bold, italic, strikethrough, code, links, lists, tasks, quotes, tables and lines.
+- Each line stays a line of its own, as you wrote it.
+- It only shows. A link doesn't open, a task doesn't turn, and a picture shows as its name.
+- Openspot sets the fonts, so a font class changes nothing.
+- It draws the first 16,384 characters, up to the end of a line.
+- As a row of a list, it shows its `value` as plain words.
+- An Openspot older than the variant shows the `value` as you wrote it.
 
 ## Numbers
 
@@ -460,6 +484,7 @@ A `field` draws a parameter that people change live.
 | `placeholder` | text                         | none                 | The words it shows while it's empty.                |
 | `required`    | bool                         | `false`              | `true` keeps a form from sending while it's empty.  |
 | `readonly`    | bool                         | `false`              | `true` shows the value and takes no change.         |
+| `caret`       | a line number, from 1        | the end of the text  | On a `multiline` text, the line at whose end the caret starts when the sheet opens. |
 | `shake`       | bool                         | `false`              | `true` lets a `shortcut` field record a shake of the mouse. |
 | `action`      | a word or a command          | the action of its id | What a change runs, as [a press](#what-a-press-runs). |
 | `selectable`  | bool                         | `false`              | `true` lets people [select](#selected-blocks) it.   |
@@ -494,11 +519,39 @@ title=Low quality
 
 #### How a change runs, and Return in a form
 
-- Each change runs `action` as people type or drag, with the new value as `input.openspot.value`.
+- Each change runs `action` as people type or drag, with the new value as `input.openspot.value`. Text waits for a short
+  pause in the typing, and goes at once when the sheet closes.
 - The answer to a change, and the page drawn again after it, keep the text of the field that people type in, so a
   script needn't keep it.
 - In a form, Return acts on the part in focus: it moves on from a field, opens a menu, flips a switch, or saves on Save.
   `⌘` Return saves from any part. A form of one field saves on Return, and the arrow keys move between parts.
+
+### Edit a text file
+
+A `field` with `type=file` and `variant=multiline` shows the text of the file whose whole path is its `value`, and
+Openspot reads and saves the file itself. So a file of several MB opens and types as fast as a short one, since your
+script never gets its text.
+
+```ini
+frame=
+class=gap-inner
+
+field=notes
+type=file
+variant=multiline
+action=saved
+placeholder=Write anything
+value=/Users/anna/Notes/notes.md
+```
+
+- The file is in the data folder of your spot, or one that people let it [write](sandbox.md#what-a-spot-can-reach), such
+  as the file of a setting. Openspot shows any other file as out of reach, and never writes it.
+- It's saved after a short pause in the typing, and as the sheet closes. Then `action` runs with the path as
+  `input.openspot.value`. A file that isn't there is made with the first words.
+- A change by your script or by another app shows at once, and the text that people type meanwhile stays. When both change
+  the same words, the typed ones win, and Openspot keeps the other version in `conflicts` of the data folder, which
+  holds the newest 14, and says so in a notification that opens it.
+- It takes UTF-8 text of up to 32 MB.
 
 ### The looks of a type
 
@@ -510,7 +563,7 @@ title=Low quality
 | `date`     | A day or a time.                         |                                                               |
 | `duration` | A number of seconds.                     |                                                               |
 | `bool`     | A switch.                                | `tick`: a checkbox.                                           |
-| `file`     | A file people choose.                    |                                                               |
+| `file`     | A file people choose.                    | `multiline`: [the text of the file](#edit-a-text-file), to edit. |
 | `secret`   | Hidden words.                            |                                                               |
 | `shortcut` | A key to record.                         |                                                               |
 | `choice`   | A menu of its options, or a spinner while it has none. | `list`: items. `swatches`: colours.             |

@@ -15,6 +15,7 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
     public internal(set) var part: SpotPart?
     public let value: String?
     public let countdown: Countdown?
+    public let markdown: [MarkdownBlock]?
     public let icon: Icon?
     public let source: String?
     public let values: [String: [String]]
@@ -81,6 +82,7 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
         self.children = children
         value = block.value("value")
         countdown = kind == .text ? Countdown(block: block) : nil
+        markdown = MarkdownCache.shared.blocks(of: block)
         icon = kind == .picture ? Icon(text: value) : part?.icon
         source = partKind?.source
         values = source == nil ? [:] : Dictionary(grouping: block.fields, by: \.key).mapValues { $0.map(\.value) }

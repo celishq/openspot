@@ -13,6 +13,7 @@ extension SpotTokens {
     public static let peekGap: CGFloat = 12
     public static let peekWidth: CGFloat = 340
     public static let peekHeight: CGFloat = 380
+    public static var floatMinSize: CGSize { CGSize(width: panelWidth, height: panelWidth) }
     public static let peekBackdropSide: CGFloat = 96
     public static let videoStills = 8
     public static let peekBackdropBlur: CGFloat = 9
@@ -477,16 +478,24 @@ extension SpotTokens {
     public static let storeMarkerWidth: CGFloat = 18
 
     public static let readmeWidth: CGFloat = 520
-    public static let readmeBlockGap: CGFloat = 12
-    public static let readmeLineGap: CGFloat = 4
-    public static let readmeMarkerWidth: CGFloat = 18
-    public static let readmeQuoteBar: CGFloat = 3
-    public static let readmeCodePadding: CGFloat = 8
-    public static let readmeCodeRadius: CGFloat = 4
-    public static let readmeTableGap: CGFloat = 16
-    public static let readmeMediaHeight: CGFloat = 240
-    public static let readmeLinkDrop: CGFloat = 2
-    public static let readmeLinkLine: CGFloat = 1
+    public static let markdownBlockGap: CGFloat = 12
+    public static let markdownLineGap: CGFloat = 4
+    public static let markdownParagraphGap: CGFloat = 8
+    public static func markdownHeadingRise(_ level: Int?) -> CGFloat {
+        switch level {
+        case 1: 5
+        case 2: 2
+        default: 0
+        }
+    }
+    public static let markdownMarkerWidth: CGFloat = 18
+    public static let markdownQuoteBar: CGFloat = 3
+    public static let markdownCodePadding: CGFloat = 8
+    public static let markdownCodeRadius: CGFloat = 4
+    public static let markdownTableGap: CGFloat = 16
+    public static let markdownMediaHeight: CGFloat = 240
+    public static let markdownLinkDrop: CGFloat = 2
+    public static let markdownLinkLine: CGFloat = 1
 
     public static let pageTileRadius: CGFloat = 14
     public static let pageTileGap: CGFloat = 12

@@ -21,7 +21,7 @@ final class SpotRunsWantTests: SpotRunsCase {
         XCTAssertNil(sheet.panel)
         sheet.open {}
         try await wait("the new read") { sheet.panel?.parts.first?.value == "one" }
-        XCTAssertEqual(log(), ["show", "show"])
+        try await wait("the typed words and both reads") { self.log().sorted() == ["a", "show", "show"] }
     }
 
     func testClosingThePanelLeavesASheetOfRowsOpen() async throws {

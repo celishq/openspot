@@ -117,7 +117,7 @@ public struct Sandbox: Equatable, Sendable {
         return (location as NSString).expandingTildeInPath
     }
 
-    private static func real(_ path: String) -> String {
+    static func real(_ path: String) -> String {
         if let resolved = realpath(path, nil) {
             defer { free(resolved) }
             return String(cString: resolved)

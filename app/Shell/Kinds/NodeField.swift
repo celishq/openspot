@@ -10,7 +10,7 @@ struct NodeField: View {
         if let part = context.host.part(of: node) {
             let host = context.host
             NodePartFrame(node: node, part: part, look: look) { size in
-                FieldDrawing(part: part, size: size, isCard: context.isCard, call: context.call(of: part), isRecording: host.recordingPart == part.id, keys: host.keys, focus: context.focus, onRecord: { host.record(part) }) { context.host.set(part, to: $0) }
+                FieldDrawing(part: part, size: size, isCard: context.isCard, call: context.call(of: part), file: host.textFile(of: part), isRecording: host.recordingPart == part.id, keys: host.keys, focus: context.focus, onRecord: { host.record(part) }) { context.host.set(part, to: $0) }
             }
         }
     }
@@ -21,6 +21,7 @@ private struct FieldDrawing: View {
     let size: CGSize
     let isCard: Bool
     let call: ScriptCall?
+    let file: TextFile?
     let isRecording: Bool
     let keys: KeyRecording?
     let focus: FocusState<String?>.Binding?
@@ -33,8 +34,35 @@ private struct FieldDrawing: View {
         case .text(let text, let placeholder, let isReadOnly) where isCard:
             CardField(text: text, placeholder: placeholder ?? part.title ?? "", isReadOnly: isReadOnly, onSubmit: onSet)
         case .text(let text, let placeholder, let isReadOnly) where part.isMultiline:
-            textArea(text: text, placeholder: placeholder, isReadOnly: isReadOnly)
-                .overlay(alignment: .topTrailing) { mark }
+            textArea { space in
+                if isReadOnly {
+                    ScrollView(showsIndicators: false) {
+                        Text(text)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(space)
+                    }
+                    .clipShape(shape)
+                } else {
+                    MacTextArea(source: .value(text, onSet), caretLine: part.caretLine)
+                        .modifier(FieldFocus(focus: focus, id: part.id))
+                        .padding(.horizontal, -SpotTokens.editorInset)
+                        .padding(space)
+                }
+                SpotTextHint(words: text.isEmpty ? placeholder : nil)
+                    .padding(space)
+            }
+        case .textFile(let path, _, _) where isCard:
+            Text(URL(fileURLWithPath: path).lastPathComponent)
+                .font(SpotType.body)
+                .foregroundStyle(SpotTheme.ink)
+                .lineLimit(1)
+        case .textFile(_, let placeholder, let isReadOnly):
+            textArea { space in
+                SpotFileArea(file: file, placeholder: placeholder, caretLine: part.caretLine, isReadOnly: isReadOnly)
+                    .modifier(FieldFocus(focus: focus, id: part.id))
+                    .padding(space)
+            }
         case .text(let text, let placeholder, let isReadOnly):
             textLine(text: text, placeholder: placeholder, isReadOnly: isReadOnly)
                 .overlay(alignment: .trailing) { mark }
@@ -101,11 +129,7 @@ private struct FieldDrawing: View {
                 SpotTextLine(label: part.label, text: text) { onSet($0) }
                     .modifier(FieldFocus(focus: focus, id: part.id))
             }
-            if text.isEmpty, let placeholder {
-                Text(placeholder)
-                    .foregroundStyle(SpotTheme.ink.opacity(SpotTheme.secondary))
-                    .allowsHitTesting(false)
-            }
+            SpotTextHint(words: text.isEmpty ? placeholder : nil)
         }
         .padding(.horizontal, SpotTokens.padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -114,38 +138,17 @@ private struct FieldDrawing: View {
         .background(SpotTheme.ink.opacity(SpotTheme.fill), in: shape)
     }
 
-    @ViewBuilder
-    private func textArea(text: String, placeholder: String?, isReadOnly: Bool) -> some View {
+    private func textArea(@ViewBuilder _ words: (EdgeInsets) -> some View) -> some View {
         let inset = SpotTokens.padding
         let line = max((size.height - SpotType.titleLine) / 2, 0)
         let space = size.height > SpotTokens.listRow
             ? EdgeInsets(top: inset, leading: inset, bottom: inset, trailing: inset)
             : EdgeInsets(top: line, leading: inset, bottom: line, trailing: inset)
-        ZStack(alignment: .topLeading) {
-            if isReadOnly {
-                ScrollView(showsIndicators: false) {
-                    Text(text)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(space)
-                }
-                .clipShape(shape)
-            } else {
-                SpotTextArea(text: text, onSet: onSet)
-                    .modifier(FieldFocus(focus: focus, id: part.id))
-                    .padding(.horizontal, -SpotTokens.editorInset)
-                    .padding(space)
-            }
-            if text.isEmpty, let placeholder {
-                Text(placeholder)
-                    .foregroundStyle(SpotTheme.ink.opacity(SpotTheme.secondary))
-                    .allowsHitTesting(false)
-                    .padding(space)
-            }
-        }
-        .font(SpotType.body)
-        .foregroundStyle(SpotTheme.ink)
-        .background(SpotTheme.ink.opacity(SpotTheme.fill), in: shape)
+        return ZStack(alignment: .topLeading) { words(space) }
+            .font(SpotType.body)
+            .foregroundStyle(SpotTheme.ink)
+            .background(SpotTheme.ink.opacity(SpotTheme.fill), in: shape)
+            .overlay(alignment: .topTrailing) { mark }
     }
 }
 

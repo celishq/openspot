@@ -1,0 +1,39 @@
+id = "one-big-text-file"
+main = "one-big-text-file.sh"
+title = "One Big Text File"
+icon = "text.page"
+detail = "Your notes, all in one place"
+size = ["large", "wide"]
+float-size = "560x600"
+keywords = ["obtf", "notes", "journal", "diary", "log", "daily", "markdown", "write", "remember", "forgot", "нотатки", "щоденник", "notas", "diario"]
+
+[on]
+"openspot.panel.open" = true
+"openspot.sheet.open" = true
+search = true
+command = ["note"]
+
+[settings]
+file = { type = "file", title = "File", icon = "doc.text", description = "Your Markdown file, or a folder to keep a new one in, such as one in iCloud Drive. A file of its own by default.", takes = ["text", "folder"] }
+editor = { type = "file", title = "Editor", icon = "arrow.up.forward.app", description = "The app that Open in Editor uses, such as Visual Studio Code. Your Mac's app for Markdown by default.", takes = ["app"], writes = false }
+order = { type = "choice", title = "New Day", icon = "arrow.up.arrow.down", description = "Where the heading of a new day goes", options = ["At the top", "At the bottom"], default = "At the top" }
+
+[actions.saved]
+close = false
+
+[actions.add]
+title = "Add a Note"
+detail = "Adds a line under today, as /note does."
+icon = "plus"
+close = false
+inputs.text = { type = "text", description = "What to note" }
+
+[actions.open]
+title = "Open in Editor"
+detail = "Opens the file in the app you chose in Settings."
+icon = "arrow.up.forward.app"
+
+[actions.copies]
+title = "Show Backups"
+detail = "Opens the folder with the last 14 backups of the file."
+icon = "clock.arrow.circlepath"

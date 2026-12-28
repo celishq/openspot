@@ -4,6 +4,7 @@ extension BlockKind {
     static let selectableKey = "selectable"
     static let recordingKey = "recording"
     static let shakeKey = "shake"
+    static let caretKey = "caret"
     static let sharedKeys: Set<String> = [ViewNode.parentKey, ViewNode.classKey]
     private static let selectedKeys: Set<String> = [BlockAct.key, "wait", "close"]
     static let boxKeys: Set<String> = [BoxRole.key, recentsKey, hotkeysKey, opensPeekKey, reorderKey, newKey, selectableKey, BlockAct.key]
@@ -12,7 +13,16 @@ extension BlockKind {
         BlockAct.key, "wait", "close", selectableKey, selectedKey
     ]
     static let numberKeys: Set<String> = ["title", "detail", "value", Countdown.untilKey, "max", "unit", "display", variantKey, TextBlock.addKey, "keep", "color", selectableKey]
-    static let fieldKeys: Set<String> = ["title", "value", typeKey, variantKey, "min", "max", "placeholder", "required", "readonly", BlockAct.key, selectableKey]
+    static let fieldKeys: Set<String> = ["title", "value", typeKey, variantKey, "min", "max", "placeholder", "required", "readonly", caretKey, BlockAct.key, selectableKey]
+
+    static func text(of block: TextBlock) -> SpotPart.Control {
+        let value = block.value("value") ?? ""
+        let placeholder = block.value("placeholder")
+        let isReadOnly = block.flag("readonly") ?? false
+        return block.value(typeKey) == "file" && block.value(variantKey) == ViewNode.multiline
+            ? .textFile(value, placeholder: placeholder, isReadOnly: isReadOnly)
+            : .text(value, placeholder: placeholder, isReadOnly: isReadOnly)
+    }
 
     static func isSelectable(_ block: TextBlock) -> Bool {
         block.fields.first?.key == item.word ? block.flag(selectableKey) != false : block.flag(selectableKey) == true
