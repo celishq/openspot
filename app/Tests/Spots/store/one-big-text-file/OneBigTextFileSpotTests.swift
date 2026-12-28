@@ -140,6 +140,49 @@ final class OneBigTextFileSpotTests: RepoSpotsCase {
         }
     }
 
+    func testAPickedFolderGetsTheFileWithTheNotesKeptSoFar() async throws {
+        try await withNotes { notes in
+            let mine = notes.folder.appendingPathComponent("My Notes")
+            let file = mine.appendingPathComponent("One Big Text File.md")
+            try FileManager.default.createDirectory(at: mine, withIntermediateDirectories: true)
+            try notes.keep("## 2026-12-27\n\nold\n")
+
+            XCTAssertEqual(try notes.open("setting.file=\(mine.path)").textFile, file.path)
+
+            XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "## 2026-12-28\n\n\n## 2026-12-27\n\nold\n")
+            XCTAssertFalse(FileManager.default.fileExists(atPath: notes.file.path))
+        }
+    }
+
+    func testAPickedFolderKeepsTheFileItHas() async throws {
+        try await withNotes { notes in
+            let file = notes.folder.appendingPathComponent("One Big Text File.md")
+            try "x\n".write(to: file, atomically: true, encoding: .utf8)
+            try notes.keep("own\n")
+
+            try notes.run("add", "setting.file=\(notes.folder.path)", "input.text=y")
+
+            XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "x\n\n## 2026-12-28\n\ny\n")
+            XCTAssertEqual(notes.kept, "own\n")
+        }
+    }
+
+    func testOpenInEditorUsesThePickedApp() async throws {
+        try await withNotes { notes in
+            try notes.keep("a\n")
+            let bin = notes.folder.appendingPathComponent("bin")
+            try "#!/bin/sh\nprintf '%s\\n' \"$@\" > '\(notes.folder.path)/opened'\n".writeScript(to: bin.appendingPathComponent("open"))
+            let opened = { (input: String...) in
+                let values = TestEnvironment.values.merging(["OPENSPOT_DATA": notes.data.path, "PATH": "\(bin.path):/usr/bin:/bin"]) { _, new in new }
+                _ = try notes.script.run(["open"], environment: values, input: input.map { $0 + "\n" }.joined())
+                return try String(contentsOf: notes.folder.appendingPathComponent("opened"), encoding: .utf8)
+            }
+
+            XCTAssertEqual(try opened(), "\(notes.file.path)\n")
+            XCTAssertEqual(try opened("setting.editor=/Applications/Visual Studio Code.app"), "-a\n/Applications/Visual Studio Code.app\n\(notes.file.path)\n")
+        }
+    }
+
     func testTheSearchFindsTheNewestLinesWithTheirDay() async throws {
         try await withNotes { notes in
             try notes.keep("## 2026-12-28\n\n- [x] Call *Anna*\n\n## 2026-12-20\n\nanna's hat\n")

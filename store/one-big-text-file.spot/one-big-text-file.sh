@@ -1,7 +1,10 @@
 #!/bin/sh
 . "$OPENSPOT_SH"
 picked=$(value setting.file)
-file=${picked:-$OPENSPOT_DATA/notes.md}
+own=$OPENSPOT_DATA/notes.md
+file=${picked:-$own}
+[ ! -d "$file" ] || file="${file%/}/One Big Text File.md"
+editor=$(value setting.editor)
 order=$(value setting.order)
 copies=$OPENSPOT_DATA/copies
 today=${NOTES_TODAY:-$(date +%F)}
@@ -9,9 +12,20 @@ day='^## [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
 
 # Stops when the picked file can't be read, so that a disk that is away never looks like an empty file.
 check() {
-  [ -z "$picked" ] || { [ -f "$file" ] && [ -r "$file" ]; } && return 0
+  [ -z "$picked" ] || { [ -d "$picked" ] && [ ! -e "$file" ]; } || { [ -f "$file" ] && [ -r "$file" ]; } && return 0
   printf 'error=Your notes are not at %s. Choose the file again in Settings.\n' "$(openspot_tilde "$file")"
   exit 1
+}
+
+# Makes the file when there is none. In a picked folder it starts with the notes kept so far, which move there.
+start() {
+  [ ! -f "$file" ] || return 0
+  if [ -d "$picked" ] && [ -s "$own" ]; then
+    cp "$own" "$file" && rm "$own" && return 0
+    rm -f "$file"
+    return 1
+  fi
+  : > "$file"
 }
 
 # Holds the file until the script ends, so that two writes keep their order and no one reads half a write.
@@ -103,14 +117,14 @@ keep() {
 
 # Gives the file its heading for today as the sheet opens, before Openspot reads it.
 begin() {
-  [ -f "$file" ] || : > "$file"
+  start || exit 1
   ! grep -qxF "## $today" "$file" || return 0
   page "$file" > "$OPENSPOT_DATA/begun" && keep < "$OPENSPOT_DATA/begun"
 }
 
 add() {
   hold || exit 1
-  [ -f "$file" ] || : > "$file"
+  start || exit 1
   page "$file" | noted "$1" > "$OPENSPOT_DATA/added" && keep < "$OPENSPOT_DATA/added" || exit 1
   openspot notify "Added to today."
 }
@@ -119,7 +133,7 @@ add() {
 show() {
   hold
   case ${1:-$(value openspot.event)} in openspot.sheet.open) begin ;; esac
-  [ -f "$file" ] || : > "$file"
+  start || exit 1
   words=$(section "$today" < "$file")
   open=$(printf '%s\n' "$words" | grep -c '^ *[-*+] \[ \]')
   printf 'frame=\nclass=gap-inner\n'
@@ -185,8 +199,9 @@ case "$1" in
     ;;
   search) search ;;
   open)
-    [ -f "$file" ] || : > "$file"
-    open "$file"
+    hold
+    start || exit 1
+    if [ -n "$editor" ]; then open -a "$editor" "$file"; else open "$file"; fi
     ;;
   copies)
     mkdir -p "$copies"
