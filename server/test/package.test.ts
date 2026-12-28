@@ -7,13 +7,14 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const files = ['src', 'test'].flatMap((folder) => readdirSync(join(root, folder), { recursive: true }).map((file) => join(folder, String(file)))).filter((file) => file.endsWith('.ts'))
 const { dependencies, devDependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
-/** The modules that `file` imports and may not: one outside this folder or not there, or a package that isn't one of `packages`. */
+/** The modules that `file` imports and may not: one outside this folder or not there, less `.temp/`, which a run makes, or a package that isn't one of `packages`. */
 function strangers(file: string, packages: string[]): string[] {
   const names = [...readFileSync(join(root, file), 'utf8').matchAll(/(?:\bfrom|\bimport|\bimport\(|(new URL\()) ?'([\w@./:-]+)'/g)].map(([, path, name]) => (path && !name.includes(':') ? `./${name}` : name))
   return names.filter((name) => {
     if (name.startsWith('.')) {
       const path = resolve(root, dirname(file), name)
-      return relative(root, path).startsWith('..') || !existsSync(path)
+      const inside = relative(root, path)
+      return inside.startsWith('..') || (inside !== '.temp' && !existsSync(path))
     }
     return !/^(node|cloudflare|https?):/.test(name) && !packages.some((each) => name === each || name.startsWith(`${each}/`))
   }).map((name) => `${file}: ${name}`)
