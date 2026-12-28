@@ -18,7 +18,7 @@
     "NOTICES.md"
   ],
   "bin": {
-    "openspot-server": "./dist/command.js"
+    "openspot-server": "./dist/build/command.js"
   },
   "exports": {
     "./build": {
@@ -37,14 +37,62 @@
       "types": "./dist/testing/person.d.ts",
       "default": "./dist/testing/person.js"
     },
-    "./nostr/*": {
-      "types": "./dist/nostr/*.d.ts",
-      "default": "./dist/nostr/*.js"
+    "./frame/blocks": {
+      "types": "./dist/frame/blocks.d.ts",
+      "default": "./dist/frame/blocks.js"
+    },
+    "./frame/tree": {
+      "types": "./dist/frame/tree.d.ts",
+      "default": "./dist/frame/tree.js"
+    },
+    "./frame/html/card": {
+      "types": "./dist/frame/html/card.d.ts",
+      "default": "./dist/frame/html/card.js"
+    },
+    "./frame/html/icons": {
+      "types": "./dist/frame/html/icons.d.ts",
+      "default": "./dist/frame/html/icons.js"
     },
     "./frame/html/frame.css": "./dist/frame/html/frame.css",
-    "./frame/*": {
-      "types": "./dist/frame/*.d.ts",
-      "default": "./dist/frame/*.js"
+    "./nostr/account": {
+      "types": "./dist/nostr/account.d.ts",
+      "default": "./dist/nostr/account.js"
+    },
+    "./nostr/address": {
+      "types": "./dist/nostr/address.d.ts",
+      "default": "./dist/nostr/address.js"
+    },
+    "./nostr/event": {
+      "types": "./dist/nostr/event.d.ts",
+      "default": "./dist/nostr/event.js"
+    },
+    "./nostr/filter": {
+      "types": "./dist/nostr/filter.d.ts",
+      "default": "./dist/nostr/filter.js"
+    },
+    "./nostr/http": {
+      "types": "./dist/nostr/http.d.ts",
+      "default": "./dist/nostr/http.js"
+    },
+    "./nostr/key": {
+      "types": "./dist/nostr/key.d.ts",
+      "default": "./dist/nostr/key.js"
+    },
+    "./nostr/kinds": {
+      "types": "./dist/nostr/kinds.d.ts",
+      "default": "./dist/nostr/kinds.js"
+    },
+    "./nostr/relay/connection": {
+      "types": "./dist/nostr/relay/connection.d.ts",
+      "default": "./dist/nostr/relay/connection.js"
+    },
+    "./nostr/relay/relay-object": {
+      "types": "./dist/nostr/relay/relay-object.d.ts",
+      "default": "./dist/nostr/relay/relay-object.js"
+    },
+    "./nostr/relay/session": {
+      "types": "./dist/nostr/relay/session.d.ts",
+      "default": "./dist/nostr/relay/session.js"
     }
   },
   "scripts": {
