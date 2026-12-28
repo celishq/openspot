@@ -75,7 +75,8 @@ extension SettingsPageView {
         HStack(spacing: SpotTokens.pageValueGap) {
             rowTile(row)
             described(row)
-                .frame(minWidth: row.isSegmented ? SpotTokens.pageTitleMinWidth : nil, alignment: .leading)
+                .fixedSize(horizontal: row.isSegmented && row.followsApp, vertical: false)
+                .frame(minWidth: row.isSegmented && !row.followsApp ? SpotTokens.pageTitleMinWidth : nil, alignment: .leading)
             Spacer(minLength: SpotTokens.pageValueGap)
             if book.value(of: row) == .unread {
                 SettingsWaitMark()
@@ -99,7 +100,7 @@ extension SettingsPageView {
             SettingsSoundField(row: row, book: book)
         case .choice where row.isSegmented:
             ViewThatFits(in: .horizontal) {
-                SpotSegments(row.title, selection: choice(row), choices: row.choices)
+                SpotSegments(row.title, selection: choice(row), options: row.segments)
                 menu(row)
             }
         case .choice where !row.choices.isEmpty:
@@ -124,7 +125,7 @@ extension SettingsPageView {
         }
         .labelsHidden()
         .pickerStyle(.menu)
-        .fixedSize()
+        .fixedSize(horizontal: !row.followsApp, vertical: true)
     }
 
     private func choice(_ row: SettingRow) -> Binding<String> {

@@ -101,6 +101,8 @@ final class SoundSettingTests: XCTestCase {
         XCTAssertEqual(settings.notifications.map(\.title), ["Sound", "Repeat"])
         XCTAssertEqual(settings.own, [])
         XCTAssertEqual(rows.map(\.defaultWord), ["Default (Glass)", "Default (Once)"])
-        XCTAssertFalse(rows[1].isSegmented)
+        XCTAssertEqual(rows.map(\.isSegmented), [false, true])
+        XCTAssertEqual(rows[1].segments.map(\.title), ["Default (Once)", "Once", "Until Clicked"])
+        XCTAssertEqual(rows[1].segments.map(\.value), ["", "Once", "Until Clicked"])
     }
 }

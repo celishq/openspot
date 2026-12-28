@@ -105,8 +105,12 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         options ?? []
     }
 
+    public var segments: [(title: String, value: String)] {
+        (followsApp ? [(defaultWord, "")] : []) + choices.map { ($0, $0) }
+    }
+
     public var isSegmented: Bool {
-        !followsApp && (2...Self.segmentedChoices).contains(choices.count)
+        (2...Self.segmentedChoices).contains(segments.count)
     }
 
     public func picture(of choice: String) -> URL? {
