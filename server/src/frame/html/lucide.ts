@@ -1,4 +1,4 @@
-/** The SVG of each Lucide icon that a frame may draw, from lucide-static, under the ISC license. `npm run icons` writes this file. */
+/** The SVG of each Lucide icon that a frame may draw, from lucide-static. `npm run icons` writes this file. @license ISC, Copyright (c) 2026 Lucide Icons and Contributors */
 export const LUCIDE: Record<string, string> = {
   'alarm-clock': '<svg class="lucide lucide-alarm-clock" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="13" r="8" /> <path d="M12 9v4l2 2" /> <path d="M5 3 2 6" /> <path d="m22 6-3-3" /> <path d="M6.38 18.7 4 21" /> <path d="M17.64 18.67 20 21" /> </svg>',
   'app-window': '<svg class="lucide lucide-app-window" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <rect x="2" y="4" width="20" height="16" rx="2" /> <path d="M14 4v4" /> <path d="M18 4v4" /> <path d="M2 8h20" /> </svg>',

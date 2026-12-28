@@ -25,3 +25,13 @@ it('takes nothing from the rest of the repo, so it can move to one of its own', 
   expect(files.length).toBeGreaterThan(40)
   expect(outside).toEqual([])
 })
+
+it('is private, and carries its license and the one of each package whose code it holds', () => {
+  const read = (path: string) => readFileSync(join(root, path), 'utf8')
+  const { private: isPrivate, files: shipped } = JSON.parse(read('package.json'))
+  const notices = read('NOTICES.md')
+  expect(isPrivate).toBe(true)
+  expect(shipped).toContain('NOTICES.md')
+  expect(read('LICENSE')).toMatch(/^MIT License/)
+  for (const name of [...Object.keys(dependencies), 'lucide-static']) expect(notices, name).toContain(read(`node_modules/${name}/LICENSE`).trim())
+})
