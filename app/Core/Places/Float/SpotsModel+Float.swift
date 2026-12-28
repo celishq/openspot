@@ -54,7 +54,7 @@ extension SpotsModel {
                 run(action, on: Target(entry: entry, item: item, in: .float))
                 return true
             },
-            KeyRow("p", command: true) { [self] _ in toggleFloatPeek(id) ? true : nil },
+            peekRow(inFloat: id),
             KeyRow("escape", does: { [self] _ in land(id) }),
             KeyRow("up", command: nil, does: move(-1)),
             KeyRow("down", command: nil, does: move(1)),

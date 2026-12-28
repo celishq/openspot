@@ -1,36 +1,33 @@
 import CoreGraphics
 
 extension SpotsModel {
-    public func floatLook(of id: String) -> FloatLook? {
-        guard let run = runsByID[id], run.panel?.isResizable == true else { return nil }
-        let look = floatLooks[id] ?? FloatLook(size: run.spot.floatSize ?? SpotTokens.sheetRect(run.lines, parts: run.panel, top: .bare).size)
-        return look.showsPeek && floatPeek(of: id) == nil ? look.togglingPeek() : look
+    public func floatWindow(of id: String) -> CGSize {
+        let size = floatSize(of: id)
+        return CGSize(width: size.width + peekWidth(ofFloat: id), height: size.height)
+    }
+
+    public func smallestFloat(of id: String) -> CGSize? {
+        guard runsByID[id]?.panel?.resizesInFloat == true else { return nil }
+        return CGSize(width: SpotTokens.floatMinSize.width + peekWidth(ofFloat: id), height: SpotTokens.floatMinSize.height)
     }
 
     public func floatPeek(of id: String) -> Peek? {
-        runsByID[id]?.panel?.peekedField.flatMap(Peek.init(item:))
+        floatLooks[id]?.showsPeek == true ? peekedItem(inFloat: id).flatMap(peek(of:)) : nil
     }
 
-    public func resizeFloat(_ id: String, to size: CGSize) {
+    public func resizeFloat(_ id: String, to window: CGSize) {
         asOnePress {
-            guard let look = floatLook(of: id), look.window != size else { return }
-            keep(look.resized(to: size), of: id)
+            guard smallestFloat(of: id) != nil, window != floatWindow(of: id) else { return }
+            change(floatLookOf: id) { $0.size = CGSize(width: window.width - peekWidth(ofFloat: id), height: window.height) }
         }
     }
 
-    @discardableResult
-    public func toggleFloatPeek(_ id: String) -> Bool {
+    public func openInFloat(_ id: String) -> Bool {
         asOnePress {
-            guard let look = floatLook(of: id), floatPeek(of: id) != nil else { return false }
-            keep(look.togglingPeek(), of: id)
+            guard card(id: id)?.spot.floats == true else { return false }
+            if !runs.floating.contains(id) { float(id, isHung: false) }
+            if isShown { host.dismiss() }
             return true
-        }
-    }
-
-    public func openInFloat(_ id: String) {
-        asOnePress {
-            float(id, isHung: false)
-            host.dismiss()
         }
     }
 
@@ -39,9 +36,29 @@ extension SpotsModel {
         floatLooks[id] = look
     }
 
-    private func keep(_ look: FloatLook, of id: String) {
+    func change(floatLookOf id: String, _ body: (inout FloatLook) -> Void) {
+        var look = floatLooks[id] ?? FloatLook()
+        body(&look)
         guard floatLooks[id] != look else { return }
         floatLooks[id] = look
         files.keep(look, of: id)
+    }
+
+    private func peekWidth(ofFloat id: String) -> CGFloat {
+        floatPeek(of: id) == nil ? 0 : SpotTokens.peekWidth
+    }
+
+    private func floatSize(of id: String) -> CGSize {
+        guard let run = runsByID[id] else { return CGSize(width: SpotTokens.panelWidth, height: SpotTokens.cell) }
+        let sheet = SpotTokens.sheetRect(run.lines, parts: run.panel, top: .bare).size
+        guard run.panel?.resizesInFloat == true else { return sheet }
+        let size = floatLooks[id]?.size ?? run.spot.floatSize ?? sheet
+        return CGSize(width: max(size.width, SpotTokens.floatMinSize.width), height: max(size.height, SpotTokens.floatMinSize.height))
+    }
+}
+
+private extension SheetParts {
+    var resizesInFloat: Bool {
+        parts.contains(where: \.isMultiline)
     }
 }

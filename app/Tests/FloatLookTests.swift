@@ -10,23 +10,23 @@ final class FloatLookTests: PanelCase {
         try await wait("the float") { self.model.runsByID["note"]?.panel?.holdsParts == true }
     }
 
-    private var look: FloatLook? {
-        model.floatLook(of: "note")
+    private var window: CGSize {
+        model.floatWindow(of: "note")
     }
 
     func testAFloatOfATextStartsAtTheSizeItsSpotAsksForAndKeepsTheOneOfThePerson() async throws {
         try await note(toml: "float-size = '560x600'")
-        XCTAssertEqual(look?.window, CGSize(width: 560, height: 600))
+        XCTAssertEqual(window, CGSize(width: 560, height: 600))
 
         model.resizeFloat("note", to: CGSize(width: 700, height: 500))
         model.land("note")
-        XCTAssertEqual(files.floatLook(of: "note")?.window, CGSize(width: 700, height: 500))
+        XCTAssertEqual(files.floatLook(of: "note")?.size, CGSize(width: 700, height: 500))
 
         model.floatLooks = [:]
         model.float("note")
-        try await wait("the float again") { self.look?.window == CGSize(width: 700, height: 500) }
+        try await wait("the float again") { self.window == CGSize(width: 700, height: 500) }
         model.resizeFloat("note", to: .zero)
-        XCTAssertEqual(look?.window, SpotTokens.floatMinSize)
+        XCTAssertEqual(window, SpotTokens.floatMinSize)
     }
 
     private var files: AppPlaces {
@@ -35,25 +35,41 @@ final class FloatLookTests: PanelCase {
 
     func testCommandPShowsThePeekInAWiderFloatAndTakesTheWidthBack() async throws {
         try await note()
-        let narrow = try XCTUnwrap(look?.window)
+        let narrow = window
 
         XCTAssertTrue(model.handleFloatKey(ActionKey(name: "p", isCommand: true), in: "note"))
-        XCTAssertEqual(look?.window, CGSize(width: SpotTokens.floatWidthWithPeek, height: narrow.height))
+        XCTAssertEqual(window, CGSize(width: narrow.width + SpotTokens.peekWidth, height: narrow.height))
         guard case .blocks(let tree)? = model.floatPeek(of: "note")?.look else { return XCTFail("No peek") }
         XCTAssertEqual(tree.node("words")?.value, "# One")
 
         model.resizeFloat("note", to: CGSize(width: 900, height: 640))
-        XCTAssertTrue(model.toggleFloatPeek("note"))
-        XCTAssertEqual(look?.window, CGSize(width: narrow.width, height: 640))
-        model.toggleFloatPeek("note")
-        XCTAssertEqual(look?.window, CGSize(width: 900, height: 640))
+        XCTAssertTrue(model.togglePeek(inFloat: "note"))
+        XCTAssertEqual(window, CGSize(width: 900 - SpotTokens.peekWidth, height: 640))
+        model.togglePeek(inFloat: "note")
+        XCTAssertEqual(window, CGSize(width: 900, height: 640))
     }
 
     func testAFloatWithNoLongTextKeepsTheSizeOfItsSheet() async throws {
         try await note(variant: "title=Name")
 
-        XCTAssertNil(look)
-        XCTAssertFalse(model.toggleFloatPeek("note"))
+        XCTAssertNil(model.smallestFloat(of: "note"))
+        XCTAssertEqual(window, SpotTokens.sheetRect(parts: model.runsByID["note"]?.panel, top: .bare).size)
+    }
+
+    func testAFloatOfAListPeeksAtItsSelectedItem() async throws {
+        try script("colors", toml: "title = 'Colors'\n\n\(TestSpot.sheet)", "printf 'item=red\\ntitle=Red\\ntext=The first\\n\\nitem=blue\\ntitle=Blue\\ntext=The next\\n'")
+        await model.reload()
+        model.float("colors")
+        try await wait("the list") { self.model.runsByID["colors"]?.list.shown.count == 2 }
+        let narrow = model.floatWindow(of: "colors")
+
+        XCTAssertTrue(model.handleFloatKey(ActionKey(name: "p", isCommand: true), in: "colors"))
+        XCTAssertEqual(model.floatPeek(of: "colors")?.title, "Red")
+        XCTAssertEqual(model.floatWindow(of: "colors").width, narrow.width + SpotTokens.peekWidth)
+
+        _ = model.handleFloatKey(ActionKey(name: "down"), in: "colors")
+        XCTAssertEqual(model.floatPeek(of: "colors")?.title, "Blue")
+        XCTAssertFalse(model.peekPane.isPeeking)
     }
 
     func testOpenInFloatClosesThePanelAndKeepsTheFileOpen() async throws {
@@ -65,7 +81,7 @@ final class FloatLookTests: PanelCase {
         let file = try XCTUnwrap(model.runsByID["note"]?.textFiles["note"])
         let dismissals = host.dismissals
 
-        model.openInFloat("note")
+        XCTAssertTrue(model.openInFloat("note"))
 
         XCTAssertEqual(host.dismissals, dismissals + 1)
         XCTAssertTrue(model.runs.floating.contains("note"))

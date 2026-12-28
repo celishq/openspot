@@ -10,7 +10,7 @@ extension SpotsModel {
         let escape = [escapeRow.group].compactMap { $0 }
         if let parts = openParts, !parts.showsRows || parts.drawsKeys {
             let hasActions = target.flatMap(actionMenu(on:)) != nil
-            return parts.hint(escape: escapeWords, stopping: { act(of: $0) != nil }, actions: hasActions, peek: peekRow.group)
+            return parts.hint(escape: escapeWords, stopping: { act(of: $0) != nil }, actions: hasActions, peek: peekRow().group)
         }
         if isChipMenu, let menu {
             let run = menu.putsFirst ? HintWords.Group(key: "⌥⏎", words: ActionMenu.alwaysFirst) : menu.selectedRow.map { HintWords.Group(key: "⏎", words: menu.title(of: $0)) }
@@ -21,7 +21,7 @@ extension SpotsModel {
         let keys = withCreateKey(withCardKeys(target.flatMap { target in
             actionMenu(on: target)?.groups(
                 stopping: { runsByID[target.entry.id]?.act(of: $0, item: target.item) != nil },
-                second: [peekRow.group, settingsRow.group].compactMap { $0 }
+                second: [peekRow().group, settingsRow.group].compactMap { $0 }
             )
         } ?? escape))
         return HintWords([attachmentHint].compactMap { $0 } + (selectedGlyphTitle.map { HintWords($0).groups } ?? []) + keys)

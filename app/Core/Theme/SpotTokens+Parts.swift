@@ -14,7 +14,6 @@ extension SpotTokens {
     public static let peekWidth: CGFloat = 340
     public static let peekHeight: CGFloat = 380
     public static var floatMinSize: CGSize { CGSize(width: panelWidth, height: panelWidth) }
-    public static var floatWidthWithPeek: CGFloat { panelWidth + peekWidth }
     public static let peekBackdropSide: CGFloat = 96
     public static let videoStills = 8
     public static let peekBackdropBlur: CGFloat = 9

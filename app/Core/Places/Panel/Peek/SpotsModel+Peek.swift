@@ -1,9 +1,9 @@
 import Foundation
 
 extension SpotsModel {
-    var peekRow: KeyRow {
-        KeyRow("p", command: true, words: peekWords) { [self] _ in
-            togglePeek() ? true : nil
+    func peekRow(inFloat id: String? = nil) -> KeyRow {
+        KeyRow("p", command: true, words: peekWords(inFloat: id)) { [self] _ in
+            togglePeek(inFloat: id) ? true : nil
         }
     }
 
@@ -29,24 +29,41 @@ extension SpotsModel {
         }
     }
 
-    private var peekWords: String? {
-        guard peekedItem != nil else { return nil }
-        return peekPane.isPeeking ? "Close Peek" : "Peek"
+    public func peekWords(inFloat id: String? = nil) -> String? {
+        guard peekedItem(inFloat: id) != nil else { return nil }
+        return isPeeking(inFloat: id) ? "Close Peek" : "Peek"
     }
 
     var peekedItem: SpotItem? {
-        guard openSheetID != nil, let item = target?.item ?? openParts?.peekedField, peek(of: item) != nil else { return nil }
+        peekedItem(inFloat: nil)
+    }
+
+    func peekedItem(inFloat id: String?) -> SpotItem? {
+        let item = if let id {
+            runsByID[id].flatMap { $0.targetItem ?? $0.panel?.peekedField }
+        } else {
+            openSheetID == nil ? nil : target?.item ?? openParts?.peekedField
+        }
+        guard let item, peek(of: item) != nil else { return nil }
         return item
     }
 
+    private func isPeeking(inFloat id: String?) -> Bool {
+        id.map { floatLooks[$0]?.showsPeek == true } ?? peekPane.isPeeking
+    }
+
     @discardableResult
-    func togglePeek() -> Bool {
-        guard peekPane.isPeeking || peekedItem != nil else { return false }
+    public func togglePeek(inFloat id: String? = nil) -> Bool {
         asOnePress {
-            peekPane.isPeeking.toggle()
-            takePeek()
+            guard isPeeking(inFloat: id) || peekedItem(inFloat: id) != nil else { return false }
+            if let id {
+                change(floatLookOf: id) { $0.showsPeek.toggle() }
+            } else {
+                peekPane.isPeeking.toggle()
+                takePeek()
+            }
+            return true
         }
-        return true
     }
 
     func peek(of item: SpotItem) -> Peek? {

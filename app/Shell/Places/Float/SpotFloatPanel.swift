@@ -42,10 +42,10 @@ final class SpotFloatPanel: NSPanel, NSWindowDelegate {
     }
 
     private func takeResizing() {
-        let isResizable = model?.floatLook(of: id) != nil
-        guard isResizable != styleMask.contains(.resizable) else { return }
-        if isResizable { styleMask.insert(.resizable) } else { styleMask.remove(.resizable) }
-        minSize = isResizable ? SpotTokens.floatMinSize : .zero
+        let smallest = model?.smallestFloat(of: id)
+        minSize = smallest ?? .zero
+        guard (smallest != nil) != styleMask.contains(.resizable) else { return }
+        if smallest != nil { styleMask.insert(.resizable) } else { styleMask.remove(.resizable) }
     }
 
     func fit(_ size: CGSize) {
