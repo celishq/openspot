@@ -38,7 +38,6 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     let frame = NextFrame()
     var lastChange = Transaction()
     private(set) var toast: ToastPanel?
-    private let sounds = ToastSounds()
     private(set) lazy var keys = GlobalKeys(
         model: model, toggle: { [weak self] in self?.togglePanel() },
         fault: { [weak self] in self?.model.toast(.failure($0, fix: .settings(.general))) }, fix: { [weak self] in self?.model.toast(.failure($0, fix: $1.pane.map(Fix.url))) }
@@ -70,7 +69,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         toast = ToastPanel.make(toasts: model.toasts)
-        model.toasts.voice = sounds
+        model.toasts.voice = { PlayedChime($0).stop }
         let theme = ThemeFolder.standard(environment: model.files.environment, builtIn: mac.mac.theme).read()
         model.take(theme)
         appearanceWatch = NSApp.observe(\.effectiveAppearance, options: [.initial, .new]) { [weak self] app, _ in

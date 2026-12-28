@@ -3,20 +3,15 @@ import XCTest
 
 @MainActor
 final class ToastSoundTests: PanelCase {
-    private final class FakeVoice: ToastVoice {
-        var played: [Chime] = []
-        var stopped = 0
+    private var played: [Chime] = []
+    private var stopped = 0
 
-        func play(_ chime: Chime, of toast: ToastID) {
+    private var voice: Ring.Voice {
+        { [unowned self] chime in
             played.append(chime)
-        }
-
-        func stop(_ toast: ToastID) {
-            stopped += 1
+            return { self.stopped += 1 }
         }
     }
-
-    private let voice = FakeVoice()
 
     override func setUp() async throws {
         try await super.setUp()
@@ -63,17 +58,17 @@ final class ToastSoundTests: PanelCase {
         let toasts = Toasts(clock: FakeClock().value)
         toasts.voice = voice
         toasts.add("quiet")
-        XCTAssertEqual(voice.played, [])
+        XCTAssertEqual(played, [])
 
         toasts.add("loud", chime: Chime(sound: .standard))
-        XCTAssertEqual(voice.played, [Chime(sound: .standard)])
-        XCTAssertEqual(voice.stopped, 0)
+        XCTAssertEqual(played, [Chime(sound: .standard)])
+        XCTAssertEqual(stopped, 0)
         toasts.press(toasts.queue[0].id)
 
-        XCTAssertEqual(voice.stopped, 1)
+        XCTAssertEqual(stopped, 1)
         XCTAssertEqual(toasts.queue.map(\.note.words), ["quiet"])
         toasts.press(toasts.queue[0].id)
-        XCTAssertEqual(voice.stopped, 1)
+        XCTAssertEqual(stopped, 1)
     }
 
     func testARepeatingSoundStopsAfterFiveMinutesWhileItsNotificationStays() async throws {
@@ -84,21 +79,21 @@ final class ToastSoundTests: PanelCase {
         try await wait("both ends to sleep") { clock.isSleeping(for: 300) && clock.isSleeping(for: 600) }
 
         clock.advance(by: 299)
-        XCTAssertEqual(voice.stopped, 0)
+        XCTAssertEqual(stopped, 0)
         clock.advance(by: 1)
 
-        try await wait("the sound to stop") { self.voice.stopped == 1 }
+        try await wait("the sound to stop") { self.stopped == 1 }
         XCTAssertEqual(toasts.queue.count, 1)
     }
 
-    func testAPickInSettingsPlaysItOnceAndNonePlaysNothing() {
-        let toasts = Toasts(clock: FakeClock().value)
-        toasts.voice = voice
+    func testAPickInSettingsPlaysOnceAndTheNextPickStopsIt() {
+        let book = model.settingsBook
 
-        toasts.playSample(of: .system("Ping"))
-        toasts.playSample(of: .silence)
+        book.playSample(of: .system("Ping"))
+        book.playSample(of: .silence)
 
-        XCTAssertEqual(voice.played, [Chime(sound: .system("Ping"))])
+        XCTAssertEqual(played, [Chime(sound: .system("Ping"))])
+        XCTAssertEqual(stopped, 1)
     }
 
     func testASpotThatAsksForASoundPlaysTheChosenOneANamedOneOrItsOwnFile() async throws {
@@ -113,7 +108,7 @@ final class ToastSoundTests: PanelCase {
         let codes = [try await ring("tea"), try await ring("oven"), try await ring("bell")]
 
         XCTAssertEqual(codes, ["0", "0", "0"], log("faults").joined())
-        XCTAssertEqual(voice.played.map(\.sound.name), ["Ping", "Basso", "bell.wav"])
+        XCTAssertEqual(played.map(\.sound.name), ["Ping", "Basso", "bell.wav"])
     }
 
     func testASpotWithoutTheKeyAndAWrongNameFailWithTheFix() async throws {
@@ -126,6 +121,6 @@ final class ToastSoundTests: PanelCase {
         XCTAssertEqual(codes, ["2", "2"])
         XCTAssertTrue(log("faults").first?.contains("needs `sound = {}`") == true, log("faults").joined())
         XCTAssertTrue(log("faults").last?.contains("no sound `Bell`") == true, log("faults").joined())
-        XCTAssertEqual(voice.played, [])
+        XCTAssertEqual(played, [])
     }
 }

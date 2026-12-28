@@ -44,6 +44,7 @@ public final class SettingsBook {
     @ObservationIgnored private(set) var building: Task<Void, Never>?
     @ObservationIgnored private(set) var builds = 0
     @ObservationIgnored private var isAhead = false
+    @ObservationIgnored private var sample: Ring?
 
     public init() {
         chop.book = self
@@ -304,7 +305,8 @@ public final class SettingsBook {
     }
 
     public func playSample(of sound: Sound) {
-        model?.toasts.playSample(of: sound)
+        sample?.stop()
+        sample = sound == .silence ? nil : model?.toasts.ring(Chime(sound: sound))
     }
 
     public func chosen(_ row: SettingRow) -> String {
