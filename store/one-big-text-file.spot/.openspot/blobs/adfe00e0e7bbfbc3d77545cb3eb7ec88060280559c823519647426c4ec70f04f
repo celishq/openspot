@@ -1,0 +1,24 @@
+frame=
+class=gap-inner
+
+field=notes
+variant=multiline
+action=saved
+class=card:hidden
+placeholder=Write anything
+caret=3
+value=## 2026-12-28\n
+
+box=preview
+role=peek
+parent=notes
+
+text=formatted
+parent=preview
+variant=markdown
+value=## 2026-12-28
+
+text=today
+variant=markdown
+class=hidden large:flex
+value=Nothing yet today
