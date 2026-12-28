@@ -31,7 +31,7 @@ export interface Tree {
 }
 
 const MARKS = new Set(['end', 'call', 'link'])
-const ROWS = new Set(['item', 'text', 'number', 'series', 'switch', 'picture'])
+const ROWS = new Set(['item', 'text', 'number', 'series', 'picture'])
 
 /** Whether a part sits in a list, by the kinds of its parent and grandparent: in items, or in a box in items. */
 export const inList = (parent?: string, grandparent?: string) => parent === 'items' || (parent === 'box' && grandparent === 'items')

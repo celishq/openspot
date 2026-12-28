@@ -1,4 +1,4 @@
-import { written } from '../frame/lines.ts'
+import { linesOf } from '../frame/lines.ts'
 import { authorization } from '../nostr/http.ts'
 import { type Answer, answerOf } from '../frame/answer.ts'
 import type { Session } from './session.ts'
@@ -8,7 +8,7 @@ export type Inputs = Record<string, string | string[]>
 
 /** The body that calls `word` with `inputs`. */
 export const bodyOf = (word: string, inputs: Inputs) =>
-  [`arg=${written(word)}`, ...Object.entries(inputs).flatMap(([name, given]) => [given].flat().map((value) => `input.${name}=${written(value)}`)), ''].join('\n')
+  linesOf([{ key: 'arg', value: word }, ...Object.entries(inputs).flatMap(([name, given]) => [given].flat().map((value) => ({ key: `input.${name}`, value })))])
 
 /** The server that a page came from, called as the person of `session`, or as anyone when there is none. */
 export class Remote {

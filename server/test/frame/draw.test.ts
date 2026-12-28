@@ -3,7 +3,7 @@ import { card } from '../../src/frame/html/draw.ts'
 import { readFrame } from '../../src/frame/tree.ts'
 
 describe('a tick', () => {
-  const frame = 'frame=\nclass=gap-part\n\nbox=row\nclass=flex-row\ncolor=#FF9500\n\nswitch=t\nparent=row\ntype=tick\ntitle=Send\nvalue=false\n'
+  const frame = 'frame=\nclass=gap-part\n\nbox=row\nclass=flex-row\ncolor=#FF9500\n\nfield=t\nparent=row\ntype=bool\nvariant=tick\ntitle=Send\nvalue=false\n'
 
   it('draws on a card as a ring in the colour it takes from its parents, beside its words', () => {
     const drawn = card(readFrame(frame), 'strip')

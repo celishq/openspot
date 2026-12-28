@@ -1,10 +1,11 @@
 import { escaped } from './escaped.ts'
 import { iconSVG } from './icons.ts'
-import { type Block, PART_WORDS, value, values } from '../blocks.ts'
+import { type Block, labelOf, PART_WORDS, value, values } from '../blocks.ts'
+import { list } from './list.ts'
 import { colourOf, reading } from './number.ts'
 import { type Length, type Look, resolved, type Variant } from '../style.ts'
 import { lengthOf } from './sizes.ts'
-import type { Node, Row, Tree } from '../tree.ts'
+import type { Node, Tree } from '../tree.ts'
 
 /** A card size by its name, in cells of the grid. */
 export const SIZES = { small: [1, 1], wide: [2, 1], square: [2, 2], strip: [4, 1], large: [4, 2] } as const
@@ -307,10 +308,9 @@ function reach(tree: Tree, node: Node, place: Place): number {
 /** A button: a round icon, a bar across its room or a chip of words, as the app draws it on a card. */
 function button(node: Node, look: Look): string {
   const block = node.block
-  const title = value(block, 'title')
   const iconName = value(block, 'icon')
   const kind = controlLook(look)
-  const label = title ?? node.id.charAt(0).toUpperCase() + node.id.slice(1)
+  const label = labelOf(block)
   if (isRound(block, look)) return `<span class="f-round${kind === 'bare' ? ' f-bare' : ''}" title="${escaped(label)}">${icon(iconName)}</span>`
   if (isFilled(node, look)) {
     const tone = toneOf(look)
@@ -369,36 +369,6 @@ function field(node: Node, place: Place): string {
   return `<span class="f-field${multiline ? ' f-multiline' : ''}">${text ? escaped(text) : `<span class="f-secondary">${escaped(value(block, 'placeholder') ?? value(block, 'title') ?? '')}</span>`}</span>`
 }
 
-/** The rows of a list, each a line on a tile with its picture, its words and its value, under its group's title. */
-function rows(given: Row[]): string {
-  let section: string | undefined
-  const pinned = (pin?: string) => given.filter((row) => value(row.block, 'pin') === pin)
-  const [top, bottom] = [pinned('top'), pinned('bottom')]
-  const middle = given.filter((row) => !top.includes(row) && !bottom.includes(row))
-  const list = [...top, ...middle, ...bottom]
-  const apart = bottom.length && middle.length ? list.length - bottom.length : -1
-  return `<div class="f-rows">${list.map(({ block, section: group }, index) => {
-    const rule = index === apart ? '<i class="f-pin-rule"></i>' : ''
-    const head = group && group !== section ? `<span class="f-section">${escaped(group)}</span>` : ''
-    section = group
-    const kind = block.fields[0].key
-    const valueText = value(block, 'value')
-    const tone = value(block, 'tone')
-    const dot = toneColour(tone) ? `<i class="f-tone-dot" style="background:${toneColour(tone)}"></i>` : ''
-    const picture = value(block, 'icon') ? `<span class="f-row-icon">${icon(value(block, 'icon'))}${dot}</span>` : ''
-    let end = ''
-    if (kind === 'switch') end = toggle(valueText === 'true', false)
-    else if (kind === 'number' || kind === 'series') {
-      const read = reading(block)
-      end = read.series ? `<span class="f-row-trend">${trend(read.scaled, toneColour(tone) ?? 'var(--f-ink)')}</span>` : `<span class="f-value"${toneColour(tone) ? ` style="color:${toneColour(tone)}"` : ''}>${escaped(read.text)}</span>`
-    } else if (valueText === 'true') end = '<span class="f-check">✓</span>'
-    else if (valueText && valueText !== 'false') end = `<span class="f-value">${escaped(valueText)}</span>`
-    const title = value(block, 'title') ?? (kind === 'text' ? value(block, 'value') : undefined) ?? ''
-    const detail = value(block, 'detail')
-    return `${rule}${head}<span class="f-row">${picture}<span class="f-words"><span class="f-title f-truncate">${escaped(title)}</span>${detail ? `<span class="f-detail f-truncate">${escaped(detail)}</span>` : ''}</span><span class="f-grow"></span>${end}</span>`
-  }).join('')}</div>`
-}
-
 /** The natural height of a part whose content fills the room it gets, such as a number or a picture. */
 const natural: Record<string, number> = { number: LIST_ROW, series: LIST_ROW, picture: CELL, items: LIST_ROW, icon: 24 }
 
@@ -455,9 +425,6 @@ export function part(tree: Tree, node: Node, place: Place, parent: Look['arrange
     case 'button':
       content = place.live?.button(node, look) ?? button(node, look)
       break
-    case 'switch':
-      content = place.live?.field(node, look) ?? switchPart(node, here)
-      break
     case 'choice':
       content = place.live?.field(node, look) ?? choice(node)
       break
@@ -469,7 +436,7 @@ export function part(tree: Tree, node: Node, place: Place, parent: Look['arrange
       content = number(node, fixed ?? room)
       break
     case 'items':
-      content = place.live?.rows(tree, look) ?? rows(tree.rows)
+      content = place.live?.rows(tree, look) ?? list(tree.rows)
       break
     default:
       content = place.live ? `<span class="f-detail">${MAC_WORDS}</span>` : ''

@@ -1,5 +1,5 @@
 import { parse, type TomlTable } from 'smol-toml'
-import { isTable } from './toml.ts'
+import { isTable } from '../toml.ts'
 
 /** `toml` less its bindings and the settings of `hidden`. */
 function without({ bindings: _, ...toml }: TomlTable, hidden: string[]): TomlTable {

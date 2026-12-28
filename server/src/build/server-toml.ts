@@ -5,7 +5,7 @@ import { ANYONE, type Config, type Role, type Value } from '../config.ts'
 import { Grant } from '../access/grant.ts'
 import { Log } from '../log.ts'
 import type { SpotFolder } from './spot-folder.ts'
-import { isTable, mapped } from './toml.ts'
+import { isTable, mapped } from '../toml.ts'
 
 const fail = (why: string): never => {
   throw new Error(`server.toml: ${why}`)

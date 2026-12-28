@@ -1,11 +1,11 @@
-import { type Block, id, value, values } from '../../frame/blocks.ts'
+import { type Block, id, labelOf, value, values } from '../../frame/blocks.ts'
 import { menuOf } from '../../frame/menu.ts'
-import { labelOf } from '../../frame/html/sheet.ts'
 import { readFrame } from '../../frame/tree.ts'
 import { npub } from '../../nostr/key.ts'
 import { commandOf } from '../../frame/command.ts'
 import { countsDown } from '../../frame/countdown.ts'
-import { type Action, actionsSheet, type Facts, factsOf, titled } from '../facts.ts'
+import { SpotToml } from '../../spots/spot-toml.ts'
+import { actionsSheet, titled } from '../actions.ts'
 import { type Inputs, Remote } from '../remote.ts'
 import { Session } from '../session.ts'
 import { type Entry, page, type Sheet, type State, type Toast } from '../view.ts'
@@ -44,7 +44,7 @@ const itemInputs = (item?: Block): Inputs => (item ? { 'openspot.item': id(item)
 class Page {
   private readonly root: HTMLElement
   private readonly remote = new Remote(location.origin)
-  private facts?: Facts
+  private toml?: SpotToml
   private count = 0
   private shownAt = 0
   private undone?: (isUndone: boolean) => void
@@ -76,7 +76,7 @@ class Page {
     const text = this.sheet?.text ?? ''
     const items = readFrame(text).rows.length
     this.state.hasActions = this.entries().length > 0
-    this.state.searches = this.sheet !== undefined && (items > LONG_LIST || this.sheet.query !== '' || this.facts?.hears.includes(TEXT_EVENT) === true || /^variant=search$/m.test(text))
+    this.state.searches = this.sheet !== undefined && (items > LONG_LIST || this.sheet.query !== '' || this.toml?.hears.includes(TEXT_EVENT) === true || /^variant=search$/m.test(text))
     const next = document.createElement('div')
     next.innerHTML = page(this.state)
     if (!IS_MAC) for (const key of next.querySelectorAll('.w-key')) key.textContent = 'Ctrl ↩'
@@ -114,14 +114,14 @@ class Page {
 
   private async open(spot: string): Promise<void> {
     history.replaceState(null, '', `#/${encodeURIComponent(spot)}`)
-    this.facts = undefined
+    this.toml = undefined
     const block = this.state.spots?.find((each) => id(each) === spot)
     this.draw({ spot, title: block && labelOf(block), sheets: [], menu: undefined })
     const sheet = this.push({ route: '' })
     try {
-      const facts = factsOf(spot, await this.remote.toml(spot))
+      const toml = new SpotToml(await this.remote.toml(spot))
       if (this.sheet !== sheet) return
-      this.facts = facts
+      this.toml = toml
       await this.show()
     } catch (error) {
       sheet.error = messageOf(error)
@@ -144,16 +144,16 @@ class Page {
 
   /** Draws the shown sheet again from what `show` says now. */
   private async show(): Promise<void> {
-    const { sheet, facts } = this
+    const { sheet, toml } = this
     const { spot } = this.state
-    if (!sheet || !facts || spot === undefined) return
+    if (!sheet || !toml || spot === undefined) return
     const answer = await this.remote.call(spot, 'show', { 'openspot.event': 'openspot.sheet.open', 'openspot.route': sheet.route, ...(sheet.query ? { 'openspot.query': sheet.query } : {}) })
     this.shownAt = Date.now()
     sheet.error = undefined
     if (answer.kind === 'error') {
       if (sheet.text !== undefined) this.toast({ words: answer.text, isBad: true, link: answer.link })
       else sheet.error = answer.text
-    } else if (answer.kind === 'nothing') sheet.text = !sheet.route && titled(facts).length ? actionsSheet(facts) : 'frame=\n'
+    } else if (answer.kind === 'nothing') sheet.text = !sheet.route && titled(toml).length ? actionsSheet(toml) : 'frame=\n'
     else sheet.text = answer.text
     this.draw()
   }
@@ -196,7 +196,7 @@ class Page {
     const { spot } = this.state
     const from = this.sheet
     if (this.state.isBusy || spot === undefined || !from) return false
-    const declared: Action | undefined = this.facts?.actions[action]
+    const declared = this.toml?.actions[action]
     const confirm = (block && value(block, 'confirm')) ?? declared?.confirm
     let isDone = false
     this.draw({ isBusy: true, waits: (block && value(block, 'wait')) ?? undefined, menu: undefined })
@@ -277,7 +277,7 @@ class Page {
     sheet.typed[name] = [now].flat()
     if (control.closest('form')) return
     const block = readFrame(sheet.text ?? '').nodes.get(name)?.block
-    if (!block || (!value(block, 'action') && !this.facts?.actions[name])) return
+    if (!block || (!value(block, 'action') && !this.toml?.actions[name])) return
     void this.press({ block, fallback: name, inputs: { 'openspot.value': now } })
   }
 
@@ -296,7 +296,7 @@ class Page {
     const { spot } = this.state
     if (!sheet || spot === undefined) return
     sheet.query = query
-    if (!this.facts?.hears.includes(TEXT_EVENT)) return this.draw()
+    if (!this.toml?.hears.includes(TEXT_EVENT)) return this.draw()
     const answer = await this.remote.call(spot, TEXT_EVENT, { 'openspot.value': query, 'openspot.route': sheet.route })
     if (sheet.query !== query) return
     if (answer.kind === 'frame') sheet.text = answer.text
@@ -307,14 +307,14 @@ class Page {
   private entries(item?: Block): { entry: Entry; press: Press }[] {
     const menu = menuOf(this.sheet?.text ?? '')
     const blocks = (item ? menu.ofItem(item) : menu.ofSpot).map((block) => ({
-      entry: { label: labelOf(block), icon: value(block, 'icon'), isBad: this.facts?.actions[id(block)]?.destructive === true },
+      entry: { label: labelOf(block), icon: value(block, 'icon'), isBad: this.toml?.actions[id(block)]?.destructive ?? false },
       press: { block, item, fallback: id(block) },
     }))
-    if (item || !this.facts || this.sheet?.route) return blocks
+    if (item || !this.toml || this.sheet?.route) return blocks
     const lines = new Set((this.sheet?.text ?? '').split('\n'))
-    const actions = titled(this.facts).filter(([name]) => !lines.has(`action=${name}`) && !lines.has(`button=${name}`))
+    const actions = titled(this.toml).filter(([name]) => !lines.has(`action=${name}`) && !lines.has(`button=${name}`))
     return [...blocks, ...actions.map(([name, action]) => ({
-      entry: { label: action.title ?? name, icon: action.icon, isBad: action.destructive === true },
+      entry: { label: action.title ?? name, icon: action.icon, isBad: action.destructive },
       press: { block: { fields: [{ key: 'button', value: name }, { key: 'title', value: action.title ?? name }], children: [] }, fallback: name },
     }))]
   }

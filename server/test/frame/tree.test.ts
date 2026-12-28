@@ -26,9 +26,9 @@ describe('readFrame', () => {
     expect(drawsOn(tree, 'small')).toBe(false)
   })
 
-  it('lists the text, number and switch parts of a frame with no layout as rows, and keeps its buttons and choices out', () => {
-    const tree = readFrame('frame=\n\nbutton=b\ntitle=Go\n\ntext=t\ntitle=T\n\nswitch=s\ntitle=S\n\nchoice=c\ntitle=C')
-    expect(tree.rows.map((row) => row.block.fields[0].value)).toEqual(['t', 's'])
+  it('lists the text and number parts of a frame with no layout as rows, and keeps its buttons and choices out', () => {
+    const tree = readFrame('frame=\n\nbutton=b\ntitle=Go\n\ntext=t\ntitle=T\n\nchoice=c\ntitle=C')
+    expect(tree.rows.map((row) => row.block.fields[0].value)).toEqual(['t'])
     expect([...tree.nodes.keys()]).toEqual(['b', 'c'])
   })
 

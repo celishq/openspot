@@ -1,7 +1,7 @@
-import { type Block, id, value } from '../frame/blocks.ts'
+import { type Block, id, labelOf, value } from '../frame/blocks.ts'
 import { icon } from '../frame/html/draw.ts'
 import { escaped } from '../frame/html/escaped.ts'
-import { form, labelOf, sheet } from '../frame/html/sheet.ts'
+import { form, sheet } from '../frame/html/sheet.ts'
 import { readFrame } from '../frame/tree.ts'
 import { counted } from '../frame/countdown.ts'
 

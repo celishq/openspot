@@ -1,8 +1,4 @@
-/** A key and its value, as one line of a frame writes them. */
-export interface Field {
-  key: string
-  value: string
-}
+import { type Field, fieldOf } from './lines.ts'
 
 /** A run of fields between blank lines, with the blocks it holds, such as the options of a choice. */
 export interface Block {
@@ -11,9 +7,7 @@ export interface Block {
 }
 
 /** The words of a frame line that names a part. */
-export const PART_WORDS = new Set(['text', 'item', 'number', 'series', 'picture', 'icon', 'switch', 'field', 'choice', 'button', 'items', 'box'])
-
-const unescaped = (text: string) => text.replace(/\\(n|\\)/g, (_, mark: string) => (mark === 'n' ? '\n' : '\\'))
+export const PART_WORDS = new Set(['text', 'item', 'number', 'series', 'picture', 'icon', 'field', 'choice', 'button', 'items', 'box'])
 
 /** The blocks of a frame's text, as the app reads them. */
 export function blocks(text: string): Block[] {
@@ -21,14 +15,14 @@ export function blocks(text: string): Block[] {
   let fields: Field[] | undefined
   for (const raw of text.split('\n')) {
     const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw
-    const equals = line.indexOf('=')
-    if (equals < 0 && line.trim() === '') {
+    if (line.trim() === '') {
       if (fields) read.push({ fields, children: [] })
       fields = undefined
       continue
     }
     fields ??= []
-    if (equals > 0) fields.push({ key: line.slice(0, equals), value: unescaped(line.slice(equals + 1)) })
+    const field = fieldOf(line)
+    if (field) fields.push(field)
   }
   if (fields) read.push({ fields, children: [] })
   return read.filter((block) => block.fields.length > 0)
@@ -50,6 +44,9 @@ export const word = (block: Block) => {
 
 /** The id a block gives its part: the value of its first line. */
 export const id = (block: Block) => block.fields[0]?.value ?? ''
+
+/** The words of the part, the button or the item `block`: its title, or else its id. */
+export const labelOf = (block: Block) => value(block, 'title') ?? id(block).charAt(0).toUpperCase() + id(block).slice(1)
 
 /** Whether a block holds another as a part: an option in a choice or a field, a number in a number. */
 const takes = (holder: Block, child: Block) =>

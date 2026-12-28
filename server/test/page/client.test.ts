@@ -3,7 +3,8 @@ import { hexKey, Key, npub } from '../../src/nostr/key.ts'
 import { answerOf } from '../../src/frame/answer.ts'
 import { commandOf, wordsOf } from '../../src/frame/command.ts'
 import { counted, left } from '../../src/frame/countdown.ts'
-import { actionsSheet, factsOf } from '../../src/page/facts.ts'
+import { actionsSheet } from '../../src/page/actions.ts'
+import { SpotToml } from '../../src/spots/spot-toml.ts'
 import { bodyOf } from '../../src/page/remote.ts'
 import { FRESH, keyOf, Session } from '../../src/page/session.ts'
 
@@ -74,7 +75,7 @@ it('counts down to the time a part names', () => {
 })
 
 it('lists the titled actions of a spot with no sheet, less one that needs an input', () => {
-  const facts = factsOf('water', 'title = "Water"\n[on]\n"openspot.sheet.text" = true\n[actions.drink]\ntitle = "Drink"\n[actions.fill]\ntitle = "Fill"\ninputs.size = { type = "number", required = true }\n[actions]\nhidden = {}\n'.replace('[actions]\nhidden = {}\n', '[actions.hidden]\n'))
-  expect(facts.hears).toEqual(['openspot.sheet.text'])
-  expect(actionsSheet(facts)).toBe('frame=\n\nitem=drink\ntitle=Drink\naction=drink\n')
+  const toml = new SpotToml('title = "Water"\n[on]\n"openspot.sheet.text" = true\n[actions.drink]\ntitle = "Drink"\n[actions.fill]\ntitle = "Fill"\ninputs.size = { type = "number", required = true }\n[actions]\nhidden = {}\n'.replace('[actions]\nhidden = {}\n', '[actions.hidden]\n'))
+  expect(toml.hears).toEqual(['openspot.sheet.text'])
+  expect(actionsSheet(toml)).toBe('frame=\n\nitem=drink\ntitle=Drink\naction=drink\n')
 })

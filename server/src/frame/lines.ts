@@ -1,24 +1,27 @@
+/** A key and its value, as one line writes them. */
 export type Field = { key: string; value: string }
 
 const read = (value: string) => value.replace(/\\(n|\\)/g, (_, kind) => (kind === 'n' ? '\n' : '\\'))
 
 /** A value as a line writes it, its new lines and backslashes escaped. */
-export const written = (value: unknown) => String(value).replace(/\\/g, '\\\\').replace(/\n/g, '\\n')
+const written = (value: unknown) => String(value).replace(/\\/g, '\\\\').replace(/\n/g, '\\n')
 
-/** The `key=value` lines of a call, each value read back from its escapes. */
-export function fieldsOf(text: string): Field[] {
-  return text.split(/\r?\n/).flatMap((line) => {
-    const equals = line.indexOf('=')
-    return equals > 0 ? [{ key: line.slice(0, equals), value: read(line.slice(equals + 1)) }] : []
-  })
+/** The field that a `key=value` line writes, its value read back from its escapes; none when it writes none. */
+export function fieldOf(line: string): Field | undefined {
+  const equals = line.indexOf('=')
+  return equals > 0 ? { key: line.slice(0, equals), value: read(line.slice(equals + 1)) } : undefined
 }
+
+/** The fields of a call's `key=value` lines. */
+export const fieldsOf = (text: string): Field[] => text.split(/\r?\n/).flatMap((line) => fieldOf(line) ?? [])
+
+/** The lines that write `fields`. */
+export const linesOf = (fields: Field[]) => fields.map(({ key, value }) => `${key}=${written(value)}\n`).join('')
 
 function blockOf(value: unknown): string {
   if (Array.isArray(value)) return value.map(blockOf).join('\n')
-  return Object.entries(value ?? {})
-    .filter(([, each]) => each !== undefined && each !== null)
-    .flatMap(([key, each]) => (Array.isArray(each) ? each : [each]).map((one) => `${key}=${written(one)}\n`))
-    .join('')
+  const given = Object.entries(value ?? {}).filter(([, each]) => each !== undefined && each !== null)
+  return linesOf(given.flatMap(([key, each]) => [each].flat().map((one) => ({ key, value: String(one) }))))
 }
 
 /** What a spot's function returned, as the lines that Openspot's own JavaScript runtime prints for it. */

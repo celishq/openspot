@@ -1,5 +1,5 @@
 import { type Block, blocks, value } from './blocks.ts'
-import { written } from './lines.ts'
+import { linesOf } from './lines.ts'
 
 /** The time from `now` until `end`, both in milliseconds, such as 3:42 or 1:03:42; 0:00 when it has passed. */
 export function left(end: number, now: number): string {
@@ -20,6 +20,6 @@ export function counted(text: string, now: number): string {
   return blocks(text).map((block) => {
     const end = Date.parse(value(block, 'until') ?? '')
     const fields = !counts(block) || Number.isNaN(end) ? block.fields : [...block.fields.filter(({ key }) => key !== 'value'), { key: block.fields[0].key === 'text' ? 'value' : 'display', value: left(end, now) }]
-    return fields.map((field) => `${field.key}=${written(field.value)}\n`).join('')
+    return linesOf(fields)
   }).join('\n')
 }
