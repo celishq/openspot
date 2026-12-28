@@ -96,19 +96,21 @@ private struct PeekFace: View {
         VStack(alignment: .leading, spacing: SpotTokens.padding) {
             look
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            VStack(alignment: .leading, spacing: SpotType.lineGap) {
-                Text(peek.title)
-                    .font(SpotType.body)
-                    .foregroundStyle(SpotTheme.ink)
-                    .lineLimit(peek.wordLines)
-                if let caption = peek.caption {
-                    Text(caption)
-                        .font(SpotType.detail)
-                        .modifier(SpotSecondaryText())
+            if !peek.title.isEmpty {
+                VStack(alignment: .leading, spacing: SpotType.lineGap) {
+                    Text(peek.title)
+                        .font(SpotType.body)
+                        .foregroundStyle(SpotTheme.ink)
                         .lineLimit(peek.wordLines)
+                    if let caption = peek.caption {
+                        Text(caption)
+                            .font(SpotType.detail)
+                            .modifier(SpotSecondaryText())
+                            .lineLimit(peek.wordLines)
+                    }
                 }
+                .padding(.horizontal, SpotTokens.padding)
             }
-            .padding(.horizontal, SpotTokens.padding)
         }
         .padding(SpotTokens.padding)
     }

@@ -27,6 +27,15 @@ final class FieldPeekTests: PanelCase {
         XCTAssertEqual(FrameCheck(text: page("# A")).output.errors, [])
     }
 
+    func testTheCaretOfAFieldTakesALineOfAMultilineTextAlone() {
+        let faults = { (keys: String) in FrameCheck(text: "frame=\nclass=gap-inner\n\nfield=note\nvalue=a\n\(keys)\n").partFaults.count }
+
+        XCTAssertEqual(faults("variant=multiline\ncaret=2"), 0)
+        XCTAssertEqual(faults("variant=multiline\ncaret=end"), 1)
+        XCTAssertEqual(faults("caret=2"), 1)
+        XCTAssertEqual([1, 2, 3, 9].map { "a\n\nb"[..<SpotPart.end(ofLine: $0, in: "a\n\nb")] }, ["a", "a\n", "a\n\nb", "a\n\nb"])
+    }
+
     func testCommandPOpensThePeekOfTheFieldPeopleTypeInAndClosesItAgain() async throws {
         try await open(page("# One"))
         XCTAssertTrue(model.hint.text.contains("⌘P Peek"), model.hint.text)
@@ -34,6 +43,7 @@ final class FieldPeekTests: PanelCase {
         XCTAssertTrue(model.handlePanelKey(peekKey))
 
         XCTAssertEqual(shown, "# One")
+        XCTAssertEqual(model.peekPane.peek?.title, "")
         XCTAssertEqual(model.openParts?.selectedPart?.id, "note")
         XCTAssertTrue(model.hint.text.contains("⌘P Close Peek"), model.hint.text)
         XCTAssertTrue(model.handlePanelKey(peekKey))

@@ -85,6 +85,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public let wait: String?
     public let isTick: Bool
     public let isMultiline: Bool
+    public let caretLine: Int?
     public let isSelectable: Bool
     let act: BlockAct?
     let carried: [TextBlock.Field]
@@ -113,6 +114,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         let style = style.resolved(for: [.sheet])
         isTick = kind.takesTick && block.value(BlockKind.variantKey) == "tick"
         isMultiline = kind == .field && block.value(BlockKind.variantKey) == ViewNode.multiline
+        caretLine = isMultiline ? block.value(BlockKind.caretKey).flatMap { Int($0) } : nil
         carried = kind.presses ? block.carried : []
         let icon = Icon(text: block.value("icon"))
         let color = block.value("color").flatMap(PartColor.init(text:))
@@ -124,6 +126,16 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         self.icon = round == nil ? icon : nil
         press = kind.presses ? round.map(Press.round) ?? .line : .none
         control = kind.control(block)
+    }
+
+    public static func end(ofLine line: Int, in text: String) -> String.Index {
+        var end = text.startIndex
+        for number in 1...max(line, 1) {
+            let start = number == 1 ? end : text.index(after: end)
+            guard let next = text[start...].firstIndex(where: \.isNewline) else { return text.endIndex }
+            end = next
+        }
+        return end
     }
 
     public var numberPieces: [NumberPiece] {

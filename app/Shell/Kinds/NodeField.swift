@@ -131,7 +131,7 @@ private struct FieldDrawing: View {
                 }
                 .clipShape(shape)
             } else {
-                SpotTextArea(text: text, onSet: onSet)
+                SpotTextArea(text: text, caretLine: part.caretLine, onSet: onSet)
                     .modifier(FieldFocus(focus: focus, id: part.id))
                     .padding(.horizontal, -SpotTokens.editorInset)
                     .padding(space)

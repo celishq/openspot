@@ -484,6 +484,7 @@ A `field` draws a parameter that people change live.
 | `placeholder` | text                         | none                 | The words it shows while it's empty.                |
 | `required`    | bool                         | `false`              | `true` keeps a form from sending while it's empty.  |
 | `readonly`    | bool                         | `false`              | `true` shows the value and takes no change.         |
+| `caret`       | a line number, from 1        | the end of the text  | On a `multiline` text, the line at whose end the caret starts when the sheet opens. |
 | `shake`       | bool                         | `false`              | `true` lets a `shortcut` field record a shake of the mouse. |
 | `action`      | a word or a command          | the action of its id | What a change runs, as [a press](#what-a-press-runs). |
 | `selectable`  | bool                         | `false`              | `true` lets people [select](#selected-blocks) it.   |

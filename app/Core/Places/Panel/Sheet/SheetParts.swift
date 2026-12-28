@@ -144,7 +144,7 @@ public struct SheetParts: Equatable, Sendable {
 
     var peekedField: SpotItem? {
         guard let part = selectedPart, part.isEditable, let node = tree.node(part.id), node.block.children.contains(where: BlockKind.peek.holds) else { return nil }
-        return SpotItem(block: node.block, kind: node.kind, section: nil)
+        return SpotItem(title: part.title ?? "", run: part.id, peek: node.block.children)
     }
 
     public mutating func move(by step: Int, toEdge: Bool = false) {
