@@ -46,6 +46,8 @@ uses = { clipboard-read = "Fills {clipboard} in a link you open." }
 [actions.copy]
 uses = { clipboard-read = "Fills {clipboard} in a link you copy." }
 
+[actions.ask]
+
 [actions.delete]
 
 [actions.edit]

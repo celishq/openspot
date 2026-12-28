@@ -5,6 +5,8 @@ const file = "links.json"
 const first = [
   { id: "downloads", title: "Downloads", url: "~/Downloads" },
   { id: "documents", title: "Documents", url: "~/Documents" },
+  { id: "google", title: "Google", url: "https://www.google.com/search?q={query}", icon: "logo:google" },
+  { id: "github", title: "GitHub", url: "https://github.com/search?q={query}", icon: "logo:github" },
 ]
 const own = "Your order"
 const readsAtOnce = 8
@@ -26,6 +28,29 @@ const label = (name) => name.charAt(0).toUpperCase() + name.slice(1)
 
 /** The web page whose icon and name stand for a link, or nothing when a gap hides its site. */
 const source = (url) => (hasGaps(url) ? url.match(/^https?:\/\/[^/?#{}]+(?=[/?#]|$)/i)?.[0] : url)
+
+/** The words that the address of a search holds, such as `cats` in `example.com/?q=cats`, and what lies around them. */
+function searched(url) {
+  if (!isWeb(url) || hasGaps(url)) return undefined
+  const [, before, words, after] = url.match(/^([^?#]*[?#](?:.*?&)?(?:q|query|search|search_query|keywords?|term|k)=)([^&#]+)(.*)$/is) || []
+  return words && { before, words, after }
+}
+
+/** A text of a link, or nothing when it names what was searched for. */
+function lasting(text, words) {
+  const spaced = (text) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `
+  const said = spaced(decoded(words))
+  return said.trim() && spaced(text || "").includes(said) ? "" : text
+}
+
+function decoded(words) {
+  const text = words.replace(/\+/g, " ")
+  try {
+    return decodeURIComponent(text)
+  } catch {
+    return text
+  }
+}
 
 /** A value as its part of an address takes it. A site keeps its port, and a path its slashes. */
 function encoded(value, before) {
@@ -253,16 +278,17 @@ async function icons(env, links) {
 /** How a link with gaps differs from the others. One that may ask keeps the panel open until its press is done. */
 function gapKeys(url) {
   const [name] = asked(url)
-  return hasGaps(url) ? { action: "fill", close: name && "done", placeholder: name && label(name), hides: "reveal" } : {}
+  return hasGaps(url) ? { action: "fill", close: name && "done", placeholder: name && label(name) } : {}
 }
 
 function row(link, icons) {
   const { id: item, title, url, folder } = link
   const keys = gapKeys(url)
-  if (isPath(url)) return { item, title, detail: url, icon: hasGaps(url) ? "folder" : url, keywords: folder || undefined, ...keys }
+  const hides = [isPath(url) && !hasGaps(url) ? "" : "reveal", searched(url) ? "" : "ask"].filter(Boolean)
+  if (isPath(url)) return { item, title, detail: url, icon: hasGaps(url) ? "folder" : url, keywords: folder || undefined, hides, ...keys }
   const detail = link.description || place(url)
   const keywords = [place(url), brand(url), link.original, folder].filter((word) => word && word !== detail)
-  return { item, title, detail, keywords, icon: icons.get(source(url)) || "link", url: hasGaps(url) ? undefined : url, hides: "reveal", ...keys }
+  return { item, title, detail, keywords, icon: icons.get(source(url)) || link.icon || "link", url: hasGaps(url) ? undefined : url, hides, ...keys }
 }
 
 /** Asks for each value that a link needs. */
@@ -298,6 +324,7 @@ async function list(env) {
     copyButton,
     { button: "reveal", title: "Show in Finder", shortcut: "cmd+r", scope: "item" },
     { button: "edit", title: "Edit", shortcut: "cmd+e", scope: "item", close: false },
+    { button: "ask", title: "Ask for the Search Each Time", scope: "item", close: false },
     { button: "delete", title: "Delete", shortcut: "cmd+backspace", scope: "item", confirm: "Deleting the link.", close: false },
     { button: "new", title: "New link", shortcut: "cmd+n", scope: "spot", close: false, placeholder: "Link to add" },
   ]
@@ -372,6 +399,19 @@ export default {
     await changeOne(env, id, (link) => ({ ...link, ...values, title }))
     await describe(env, { id, url: values.url }, values.title ? undefined : title, {})
     await finish(input, env, id)
+  },
+
+  /** Puts a gap in place of what a saved search looked for. */
+  async ask(input, env) {
+    const id = input["openspot.item"]
+    await changeOne(env, id, (link) => {
+      const search = searched(link.url)
+      if (!search) return link
+      const [title, description, original] = [link.title, link.description, link.original].map((text) => lasting(text, search.words))
+      return { ...link, url: `${search.before}{query}${search.after}`, title: title || brand(link.url), description, original }
+    })
+    await env.select(id)
+    await env.notify("Asks for the search each time")
   },
 
   /** Puts a link beside another one, in that one's folder. */

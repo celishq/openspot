@@ -161,7 +161,7 @@ final class LinksSpotTests: RepoSpotsCase {
         let links = try shipped("Links")
         try await withPrivateHome { folder in
             let item = try await self.gapLink("~/Projects/{name}", in: links, folder: folder)
-            XCTAssertEqual(item.hides, ["reveal"])
+            XCTAssertEqual(item.hides, ["reveal", "ask"])
 
             let form = try await self.fill("copy", ["my app"], of: item, in: links, folder: folder)
 
@@ -180,6 +180,23 @@ final class LinksSpotTests: RepoSpotsCase {
             XCTAssertEqual(saved.map(\.title), ["Pages", "Slack"])
             XCTAssertEqual(saved.map(\.subtitle), ["pages.test/find?q={my query}", "{team}.slack.com/x"])
             XCTAssertEqual(try self.read("fetched", in: folder), "https://pages.test\n")
+        }
+    }
+
+    func testASavedSearchAsksEachTimeOnceItsActionIsPressed() async throws {
+        let links = try shipped("Links")
+        try await withPrivateHome { folder in
+            try self.keep(#"[{"id":"1","title":"Shop: Big Cats","url":"https://shop.test/find?page=1&q=big+cats&sort=new#top","description":"Results for big cats"},{"id":"2","title":"My search","url":"https://a.test/?query=a"},{"id":"3","title":"Page","url":"https://a.test/?id=q"},{"id":"4","title":"Empty","url":"https://a.test/?q="}]"#, of: "links", in: folder)
+            let before = try await links.items(timeout: 60).items
+            XCTAssertEqual(before.map(\.hides), [["reveal"], ["reveal"], ["reveal", "ask"], ["reveal", "ask"]])
+
+            for id in ["1", "2"] { try await links.perform("ask", input: "input.openspot.item=\(id)\n", timeout: 60) }
+
+            let after = try await links.items(timeout: 60).items
+            XCTAssertEqual(after.prefix(2).map(\.title), ["Shop", "My search"])
+            XCTAssertEqual(after.first?.subtitle, "shop.test/find?page=1&q={query}&sort=new#top")
+            XCTAssertEqual(after.prefix(2).map(\.placeholder), ["Query", "Query"])
+            XCTAssertEqual(after.first?.hides, ["reveal", "ask"])
         }
     }
 
@@ -231,7 +248,7 @@ final class LinksSpotTests: RepoSpotsCase {
             XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title New link\nroute back\n")
             XCTAssertEqual(try self.read("selected", in: folder), item.run + "\n")
             XCTAssertEqual(item.subtitle, "github.com/a/b")
-            XCTAssertEqual(item.hides, ["reveal"])
+            XCTAssertEqual(item.hides, ["reveal", "ask"])
 
             try await links.perform("press", input: "input.openspot.item=\(item.run)\n", timeout: 60)
             XCTAssertEqual(try self.read("opened", in: folder), "https://github.com/a/b\n")
@@ -348,7 +365,7 @@ final class LinksSpotTests: RepoSpotsCase {
 
             XCTAssertEqual(item?.title, "Mine")
             XCTAssertEqual(item?.subtitle, "What it is")
-            XCTAssertEqual(all.map(\.title), ["Downloads", "Documents", "Mine", "Site: Another"])
+            XCTAssertEqual(all.map(\.title), ["Downloads", "Documents", "Google", "GitHub", "Mine", "Site: Another"])
             XCTAssertEqual(selected[0], selected[1])
         }
     }
@@ -368,8 +385,8 @@ final class LinksSpotTests: RepoSpotsCase {
             let kept = try await links.items(timeout: 60).items
 
             XCTAssertEqual(said, "out=\nadded=4\nskipped=4\n")
-            XCTAssertEqual(items.map(\.title), ["Downloads", "Documents", "Loose", "Cloudflare", "Stripe: Refunds", "Pages"])
-            XCTAssertEqual(items.map(\.section), [nil, nil, nil, "Favorites", "Work", "Work"])
+            XCTAssertEqual(items.map(\.title), ["Downloads", "Documents", "Google", "GitHub", "Loose", "Cloudflare", "Stripe: Refunds", "Pages"])
+            XCTAssertEqual(items.map(\.section), [nil, nil, nil, nil, nil, "Favorites", "Work", "Work"])
             XCTAssertEqual(items.last?.subtitle, "Keeps every page you write")
             XCTAssertTrue(items.last?.keywords.contains("Work") == true)
             XCTAssertEqual(again, "out=\nadded=0\nskipped=8\n")
@@ -482,10 +499,14 @@ final class LinksSpotTests: RepoSpotsCase {
 
             XCTAssertTrue(frame.hotkeys)
 
-            XCTAssertEqual(items.map(\.title), ["Downloads", "Documents"])
+            XCTAssertEqual(items.map(\.title), ["Downloads", "Documents", "Google", "GitHub"])
             XCTAssertEqual(items.first?.subtitle, "~/Downloads")
             XCTAssertEqual(items.first?.iconFile, "~/Downloads")
-            XCTAssertNil(items.first?.hides)
+            XCTAssertEqual(items.first?.hides, ["ask"])
+            XCTAssertEqual(items.last?.placeholder, "Query")
+            XCTAssertEqual(items.last?.subtitle, "github.com/search?q={query}")
+            try await links.perform("fill", input: "input.openspot.item=google\ninput.openspot.text=big cats\n", timeout: 60)
+            XCTAssertEqual(try self.read("opened", in: folder), "https://www.google.com/search?q=big%20cats\n")
         }
     }
 
@@ -501,7 +522,7 @@ final class LinksSpotTests: RepoSpotsCase {
             _ = try await (first, second)
 
             let left = try await links.items(timeout: 60).items
-            XCTAssertEqual(left.map(\.title), [])
+            XCTAssertEqual(left.map(\.title), ["Google", "GitHub"])
         }
     }
 
@@ -516,7 +537,7 @@ final class LinksSpotTests: RepoSpotsCase {
             _ = try await (first, second)
 
             let kept = try await links.items(timeout: 60).items
-            XCTAssertEqual(kept.map(\.title), ["Loads", "Documents", "Site"])
+            XCTAssertEqual(kept.map(\.title), ["Loads", "Documents", "Google", "GitHub", "Site"])
         }
     }
 
@@ -536,7 +557,7 @@ final class LinksSpotTests: RepoSpotsCase {
             }
 
             let left = try await links.items(timeout: 60).items
-            XCTAssertEqual(left.map(\.title), ["Downloads", "Documents"])
+            XCTAssertEqual(left.map(\.title), ["Downloads", "Documents", "Google", "GitHub"])
         }
     }
 
