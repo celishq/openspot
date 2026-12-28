@@ -1,0 +1,15 @@
+main = "stripe.js"
+title = "Stripe"
+places = []
+
+[settings]
+key = { type = "secret", title = "Stripe key" }
+
+[actions.find]
+inputs.order = { type = "text", required = true }
+outputs.amount = "number"
+
+[actions.refund]
+inputs.order = { type = "text", required = true }
+inputs.amount = { type = "number", required = true }
+outputs.status = "text"

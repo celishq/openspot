@@ -49,6 +49,7 @@
   `make examples` copies them into the spots of a Debug build.
 - `admin/` holds the spots of an admin of the Store, such as Review Queue, which counts the proposed releases and approves or
   rejects each. The app does not ship them, and a test checks them. `make admin` copies them into the spots of a Debug build.
+- `server/` is the spot server, the npm package `openspot-server`: a Worker that runs the spots of a team. It has its own checks, `make server`, and its own version, and takes nothing from the rest of the repo, so it can leave it. [Its README](server/README.md) says what each folder holds. `make verify` only compares the files that it copies from the app.
 - `plans/` holds design plans. It is git-ignored.
 - `.temp/` holds throwaway mock-ups and screenshots. It is git-ignored.
 - `.temp/openspot/` holds the spots and the config of a Debug build, so that it never changes `core/` or

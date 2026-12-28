@@ -1,0 +1,13 @@
+url = { env = "SERVER_URL", default = "http://localhost:8792" }
+
+[roles.support]
+can = ["support", "stripe.find", "stripe.refund"]
+
+[roles.viewer]
+can = ["support"]
+
+[settings.stripe]
+key = { env = "STRIPE_KEY" }
+
+[log]
+to = { env = "LOG_TO", default = "stdout" }

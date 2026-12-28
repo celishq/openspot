@@ -1,0 +1,29 @@
+# Checks the spot server, in server/, when it changes or when a file that it copies from the app does.
+name: Server
+
+on:
+  pull_request:
+    paths: ["server/**", "scripts/check-server.sh", "examples/cities.spot/**", "app/Tests/Vectors/**", ".github/workflows/server.yml"]
+  push:
+    branches: [main]
+    paths: ["server/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: sh scripts/check-server.sh
+      - run: npm ci --ignore-scripts
+        working-directory: server
+      - run: npm run verify
+        working-directory: server

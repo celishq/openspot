@@ -1,4 +1,4 @@
-.PHONY: help build run quit preview verify test perf memory film shots eval-agent eval-compare docs-images settings-fit logos demo samples dev-state dev-sign dev-revoke account examples admin spots spots-install store-test store-sign store-publish store-status release release-build
+.PHONY: help build run quit preview verify server test perf memory film shots eval-agent eval-compare docs-images settings-fit logos demo samples dev-state dev-sign dev-revoke account examples admin spots spots-install store-test store-sign store-publish store-status release release-build
 
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300
 GENERATE := cd app && xcodegen generate >/dev/null
@@ -14,6 +14,7 @@ help:
 	@echo "make preview [TO=production|local]  builds the Debug app as optimized as a release, and opens it; TO is production unless given"
 	@echo "make quit                           quits the Debug or Preview app"
 	@echo "make verify                         runs every check and test"
+	@echo "make server                         runs every check and test of the spot server"
 	@echo "make test T=<class>                 runs one test class"
 	@echo "make perf | memory | film | shots   measure and picture motions, memory and the menu"
 	@echo "make logos                          draws the logos of services from their art, and a sheet of them all"
@@ -70,9 +71,13 @@ verify:
 	sh scripts/check-tokens.sh
 	sh scripts/check-tools.sh
 	sh scripts/check-presses.sh
+	sh scripts/check-server.sh
 	sh scripts/spot-tests.sh
 	$(GENERATE)
 	($(XCODE) -derivedDataPath ../.temp/dd $(TEST_LIMITS) $(addprefix -skip-testing:OpenspotTests/,$(shell sh scripts/store-test-classes.sh)) test) || { sh scripts/test-faults.sh; exit 1; }
+
+server:
+	cd server && npm ci --ignore-scripts && npm run verify
 
 test:
 	$(GENERATE)
