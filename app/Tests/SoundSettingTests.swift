@@ -57,7 +57,7 @@ final class SoundSettingTests: XCTestCase {
 
         XCTAssertEqual(kept.chime.sound, .silence)
         XCTAssertEqual(kept.chime.repeats, .untilClicked)
-        XCTAssertEqual(Config(text: "sound = \"Bell\"\nsound-repeat = \"Twice\"\nundo-within = 5\n").faults.map { $0.prefix(40) }, ["config.toml: undo-within is `5 seconds`,", "config.toml: sound is the full path of a", "config.toml: sound-repeat is `Once` or `"])
+        XCTAssertEqual(Config(text: "sound = \"Bell\"\nsound-repeat = \"Twice\"\nundo-within = 5\n").faults.map { $0.prefix(40) }, ["config.toml: undo-within is \"5 seconds\",", "config.toml: sound is the full path of a", "config.toml: sound-repeat is \"Once\" or \""])
     }
 
     func testASpotThatAsksForASoundHasBothRowsWithTheChoiceOfOpenspotAsTheirDefault() async throws {

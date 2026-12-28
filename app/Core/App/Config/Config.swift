@@ -110,7 +110,7 @@ public struct Config: Equatable, Sendable {
             if case .string(let text) = value, let read = AppValue(text, of: setting) {
                 take(read)
             } else if let rule = AppValue.rule(of: setting) {
-                fault(setting, "is \(rule.takes).")
+                fault(setting, "is \(rule.takes.replacingOccurrences(of: "`", with: "\"")).")
             }
         }
         switch document.values[AppSetting.registries.rawValue] {
