@@ -138,7 +138,7 @@ extension SpotsModel {
             let book = settingsBook
             Task { await book.reset(spot: target.entry.id) }
         } else if action == .peek {
-            togglePeek()
+            togglePeek(of: openSheetID)
         } else if case .act(let act, _) = action.kind {
             close(on: Press(action), shutsHub: true) {
                 act.perform(on: runs.api, by: target.entry.spot) { [weak self] in self?.toast(.failure($0)) }

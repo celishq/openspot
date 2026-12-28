@@ -12,8 +12,8 @@ struct FloatButtons: View {
     var body: some View {
         let isPinned = model.isPinned(float: id)
         HStack(spacing: 0) {
-            if model.runsByID[id]?.panel?.holdsParts == true, let words = model.peekWords(inFloat: id) {
-                button("sidebar.right", words, help: "\(words) (⌘P)") { model.togglePeek(inFloat: id) }
+            if model.runsByID[id]?.panel?.holdsParts == true, let words = model.peekWords(of: id, in: .float) {
+                button("sidebar.right", words, help: "\(words) (⌘P)") { model.togglePeek(of: id, in: .float) }
             }
             button(isPinned ? "pin.fill" : "pin", isPinned ? "Unpin" : "Pin", help: isPinned ? "Unpin" : "Keep above other windows") { model.togglePin(ofFloat: id) }
         }

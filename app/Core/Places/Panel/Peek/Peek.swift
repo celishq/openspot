@@ -48,6 +48,22 @@ public struct Peek: Equatable, Sendable {
         caption = item.subtitle
     }
 
+    init?(_ source: PeekSource) {
+        switch source {
+        case .item(let item): self.init(item: item)
+        case .field(let id, let title, let blocks):
+            guard let tree = Self.tree(of: blocks) else { return nil }
+            self.init(run: id, look: .blocks(tree), title: title)
+        }
+    }
+
+    private init(run: String, look: Look, title: String) {
+        self.run = run
+        self.look = look
+        self.title = title
+        caption = nil
+    }
+
     public var wordLines: Int {
         if case .link = look { Self.linkWordLines } else { 1 }
     }

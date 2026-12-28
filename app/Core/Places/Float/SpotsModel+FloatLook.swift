@@ -20,7 +20,7 @@ extension SpotsModel {
     }
 
     public func floatPeek(of id: String) -> Peek? {
-        floatLooks[id]?.showsPeek == true ? peekedItem(inFloat: id).flatMap(peek(of:)) : nil
+        floatLooks[id]?.showsPeek == true ? peek(of: id, in: .float) : nil
     }
 
     public func resizeFloat(_ id: String, to window: CGSize) {

@@ -142,9 +142,9 @@ public struct SheetParts: Equatable, Sendable {
         return (order.first { part($0)?.isEditable == true } ?? order.first).flatMap(part)
     }
 
-    var peekedField: SpotItem? {
+    var peekedField: PeekSource? {
         guard let part = selectedPart, part.isEditable, let node = tree.node(part.id), node.block.children.contains(where: BlockKind.peek.holds) else { return nil }
-        return SpotItem(title: part.title ?? "", run: part.id, peek: node.block.children)
+        return .field(part.id, title: part.title ?? "", blocks: node.block.children)
     }
 
     public mutating func move(by step: Int, toEdge: Bool = false) {

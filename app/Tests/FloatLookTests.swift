@@ -43,9 +43,9 @@ final class FloatLookTests: PanelCase {
         XCTAssertEqual(tree.node("words")?.value, "# One")
 
         model.resizeFloat("note", to: CGSize(width: 900, height: 640))
-        XCTAssertTrue(model.togglePeek(inFloat: "note"))
+        XCTAssertTrue(model.togglePeek(of: "note", in: .float))
         XCTAssertEqual(window, CGSize(width: 900 - SpotTokens.peekWidth, height: 640))
-        model.togglePeek(inFloat: "note")
+        model.togglePeek(of: "note", in: .float)
         XCTAssertEqual(window, CGSize(width: 900, height: 640))
     }
 

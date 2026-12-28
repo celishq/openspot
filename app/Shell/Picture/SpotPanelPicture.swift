@@ -31,7 +31,7 @@ enum SpotPanelPicture {
                 model.press(spot)
                 try? await Task.sleep(for: .milliseconds(300))
                 await model.waitForShows()
-                guard model.openSheetID == spot, !scene.showsPeek || model.togglePeek() else {
+                guard model.openSheetID == spot, !scene.showsPeek || model.togglePeek(of: spot) else {
                     FileHandle.standardError.write(Data("Openspot can't open \(scene.showsPeek ? "a peek" : "the sheet") of \(spot). Run `openspot check spots` to see each file that does not load.\n".utf8))
                     exit(1)
                 }

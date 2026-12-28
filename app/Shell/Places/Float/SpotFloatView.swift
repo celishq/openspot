@@ -83,8 +83,8 @@ struct SpotFloatView: View {
             FloatGlyph(model: model, entry: entry, run: run)
             SpotSheetTitle(title: run.shownState.title, subtitle: run.shownState.subtitle)
             Spacer(minLength: 0)
-            if run.panel?.holdsParts == true, let words = model.peekWords(inFloat: id) {
-                SpotRoundButton(icon: .symbol("sidebar.right"), label: words) { model.togglePeek(inFloat: id) }
+            if run.panel?.holdsParts == true, let words = model.peekWords(of: id, in: .float) {
+                SpotRoundButton(icon: .symbol("sidebar.right"), label: words) { model.togglePeek(of: id, in: .float) }
                     .help("⌘P")
             }
             if kind != .menuItem { SpotRoundButton(icon: .symbol("xmark"), label: "Close") { model.land(id) } }
