@@ -236,6 +236,19 @@ public struct Config: Equatable, Sendable {
         Self.undoTimes.first { $0.name == undoWithin }?.seconds ?? Self.undoTimes[0].seconds
     }
 
+    func text(of setting: AppSetting) -> String? {
+        switch setting {
+        case .panelKey: (panelKey ?? .standard).text
+        case .fixKey: (fixKey ?? .fix).text
+        case .restore: restoreWithin
+        case .undo: undoWithin
+        case .sound: chime.sound.text
+        case .soundRepeat: chime.repeats.rawValue
+        case .channelsServer: channelsServer ?? ""
+        default: nil
+        }
+    }
+
     public mutating func set(_ value: AppValue) {
         switch value {
         case .restore(let name):

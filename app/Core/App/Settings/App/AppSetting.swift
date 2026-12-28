@@ -18,7 +18,7 @@ enum AppSetting: String, CaseIterable {
     }
 
     var isReserved: Bool {
-        self != .theme && SoundSetting(rawValue: rawValue) == nil
+        self != .theme && !Self.perSpot.contains(self)
     }
 
     static func rows(_ values: [AppSetting: String]) -> [SettingRow] {

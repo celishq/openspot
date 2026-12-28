@@ -25,7 +25,7 @@ public enum ManifestSchema {
         var properties: [String: Any] = Manifest.shapes.mapValues(schema(of:))
         properties[Manifest.Triggers.table] = reference("on")
         var settings = table(reference("setting"))
-        settings["properties"] = [GlobalKey.Act.float.setting: object(["default"], from: ["default": ["type": "string"]], required: ["default"]), SoundSetting.sound.rawValue: ["anyOf": [["type": "object", "maxProperties": 0], reference("setting")]]]
+        settings["properties"] = [GlobalKey.Act.float.setting: object(["default"], from: ["default": ["type": "string"]], required: ["default"]), AppSetting.sound.rawValue: ["anyOf": [["type": "object", "maxProperties": 0], reference("setting")]]]
         properties[Manifest.Setting.table] = settings
         properties[Manifest.Action.table] = table(reference("action"))
         properties[Manifest.Binding.table] = table(reference("binding"))

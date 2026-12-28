@@ -15,10 +15,10 @@ public struct Chime: Equatable, Sendable {
 
 extension Config {
     func chime(for ask: SoundAsk, of spot: String) -> Chime? {
-        let own = setting(SoundSetting.sound.rawValue, of: spot).flatMap(Sound.init(text:))
+        let own = setting(AppSetting.sound.rawValue, of: spot).flatMap(Sound.init(text:))
         let asked = if case .certain(let asked) = ask { asked } else { chime.sound }
         let sound = own ?? (chime.sound == .silence ? .silence : asked)
         guard sound != .silence else { return nil }
-        return Chime(sound: sound, repeats: setting(SoundSetting.length.rawValue, of: spot).flatMap(Chime.Repeat.init(rawValue:)) ?? chime.repeats)
+        return Chime(sound: sound, repeats: setting(AppSetting.soundRepeat.rawValue, of: spot).flatMap(Chime.Repeat.init(rawValue:)) ?? chime.repeats)
     }
 }

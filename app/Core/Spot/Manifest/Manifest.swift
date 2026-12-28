@@ -323,7 +323,7 @@ public struct Manifest: Equatable, Sendable {
                     }
                     script.floatKey = key
                 }
-                let sound = SoundSetting.sound.rawValue
+                let sound = AppSetting.sound.rawValue
                 let asksForSound = if case .table(let fields)? = section[sound] { fields.isEmpty } else { false }
                 if asksForSound { script.takesSound = true }
                 script.settings += try section.keys.filter { $0 != float && !(asksForSound && $0 == sound) }.map { key in

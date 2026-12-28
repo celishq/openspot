@@ -31,7 +31,7 @@ extension SettingCall {
             CommandAnswer.work {
                 if try secrets.read()[spot]?[key] != nil { throw SpotError.failed(1, Manifest.Setting.secretRefusal(key, of: spot)) }
                 let script = try? places.spots.scan().scripts.first { $0.id == spot }
-                if let sound = SoundSetting(rawValue: key), script?.takesSound == true, let refusal = sound.refusal(of: value, in: spot, by: caller) { throw SpotError.failed(1, refusal) }
+                if let setting = AppSetting.perSpot(key), script?.takesSound == true, let refusal = setting.refusal(of: value, in: spot, by: caller) { throw SpotError.failed(1, refusal) }
                 let setting = script?.settings.first { $0.id == key }
                 if let refusal = setting?.refusal(settingIn: spot, by: context) { throw SpotError.failed(1, refusal) }
                 if let value, let fault = setting?.fault(settingTo: value) { throw SpotError.failed(1, "Openspot cannot keep that value of \(spot): \(fault).") }

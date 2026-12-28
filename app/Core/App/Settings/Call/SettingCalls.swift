@@ -44,14 +44,8 @@ struct SettingCalls {
     }
 
     static func appRows(_ config: Config, flags: [AppSetting: String]) -> [SettingRow] {
-        AppSetting.rows(flags.merging([
-            .panelKey: (config.panelKey ?? .standard).text,
-            .fixKey: (config.fixKey ?? .fix).text,
-            .restore: config.restoreWithin,
-            .undo: config.undoWithin,
-            .sound: config.chime.sound.text,
-            .soundRepeat: config.chime.repeats.rawValue,
-            .channelsServer: config.channelsServer ?? ""
-        ]) { flag, _ in flag })
+        AppSetting.rows(AppSetting.allCases.reduce(into: flags) { values, setting in
+            if values[setting] == nil { values[setting] = config.text(of: setting) }
+        })
     }
 }

@@ -57,6 +57,17 @@ public enum AppValue: Equatable, Sendable {
         }
     }
 
+    var text: String? {
+        switch self {
+        case .restore(let name), .undo(let name): name
+        case .sound(let sound): sound.text
+        case .soundRepeat(let repeats): repeats.rawValue
+        case .registries(let domains): domains.joined(separator: ", ")
+        case .stores(let stores): stores.map(\.text).joined(separator: ", ")
+        case .channelsServer(let address): address
+        }
+    }
+
     var act: String {
         switch self {
         case .restore: "changes how the panel opens"

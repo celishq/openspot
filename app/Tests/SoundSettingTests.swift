@@ -32,7 +32,7 @@ final class SoundSettingTests: XCTestCase {
     }
 
     private func rows(of spot: String) async throws -> [TextBlock] {
-        TextBlock.blocks(in: try await answer(["setting", "list", "--spot", spot]).output).filter { SoundSetting(rawValue: $0.value("key") ?? "") != nil }
+        TextBlock.blocks(in: try await answer(["setting", "list", "--spot", spot]).output).filter { AppSetting.perSpot($0.value("key") ?? "") != nil }
     }
 
     func testASoundIsNoneAMacSoundInAnyCaseOrAFileByItsFullPath() {
@@ -90,12 +90,12 @@ final class SoundSettingTests: XCTestCase {
     }
 
     func testTheRefusalOfASoundNamesThePersonWhenASpotSetsIt() {
-        XCTAssertEqual(SoundSetting.sound.refusal(of: "Basso", in: "tea", by: "tea"), "Only you choose the sound of tea. Open its Settings, and choose one under Notifications.")
-        XCTAssertNil(SoundSetting.sound.refusal(of: nil, in: "tea", by: nil))
+        XCTAssertEqual(AppSetting.sound.refusal(of: "Basso", in: "tea", by: "tea"), "Only you choose the sound of tea. Open its Settings, and choose one under Notifications.")
+        XCTAssertNil(AppSetting.sound.refusal(of: nil, in: "tea", by: nil))
     }
 
     func testTheRowsOfTheSoundAreAGroupOfTheirOwn() {
-        let rows = SoundSetting.allCases.map { $0.row(of: "tea", name: "Tea", in: Config()) }
+        let rows = AppSetting.perSpot.map { $0.row(of: "tea", name: "Tea", in: Config()) }
         let settings = SpotSettings(rows)
 
         XCTAssertEqual(settings.notifications.map(\.title), ["Sound", "Repeat"])
