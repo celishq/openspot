@@ -28,6 +28,7 @@ extension SpotsModel {
     public func raisePanel() -> Bool {
         asOnePress {
             guard isHubOpen else { return false }
+            panelOpener = .person
             leaveMenu()
             stopDragWait()
             keepHubColumns()

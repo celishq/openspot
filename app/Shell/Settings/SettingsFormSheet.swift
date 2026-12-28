@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SettingsFormSheet: View {
     let model: SpotsModel
-    let session: SpotsModel.FormSession
+    let session: FormSession
 
     var body: some View {
         let draft = session.draft

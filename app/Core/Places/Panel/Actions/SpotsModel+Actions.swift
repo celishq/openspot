@@ -189,13 +189,16 @@ extension SpotsModel {
     }
 
     func showInPanel(_ form: ItemForm, of action: CommandAction, on target: Target) {
-        guard !isHubOpen, !isShown else {
-            let opensPanel = isHubOpen
-            return afterShowing({ showWindow() }) { [weak self] in self?.show(.form(form), of: action, on: target, prefill: "", opensPanel: opensPanel) }
+        let opensPanel = !isShown || isHubOpen
+        let present: @MainActor @Sendable () -> Void = { [weak self] in
+            guard let self else { return }
+            show(.form(form), of: action, on: target, prefill: "")
+            if opensPanel, let session = self.form { panelOpener = .form(session.id) }
         }
+        guard opensPanel, !isHubOpen else { return afterShowing({ showWindow() }, present) }
         asOnePress {
             showWindow()
-            show(.form(form), of: action, on: target, prefill: "", opensPanel: true, moves: false)
+            present()
         }
     }
 
@@ -236,14 +239,14 @@ extension SpotsModel {
         }
     }
 
-    func show(_ answer: CallAnswer, of action: CommandAction, on target: Target, prefill: String, opensPanel: Bool = false, moves: Bool? = nil) {
+    func show(_ answer: CallAnswer, of action: CommandAction, on target: Target, prefill: String) {
         let id = target.entry.id
         switch answer {
         case .form(let form):
             closeMenu()
             let opensSheet = openSheetID != id
-            if opensSheet { pushFirst(id, moving: moves ?? isShown, source: selectedEntry.flatMap { $0.spot.id == id ? $0.id : nil }) }
-            self.form = FormSession(draft: FormDraft(form: form, prefill: prefill), entry: target.entry, action: action, item: target.item, openedSheet: opensSheet, openedPanel: opensPanel, page: FlowSheet(spot: id, route: opensSheet ? nil : runsByID[id]?.route))
+            if opensSheet { pushFirst(id, moving: isShown, source: selectedEntry.flatMap { $0.spot.id == id ? $0.id : nil }) }
+            self.form = FormSession(draft: FormDraft(form: form, prefill: prefill), entry: target.entry, action: action, item: target.item, back: opensSheet ? .sheet : .stay, page: FlowSheet(spot: id, route: opensSheet ? nil : runsByID[id]?.route))
         case .shown where target.entry.spot.kind.opensSheet:
             if openSheetID != id { pushFirst(id, moving: isShown) }
         case .shown, .done:
@@ -263,7 +266,7 @@ extension SpotsModel {
             pushFirst(id, moving: true)
             let form = ItemForm(title: field.title, fields: [ItemForm.Field(name: key, label: field.title, type: .secret)])
             let action = CommandAction.secret(key, title: field.title)
-            self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, openedSheet: true, page: FlowSheet(spot: id))
+            self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, back: .sheet, page: FlowSheet(spot: id))
             return true
         }
         if let field = entry.spot.settings.first(where: { $0.id == key && !$0.options.isEmpty }) {
@@ -271,136 +274,11 @@ extension SpotsModel {
             let options = field.options.map { SpotPart.Option(id: $0, title: $0) }
             let form = ItemForm(title: field.title, fields: [ItemForm.Field(name: key, label: field.title, type: .choice, value: runs.settings[id]?[key], options: options)])
             let action = CommandAction.option(key, title: field.title)
-            self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, openedSheet: true, page: FlowSheet(spot: id))
+            self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, back: .sheet, page: FlowSheet(spot: id))
             return true
         }
         let action = CommandAction(id: key, title: "Change \(key)", scope: .spot, after: .stay)
         ask(action, on: Target(entry: entry, item: nil), whileShown: true) { try await run.change(setting: key) }
         return true
-    }
-
-    public func chooseFormOption(_ item: SpotItem) {
-        asOnePress {
-            guard var draft = form?.draft else { return }
-            if draft.tap(item.run) { form?.draft = draft; return submitForm() }
-            if draft != form?.draft { form?.draft = draft }
-        }
-    }
-
-    public func setFormValue(_ text: String, for name: String) {
-        asOnePress {
-            form?.draft.set(text, for: name)
-        }
-    }
-
-    public func focusFormField(_ name: String?) {
-        guard let draft = form?.draft, draft.focus.valid(name.map(FormStop.field)) != draft.focus.at else { return }
-        asOnePress {
-            form?.draft.focus(on: name.map(FormStop.field))
-        }
-    }
-
-    public func cancelForm() {
-        formPane.pendingAsk = nil
-        guard let form else { return }
-        if form.openedPanel, isShown { return hidePanelWithForm() }
-        if !form.openedSheet, form.route != nil, popPage() { return }
-        if form.openedSheet || form.route != nil { closeSheet(moving: true) }
-        self.form = nil
-    }
-
-    private func hidePanelWithForm() {
-        close(on: Press(after: .close), closing: .form) {}
-    }
-
-    func showPageForm(_ form: ItemForm, of id: String) {
-        let route = runsByID[id]?.route
-        guard openSheetID == id || flow.current?.spot == id, let entry = entry(id), self.form == nil || self.form?.route != route else { return }
-        let press = CommandAction(id: ScriptEntry.press.name, title: form.title)
-        self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: press, item: nil, openedSheet: route == nil, page: FlowSheet(spot: id, route: route), isPage: true)
-    }
-
-    public func submitForm() {
-        guard let form, formPane.saving == nil else { return }
-        asOnePress {
-            if let missing = form.draft.missing { return toast(.failure("Enter a value for \(missing.label).")) }
-            send(form, form.draft)
-        }
-    }
-
-    private func keepOption(_ key: String, _ form: FormSession, _ draft: FormDraft) {
-        let spot = form.entry.id
-        do {
-            let next = try files.config.change { $0.set(setting: key, of: spot, to: draft.values[key]) }
-            self.form = nil
-            closeSheet(moving: true)
-            configChanged(.value(spot: spot, caller: nil), to: next)
-        } catch {
-            toast(.failure("\(form.action.title) failed. \(SpotError.reason(of: error))"))
-        }
-    }
-
-    public func keep(secret value: String, key: String, of spot: String) async -> String? {
-        if value.count < SecretStore.shortest {
-            return "Openspot didn't keep this secret, because it is shorter than \(SecretStore.shortest) characters. Type the whole value."
-        }
-        if let failure = await Self.keep(value, key: key, of: spot, in: files.secrets) { return failure }
-        configChanged(.value(spot: spot, caller: nil), to: kept)
-        return nil
-    }
-
-    private func keepSecret(_ key: String, _ form: FormSession, _ draft: FormDraft) {
-        let spot = form.entry.id
-        let value = draft.values[key] ?? ""
-        if !value.isEmpty, value.count < SecretStore.shortest {
-            return toast(.failure("Openspot didn't keep this secret, because it is shorter than \(SecretStore.shortest) characters. Type the whole value."))
-        }
-        let secrets = files.secrets
-        Task {
-            if let failure = await Self.keep(value.isEmpty ? nil : value, key: key, of: spot, in: secrets) {
-                return toast(.failure("\(form.action.title) failed. \(failure)"))
-            }
-            guard self.form?.id == form.id else { return }
-            self.form = nil
-            closeSheet(moving: true)
-            configChanged(.value(spot: spot, caller: nil), to: kept)
-        }
-    }
-
-    @concurrent
-    private nonisolated static func keep(_ value: String?, key: String, of spot: String, in secrets: SecretStore) async -> String? {
-        do {
-            try secrets.keep(value, key: key, of: spot)
-            return nil
-        } catch {
-            return SpotError.reason(of: error)
-        }
-    }
-
-    func send(_ form: FormSession, _ draft: FormDraft) {
-        if case .secret(let key) = form.action.kind { return keepSecret(key, form, draft) }
-        if case .option(let key) = form.action.kind { return keepOption(key, form, draft) }
-        if draft.form.closes, let run = runsByID[form.entry.id] {
-            return close(on: Press(after: .close), closing: .form) { run.submitClosing(form.action, item: form.item, draft: draft) }
-        }
-        formPane.saving = "\(draft.form.wait ?? form.action.wait ?? "Saving")…"
-        Task {
-            defer { if sheetClosing == nil { formPane.saving = nil } }
-            do {
-                switch try await runsByID[form.entry.id]?.submit(form.action, item: form.item, draft: draft) {
-                case .done? where self.form?.id == form.id:
-                    if isShown, form.openedPanel || form.action.after == .close { return hidePanelWithForm() }
-                    if form.openedSheet { closeSheet(moving: isShown) }
-                    self.form = nil
-                case .form(let next)? where self.form?.id == form.id:
-                    let kept = FormDraft(form: next, after: self.form?.draft ?? draft)
-                    self.form?.draft = kept
-                default:
-                    break
-                }
-            } catch {
-                toast(.failure("\(form.action.title) failed. \(SpotError.reason(of: error))"))
-            }
-        }
     }
 }

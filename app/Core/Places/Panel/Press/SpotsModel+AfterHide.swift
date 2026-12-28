@@ -1,7 +1,7 @@
 import Foundation
 
 extension SpotsModel {
-    enum SheetClosing {
+    enum AfterHide {
         case pick(SpotItem, of: Entry)
         case form
     }

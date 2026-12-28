@@ -10,7 +10,7 @@ public final class FormPane {
     public private(set) var pickWord: String?
     public private(set) var hint = HintWords("")
     public internal(set) var saving: String?
-    public internal(set) var settings: SpotsModel.FormSession?
+    public internal(set) var settings: FormSession?
     @ObservationIgnored var pendingAsk: UUID?
 
     nonisolated deinit {}

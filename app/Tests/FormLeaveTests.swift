@@ -54,6 +54,22 @@ final class FormLeaveTests: PanelCase {
         XCTAssertNil(model.formPane.saving)
     }
 
+    func testAFormThatComesBackWithThePersonsPanelLeavesOnlyTheForm() async throws {
+        try await note()
+        try await pressAdd()
+        model.panelWillHide()
+        model.panelDidHide()
+
+        showPanel()
+        XCTAssertEqual(model.form?.draft.form.title, "Add a Note")
+        model.cancelForm()
+
+        XCTAssertNil(model.form)
+        XCTAssertNil(model.openSheetID)
+        XCTAssertEqual(host.dismissals, 0)
+        XCTAssertTrue(model.isShown)
+    }
+
     func testAFormOpenedInThePanelClosesAsTheFormAndLeavesThePanel() async throws {
         try await note()
         showPanel()

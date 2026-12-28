@@ -70,7 +70,7 @@ extension SpotsModel {
     }
 
     private func show(_ form: ItemForm, of entry: Entry, for action: CommandAction, item: SpotItem?) {
-        formPane.settings = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: item, openedSheet: false)
+        formPane.settings = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: item, back: .stay)
     }
 
     public func setSettingsFormValue(_ text: String, for name: String) {

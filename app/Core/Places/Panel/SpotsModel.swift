@@ -4,22 +4,6 @@ import Observation
 @MainActor
 @Observable
 public final class SpotsModel {
-    public struct FormSession {
-        public let id = UUID()
-        public var draft: FormDraft
-        public let entry: Entry
-        public let action: CommandAction
-        public let item: SpotItem?
-        public let openedSheet: Bool
-        var openedPanel = false
-        var page: FlowSheet?
-        var isPage = false
-
-        public var route: String? {
-            isPage ? page?.route : nil
-        }
-    }
-
     static let searchLimit = 8
     public static let dragWatchPause: Duration = .milliseconds(16)
     private static let loadLimit: TimeInterval = 2
@@ -188,7 +172,8 @@ public final class SpotsModel {
             }
         }
     }
-    @ObservationIgnored var sheetClosing: SheetClosing?
+    @ObservationIgnored var afterHide: AfterHide?
+    @ObservationIgnored public internal(set) var panelOpener = PanelOpener.person
     public let runs: SpotRuns
     public let toasts: Toasts
     public let waitLine: WaitLine
@@ -642,7 +627,7 @@ public final class SpotsModel {
 
     public func panelWillShow(forDrag: Bool = false) {
         asOnePress {
-            incomingDrop.openedPanel = forDrag
+            panelOpener = forDrag ? .drag : .person
             isPanelHidden = false
             readLocks()
             readGrant()
