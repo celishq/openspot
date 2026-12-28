@@ -203,7 +203,7 @@ extension SpotRun {
             return answer(waiting, of: call, end)
         }
         if case .act(let act) = purpose {
-            if case .stopped = end { act.first?.end(.stopped) } else { act.first?.end(.done) }
+            if case .stopped = end { act.first?.end(.stopped) } else { act.first?.end(call.marks.contains(.page) ? .moved : .done) }
         }
         let isAnswer = if case .ask(let ask) = purpose { ask.isAnswer } else { false }
         if case .ended = end, failure != nil, !isAnswer, failedItem == nil || Self.item(of: call.request.message) == failedItem {

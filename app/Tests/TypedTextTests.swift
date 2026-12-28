@@ -113,4 +113,58 @@ final class TypedTextTests: PanelCase {
             XCTAssertFalse(model.visible.contains { $0.id == "links\nhub" }, query)
         }
     }
+
+    private func openDone() async throws {
+        let gate = folder.appendingPathComponent("gate").path
+        try script("asks", toml: "title = 'Asks'\nplaces = ['card', 'search']\n[actions.push]\n[actions.slow]\n[actions.form]\nconfirm = 'Sending.'", """
+        case "$1" in
+          show) printf 'item=push\\ntitle=Push\\naction=push\\nclose=done\\n\\nitem=slow\\ntitle=Slow\\naction=slow\\nclose=done\\n\\nbutton=form\\ntitle=Form\\nscope=item\\nconfirm=Sending.\\n' ;;
+          push) openspot route push next ;;
+          slow) until [ -e '\(gate)' ]; do sleep 0.02; done ;;
+          form) printf 'form=form\\n\\nfield=name\\n' ;;
+        esac
+        """)
+        await model.reload()
+        takeCalls()
+        showPanel()
+        model.presentSheet(of: "asks")
+        try await wait("the items") { self.model.openItems?.shown.count == 2 }
+    }
+
+    private func item(_ run: String) throws -> SpotItem {
+        try XCTUnwrap(model.openItems?.shown.first { $0.run == run })
+    }
+
+    func testAPressThatClosesWhenDoneStaysOnThePageItPushed() async throws {
+        try await openDone()
+
+        model.runItem(try item("push"))
+
+        try await wait("the page") { self.model.runsByID["asks"]?.route == "next" && self.model.runsByID["asks"]?.calls.isEmpty == true }
+        XCTAssertEqual(host.dismissals, 0)
+        XCTAssertEqual(model.openSheetID, "asks")
+    }
+
+    func testAPressThatClosesWhenDoneLeavesAPanelThatOpenedAgainSince() async throws {
+        try await openDone()
+        model.runItem(try item("slow"))
+        try await wait("the press") { self.model.runsByID["asks"]?.calls.isEmpty == false }
+        model.panelWillHide()
+        showPanel()
+        let before = host.dismissals
+
+        FileManager.default.createFile(atPath: folder.appendingPathComponent("gate").path, contents: nil)
+
+        try await wait("the end") { self.model.runsByID["asks"]?.calls.isEmpty == true }
+        XCTAssertEqual(host.dismissals, before)
+    }
+
+    func testAButtonThatWaitsToBeUndoneKeepsThePanelOfAnItemThatClosesWhenDone() async throws {
+        try await openDone()
+        let button = try XCTUnwrap(model.openEntry?.spot.frameActions.first { $0.id == "form" })
+
+        model.run(button, on: SpotsModel.Target(entry: try XCTUnwrap(model.openEntry), item: try item("slow")))
+
+        XCTAssertEqual(host.dismissals, 0)
+    }
 }

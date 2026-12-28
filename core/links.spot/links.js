@@ -250,10 +250,10 @@ async function icons(env, links) {
   return new Map(pages.map((page) => [page.url, page.icon]))
 }
 
-/** How a link with gaps differs from the others. It keeps the panel open until its press is done, since it may ask. */
+/** How a link with gaps differs from the others. One that may ask keeps the panel open until its press is done. */
 function gapKeys(url) {
   const [name] = asked(url)
-  return hasGaps(url) ? { action: "fill", close: "done", placeholder: name && label(name), hides: "reveal" } : {}
+  return hasGaps(url) ? { action: "fill", close: name && "done", placeholder: name && label(name), hides: "reveal" } : {}
 }
 
 function row(link, icons) {

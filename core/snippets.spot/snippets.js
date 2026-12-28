@@ -112,10 +112,10 @@ function form(action, title, snippet) {
   ]
 }
 
-/** How a snippet with gaps differs from the others. It keeps the panel open until its press is done, since it may ask. */
+/** How a snippet with gaps differs from the others. One that may ask keeps the panel open until its press is done. */
 function gapKeys(snippet) {
   const [name] = asked(snippet)
-  return gaps(snippet).names.length ? { action: "fill", close: "done", placeholder: name && label(name) } : {}
+  return gaps(snippet).names.length ? { action: "fill", close: name && "done", placeholder: name && label(name) } : {}
 }
 
 function row(snippet) {

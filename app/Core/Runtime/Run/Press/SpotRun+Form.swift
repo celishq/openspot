@@ -73,8 +73,8 @@ extension SpotRun {
         }
     }
 
-    func send(_ message: Message, key: String, then answered: @escaping (Result<CallAnswer, Error>) -> Void) {
-        let first = FirstFrame(answered)
+    func send(_ message: Message, key: String, untilDone: Bool = false, then answered: @escaping (Result<CallAnswer, Error>) -> Void) {
+        let first = FirstFrame(takesOnlyForm: untilDone, answered)
         if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) { first.end(.stopped) }
     }
 

@@ -129,7 +129,7 @@ final class LinksSpotTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             let item = try await self.gapLink("https://a.test/{date}?q={clipboard}", in: links, folder: folder)
             XCTAssertNil(item.placeholder)
-            XCTAssertEqual(item.after, .done)
+            XCTAssertEqual(item.after, .close)
             try "".write(to: folder.appendingPathComponent("clipboard"), atomically: true, encoding: .utf8)
             do {
                 try await links.perform("fill", input: "input.openspot.item=1\n", timeout: 60)

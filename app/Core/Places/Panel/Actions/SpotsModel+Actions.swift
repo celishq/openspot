@@ -116,7 +116,7 @@ extension SpotsModel {
     func afterUndo(of action: CommandAction, on target: Target, _ start: @escaping @MainActor () -> Void) {
         guard let words = action.confirm else { return start() }
         closeMenu()
-        hidePanel(after: action.after)
+        hidePanel(after: Press(action, on: target.item).after)
         guard action.key == .remove, let row = target.item?.run, let run = runsByID[target.entry.id] else { return wait(words, of: target.entry.id, start) }
         run.list.leave(run: row)
         wait(words, of: target.entry.id, undo: { [weak self, weak run] in self?.asOnePress { run?.list.comeBack(run: row) } }) { [weak run] in
@@ -202,12 +202,13 @@ extension SpotsModel {
             return
         }
         let wait = waitLine.start(action.wait, or: "Loading", on: target.item?.run)
+        let end = end(of: Press(action, on: target.item))
         Task { [weak self] in
             let answer = await run.answer(to: action, item: target.item)
             self?.waitLine.end(wait)
             guard let self, isShown else { return }
             if case .form(let form) = answer { return show(.form(form), of: action, on: target, prefill: "") }
-            if answer == .done, Press(action, on: target.item).closesWhenDone { hidePanel() }
+            if answer == .done { close(at: end) }
         }
     }
 

@@ -409,13 +409,12 @@ extension SpotsModel {
                 perform(action, on: Target(entry: entry, item: item))
             } else if entry.spot.takesHandlers, let run = runsByID[entry.id] {
                 let wait = waitLine.start(item.wait, or: "Loading", on: item.run)
-                let page = openSheetID
+                let end = end(of: press)
                 run.pick(item) { [weak self] answer in
                     guard let self else { return }
                     waitLine.end(wait)
-                    if answer == .done, press.closesWhenDone, isShown, openSheetID == page {
-                        return close(on: Press(after: .close), closing: .pick(item, of: entry)) {}
-                    }
+                    if answer == .done { return close(at: end, closing: .pick(item, of: entry)) }
+                    if press.closesWhenDone, answer != .stopped { remember(item, of: entry) }
                     guard case .form(let form) = answer else { return }
                     let press = CommandAction(id: ScriptEntry.press.name, title: item.title, after: press.closesWhenDone ? .close : .stay, wait: item.wait)
                     switch place {
