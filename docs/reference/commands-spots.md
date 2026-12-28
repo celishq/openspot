@@ -293,7 +293,7 @@ Stop in its `⌘K` menu does the same.
 
 `openspot spot float <id>`
 
-The float opens at the pointer, and the panel closes. A float that's open stays as it is. Open in Float in its `⌘K` menu
+The float opens at the pointer, and the panel closes. A float that's open comes to the front. Open in Float in its `⌘K` menu
 does the same.
 
 </details>

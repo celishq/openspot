@@ -213,6 +213,14 @@ final class FakeHost: SpotsHost {
         hangs.append(entry.id)
     }
 
+    var raisesFloats = false
+    var raises: [String] = []
+
+    func raise(_ id: String) -> Bool {
+        raises.append(id)
+        return raisesFloats
+    }
+
     func land(_ id: String) {
         landings.append(id)
     }

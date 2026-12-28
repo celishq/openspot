@@ -2,7 +2,7 @@ import AppKit
 import OpenspotCore
 import SwiftUI
 
-final class SpotFloatPanel: NSPanel, NSWindowDelegate {
+final class SpotFloatPanel: NSPanel, FloatFrame {
     private var model: SpotsModel?
     private var id = ""
     var anchor: FloatAnchor?
@@ -26,9 +26,7 @@ final class SpotFloatPanel: NSPanel, NSWindowDelegate {
     }
 
     func show(at pointer: NSPoint, isDragging: Bool) {
-        let place = ScreenPlace(screens: ScreenPlace.Screen.all)
-        let origin = place.origin(of: frame.size, at: anchor ?? .pointer(pointer))
-        if let origin { setFrameOrigin(origin) }
+        move(to: anchor ?? .pointer(pointer))
         if isDragging {
             orderFrontRegardless()
         } else {
@@ -37,27 +35,12 @@ final class SpotFloatPanel: NSPanel, NSWindowDelegate {
         }
     }
 
-    func windowDidEndLiveResize(_ notification: Notification) {
-        model?.resizeFloat(id, to: frame.size)
+    func end() {
+        orderOut(nil)
     }
 
-    private func takeResizing() {
-        let smallest = model?.smallestFloat(of: id)
-        minSize = smallest ?? .zero
-        guard (smallest != nil) != styleMask.contains(.resizable) else { return }
-        if smallest != nil { styleMask.insert(.resizable) } else { styleMask.remove(.resizable) }
-    }
-
-    func fit(_ size: CGSize) {
-        takeResizing()
-        if size != frame.size {
-            var next = NSRect(x: frame.minX, y: frame.maxY - size.height, width: size.width, height: size.height)
-            if let area = screen?.visibleFrame {
-                if next.minY < area.minY { next.origin.y = area.minY }
-                if isVisible, next.maxX > area.maxX { next.origin.x = max(area.minX, area.maxX - next.width) }
-            }
-            setFrame(next, display: true)
-        }
+    private func fit(_ size: CGSize) {
+        grow(to: size)
         if let entry = model?.card(id: id) { take(SurfaceEdge(float: entry.kind, size: entry.size)) }
     }
 
@@ -71,7 +54,6 @@ final class SpotFloatPanel: NSPanel, NSWindowDelegate {
         panel.model = model
         panel.id = id
         panel.anchor = anchor
-        panel.delegate = panel
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.take(clear: SpotFloatView(model: model, id: id, isHung: anchor?.hangs == true) { [weak panel] in panel?.fit($0) }, hasShadow: true)

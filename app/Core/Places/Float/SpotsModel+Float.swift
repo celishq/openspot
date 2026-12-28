@@ -8,7 +8,7 @@ extension SpotsModel {
     func float(_ id: String, isHung: Bool) {
         guard let entry = cards.first(where: { $0.id == id }) else { return }
         if runs.floating.contains(id), isHung || !host.isMouseDown {
-            land(id)
+            if isHung || !host.raise(id) { land(id) }
             return
         }
         if let run = runsByID[id], run.awaitsAnswer, !runs.floating.contains(id) {

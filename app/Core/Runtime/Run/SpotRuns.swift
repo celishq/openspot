@@ -308,6 +308,10 @@ public final class SpotRuns {
         hung.contains(id) ? [.sheet, .menubarSheet, appearance] : [.sheet, appearance]
     }
 
+    func isHung(_ id: String) -> Bool {
+        hung.contains(id)
+    }
+
     func hangsEmpty(_ id: String) -> Bool {
         guard hung.contains(id), floating.contains(id), let run = byID[id], let panel = run.panel else { return false }
         return panel.tree.isWritten && !run.list.holdsItems && panel.tree.shown(in: panel.variants).isEmpty

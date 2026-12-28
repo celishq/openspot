@@ -34,6 +34,6 @@ detail = "Opens the file in the app you chose in Settings."
 icon = "arrow.up.forward.app"
 
 [actions.copies]
-title = "Show Copies"
-detail = "Opens the folder with the last 14 copies of the file."
+title = "Show Backups"
+detail = "Opens the folder with the last 14 backups of the file."
 icon = "clock.arrow.circlepath"

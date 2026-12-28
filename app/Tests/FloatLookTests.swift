@@ -109,6 +109,47 @@ final class FloatLookTests: PanelCase {
         XCTAssertFalse(model.openInFloat("gone"))
     }
 
+    func testAPinStaysWithItsSpotBesideItsSizeAndPeek() async throws {
+        try await note()
+        XCTAssertFalse(model.isPinned(float: "note"))
+        model.resizeFloat("note", to: CGSize(width: 700, height: 500))
+        model.togglePin(ofFloat: "note")
+        XCTAssertEqual(files.floatLook(of: "note"), FloatLook(size: CGSize(width: 700, height: 500), isPinned: true))
+
+        model.land("note")
+        model.floatLooks = [:]
+        model.float("note")
+        XCTAssertTrue(model.isPinned(float: "note"))
+        model.togglePin(ofFloat: "note")
+        XCTAssertFalse(model.isPinned(float: "note"))
+    }
+
+    func testAShortcutBringsAFloatBehindOtherWindowsForwardAndClosesTheOneInFront() async throws {
+        try await note()
+
+        host.raisesFloats = true
+        model.float("note")
+        XCTAssertEqual(host.raises, ["note"])
+        XCTAssertTrue(model.runs.floating.contains("note"))
+
+        host.raisesFloats = false
+        model.float("note")
+        XCTAssertFalse(model.runs.floating.contains("note"))
+    }
+
+    func testASheetFloatsInAWindowUnlessItIsPassing() async throws {
+        try await note()
+        XCTAssertTrue(model.floatsInWindow("note", followsDrag: false))
+        XCTAssertFalse(model.floatsInWindow("note", followsDrag: true))
+        model.land("note")
+        model.float("note", isHung: true)
+        XCTAssertFalse(model.floatsInWindow("note", followsDrag: false))
+        model.land("note")
+
+        try await note(toml: "float-at = 'text-cursor'")
+        XCTAssertFalse(model.floatsInWindow("note", followsDrag: false))
+    }
+
     func testAFloatSizeIsAWidthAndAHeight() {
         XCTAssertEqual(Manifest.frame(of: "640x480"), CGSize(width: 640, height: 480))
         for wrong in ["640", "640x", "x480", "10x10", "640x480x2", "wide"] { XCTAssertNil(Manifest.frame(of: wrong), wrong) }

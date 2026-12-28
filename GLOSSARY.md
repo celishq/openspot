@@ -23,7 +23,7 @@ Openspot
 | panel       | What the shortcut opens: the search field, the cards under it, and a hint.                 |
 | spot        | One tool in Openspot, such as Ports or Clipboard. You install, arrange and remove spots.   |
 | card        | A spot on the panel or the desktop. A card has a size, from one cell to four by two.                       |
-| float       | A spot in a small window at the pointer. A shortcut or a shake opens it.                    |
+| float       | A spot in a window of its own. Its `⌘K` menu, a shortcut or a shake opens it.               |
 | hint        | The line under the panel that names the keys of what's selected, such as ⏎ Open.            |
 | sheet       | What a card opens in the panel's place. A sheet can push more sheets, and `⌘[` goes back.   |
 | item        | One entry of a list, such as a file, a port or a copy. You select, press and peek at items. |

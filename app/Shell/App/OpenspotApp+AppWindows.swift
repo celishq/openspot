@@ -10,6 +10,10 @@ extension OpenspotApp: AppWindows {
         floats.float(entry, followsDrag: false, under: menuBar?.frame(of: entry.id))
     }
 
+    func raise(_ id: String) -> Bool {
+        floats.raise(id)
+    }
+
     func land(_ id: String) {
         floats.land(id)
     }

@@ -36,14 +36,17 @@ Return.
 
 ## Choose where a spot shows
 
-A spot can also show in the menu bar, on the desktop, in the search, or in a small window at the pointer, which is a float. To choose, press `⌘,`
+A spot can also show in the menu bar, on the desktop, in the search, or in a window of its own, which is a float. To choose, press `⌘,`
 on its card, and turn on the places you want under Where It Shows and Search. The shortcut of a float is under Shortcuts.
 
-A float of a long text, such as your notes, can be as large as you like. Drag its edge, and it keeps its size. `⌘P` shows its
-peek beside the text. To open a spot there, press `⌘K` on its card or in its
-sheet, and choose Open in Float.
+To open a spot in a float, press `⌘K` on its card or in its sheet, and choose Open in Float. It opens at the pointer, and you
+move, minimize and close it as any window. To keep it above your other windows and on every Space, click the pin. A spot
+that opens at the text cursor, such as Clipboard, or while you drag a file has no title bar and stays above the others.
 
-To open a float, press its shortcut. To pick an item fast, hold the shortcut's modifier keys, press its last key until the item
+A float of a long text, such as your notes, can be as large as you like. Drag its edge, and it keeps its size. `⌘P` shows its
+peek beside the text.
+
+You can also open a float with its shortcut. The same shortcut brings it to the front, or closes it when it's there. To pick an item fast, hold the shortcut's modifier keys, press its last key until the item
 is selected, then let go. If you keep the last key down too, the selection moves by itself until you let go of that key.
 
 ## Put a card on the desktop
