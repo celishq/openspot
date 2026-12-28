@@ -40,7 +40,8 @@ A spot can also show in the menu bar, on the desktop, in the search, or in a sma
 on its card, and turn on the places you want under Where It Shows and Search. The shortcut of a float is under Shortcuts.
 
 A float of a long text, such as your notes, can be as large as you like. Drag its edge, and it keeps its size. `⌘P` shows its
-peek beside the text. To move an open sheet there, click Open in Float next to its Close button.
+peek beside the text. To open a spot there, press `⌘K` on its card or in its
+sheet, and choose Open in Float.
 
 To open a float, press its shortcut. To pick an item fast, hold the shortcut's modifier keys, press its last key until the item
 is selected, then let go. If you keep the last key down too, the selection moves by itself until you let go of that key.

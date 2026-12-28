@@ -88,6 +88,27 @@ final class FloatLookTests: PanelCase {
         XCTAssertTrue(model.runsByID["note"]?.textFiles["note"] === file)
     }
 
+    func testTheMenuOffersAFloatOnACardAndInItsOpenSheetUntilItFloats() async throws {
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/place.sh"), toml: "title = 'Place'\n\n[actions.go]\ntitle = 'Open in Float'\noffers = ['actions off-float']\n\n[actions.other]\ntitle = 'Other'\noffers = ['actions']")
+        try script("note", toml: "title = 'Note'\n\n\(TestSpot.sheet)", "printf 'frame=\\nclass=gap-inner\\n\\nfield=note\\nvariant=multiline\\nvalue=a\\n'")
+        await model.reload()
+        await openPanel()
+        let entry = try XCTUnwrap(model.entries.first { $0.id == "note" })
+        let titles = {
+            var answers = HookAnswers()
+            return self.model.offered(on: SpotsModel.Target(entry: entry, item: nil), answers: &answers, asks: false).map(\.action.title)
+        }
+        XCTAssertEqual(titles(), ["Open in Float", "Other"])
+
+        model.press("note")
+        try await wait("the sheet") { self.model.openSheetID == "note" }
+        XCTAssertEqual(titles(), ["Open in Float"])
+
+        XCTAssertTrue(model.openInFloat("note"))
+        XCTAssertFalse(titles().contains("Open in Float"))
+        XCTAssertFalse(model.openInFloat("gone"))
+    }
+
     func testAFloatSizeIsAWidthAndAHeight() {
         XCTAssertEqual(Manifest.frame(of: "640x480"), CGSize(width: 640, height: 480))
         for wrong in ["640", "640x", "x480", "10x10", "640x480x2", "wide"] { XCTAssertNil(Manifest.frame(of: wrong), wrong) }

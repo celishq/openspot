@@ -31,6 +31,18 @@ extension SpotsModel {
         }
     }
 
+    public func stage(_ scene: FloatScene) -> Bool {
+        asOnePress {
+            floatLooks[scene.spot] = FloatLook(size: scene.size, showsPeek: scene.showsPeek)
+            return openInFloat(scene.spot)
+        }
+    }
+
+    public func isStaged(_ scene: FloatScene) -> Bool {
+        guard let run = runsByID[scene.spot], run.panel != nil else { return false }
+        return !scene.showsPeek || floatPeek(of: scene.spot) != nil
+    }
+
     func readFloatLook(of id: String) {
         guard floatLooks[id] == nil, let look = files.floatLook(of: id) else { return }
         floatLooks[id] = look

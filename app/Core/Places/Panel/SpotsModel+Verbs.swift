@@ -26,6 +26,8 @@ extension SpotsModel {
             case .share: share(entry)
             case .delete: remove(entry)
             case .stop: runs.stopJob(of: entry.id)
+            case .float where !openInFloat(entry.id): toast(.failure("\(entry.state.title) has no sheet, so it can't open in a float."))
+            case .float: break
             }
         }
         return true

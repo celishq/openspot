@@ -6,4 +6,5 @@ public enum CardAct: String, Equatable, Sendable, CaseIterable {
     case share
     case delete
     case stop
+    case float
 }

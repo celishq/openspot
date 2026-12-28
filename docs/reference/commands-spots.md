@@ -36,6 +36,7 @@ openspot store update
 | `spot remove`    | `spots`   | Fails     | Any spot |
 | `spot delete`    | `spots`   | Fails     | Any spot |
 | `spot stop`      | `spots`   | Fails     | Any spot |
+| `spot float`     | None      | Fails     | Any spot |
 | `spot edit`      | `spots`   | Fails     | Any spot |
 | `spot prompt`    | `spots`   | Fails     | Any spot |
 | `spot share`     | `spots`   | Fails     | Any spot |
@@ -282,6 +283,18 @@ Remove in its `⌘K` menu does the same. Its data stays.
 `openspot spot stop <id>`
 
 Stop in its `⌘K` menu does the same.
+
+</details>
+
+<details>
+<summary><code>spot float</code> — Opens a spot in a float.</summary>
+
+### spot float
+
+`openspot spot float <id>`
+
+The float opens at the pointer, and the panel closes. A float that's open stays as it is. Open in Float in its `⌘K` menu
+does the same.
 
 </details>
 

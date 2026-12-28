@@ -15,6 +15,9 @@ export default {
   async remove({ "openspot.item": item }, env) {
     await env.panel.off(item);
   },
+  async float({ "openspot.item": item }, env) {
+    await env.spot.float(item);
+  },
   async desktop({ "openspot.item": item }, env) {
     await env.desktop.on(item);
   },

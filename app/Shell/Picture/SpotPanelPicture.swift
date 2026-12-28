@@ -27,6 +27,15 @@ enum SpotPanelPicture {
                 await model.waitForShows()
             }
             model.selection = .nothing
+            if let spot = scene.opened {
+                model.press(spot)
+                try? await Task.sleep(for: .milliseconds(300))
+                await model.waitForShows()
+                guard model.openSheetID == spot, !scene.showsPeek || model.togglePeek() else {
+                    FileHandle.standardError.write(Data("Openspot can't open \(scene.showsPeek ? "a peek" : "the sheet") of \(spot). Run `openspot check spots` to see each file that does not load.\n".utf8))
+                    exit(1)
+                }
+            }
             if scene.arranging == .quick, let first = model.placements.first {
                 model.hold([.command])
                 model.point(at: .panel(CGPoint(x: first.rect.midX, y: first.rect.midY)))
@@ -34,9 +43,11 @@ enum SpotPanelPicture {
             let room = scene.search == nil ? 0 : CGFloat(SpotTokens.fieldLineLimit - 1) * SpotType.inputLine
             let cards = SpotPlacement.height(of: model.placements)
             let reach = scene.arranging == .quick ? max(cards, model.openRows.height) : cards
-            let bottom = PanelHeight.whole(cards: reach, fieldRoom: room)
+            let sheet = scene.opened.flatMap { model.runsByID[$0]?.sheetRect }
+            let bottom = max(PanelHeight.whole(cards: reach, fieldRoom: room), sheet.map { $0.maxY + SpotTokens.halo } ?? 0)
             model.take(roomBelow: max(bottom - SpotTokens.sevenRowHeight, 0))
-            let size = CGSize(width: SpotTokens.windowWidth, height: min(bottom, model.panelHeight.window))
+            let width = max(SpotTokens.windowWidth, model.peekPane.rect.map { $0.maxX + SpotTokens.halo } ?? 0)
+            let size = CGSize(width: width, height: min(bottom, max(model.panelHeight.window, sheet == nil ? 0 : bottom)))
             let seed = URL(fileURLWithPath: path).lastPathComponent
             let panel = ZStack(alignment: .topLeading) {
                 if !SpotPicture.isOnScreen {
@@ -44,7 +55,7 @@ enum SpotPanelPicture {
                     SpotWallpaper.blurred(seed: seed, size: size)
                         .overlay(Color.black.opacity(SpotWallpaper.glassShade))
                         .overlay(SpotTheme.glass)
-                        .mask { PanelGlassShapes(model: model, size: size) }
+                        .mask { PanelGlassShapes(model: model, sheet: sheet, size: size) }
                 }
                 SpotsView(model: model)
                     .frame(width: SpotTokens.windowWidth, height: model.panelHeight.window, alignment: .topLeading)
@@ -61,13 +72,15 @@ enum SpotPanelPicture {
 
 private struct PanelGlassShapes: View {
     let model: SpotsModel
+    let sheet: CGRect?
     let size: CGSize
 
     var body: some View {
         let origin = model.panelOrigin(scrollOffset: model.panelScroll)
-        let shapes = [(model.fieldRect, SurfaceEdge(card: .strip).radius)] + model.placements.map {
+        let cards = [(model.fieldRect, SurfaceEdge(card: .strip).radius)] + model.placements.map {
             ($0.rect.offsetBy(dx: origin.x, dy: origin.y), SurfaceEdge(card: $0.size).radius)
         }
+        let shapes = sheet.map { [$0, model.peekPane.rect].compactMap { $0 }.map { ($0, SurfaceEdge.sheet.radius) } } ?? cards
         ZStack(alignment: .topLeading) {
             ForEach(Array(shapes.enumerated()), id: \.offset) { _, shape in
                 SpotRoundShape(radius: shape.1)
