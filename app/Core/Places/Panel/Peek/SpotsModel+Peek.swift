@@ -67,8 +67,13 @@ extension SpotsModel {
     }
 
     func peek(of item: SpotItem) -> Peek? {
-        Peek(item: item)
+        if let kept = keptPeeks.first(where: { $0.item == item }) { return kept.peek }
+        let peek = Peek(item: item)
+        keptPeeks = [(item, peek)] + keptPeeks.prefix(Self.peeksKept - 1)
+        return peek
     }
+
+    private static let peeksKept = 4
 
     public var peekPlays: Bool {
         guard isShown, peekPane.isGrown, !peekPane.isPaused, case .video = peekPane.peek?.look else { return false }

@@ -304,6 +304,7 @@ public final class SpotsModel {
     @ObservationIgnored var followsHint = false
     @ObservationIgnored public internal(set) var hintTakes = 0
     @ObservationIgnored var peekTakes = 0
+    @ObservationIgnored var keptPeeks: [(item: SpotItem, peek: Peek?)] = []
     @ObservationIgnored var hintIsStale = false
     @ObservationIgnored var pressDepth = 0
     @ObservationIgnored var pressChange: PressChange?
