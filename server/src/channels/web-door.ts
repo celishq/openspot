@@ -3,14 +3,14 @@ import { opened, wrapped } from '../nostr/gift.ts'
 import { Key } from '../nostr/key.ts'
 import { DELETION } from '../nostr/kinds.ts'
 import { fieldsOf, frameOf } from '../frame/lines.ts'
-import { type Refused, refused } from '../nostr/refusal.ts'
+import { type Refused, refused } from '../refusal.ts'
+import { secondsOf } from '../time.ts'
 import type { ChannelsEnv } from './env.ts'
 import type { Outcome } from './inbox.ts'
 import { GONE, inboxOf, openChannel, post, TEXT_LIMIT } from './post.ts'
 
 /** The seconds in which a message takes an answer when its sender names no time, and the most that it can name. */
 const ANSWER = { usual: 86_400, most: 604_800 }
-const UNITS: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86_400 }
 
 const refusal = (status: number, error: string) => refused({ status, error })
 const text = (body: string, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } })
@@ -24,12 +24,6 @@ function receiptOf(given: string): Key | undefined {
   } catch {
     return undefined
   }
-}
-
-/** The seconds of a time such as `90s`, `10m`, `2h` or `7d`, or none for another text. */
-function secondsOf(time: string): number | undefined {
-  const [, count, unit] = /^([1-9]\d{0,6})([smhd])$/.exec(time) ?? []
-  return count === undefined ? undefined : Number(count) * UNITS[unit]
 }
 
 /** `lines` as they are, or as a JSON object when `request` accepts that. */

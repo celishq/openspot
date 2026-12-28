@@ -1,16 +1,15 @@
-import { Refusal } from '../../nostr/refusal.ts'
+import { Refusal } from '../../refusal.ts'
 import type { Caller } from '../access/access.ts'
-import type { Home } from '../spots/call.ts'
+import type { SpotServer } from '../spot-server.ts'
 import type { Spot } from '../spots/spot.ts'
-import type { Answer, Job, State } from './job-book.ts'
+import type { Answer, Job, State } from './job-records.ts'
 
 type Block = Record<string, unknown>
 
 const DAY = 86_400_000
 const LIST = 'jobs'
 const ONE = 'job/'
-const SETTLES = 10
-const PAUSE = 200
+const SETTLES = 2000
 
 const STATES: Record<State, string> = { running: 'Running', waiting: 'Waiting for approval', done: 'Done', failed: 'Failed', rejected: 'Rejected', withdrawn: 'Withdrawn', expired: 'Expired with no answer' }
 
@@ -22,12 +21,12 @@ const rowOf = (job: Job): Block => ({ item: job.id, title: job.title, detail: `$
 
 /** Where one caller starts the jobs of a spot, sees them and answers them. */
 export class Desk {
-  private readonly home: Home
+  private readonly server: SpotServer
   private readonly caller: Caller
   private readonly spot: Spot
 
-  constructor(home: Home, caller: Caller, spot: Spot) {
-    this.home = home
+  constructor(server: SpotServer, caller: Caller, spot: Spot) {
+    this.server = server
     this.caller = caller
     this.spot = spot
   }
@@ -37,17 +36,17 @@ export class Desk {
    * is open, answers the same job.
    */
   async start(name: string, input: Record<string, unknown>, { title = labelOf(name), action, call }: { title?: string; action: string; call: string }): Promise<Block[]> {
-    const { JOBS } = this.home.env
+    const { JOBS } = this.server.env
     if (!this.spot.jobs.includes(name)) throw new Error(`${this.spot.id} has no job ${name}.`)
     if (!JOBS) throw new Error('This server has no JOBS. Add the workflow to its wrangler.toml.')
     if (this.caller.name === undefined) throw new Refusal('Only a member can start this.', 403)
     const id = call.replace(/[^\w-]/g, '-')
-    const { job, isNew } = await this.book.start({ id, spot: this.spot.id, name, title, action, asker: this.caller.name, input: JSON.stringify(input) })
+    const { job, isNew } = await this.records.start({ id, spot: this.spot.id, name, title, action, asker: this.caller.name, input: JSON.stringify(input) })
     if (isNew) {
       try {
         await JOBS.create({ id })
       } catch (error) {
-        await this.book.end(id, "It didn't start.")
+        await this.records.end(id, "It didn't start.")
         throw error
       }
     }
@@ -68,20 +67,20 @@ export class Desk {
     const route = String(input['openspot.route'] ?? '')
     if (route === LIST && word === 'show') return this.list()
     if (!route.startsWith(ONE)) return undefined
-    const job = await this.book.find(route.slice(ONE.length))
+    const job = await this.records.find(route.slice(ONE.length))
     if (!job || job.spot !== this.spot.id || !this.sees(job)) throw new Refusal('This request is gone.', 404)
     if (word === 'show') return this.page(job)
     return word === job.approval ? this.judge(job, input) : undefined
   }
 
-  private get book() {
-    const { JOB_BOOK } = this.home.env
-    if (!JOB_BOOK) throw new Error('This server has no JOB_BOOK. Add the Durable Object to its wrangler.toml.')
-    return JOB_BOOK.get(JOB_BOOK.idFromName('jobs'))
+  private get records() {
+    const { JOB_RECORDS } = this.server.env
+    if (!JOB_RECORDS) throw new Error('This server has no JOB_RECORDS. Add the Durable Object to its wrangler.toml.')
+    return JOB_RECORDS.get(JOB_RECORDS.idFromName('jobs'))
   }
 
   private approves({ approval, asker }: Job): boolean {
-    return approval !== undefined && asker !== this.caller.name && this.caller.name !== undefined && this.home.access.approves(this.caller, this.spot.id, approval)
+    return approval !== undefined && asker !== this.caller.name && this.caller.name !== undefined && this.server.access.approves(this.caller, this.spot.id, approval)
   }
 
   private sees(job: Job): boolean {
@@ -89,17 +88,12 @@ export class Desk {
   }
 
   private async seen(): Promise<Job[]> {
-    return (await this.book.list(this.spot.id)).filter((job) => this.sees(job))
+    return (await this.records.list(this.spot.id)).filter((job) => this.sees(job))
   }
 
   /** The job once it waits or ended, or as it stands after a short while. */
   private async settled(job: Job): Promise<Job> {
-    let now = job
-    for (let count = 0; now.state === 'running' && count < SETTLES; count++) {
-      await new Promise((resolve) => setTimeout(resolve, PAUSE))
-      now = (await this.book.find(job.id)) ?? now
-    }
-    return now
+    return (await this.records.settled(job.id, SETTLES)) ?? job
   }
 
   private async list(): Promise<Block[]> {
@@ -142,10 +136,10 @@ export class Desk {
     if (says === 'reject' && !reason) return [{ form: approval, title: 'Reject' }, { field: 'reason', title: 'Why', placeholder: `${job.asker} sees this`, required: true }, { button: approval, title: 'Reject' }]
     const answer: Answer = { by: name, says, round: says === 'approve' ? Number(input['openspot.item.data.round']) : job.round, ...(says === 'reject' ? { reason } : {}) }
     const start = Date.now()
-    const judged = await this.book.judge(job.id, answer)
-    const refused = 'refused' in judged ? judged.refused : undefined
-    this.home.log.write({ time: new Date(start).toISOString(), call: job.id, spot: job.spot, action: approval, account: this.caller.account, name, inputs: { answer: says, ...(reason ? { reason } : {}) }, status: refused ? 'refused' : 'done', error: refused, ms: Date.now() - start })
-    if ('refused' in judged) throw new Refusal(judged.refused, 409)
+    const judged = await this.records.judge(job.id, answer)
+    const refused = 'error' in judged ? judged.error : undefined
+    this.server.log.write({ time: new Date(start).toISOString(), call: job.id, spot: job.spot, action: approval, account: this.caller.account, name, inputs: { answer: says, ...(reason ? { reason } : {}) }, status: refused ? 'refused' : 'done', error: refused, ms: Date.now() - start })
+    if ('error' in judged) throw new Refusal(judged.error, judged.status)
     await this.wake(judged.job)
     return this.page(await this.settled(judged.job))
   }
@@ -153,7 +147,7 @@ export class Desk {
   /** Wakes the workflow of `job` to read its answer. When that fails the answer still stands, and the job reads it at the end of its wait. */
   private async wake({ id, round }: Job): Promise<void> {
     try {
-      await (await this.home.env.JOBS?.get(id))?.sendEvent({ type: `answer-${round}`, payload: {} })
+      await (await this.server.env.JOBS?.get(id))?.sendEvent({ type: `answer-${round}`, payload: {} })
     } catch (error) {
       console.error(`The job ${id} didn't wake: ${error instanceof Error ? error.message : String(error)}`)
     }

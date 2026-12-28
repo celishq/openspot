@@ -5,7 +5,7 @@ export default {
   jobs: {
     async lapses(_, job) {
       try {
-        await job.approval("agree", { expires: "1 second" })
+        await job.approval("agree", { expires: "1s" })
       } catch {}
       await job.step("after", (env) => post("lapses", env))
     },
@@ -26,6 +26,9 @@ export default {
     },
     async unnamed(_, job) {
       await job.approval("nobody")
+    },
+    async never(_, job) {
+      await job.approval("agree", { expires: "24 hours" })
     },
     async twice(_, job) {
       await job.approval("agree", { show: { part: "first" } })

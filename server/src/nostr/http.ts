@@ -1,6 +1,6 @@
 import { Account } from './account.ts'
 import { isAuthentic, isEvent, type NostrEvent, sha256Hex, tagValue } from './event.ts'
-import { Refusal } from './refusal.ts'
+import { Refusal } from '../refusal.ts'
 import type { Key } from './key.ts'
 
 /** The kind of a signed HTTP request, from NIP-98. */

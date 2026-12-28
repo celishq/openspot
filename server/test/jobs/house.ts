@@ -35,7 +35,7 @@ export class House {
       host: 'localhost',
       port,
       bindings: { STRIPE_KEY: 'key', LOG_TO: 'stdout', SERVER_URL: `http://localhost:${port || 8792}` },
-      durableObjects: { ACCOUNTS: { className: 'KnownAccount', useSQLite: true }, JOB_BOOK: { className: 'JobBook', useSQLite: true } },
+      durableObjects: { ACCOUNTS: { className: 'KnownAccount', useSQLite: true }, JOB_RECORDS: { className: 'JobRecords', useSQLite: true } },
       workflows: { JOBS: { name: 'jobs', className: 'Job' } },
       ratelimits: { LIMIT: { namespace_id: '1', simple: { limit: 5, period: 60 } } },
       outboundService: async (asked: { url: string; headers: Headers; text: () => Promise<string> }) => {

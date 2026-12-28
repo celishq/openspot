@@ -27,6 +27,10 @@
       "types": "./dist/host/server.d.ts",
       "default": "./dist/host/server.js"
     },
+    "./refusal": {
+      "types": "./dist/refusal.d.ts",
+      "default": "./dist/refusal.js"
+    },
     "./testing": {
       "types": "./dist/testing/person.d.ts",
       "default": "./dist/testing/person.js"

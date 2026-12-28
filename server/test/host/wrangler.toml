@@ -7,9 +7,9 @@ name = "ACCOUNTS"
 class_name = "KnownAccount"
 
 [[durable_objects.bindings]]
-name = "JOB_BOOK"
-class_name = "JobBook"
+name = "JOB_RECORDS"
+class_name = "JobRecords"
 
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["KnownAccount", "JobBook"]
+new_sqlite_classes = ["KnownAccount", "JobRecords"]

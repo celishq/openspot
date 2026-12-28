@@ -1,6 +1,6 @@
 import { wrapped } from '../nostr/gift.ts'
 import { Key } from '../nostr/key.ts'
-import type { Refused } from '../nostr/refusal.ts'
+import type { Refused } from '../refusal.ts'
 import type { ChannelsEnv } from './env.ts'
 import type { Inbox } from './inbox.ts'
 

@@ -53,8 +53,8 @@ beforeAll(async () => {
   await build({ entryPoints: [join(temp, 'source/index.ts')], bundle: true, format: 'esm', target: 'es2022', external: ['cloudflare:*', 'node:*'], outfile: join(temp, 'index.js') })
   writeFileSync(join(temp, 'wrangler.json'), JSON.stringify({
     name: 'tasks', main: 'index.js', compatibility_date: '2026-06-01',
-    durable_objects: { bindings: [{ name: 'ACCOUNTS', class_name: 'KnownAccount' }, { name: 'JOB_BOOK', class_name: 'JobBook' }] },
-    migrations: [{ tag: 'v1', new_sqlite_classes: ['KnownAccount', 'JobBook'] }],
+    durable_objects: { bindings: [{ name: 'ACCOUNTS', class_name: 'KnownAccount' }, { name: 'JOB_RECORDS', class_name: 'JobRecords' }] },
+    migrations: [{ tag: 'v1', new_sqlite_classes: ['KnownAccount', 'JobRecords'] }],
     workflows: [{ name: 'jobs', binding: 'JOBS', class_name: 'Job' }],
   }))
   await start()

@@ -1,5 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import type { Env } from '../env.ts'
+import { HeldCalls } from '../../held-calls.ts'
+import type { Refused } from '../../refusal.ts'
 
 /** Where a job stands: at work, waiting for a person, or ended in one of five ways. */
 export type State = 'running' | 'waiting' | 'done' | 'failed' | 'rejected' | 'withdrawn' | 'expired'
@@ -29,10 +31,13 @@ export type Job = {
 export type Answer = { by: string; says: 'approve' | 'reject' | 'withdraw'; round: number; reason?: string }
 
 const ENDED = 30 * 24 * 60 * 60_000
+const refusal = (error: string): Refused => ({ status: 409, error })
 const isOpen = ({ state }: Job) => state === 'running' || state === 'waiting'
 
 /** Every job of a server, in one object, so two answers to one job can't both count. */
-export class JobBook extends DurableObject<Env> {
+export class JobRecords extends DurableObject<Env> {
+  private readonly held = new HeldCalls<Job | undefined>()
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, spot TEXT NOT NULL, changed INTEGER NOT NULL, job TEXT NOT NULL)')
@@ -51,6 +56,13 @@ export class JobBook extends DurableObject<Env> {
     return this.read(id)
   }
 
+  /** The job `id` once it waits or ended, or as it stands after `time` milliseconds. */
+  async settled(id: string, time: number): Promise<Job | undefined> {
+    const job = this.read(id)
+    if (job?.state !== 'running') return job
+    return (await this.held.hold(id, time, undefined)) ?? this.read(id)
+  }
+
   /** The jobs of `spot`, the newest first. */
   async list(spot: string): Promise<Job[]> {
     return this.all(spot)
@@ -63,14 +75,14 @@ export class JobBook extends DurableObject<Env> {
   }
 
   /** Takes a person's answer to the job `id`, once; or says why it doesn't count. */
-  async judge(id: string, { by, says, round, reason }: Answer, now = Date.now()): Promise<{ job: Job } | { refused: string }> {
+  async judge(id: string, { by, says, round, reason }: Answer, now = Date.now()): Promise<{ job: Job } | Refused> {
     const job = this.read(id)
-    if (!job) return { refused: 'This request is gone.' }
-    if (job.state !== 'waiting') return { refused: job.judge ? `${job.judge} answered this request already.` : 'This request waits for no answer.' }
-    if (job.round !== round) return { refused: 'This request changed. Look at it again.' }
-    if (job.due !== undefined && now >= job.due) return { refused: 'This request expired.' }
-    if (says === 'withdraw' && by !== job.asker) return { refused: `Only ${job.asker} can withdraw this request.` }
-    if (says !== 'withdraw' && by === job.asker) return { refused: "You can't answer your own request." }
+    if (!job) return refusal('This request is gone.')
+    if (job.state !== 'waiting') return refusal(job.judge ? `${job.judge} answered this request already.` : 'This request waits for no answer.')
+    if (job.round !== round) return refusal('This request changed. Look at it again.')
+    if (job.due !== undefined && now >= job.due) return refusal('This request expired.')
+    if (says === 'withdraw' && by !== job.asker) return refusal(`Only ${job.asker} can withdraw this request.`)
+    if (says !== 'withdraw' && by === job.asker) return refusal("You can't answer your own request.")
     const state = { approve: 'running', reject: 'rejected', withdraw: 'withdrawn' } as const
     return { job: this.write({ ...job, state: state[says], judge: by, reason, changed: now }) }
   }
@@ -98,6 +110,7 @@ export class JobBook extends DurableObject<Env> {
 
   private write(job: Job): Job {
     this.ctx.storage.sql.exec('INSERT OR REPLACE INTO jobs (id, spot, changed, job) VALUES (?, ?, ?, ?)', job.id, job.spot, job.changed, JSON.stringify(job))
+    if (job.state !== 'running') this.held.end(job.id, job)
     return job
   }
 }

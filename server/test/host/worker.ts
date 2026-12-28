@@ -1,3 +1,3 @@
 export { KnownAccount } from '../../src/host/access/known-account.ts'
-export { JobBook } from '../../src/host/jobs/job-book.ts'
+export { JobRecords } from '../../src/host/jobs/job-records.ts'
 export default {}

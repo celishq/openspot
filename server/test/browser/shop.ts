@@ -14,7 +14,7 @@ export class Shop extends Site {
   private count = 0
 
   constructor() {
-    super({ STRIPE_KEY: 'key', LOG_TO: 'stdout', JOB_BOOK: { idFromName: (id: string) => id, get: () => ({ list: async () => [] }) } })
+    super({ STRIPE_KEY: 'key', LOG_TO: 'stdout', JOB_RECORDS: { idFromName: (id: string) => id, get: () => ({ list: async () => [] }) } })
     const real = globalThis.fetch
     globalThis.fetch = async (url, init) => {
       if (!String(url).startsWith('https://api.stripe.com/')) return real(url, init)

@@ -1,5 +1,5 @@
 import { keyHash, type NostrEvent, previousId, tagValue, verifiedEvent } from './event.ts'
-import { Refusal } from './refusal.ts'
+import { Refusal } from '../refusal.ts'
 import { ACCOUNT } from './kinds.ts'
 
 /** The form of a handle, the name of an account. */

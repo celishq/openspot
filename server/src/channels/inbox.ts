@@ -4,9 +4,9 @@ import { type Filter, matches } from '../nostr/filter.ts'
 import { DELETION, GIFT, RECORD, VANISH } from '../nostr/kinds.ts'
 import { RelayObject } from '../nostr/relay/relay-object.ts'
 import type { Session } from '../nostr/relay/session.ts'
-import type { Refused } from '../nostr/refusal.ts'
+import type { Refused } from '../refusal.ts'
 import type { ChannelsEnv } from './env.ts'
-import { HeldCalls } from './held-calls.ts'
+import { HeldCalls } from '../held-calls.ts'
 import { GONE } from './post.ts'
 
 /** How a message ended for its sender: with the gift that answers it, or without one. `pending` is a wait that the hold cut short. */

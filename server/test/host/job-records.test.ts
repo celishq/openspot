@@ -1,15 +1,15 @@
 import { env } from 'cloudflare:test'
 import { beforeEach, expect, it } from 'vitest'
-import type { JobBook } from '../../src/host/jobs/job-book.ts'
+import type { JobRecords } from '../../src/host/jobs/job-records.ts'
 
 const DAY = 86_400_000
 const START = 1_000 * DAY
 const refund = { id: 'a', spot: 'support', name: 'large-refund', title: 'Refund', action: 'refund', asker: 'alice', input: '{"order":"1"}' }
-let book: DurableObjectStub<JobBook>
+let book: DurableObjectStub<JobRecords>
 let count = 0
 
 beforeEach(() => {
-  const books = env.JOB_BOOK as DurableObjectNamespace<JobBook>
+  const books = env.JOB_RECORDS as DurableObjectNamespace<JobRecords>
   book = books.get(books.idFromName(`book-${count++}`))
 })
 
@@ -26,7 +26,7 @@ it('counts one of two answers that come at once', async () => {
 
 it('takes no answer from the time it is due, and one just before', async () => {
   await waiting(START + DAY)
-  expect(await book.judge('a', { by: 'maria', says: 'approve', round: 1 }, START + DAY)).toEqual({ refused: 'This request expired.' })
+  expect(await book.judge('a', { by: 'maria', says: 'approve', round: 1 }, START + DAY)).toEqual({ status: 409, error: 'This request expired.' })
   expect(await book.judge('a', { by: 'maria', says: 'approve', round: 1 }, START + DAY - 1)).toMatchObject({ job: { state: 'running', judge: 'maria' } })
 })
 
@@ -45,4 +45,13 @@ it('forgets a job 30 days after it ended, and none that waits', async () => {
   const { changed } = (await book.end('done')) ?? { changed: 0 }
   await book.start({ ...refund, id: 'next', input: '[]' }, changed + 31 * DAY)
   expect((await book.list('support')).map(({ id }) => id).sort()).toEqual(['a', 'next'])
+})
+
+it('gives a call that waits the job as soon as it waits for a person, and what it is when the time is over', async () => {
+  await book.start(refund, START)
+  const held = book.settled('a', 60_000)
+  await book.wait('a', { approval: 'approve', shown: '{}', due: START })
+  expect(await held).toMatchObject({ state: 'waiting' })
+  await book.start({ ...refund, id: 'slow', input: '{}' }, START)
+  expect(await book.settled('slow', 20)).toMatchObject({ state: 'running' })
 })

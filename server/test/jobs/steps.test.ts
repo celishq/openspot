@@ -47,6 +47,10 @@ describe('a job', () => {
     expect(await page(await start('unnamed'))).toContain('detail=tasks declares no action nobody')
   })
 
+  it('says how to write a time that it cannot read', async () => {
+    expect(await page(await start('never'))).toContain('detail=expires takes a time such as 90s, 10m or 24h, and got 24 hours.')
+  })
+
   it('takes no approval of what it asked before for what it asks now', async () => {
     const id = await start('twice')
     expect((await agree(id, 1))[0]).toBe(200)

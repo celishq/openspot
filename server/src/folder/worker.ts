@@ -8,7 +8,7 @@ import { SpotFolder } from './spot-folder.ts'
 /** The path of a module of this package, as its source or as its build, whichever runs. */
 const moduleOf = (name: string) => fileURLToPath(new URL(`../${name}${extname(import.meta.url)}`, import.meta.url))
 
-const [source, inbox, account, book, job] = ['host/server', 'channels/inbox', 'host/access/known-account', 'host/jobs/job-book', 'host/jobs/job'].map(moduleOf)
+const [source, inbox, account, book, job] = ['host/server', 'channels/inbox', 'host/access/known-account', 'host/jobs/job-records', 'host/jobs/job'].map(moduleOf)
 
 /**
  * Writes the worker that serves the folder `server`, its `spots/` as its `server.toml` says, into `out`, and returns its path; each file
@@ -44,7 +44,7 @@ export function writeWorker(folder: string, out: string, more: string[] = []): s
     "export { default } from './worker.ts'",
     `export { Inbox } from ${JSON.stringify(inbox)}`,
     `export { KnownAccount } from ${JSON.stringify(account)}`,
-    `export { JobBook } from ${JSON.stringify(book)}`,
+    `export { JobRecords } from ${JSON.stringify(book)}`,
     'export const Job = jobOf(config, served)',
     '',
   ].join('\n'))

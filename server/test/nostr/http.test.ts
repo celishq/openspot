@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { keyHash, type NostrEvent, sha256Hex } from '../../src/nostr/event.ts'
-import { Refusal } from '../../src/nostr/refusal.ts'
+import { Refusal } from '../../src/refusal.ts'
 import { authorization, verifiedSigner } from '../../src/nostr/http.ts'
 import { Key } from '../../src/nostr/key.ts'
 

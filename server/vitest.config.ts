@@ -1,7 +1,7 @@
 import { cloudflareTest } from '@cloudflare/vitest-plugin'
 import { defineConfig } from 'vitest/config'
 
-const OBJECTS = ['test/host/known-account.test.ts', 'test/host/job-book.test.ts']
+const OBJECTS = ['test/host/known-account.test.ts', 'test/host/job-records.test.ts']
 
 /** A project whose tests run in the Workers runtime, with the worker and the bindings of `folder`. */
 const workers = (name: string, folder: string, include: string[]) => ({

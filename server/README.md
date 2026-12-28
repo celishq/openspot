@@ -90,7 +90,7 @@ export default {
   },
   jobs: {
     async "large-refund"({ order, amount }, job) {
-      await job.approval("approve-refund", { show: { order, amount: `$${amount}` }, expires: "24 hours" })
+      await job.approval("approve-refund", { show: { order, amount: `$${amount}` }, expires: "24h" })
       await job.step("refund", (env) => env.payments.refund({ order, amount }))
     },
   },
@@ -100,7 +100,7 @@ export default {
 - **`env.job.start(name, input, { title })`** answers the row of the job, which opens its page. The same person who starts it again with the same input, while it is open, gets the same job and the same deadline.
 - **`...(await env.job.waiting())`** in `show` adds the row "Waiting (1)" when there is something the caller asked for or may approve. The server draws the list and each page, on the Mac and in the browser.
 - **`job.step(name, work)`** runs a part once, and keeps what it returns. A part that fails runs again, up to 3 times more, with the same `env.call.id`; one that throws an error with a `status` ends the job. Change things outside only in a step, since the code around the steps runs again after a restart. Each name is used once.
-- **`job.approval(action, { show, expires })`** waits for a person, 24 hours unless `expires` says. A no, a withdrawal or no answer ends the job.
+- **`job.approval(action, { show, expires })`** waits for a person, 24 hours unless `expires` gives another time, such as `90s`, `10m` or `7d`. A no, a withdrawal or no answer ends the job.
 
 **Who approves is a role.** Declare the action, `[actions.approve-refund]`, and name it in `can`: `support.approve-refund`. The grant `support` alone doesn't give it, and `*` does.
 
@@ -118,12 +118,12 @@ binding = "JOBS"
 class_name = "Job"
 
 [[durable_objects.bindings]]
-name = "JOB_BOOK"
-class_name = "JobBook"
+name = "JOB_RECORDS"
+class_name = "JobRecords"
 
 [[migrations]]
 tag = "v2"
-new_sqlite_classes = ["JobBook"]
+new_sqlite_classes = ["JobRecords"]
 ```
 
 ## The calls
