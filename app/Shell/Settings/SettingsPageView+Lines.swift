@@ -81,7 +81,7 @@ extension SettingsPageView {
                 SettingsWaitMark()
             } else {
                 value(of: row)
-                    .layoutPriority(1)
+                    .layoutPriority(row.kind == .sound ? 0 : 1)
             }
         }
     }

@@ -12,7 +12,10 @@ struct SettingsSoundField: View {
         let file: String? = if case .file(let path)? = sound { path } else { nil }
         HStack(spacing: SpotTokens.pageValueGap) {
             if isMissing {
-                Text("File missing").foregroundStyle(SpotTheme.settingsClash)
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(SpotTheme.settingsClash)
+                    .help("Openspot can’t find this file, so it plays Glass")
+                    .accessibilityLabel("File missing")
             }
             Menu {
                 Picker("", selection: Binding(get: { chosen }, set: choose)) {
