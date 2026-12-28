@@ -284,7 +284,7 @@ targets:
       - path: Shell/Node
       - path: Shell/OlderMac
       - path: Shell/Pages
-      - path: Shell/Readme
+      - path: Shell/Markdown
       - path: Shell/SpotPage
       - path: Shell/Reorder
       - path: Shell/Surface
