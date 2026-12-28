@@ -3,9 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Person, person } from '../../src/testing/person.ts'
 import { House } from './house.ts'
 
-const [alice, bob, maria, omar] = [person(), person(), person(), person()]
-const MEMBERS = `[members]\nalice = "${alice.events[0].id}"\nbob = "${bob.events[0].id}"\nmaria = "${maria.events[0].id}"\nomar = "${omar.events[0].id}"\n`
-const toml = (support = '"alice", "bob"') => `${MEMBERS}[roles.support]\nmembers = [${support}]\n[roles.manager]\nmembers = ["maria", "omar"]\n`
+const [alice, bob, maria, omar, lea] = [person(), person(), person(), person(), person()]
+const MEMBERS = `[members]\nalice = "${alice.events[0].id}"\nbob = "${bob.events[0].id}"\nmaria = "${maria.events[0].id}"\nomar = "${omar.events[0].id}"\nlea = "${lea.events[0].id}"\n`
+const toml = (support = '"alice", "bob"') => `${MEMBERS}[roles.support]\nmembers = [${support}]\n[roles.manager]\nmembers = ["maria", "omar"]\n[roles.approver]\nmembers = ["lea"]\ncan = ["support.approve-refund"]\n`
 
 describe('a refund of $80, which another person approves', () => {
   const house = new House(fileURLToPath(new URL('../fixture/shop', import.meta.url)))
@@ -83,6 +83,14 @@ describe('a refund of $80, which another person approves', () => {
     for (const who of [alice, maria]) expect((await house.run('support', who, 'arg=show'))[1]).toMatch(/item=jobs\ntitle=Waiting \(\d+\)/)
     expect((await house.run('support', bob, 'arg=show'))[1]).not.toContain('Waiting')
     expect((await house.run('support', maria, 'arg=show', 'input.openspot.route=jobs'))[1]).toContain('title=Refund of $80')
+  })
+
+  it('opens on what waits for a person who may only approve', async () => {
+    const id = await ask('ch_lea')
+    const [status, frame] = await house.run('support', lea, 'arg=show')
+    expect([status, frame]).toEqual([200, expect.stringContaining(`item=${id}`)])
+    expect((await answer(id, lea, 'approve'))[1]).toContain('title=Answered by\ndetail=lea')
+    expect((await house.run('support', lea, 'arg=refund', 'input.order=ch_lea2'))[0]).toBe(403)
   })
 
   it("doesn't run for an asker who lost their role while it waited, and says so", async () => {

@@ -48,16 +48,20 @@ export class SpotJobs {
     return waitingRow((await this.seen()).filter(({ state }) => state === 'waiting'))
   }
 
-  /** What `word` answers on a sheet of the jobs, which `input` names by its route; none when it's no such sheet. */
+  /** What `word` answers on a sheet of the jobs, which `input` names by its route, or on the first sheet for a member who may not run `show`; none when it's no such sheet. */
   async answer(word: string, input: Record<string, unknown>): Promise<Block[] | undefined> {
     const route = String(input['openspot.route'] ?? '')
-    if (route === LIST && word === 'show') return this.list()
+    if (word === 'show' && (route === LIST || (route === '' && this.isApproverOnly))) return this.list()
     if (!route.startsWith(ONE)) return undefined
     const job = await this.records.find(route.slice(ONE.length))
     const approval = job?.spot === this.spot.id ? this.approvalOf(job) : undefined
     if (!job || !approval?.isSeen) throw new Refusal('This request is gone.', 404)
     if (word === 'show') return sheetOf(job, approval)
     return word === job.approval ? this.judge(job, approval, input) : undefined
+  }
+
+  private get isApproverOnly(): boolean {
+    return this.caller.name !== undefined && !this.server.access.allows(this.caller, this.spot.id, 'show')
   }
 
   private get records() {
