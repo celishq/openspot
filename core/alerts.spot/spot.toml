@@ -17,6 +17,7 @@ app = "Sees whether its card is on the open panel, and opens its Settings."
 every = 60
 
 [settings]
+sound = {}
 channels = { type = "[channel]", title = "Channels", icon = "paperplane", description = "Where a server, a CI job or any app sends you alerts. Copy the command of each one in Settings › Channels." }
 notify = { type = "bool", title = "Notify", icon = "bell", description = "Shows a notification when an alert comes from a channel while the panel is closed.", default = true }
 

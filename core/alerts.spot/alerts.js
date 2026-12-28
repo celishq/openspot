@@ -215,11 +215,11 @@ async function onPanel(env) {
 }
 
 /** Shows a notification of an alert that arrived while the card is off the panel, and of one from a channel also while the
- * panel is closed, unless the person turned that off. */
+ * panel is closed, unless the person turned that off. One from a channel plays the sound. */
 async function notify(alert, env) {
   const always = alert.channel && env.settings.notify && !(await panelOpen(env))
   if (!always && (await onPanel(env))) return
-  await env.notify(alert.title, { detail: alert.from ? `From ${alert.from}` : undefined }).catch(() => {})
+  await env.notify(alert.title, { detail: alert.from ? `From ${alert.from}` : undefined, sound: alert.channel ? "default" : undefined }).catch(() => {})
 }
 
 /** Whether the panel is open. */
