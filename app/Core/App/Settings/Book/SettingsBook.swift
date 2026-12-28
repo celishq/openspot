@@ -303,6 +303,14 @@ public final class SettingsBook {
         await run(SettingCall.setting(row.spot, row.key, to: value.isEmpty ? nil : value), as: "setting set")
     }
 
+    public func chosen(_ row: SettingRow) -> String {
+        pending[row.item] ?? row.value ?? ""
+    }
+
+    public func choose(_ value: String, for row: SettingRow) async {
+        if value.isEmpty { await remove(row) } else { await set(row, to: value) }
+    }
+
     public func set(_ row: SettingRow, on isOn: Bool) async {
         await set(row, to: String(isOn))
     }

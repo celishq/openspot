@@ -615,6 +615,17 @@
                 "default"
               ],
               "type" : "object"
+            },
+            "sound" : {
+              "anyOf" : [
+                {
+                  "maxProperties" : 0,
+                  "type" : "object"
+                },
+                {
+                  "$ref" : "#/$defs/setting"
+                }
+              ]
             }
           },
           "type" : "object"
@@ -1281,6 +1292,17 @@
             "default"
           ],
           "type" : "object"
+        },
+        "sound" : {
+          "anyOf" : [
+            {
+              "maxProperties" : 0,
+              "type" : "object"
+            },
+            {
+              "$ref" : "#/$defs/setting"
+            }
+          ]
         }
       },
       "type" : "object"

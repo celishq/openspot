@@ -113,11 +113,15 @@ The spot `openspot` keeps these:
 | `channels-server`                      | The address where new channels take messages. No value resets it.           |
 | `restore-within`                       | `30 seconds`, `90 seconds`, `5 minutes` or `1 hour`.                        |
 | `undo-within`                          | `5 seconds`, `10 seconds`, `20 seconds` or `30 seconds`.                    |
+| `sound`                                | `None`, a macOS sound, such as `Glass`, or the full path of an audio file.  |
+| `sound-repeat`                         | `Once` or `Until Clicked`.                                                  |
 
 - Each key in these tables fails in a read, and needs `app` when a spot sets it. `attachment` and `menu` do neither, and
   `restore-within` and `undo-within` need no use.
 - `--spot` names another spot, and then it needs `spots`.
 - A value that the [type](spot-toml.md#settings) of the setting doesn't take fails, and the old value stays.
+- A spot that declares [`sound = {}`](spot-toml.md#settings) has `sound` and `sound-repeat` too. Only you set them, and with
+  no value they follow Openspot's.
 - A spot can't set [`files`](spot-toml.md#files). Only you change it, in the spot's Settings or in Terminal.
 
 </details>

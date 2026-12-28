@@ -12,6 +12,8 @@ When `config.toml` is a link, such as into a folder of dotfiles, Openspot change
 | `fix-key`         | The shortcut that undoes or fixes what a toast says. `cmd+option+o` by default.      |
 | `restore-within`  | How long the panel keeps your place: `30 seconds`, `90 seconds` (the default), `5 minutes` or `1 hour`. |
 | `undo-within`     | How long a deletion waits: `5 seconds` (the default), `10 seconds`, `20 seconds` or `30 seconds`. |
+| `sound`           | The sound of a notification that asks for one: `None`, a macOS sound such as `Glass` (the default), or the full path of an audio file. |
+| `sound-repeat`    | How often it plays: `Once` (the default) or `Until Clicked`.                         |
 | `theme`           | The name of the theme in use.                                                        |
 | `columns`         | The width of the panel: `4`, `6` or `8`.                                             |
 | `setup`           | The name of the setup in use.                                                        |

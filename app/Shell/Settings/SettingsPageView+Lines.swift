@@ -95,6 +95,8 @@ extension SettingsPageView {
             switchToggle("", isOn: Binding(get: { book.value(of: row).isOn }, set: { isOn in act { await $0.set(row, on: isOn) } }))
         case .field, .text:
             SettingTextField(row: row, book: book, isBoxed: false)
+        case .sound:
+            SettingsSoundField(row: row, book: book)
         case .choice where row.isSegmented:
             ViewThatFits(in: .horizontal) {
                 SpotSegments(row.title, selection: choice(row), choices: row.choices)
@@ -115,7 +117,10 @@ extension SettingsPageView {
 
     private func menu(_ row: SettingRow) -> some View {
         Picker("", selection: choice(row)) {
-            if book.value(of: row) == .unset { Text(SettingValue.unset.word).tag("") }
+            if row.followsApp {
+                Text(row.defaultWord).tag("")
+                Divider()
+            } else if book.value(of: row) == .unset { Text(SettingValue.unset.word).tag("") }
             ForEach(row.choices, id: \.self) { Text($0).tag($0) }
         }
         .labelsHidden()
@@ -124,7 +129,7 @@ extension SettingsPageView {
     }
 
     private func choice(_ row: SettingRow) -> Binding<String> {
-        Binding(get: { book.value(of: row).text }, set: { value in act { await $0.set(row, to: value) } })
+        Binding(get: { row.followsApp ? book.chosen(row) : book.value(of: row).text }, set: { value in act { await $0.choose(value, for: row) } })
     }
 
     func keyLine(_ row: SettingRow, isOutOfSpot: Bool = false, isAmongRemovable: Bool = false) -> some View {

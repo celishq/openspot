@@ -40,6 +40,16 @@ extension AppSetting {
             detail: "How long you have to undo a deletion",
             icon: "timer", kind: .choice, section: .general, group: .titled("Time Limits"), options: Config.undoTimes.map(\.name)
         )
+        case .sound: Facts(
+            title: "Sound",
+            detail: "Plays with a notification that asks for a sound, such as a timer that ends",
+            icon: "speaker.wave.2", kind: .sound, section: .notifications, options: Sound.names
+        )
+        case .soundRepeat: Facts(
+            title: "Repeat",
+            detail: "Until Clicked stops when the notification leaves, or after 5 minutes",
+            icon: "repeat", kind: .choice, section: .notifications, options: SoundLength.allCases.map(\.rawValue)
+        )
         case .slow: Facts(
             title: "Slow motion",
             detail: "Plays every animation ten times slower",

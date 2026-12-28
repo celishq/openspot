@@ -1,0 +1,57 @@
+import OpenspotCore
+import SwiftUI
+
+struct SettingsSoundField: View {
+    let row: SettingRow
+    let book: SettingsBook
+    @State private var isMissing = false
+
+    var body: some View {
+        let chosen = book.chosen(row)
+        let sound = Sound(text: chosen.isEmpty ? row.default ?? "" : chosen)
+        let file: String? = if case .file(let path)? = sound { path } else { nil }
+        HStack(spacing: SpotTokens.pageValueGap) {
+            if isMissing {
+                Text("File missing").foregroundStyle(SpotTheme.settingsClash)
+            }
+            Menu(chosen.isEmpty && row.followsApp ? row.defaultWord : sound?.name ?? SettingValue.unset.word) {
+                Picker("", selection: Binding(get: { chosen }, set: choose)) {
+                    if row.followsApp {
+                        Text(row.defaultWord).tag("")
+                        Divider()
+                    }
+                    ForEach(row.choices, id: \.self) { Text($0).tag($0) }
+                    if let file, file == chosen {
+                        Divider()
+                        Text(sound?.name ?? file).tag(file)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+                Divider()
+                Button("Choose File…") { chooseFile(from: file) }
+            }
+            .fixedSize()
+            .accessibilityLabel(row.title)
+        }
+        .spotLoad(id: file) {
+            isMissing = if let file { await Self.lacks(file) } else { false }
+        }
+    }
+
+    @concurrent
+    private nonisolated static func lacks(_ path: String) async -> Bool {
+        !FileManager.default.fileExists(atPath: path)
+    }
+
+    private func chooseFile(from path: String?) {
+        Task {
+            guard let file = await FileDialog.pick(row.pick, at: path) else { return }
+            choose(file.path)
+        }
+    }
+
+    private func choose(_ value: String) {
+        Task { await book.choose(value, for: row) }
+    }
+}

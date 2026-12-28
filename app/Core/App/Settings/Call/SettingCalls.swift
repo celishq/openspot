@@ -49,6 +49,8 @@ struct SettingCalls {
             .fixKey: (config.fixKey ?? .fix).text,
             .restore: config.restoreWithin,
             .undo: config.undoWithin,
+            .sound: config.sound.text,
+            .soundRepeat: config.soundLength.rawValue,
             .channelsServer: config.channelsServer ?? ""
         ]) { flag, _ in flag })
     }

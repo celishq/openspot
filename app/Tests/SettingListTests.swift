@@ -95,6 +95,8 @@ final class SettingListTests: XCTestCase {
             Row(item: "openspot/auto-update", key: "auto-update", title: "Update automatically", value: "true", kind: "toggle", section: "general"),
             Row(item: "openspot/restore-within", key: "restore-within", title: "Keep your place", value: "90 seconds", kind: "choice", section: "general"),
             Row(item: "openspot/undo-within", key: "undo-within", title: "Time to undo", value: "5 seconds", kind: "choice", section: "general"),
+            Row(item: "openspot/sound", key: "sound", title: "Sound", value: "Glass", kind: "sound", section: "notifications"),
+            Row(item: "openspot/sound-repeat", key: "sound-repeat", title: "Repeat", value: "Once", kind: "choice", section: "notifications"),
             Row(item: "openspot/slow", key: "slow", title: "Slow motion", value: "false", kind: "toggle", section: "general"),
             Row(item: "openspot/agent-access", key: "agent-access", title: "Let your agents make and change spots", value: "false", kind: "toggle", section: "agents"),
             Row(item: "openspot/theme", key: "theme", title: "Theme", value: ThemeFolder.builtInName, kind: "choice", section: "look"),

@@ -19,6 +19,15 @@ To step through a few actions of one spot, such as the zones of Windows, give ea
 Some spots, such as Windows, let you change their actions. To change one, click its icon or its name under Actions on the spot's page.
 To bring back an action you removed, press `⌘Z`.
 
+## Choose the sound of notifications
+
+A notification that matters, such as a timer that ends, plays a sound. To choose it, choose Settings › Notifications:
+
+- **Sound** is a sound of macOS, your own audio file, or None.
+- **Repeat** plays it once or until you click the notification, for 5 minutes at most.
+
+To give one spot a sound of its own, choose it under Notifications on the spot's page. It then plays even when Openspot's Sound is None.
+
 ## Choose when Openspot updates
 
 Openspot downloads each new version, and the Updates card restarts into it. To download it only when you press the card, turn off

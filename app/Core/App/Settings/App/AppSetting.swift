@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppSetting: String, CaseIterable {
-    case panelKey = "panel-key", fixKey = "fix-key", login, autoUpdate = "auto-update", restore = "restore-within", undo = "undo-within", slow, link, agentAccess = "agent-access", theme, registries, stores, channelsServer = "channels-server"
+    case panelKey = "panel-key", fixKey = "fix-key", login, autoUpdate = "auto-update", restore = "restore-within", undo = "undo-within", sound, soundRepeat = "sound-repeat", slow, link, agentAccess = "agent-access", theme, registries, stores, channelsServer = "channels-server"
 
     static let name = "Openspot"
 
@@ -18,7 +18,7 @@ enum AppSetting: String, CaseIterable {
     }
 
     var isReserved: Bool {
-        self != .theme
+        self != .theme && SoundSetting(rawValue: rawValue) == nil
     }
 
     static func rows(_ values: [AppSetting: String]) -> [SettingRow] {
