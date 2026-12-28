@@ -1,8 +1,8 @@
 {
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"root": true,
-	"files": { "includes": ["src/**/*.ts", "test/**/*.ts", "!src/web/assets.ts", "!src/web/draw/lucide.ts"] },
+	"files": { "includes": ["src/**/*.ts", "test/**/*.ts", "!src/page/assets.ts", "!src/frame/html/lucide.ts"] },
 	"formatter": { "enabled": false },
 	"linter": { "enabled": true, "rules": { "preset": "recommended" } },
-	"overrides": [{ "includes": ["src/web/draw/**", "test/web/**"], "linter": { "rules": { "style": { "noNonNullAssertion": "off" }, "suspicious": { "noAssignInExpressions": "off" } } } }]
+	"overrides": [{ "includes": ["src/frame/**", "test/frame/**"], "linter": { "rules": { "style": { "noNonNullAssertion": "off" }, "suspicious": { "noAssignInExpressions": "off" } } } }]
 }

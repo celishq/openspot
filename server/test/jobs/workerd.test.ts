@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
-import { writeWorker } from '../../src/folder/worker.ts'
+import { writeWorker } from '../../src/build/worker.ts'
 import { authorization } from '../../src/nostr/http.ts'
 import { type Person, person } from '../../src/testing/person.ts'
 

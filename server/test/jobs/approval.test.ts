@@ -8,7 +8,7 @@ const MEMBERS = `[members]\nalice = "${alice.events[0].id}"\nbob = "${bob.events
 const toml = (support = '"alice", "bob"') => `${MEMBERS}[roles.support]\nmembers = [${support}]\n[roles.manager]\nmembers = ["maria", "omar"]\n`
 
 describe('a refund of $80, which another person approves', () => {
-  const house = new House(fileURLToPath(new URL('../host/fixture/shop', import.meta.url)))
+  const house = new House(fileURLToPath(new URL('../fixture/shop', import.meta.url)))
 
   const ask = async (order: string, who: Person = alice): Promise<string> => {
     const [status, frame] = await house.run('support', who, 'arg=refund', `input.order=${order}`)

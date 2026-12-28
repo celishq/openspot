@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { join } from 'node:path'
-import { writeWorker } from './folder/worker.ts'
+import { writeWorker } from './build/worker.ts'
 
 const [command, ...rest] = process.argv.slice(2)
 if (command !== 'build' || rest.length) {

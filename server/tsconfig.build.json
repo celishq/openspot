@@ -9,5 +9,5 @@
     "outDir": "dist"
   },
   "include": ["src"],
-  "exclude": ["src/web/page"]
+  "exclude": ["src/page/browser"]
 }

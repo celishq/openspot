@@ -1,3 +1,3 @@
 package-lock.json linguist-generated
-src/web/draw/lucide.ts linguist-generated
+src/frame/html/lucide.ts linguist-generated
 test/nostr/fixture/nip44.vectors.json linguist-generated

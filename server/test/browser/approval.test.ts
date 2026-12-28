@@ -6,7 +6,7 @@ import { House } from '../jobs/house.ts'
 
 const PORT = 8796
 const pictures = fileURLToPath(new URL('../../.temp/', import.meta.url))
-const house = new House(fileURLToPath(new URL('../host/fixture/shop', import.meta.url)))
+const house = new House(fileURLToPath(new URL('../fixture/shop', import.meta.url)))
 let browser: Browser
 
 const picture = (page: Page, name: string) => page.screenshot({ path: `${pictures}${name}.png` })

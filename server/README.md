@@ -76,7 +76,7 @@ A word of the spot takes the inputs and an `env`:
 - **A spot can use only the network.** The server writes the `[uses.network]` of a spot that isn't open to anyone, so the app signs its calls.
 - **The settings keep secrets apart, they don't guard against a spot's code.** The spots of a server run in one Worker, so review each one you deploy.
 
-`test/host/fixture/shop` is a whole server like this: Support refunds an order through Stripe.
+`test/fixture/shop` is a whole server like this: Support refunds an order through Stripe.
 
 ## Jobs and approvals
 
@@ -153,17 +153,20 @@ This folder is the npm package `openspot-server`, with its own checks and its ow
 
 | Folder of `src/` | Is |
 |---|---|
-| `host/` | the server: who may call, each call of a spot, and in `jobs/` the work that waits |
-| `folder/` | reads a server's folder, and writes its Worker |
+| `server.ts` | the routes, over one `SpotServer`: its spots, who may run them and its log |
+| `access/` | members, roles and known accounts |
+| `spots/` | a spot, and each call of it with its inputs and settings |
+| `jobs/` | the work that waits, and who approves it |
 | [`channels/`](src/channels/README.md) | the channels, which the server also serves under `/channels` |
-| `web/` | the page: `draw/` turns a frame into HTML, `client/` speaks to the server, and `page/` runs in the browser |
-| `frame/` | the lines that the app and a spot speak |
+| `page/` | the web page: its sign-in, its calls, and in `browser/` what runs in the browser |
+| `frame/` | the language that the app and a spot speak, and in `html/` its drawing |
 | [`nostr/`](src/nostr/README.md) | events, keys, signed requests, gifts and a relay |
+| `build/` | reads a server's folder, and writes its Worker |
 | `testing/` | a person and their signed calls, for the tests of a server |
 
 `openspot-server build`, run in a server's folder, writes its Worker to `.temp/`. Under `wrangler dev`, `server.local.toml` goes over
 `server.toml`. The `wrangler.toml` of the folder names that command as its `build`, `.temp/index.ts` as its `main`, and each binding and var of
-`Env`, in `src/host/env.ts`.
+`Env`, in `src/env.ts`.
 
 ```sh
 npm ci
@@ -174,6 +177,6 @@ npm run browser
 `test/jobs` runs whole servers in the runtime of Cloudflare and in `workerd` alone, and restarts them while a job waits. `npm run browser` uses the page in Chromium, with a passkey of its own, and in WebKit; `node test/browser/frames.ts` draws the sample frames of the app into
 `.temp/`. `npm run icons` writes the icons again from Lucide.
 
-`test/web/frames/`, `test/host/fixture/cities.spot` and `cities.jsonl`, and `test/nostr/fixture/gifts.jsonl`, are copies of files of the app. A test runs each call
+`test/frame/samples/`, `test/fixture/cities.spot` and `cities.jsonl`, and `test/nostr/fixture/gifts.jsonl`, are copies of files of the app. A test runs each call
 of `cities.jsonl` on a Worker built of that copy, so the server answers what the app answers. `scripts/check-server.sh` of the repo fails
 when a copy differs, and says how to copy it again.

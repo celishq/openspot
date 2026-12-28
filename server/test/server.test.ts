@@ -1,0 +1,270 @@
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { writeWorker } from '../src/build/worker.ts'
+import type { Config } from '../src/config.ts'
+import type { Env } from '../src/env.ts'
+import { server } from '../src/server.ts'
+import type { AppEnv, Handlers, SpotFacts } from '../src/spots/spot.ts'
+
+const fixture = fileURLToPath(new URL('fixture/', import.meta.url))
+const citiesSpot = fileURLToPath(new URL('fixture/cities.spot', import.meta.url))
+const temp = mkdtempSync(join(tmpdir(), 'openspot-api-'))
+const vectors: { now: number; body: string; frame: string }[] = readFileSync(join(fixture, 'cities.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+
+type Worker = ReturnType<typeof server>
+
+const post = (worker: Worker, path: string, body: string, env: Partial<Parameters<Worker['fetch']>[1]> = {}) =>
+  worker.fetch(new Request(`http://localhost:8792${path}`, { method: 'POST', body }), env as Env)
+
+const OPEN = { members: {}, roles: { anyone: { members: [], can: ['*'] } }, settings: {} }
+
+function echo(handlers: Handlers, facts: Partial<SpotFacts> = {}, settings: Config['settings'] = {}): Worker {
+  return server({ ...OPEN, settings }, { echo: { handlers, inputs: {}, settings: {}, bindings: {}, toml: '', title: 'Echo', ...facts } })
+}
+
+const ANYONE = '[roles.anyone]\ncan = ["cities"]\n'
+
+/** A server's folder of Cities, its `spot.toml` changed by `change`, with `toml` as its `server.toml`. */
+function folder(change: (toml: string) => string = (toml) => toml, toml = ANYONE): string {
+  const made = mkdtempSync(join(temp, 'server-'))
+  const spot = join(made, 'spots/cities.spot')
+  cpSync(citiesSpot, spot, { recursive: true })
+  writeFileSync(join(spot, 'spot.toml'), change(readFileSync(join(spot, 'spot.toml'), 'utf8')))
+  writeFileSync(join(made, 'server.toml'), toml)
+  return made
+}
+
+let count = 0
+const write = (made: string, more?: string[]) => writeWorker(made, join(temp, `worker-${count++}`), more)
+const load = async (made: string) => ((await import(write(made))) as { default: Worker }).default
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+afterAll(() => rmSync(temp, { recursive: true, force: true }))
+
+describe('the calls that the app answers for Cities', () => {
+  it('get the same frames from the worker built of Cities', async () => {
+    const built = await load(folder())
+    vi.useFakeTimers({ toFake: ['Date'] })
+    for (const { now, body, frame } of vectors) {
+      vi.setSystemTime(now)
+      const answer = await post(built, '/spots/cities', body)
+      expect(answer.status).toBe(200)
+      expect(answer.headers.get('content-type')).toBe('text/plain; charset=utf-8')
+      expect(await answer.text(), body).toBe(frame)
+    }
+  })
+})
+
+describe('a call', () => {
+  it('gives each input by its type, and an env with no variable of the server', async () => {
+    const worker = echo({ go: (input, env) => JSON.stringify([input, Object.keys(env)]) }, {
+      inputs: { go: { n: { type: 'number', required: true }, on: { type: 'bool', required: false }, tags: { type: '[text]', required: false }, files: { type: '[file]', required: true } } },
+    })
+    const answer = await post(worker, '/spots/echo', 'arg=go\ninput.n=4\ninput.on=true\ninput.tags=a\ninput.other=b\\\\c\\nd\ninput.more=1\ninput.more=2\nsetting.step=2\n')
+    expect(JSON.parse(await answer.text())).toEqual([{ n: 4, on: true, tags: ['a'], files: [], other: 'b\\c\nd', more: ['1', '2'] }, ['call', 'caller', 'limit', 'settings', 'setting']])
+  })
+
+  it('refuses an input that is missing or not of its type, before the spot runs', async () => {
+    const go = vi.fn(() => 'ran')
+    const inputs = { go: {
+      amount: { type: 'number', required: true }, order: { type: 'text', required: true }, on: { type: 'bool' }, day: { type: 'date' }, size: { type: 'choice', options: ['s', 'm'] }, counts: { type: '[number]' },
+    } }
+    const worker = echo({ go }, { inputs, title: 'Echo' })
+    const ask = async (more: string) => {
+      const answer = await post(worker, '/spots/echo', `arg=go\n${more}`)
+      return [answer.status, answer.status === 200 ? await answer.text() : ((await answer.json()) as { error: string }).error]
+    }
+    expect(await ask('input.order=1\n')).toEqual([400, 'go needs amount.'])
+    expect(await ask('input.order=1\ninput.amount=\n')).toEqual([400, 'go needs amount.'])
+    expect(await ask('input.order=\ninput.amount=1\n')).toEqual([400, 'go needs order.'])
+    const given = 'input.order=1\ninput.amount=5\n'
+    expect(await ask('input.order=1\ninput.amount=abc\n')).toEqual([400, 'amount must be a number.'])
+    expect(await ask('input.order=1\ninput.amount=Infinity\n')).toEqual([400, 'amount must be a number.'])
+    expect(await ask(`${given}input.on=maybe\n`)).toEqual([400, 'on must be true or false.'])
+    expect(await ask(`${given}input.day=soon\n`)).toEqual([400, 'day must be a date, such as 2026-11-22 or 2026-11-22T09:00:00Z.'])
+    expect(await ask(`${given}input.size=xl\n`)).toEqual([400, 'size must be one of: s, m.'])
+    expect(await ask(`${given}input.counts=1\ninput.counts=x\n`)).toEqual([400, 'counts must be a number.'])
+    expect(go).not.toHaveBeenCalled()
+    expect(await ask(`${given}input.on=false\ninput.day=2026-11-22\ninput.size=m\ninput.counts=1\n`)).toEqual([200, 'ran'])
+  })
+
+  it('gives an input that is not sent its default, and checks what one spot passes to another', async () => {
+    const inputs = { go: { n: { type: 'number', default: 2 } }, add: { n: { type: 'number', required: true } } }
+    const add = vi.fn(({ n }: Record<string, unknown>) => ({ n }))
+    const worker = server(OPEN, {
+      echo: { handlers: { go: ({ n }) => String(n), pass: (_, env) => (env.other as { add: (input: object) => unknown }).add({ n: Number.NaN }) }, inputs, settings: {}, bindings: { other: 'other' }, toml: '', title: 'Echo' },
+      other: { handlers: { add }, inputs, settings: {}, bindings: {}, toml: '', title: 'Other' },
+    })
+    expect(await (await post(worker, '/spots/echo', 'arg=go\n')).text()).toBe('2')
+    const passed = await post(worker, '/spots/echo', 'arg=pass\n')
+    expect([passed.status, await passed.json()]).toEqual([400, { error: 'n must be a number.' }])
+    expect(add).not.toHaveBeenCalled()
+  })
+
+  it("gives a spot its settings: the server's over the caller's over the default, and a secret only by setting.get", async () => {
+    const read = (_: unknown, env: AppEnv) => env.setting.get('key')
+    const declared = { step: { type: 'number', default: 1 }, city: { type: 'text', default: 'Oslo' }, repo: { type: 'text' }, key: { type: 'secret' } }
+    const worker = echo({ all: (_, env) => JSON.stringify(env.settings), key: read }, { settings: declared }, { echo: { repo: 'ours', key: { env: 'KEY' } } })
+    const body = 'arg=all\nsetting.step=2\nsetting.repo=theirs\nsetting.key=theirs\nsetting.other=x\n'
+    expect(JSON.parse(await (await post(worker, '/spots/echo', body)).text())).toEqual({ step: 2, city: 'Oslo', repo: 'ours' })
+    expect(await (await post(worker, '/spots/echo', 'arg=key\nsetting.key=theirs\n', { KEY: 'ours', OTHER: 'x' } as never)).text()).toBe('ours')
+    expect(await (await post(worker, '/spots/echo', 'arg=key\nsetting.key=theirs\n')).text()).toBe('error=This server has no KEY.\n')
+  })
+
+  it('answers an object as its outputs, and a failure as its error', async () => {
+    const worker = echo({
+      sum: async () => ({ sum: 6, none: null, tags: ['a', 'b'] }),
+      fail: () => {
+        throw new Error('The disk\nis full')
+      },
+    })
+    expect(await (await post(worker, '/spots/echo', 'arg=sum\n')).text()).toBe('out=\nsum=6\ntags=a\ntags=b\n')
+    const failed = await post(worker, '/spots/echo', 'arg=fail\n')
+    expect([failed.status, await failed.text()]).toEqual([200, 'error=The disk\\nis full\n'])
+  })
+
+  it('answers an error that carries a numeric status as that status and its message as JSON', async () => {
+    const worker = echo({
+      busy: () => {
+        throw Object.assign(new Error('Wait a minute.'), { status: 429 })
+      },
+      odd: () => {
+        throw Object.assign(new Error('Odd.'), { status: '429' })
+      },
+    })
+    const busy = await post(worker, '/spots/echo', 'arg=busy\n')
+    expect([busy.status, await busy.json()]).toEqual([429, { error: 'Wait a minute.' }])
+    const odd = await post(worker, '/spots/echo', 'arg=odd\n')
+    expect([odd.status, await odd.text()]).toEqual([200, 'error=Odd.\n'])
+  })
+
+  it('answers nothing for a word the spot has no function for', async () => {
+    const worker = echo({})
+    for (const word of ['press', 'toString', '__proto__']) expect(await (await post(worker, '/spots/echo', `arg=${word}\n`)).text()).toBe('')
+  })
+
+  it('is refused with a reason when its spot, its word or its method is missing, or its body is over 64 KB', async () => {
+    const worker = echo({ show: () => 'item=a\n' })
+    const refusals: [Response, number, string][] = [
+      [await post(worker, '/spots/nope', 'arg=show\n'), 404, 'This server has no spot nope.'],
+      [await post(worker, '/spots/toString', 'arg=show\n'), 404, 'This server has no spot toString.'],
+      [await post(worker, '/spots/echo', 'input.a=1\n'), 400, 'The body names no word. Start it with arg=, such as arg=show.'],
+      [await post(worker, '/spots/echo', `arg=show\ninput.a=${'x'.repeat(65_536)}\n`), 413, 'The body is over 64 KB.'],
+      [await worker.fetch(new Request('http://localhost:8792/spots/echo'), {} as never), 404, 'Nothing answers GET /spots/echo.'],
+      [await post(worker, '/spots', ''), 404, 'Nothing answers POST /spots.'],
+    ]
+    for (const [answer, status, error] of refusals) {
+      expect(answer.status).toBe(status)
+      expect(await answer.json()).toEqual({ error })
+    }
+  })
+})
+
+describe('the list of spots', () => {
+  const get = (worker: Worker, path: string) => worker.fetch(new Request(`http://localhost:8792${path}`), {} as never)
+
+  it('names each spot with its title, detail and icon, and gives the spot.toml of an open one as it is', async () => {
+    const worker = await load(folder())
+
+    const list = await get(worker, '/spots')
+    const toml = await get(worker, '/spots/cities/spot.toml')
+
+    expect(list.status).toBe(200)
+    expect(await list.text()).toBe('frame=\n\nitem=cities\ntitle=Cities\ndetail=The time around the world\nicon=globe\n')
+    expect(toml.status).toBe(200)
+    expect(await toml.text()).toBe(readFileSync(join(citiesSpot, 'spot.toml'), 'utf8'))
+    expect((await get(worker, '/spots/nope/spot.toml')).status).toBe(404)
+  })
+})
+
+describe('the build', () => {
+  const refused = (change: (toml: string) => string, toml?: string) => expect(() => write(folder(change, toml)))
+  const same = (toml: string) => toml
+
+  it('refuses a spot that uses more than the network, and names the use', () => {
+    refused((toml) => `${toml}\n[uses]\nclipboard = "Copies the time."\nnetwork = "Reads the time."\n`).toThrow('uses clipboard')
+    refused((toml) => `${toml}\n[actions.shot]\nuses = { screen = "Takes a picture." }\n`).toThrow('uses screen')
+  })
+
+  it('refuses a spot with its own uses that is not open to anyone, since the server writes its [uses.network] itself', () => {
+    refused((toml) => `${toml}\n[uses]\nnetwork = "Reads the time."\n`, '').toThrow('Remove its uses')
+  })
+
+  it('refuses a binding of a spot that is not there, or named as something env holds', () => {
+    refused((toml) => `${toml}\n[bindings]\nclock = { spot = "clock" }\n`).toThrow('the binding clock names no spot of this server')
+    refused((toml) => `${toml}\n[bindings]\ncaller = { spot = "cities" }\n`).toThrow("a binding can't be named caller")
+  })
+
+  it('refuses the former key public, and a main that is no JavaScript file', () => {
+    refused((toml) => `public = true\n${toml}`).toThrow('public is no key')
+    refused((toml) => toml.replace('cities.js', 'cities.sh')).toThrow('main is a .js file')
+  })
+
+  const settings = '\n[settings]\nzone = "text"\nkey = { type = "secret", title = "Key" }\n\n[settings.repo]\ntype = "text"\ntitle = "Repo"\n'
+  const given = `${ANYONE}[settings.cities]\nkey = { env = "KEY" }\nrepo = "ours"\n`
+
+  it("keeps the settings that the server gives out of the spot.toml it serves, and leaves the person's own", async () => {
+    const worker = await load(folder((toml) => toml + settings, given))
+    const toml = await (await worker.fetch(new Request('http://localhost:8792/spots/cities/spot.toml'), {} as never)).text()
+    expect(toml).toBe(`${readFileSync(join(citiesSpot, 'spot.toml'), 'utf8')}\n[settings]\nzone = "text"\n`)
+  })
+
+  it('serves a spot whose every setting is the server\'s as if it had none', async () => {
+    const original = readFileSync(join(citiesSpot, 'spot.toml'), 'utf8')
+    const get = async (add: string) => (await (await load(folder((toml) => toml + add, `${ANYONE}[settings.cities]\nkey = { env = "KEY" }\n`))).fetch(new Request('http://localhost:8792/spots/cities/spot.toml'), {} as never)).text()
+    expect(await get('\n[settings]\nkey = { type = "secret" }\n')).toBe(original)
+    expect(await get('\n[settings.key]\ntype = "secret"\n')).toBe(original)
+    expect(await get('\n[settings]\nkey = { type = "secret" }\n[events.ring]\nat = "text"\n')).toBe(`${original}\n[events.ring]\nat = "text"\n`)
+  })
+
+  it('refuses a secret with no variable or written in the file, and a setting the spot does not have', () => {
+    const add = (toml: string) => toml + settings
+    refused(add).toThrow('cities needs the secret key. Give it in [settings.cities].')
+    refused(add, `${ANYONE}[settings.cities]\nkey = "x"\n`).toThrow('key of cities is a secret. Name the variable that holds it, such as { env = "KEY" }.')
+    refused(add, `${given}color = "red"\n`).toThrow('cities has no such setting')
+    refused(add, `${given}[settings.city]\n`).toThrow('[settings] takes cities, and got city.')
+  })
+
+  it('serves a spot that no role opens to no one', async () => {
+    const worker = await load(folder(same, ''))
+    expect(await (await worker.fetch(new Request('http://localhost:8792/spots'), {} as never)).text()).toBe('frame=\n')
+    expect((await post(worker, '/spots/cities', 'arg=show\n')).status).toBe(404)
+  })
+
+  it('refuses a server.toml with a key, a member or a grant that does not fit, and names it', () => {
+    const id = 'a'.repeat(64)
+    const faults: [string, string][] = [
+      ['[role.owner]\ncan = ["*"]\n', 'the file takes url, members, roles, settings, log, and got role.'],
+      ['[members]\nana = "ana"\n', 'the member ana is not an account id'],
+      ['[roles.owner]\nmembers = ["ana"]\ncan = ["*"]\n', 'the role owner names ana'],
+      ['[roles.owner]\nmembers = "ana"\n', 'members of owner is not a list of texts'],
+      [`[members]\nana = "${id}"\n[roles.anyone]\nmembers = ["ana"]\n`, '[roles.anyone] takes can, and got members.'],
+      ['url = "spots.example.com"\n', 'url takes an address'],
+      ['[log]\nto = "file:/var/log/spots"\n', 'to of [log] takes stdout or an https address, and got file:/var/log/spots.'],
+      ['[log]\nto = { env = "LOG_TO", default = "disk" }\n', 'got disk'],
+      ['[roles.anyone]\ncan = ["city"]\n', 'has no spot city'],
+      ['[roles.anyone]\ncan = ["cities.fly"]\n', 'cities has no action fly'],
+    ]
+    for (const [toml, why] of faults) refused(same, toml).toThrow(why)
+  })
+
+  it('reads the tables of a second file over server.toml, and skips one that is not there', () => {
+    const made = folder(same, '[members]\n[roles.owner]\nmembers = []\ncan = ["cities"]\n')
+    const local = join(made, 'local.toml')
+    writeFileSync(local, `[members]\nme = "${'b'.repeat(64)}"\n[roles.owner]\nmembers = ["me"]\n`)
+    const text = readFileSync(write(made, [local, join(made, 'nope.toml')]), 'utf8')
+    expect(text).toContain(`"roles":{"owner":{"members":["me"],"can":["cities"]}}`)
+  })
+})
+
+it('hands a call under /channels to the web door', async () => {
+  const worker = server({ members: {}, roles: {}, settings: {} }, {})
+  expect((await worker.fetch(new Request('http://localhost:8792/channels'), {} as Env)).status).toBe(404)
+  expect((await worker.fetch(new Request('http://localhost:8792/channels/nothing'), {} as Env)).status).toBe(404)
+})

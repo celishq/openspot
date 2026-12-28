@@ -2,10 +2,10 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { writeWorker } from '../../src/folder/worker.ts'
+import { writeWorker } from '../../src/build/worker.ts'
 import { Site, type Worker } from './site.ts'
 
-const folder = fileURLToPath(new URL('../host/fixture/shop', import.meta.url))
+const folder = fileURLToPath(new URL('../fixture/shop', import.meta.url))
 
 /** The shop's server, with a Stripe that gives each order $40 and keeps each refund. */
 export class Shop extends Site {

@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import type { server } from '../../src/host/server.ts'
+import type { server } from '../../src/server.ts'
 
 export type Worker = ReturnType<typeof server>
 

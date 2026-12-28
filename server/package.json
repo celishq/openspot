@@ -19,13 +19,13 @@
     "openspot-server": "./dist/command.js"
   },
   "exports": {
-    "./folder": {
-      "types": "./dist/folder/worker.d.ts",
-      "default": "./dist/folder/worker.js"
+    "./build": {
+      "types": "./dist/build/worker.d.ts",
+      "default": "./dist/build/worker.js"
     },
     "./server": {
-      "types": "./dist/host/server.d.ts",
-      "default": "./dist/host/server.js"
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
     },
     "./refusal": {
       "types": "./dist/refusal.d.ts",
@@ -39,21 +39,17 @@
       "types": "./dist/nostr/*.d.ts",
       "default": "./dist/nostr/*.js"
     },
-    "./draw/frame.css": "./dist/web/draw/frame.css",
-    "./draw/*": {
-      "types": "./dist/web/draw/*.d.ts",
-      "default": "./dist/web/draw/*.js"
-    },
+    "./frame/html/frame.css": "./dist/frame/html/frame.css",
     "./frame/*": {
       "types": "./dist/frame/*.d.ts",
       "default": "./dist/frame/*.js"
     }
   },
   "scripts": {
-    "build": "rm -rf dist && npm run page && tsc -p tsconfig.build.json && cp src/web/draw/frame.css dist/web/draw/",
+    "build": "rm -rf dist && npm run page && tsc -p tsconfig.build.json && cp src/frame/html/frame.css dist/frame/html/",
     "prepack": "npm run build",
     "page": "node scripts/page.ts",
-    "typecheck": "npm run page && tsc --noEmit && tsc --noEmit -p src/web/page",
+    "typecheck": "npm run page && tsc --noEmit && tsc --noEmit -p src/page/browser",
     "icons": "node scripts/lucide.ts",
     "lint": "biome lint",
     "test": "npm run page && vitest run",

@@ -1,11 +1,11 @@
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { webkit } from 'playwright'
-import { CSS } from '../../src/web/assets.ts'
-import { form, sheet } from '../../src/web/draw/sheet.ts'
+import { CSS } from '../../src/page/assets.ts'
+import { form, sheet } from '../../src/frame/html/sheet.ts'
 
 /** Draws each sample frame of the app in WebKit, on one picture a theme, in .temp/. */
-const folder = new URL('../web/frames/', import.meta.url)
+const folder = new URL('../frame/samples/', import.meta.url)
 const out = fileURLToPath(new URL('../../.temp/', import.meta.url))
 const names = readdirSync(folder)
 if (!names.length) throw new Error('There is no sample frame to draw.')

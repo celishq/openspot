@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build } from 'esbuild'
 import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare'
-import { writeWorker } from '../../src/folder/worker.ts'
+import { writeWorker } from '../../src/build/worker.ts'
 import { type Person, request } from '../../src/testing/person.ts'
 
 /** A server folder in the runtime of Cloudflare on this computer, whose jobs and objects stay on disk when it restarts, with a Stripe of its own. */

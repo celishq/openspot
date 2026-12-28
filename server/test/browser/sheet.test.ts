@@ -1,7 +1,7 @@
 import { type Browser, chromium, type Page, webkit } from 'playwright'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { server } from '../../src/host/server.ts'
-import type { Handlers } from '../../src/host/spots/spot.ts'
+import { server } from '../../src/server.ts'
+import type { Handlers } from '../../src/spots/spot.ts'
 import { Site } from './site.ts'
 
 const TOML = 'title = "Tasks"\n[actions.finish]\nclose = false\n[actions.trash]\ntitle = "Trash"\nconfirm = "Trashing the task."\ndestructive = true\n[actions.loud]\n[actions.slow]\ntitle = "Slow"\n[actions.name]\n'
