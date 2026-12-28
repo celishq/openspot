@@ -12,7 +12,7 @@ enum SoundSetting: String, CaseIterable {
     func value(_ text: String) -> String? {
         switch self {
         case .sound: Sound(text: text)?.text
-        case .length: SoundLength(rawValue: text)?.rawValue
+        case .length: Chime.Repeat(rawValue: text)?.rawValue
         }
     }
 
@@ -24,8 +24,8 @@ enum SoundSetting: String, CaseIterable {
 
     func standard(in config: Config) -> String {
         switch self {
-        case .sound: config.sound.text
-        case .length: config.soundLength.rawValue
+        case .sound: config.chime.sound.text
+        case .length: config.chime.repeats.rawValue
         }
     }
 

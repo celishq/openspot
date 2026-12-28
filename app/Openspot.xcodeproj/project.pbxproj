@@ -993,7 +993,6 @@
 		5A8F9249578C8936E885621A /* HubPaneToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E6C675A1EBB49CBD9B4F8F7 /* HubPaneToolbar.swift */; };
 		5A8FECFDE461D8FBE5BFA2E6 /* HintWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9502C737B5808DC57913FF2 /* HintWords.swift */; };
 		5A902CA9F3F2DBCC1869DCBF /* PageLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62C7BFB5BD886B5504BBD14A /* PageLink.swift */; };
-		5A906E4F908F35B67D42F89F /* SoundLength.swift in Sources */ = {isa = PBXBuildFile; fileRef = 022A88539435A31EEF40F4BC /* SoundLength.swift */; };
 		5AA42A32115FB38358AC8B65 /* UpdateSpotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E53C8066092022C8AB16AC0D /* UpdateSpotTests.swift */; };
 		5AE09C169535534C2308FF46 /* ContextMenuOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE3F3813E04705583B2A627D /* ContextMenuOrder.swift */; };
 		5AFC53572A50801617FB7EDB /* ReadmeText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 063F75EC53E0FD73608A38FA /* ReadmeText.swift */; };
@@ -2962,7 +2961,6 @@
 		021220634DA586873CD33D4F /* TimelineAppIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineAppIcon.swift; sourceTree = "<group>"; };
 		021522D190C731F69556AD54 /* MacAccesses.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacAccesses.swift; sourceTree = "<group>"; };
 		021DFA0B185872D66020AB5F /* AuthorCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthorCall.swift; sourceTree = "<group>"; };
-		022A88539435A31EEF40F4BC /* SoundLength.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundLength.swift; sourceTree = "<group>"; };
 		02445D81B72EC60E6E7D179D /* HubSpotPage+Places.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HubSpotPage+Places.swift"; sourceTree = "<group>"; };
 		027E6604B0AEFD09CD71466C /* HubTabState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubTabState.swift; sourceTree = "<group>"; };
 		0288822C503CC92ADFFF1025 /* ModelApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelApp.swift; sourceTree = "<group>"; };
@@ -6874,7 +6872,6 @@
 				731EFC9D25845D6A3ED1276A /* Chime.swift */,
 				046865C42B54CEE2ADC8E7A4 /* Sound.swift */,
 				BA9B54026235AE93F1269529 /* SoundAsk.swift */,
-				022A88539435A31EEF40F4BC /* SoundLength.swift */,
 				044CDA84CD5FC6AD5A0503F8 /* SoundSetting.swift */,
 				8D1D48D20D013B5F68EE325B /* ToastVoice.swift */,
 			);
@@ -11391,7 +11388,6 @@
 				44B2798D6E9BA5E5EE5B195D /* SocketRights.swift in Sources */,
 				5C686E6AE3D14F2823878D07 /* Sound.swift in Sources */,
 				641AE328A72DEDA00D215D13 /* SoundAsk.swift in Sources */,
-				5A906E4F908F35B67D42F89F /* SoundLength.swift in Sources */,
 				24CF27A4F0E1C8765814BCF2 /* SoundSetting.swift in Sources */,
 				7D9E6A3BB451E7EF69CD0752 /* SourcedMedia.swift in Sources */,
 				624280961C4DC8789578F9B4 /* Spot+Actions.swift in Sources */,

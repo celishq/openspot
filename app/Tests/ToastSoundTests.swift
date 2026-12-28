@@ -55,8 +55,8 @@ final class ToastSoundTests: PanelCase {
         XCTAssertNil(config(app: .silence).chime(for: basso, of: "tea"))
         XCTAssertEqual(config(app: .silence, own: "Purr").chime(for: basso, of: "tea")?.sound, .system("Purr"))
         XCTAssertNil(config(own: "None").chime(for: basso, of: "tea"))
-        XCTAssertEqual(config(length: "Until Clicked").chime(for: .standard, of: "tea")?.repeats, true)
-        XCTAssertEqual(config().chime(for: .standard, of: "tea")?.repeats, false)
+        XCTAssertEqual(config(length: "Until Clicked").chime(for: .standard, of: "tea")?.repeats, .untilClicked)
+        XCTAssertEqual(config().chime(for: .standard, of: "tea")?.repeats, .once)
     }
 
     func testASoundEndsWithItsNotificationAndASilentOnePlaysNone() {
@@ -80,7 +80,7 @@ final class ToastSoundTests: PanelCase {
         let clock = FakeClock()
         let toasts = Toasts(clock: clock.value)
         toasts.voice = voice
-        toasts.add("loud", lasts: 600, chime: Chime(sound: .standard, repeats: true))
+        toasts.add("loud", lasts: 600, chime: Chime(sound: .standard, repeats: .untilClicked))
         try await wait("both ends to sleep") { clock.isSleeping(for: 300) && clock.isSleeping(for: 600) }
 
         clock.advance(by: 299)

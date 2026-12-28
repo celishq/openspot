@@ -48,7 +48,7 @@ extension AppSetting {
         case .soundRepeat: Facts(
             title: "Repeat",
             detail: "Until Clicked stops when the notification leaves, or after 5 minutes",
-            icon: "repeat", kind: .choice, section: .notifications, options: SoundLength.allCases.map(\.rawValue)
+            icon: "repeat", kind: .choice, section: .notifications, options: Chime.Repeat.allCases.map(\.rawValue)
         )
         case .slow: Facts(
             title: "Slow motion",

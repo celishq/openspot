@@ -47,16 +47,16 @@ final class SoundSettingTests: XCTestCase {
     }
 
     func testOpenspotStartsWithGlassOnceAndTheConfigKeepsAnotherChoice() {
-        XCTAssertEqual(Config().sound, .system("Glass"))
-        XCTAssertEqual(Config().soundLength, .once)
+        XCTAssertEqual(Config().chime.sound, .system("Glass"))
+        XCTAssertEqual(Config().chime.repeats, .once)
         var config = Config()
         config.set(.sound(.silence))
-        config.set(.soundLength(.untilClicked))
+        config.set(.soundRepeat(.untilClicked))
 
         let kept = Config(text: config.text)
 
-        XCTAssertEqual(kept.sound, .silence)
-        XCTAssertEqual(kept.soundLength, .untilClicked)
+        XCTAssertEqual(kept.chime.sound, .silence)
+        XCTAssertEqual(kept.chime.repeats, .untilClicked)
         XCTAssertEqual(Config(text: "sound = \"Bell\"\nsound-repeat = \"Twice\"\n").faults.count, 2)
     }
 

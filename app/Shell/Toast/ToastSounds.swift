@@ -13,7 +13,7 @@ final class ToastSounds: ToastVoice {
             guard !Task.isCancelled, let self else { return }
             loads[toast] = nil
             guard let sound = data.lazy.compactMap({ NSSound(data: $0) }).first else { return }
-            sound.loops = chime.repeats
+            sound.loops = chime.repeats == .untilClicked
             playing[toast] = sound
             sound.play()
         }

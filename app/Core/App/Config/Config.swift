@@ -18,8 +18,7 @@ public struct Config: Equatable, Sendable {
     var sharedKeys: [GlobalKey] = []
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var undoWithin = Self.undoTimes[0].name
-    public private(set) var sound = Sound.standard
-    public private(set) var soundLength = SoundLength.once
+    public private(set) var chime = Chime()
     public private(set) var registries: [String]?
     public private(set) var spotServers: [KeptSpotServer] = []
     public private(set) var defaultStore: StoreAddress?
@@ -117,14 +116,14 @@ public struct Config: Equatable, Sendable {
         default: fault(.undo, "is \(Self.undoTimes.map { "\"\($0.name)\"" }.joined(separator: ", ")).")
         }
         switch document.values[AppSetting.sound.rawValue] {
-        case .string(let text)? where Sound(text: text) != nil: sound = Sound(text: text) ?? .standard
+        case .string(let text)? where Sound(text: text) != nil: chime.sound = Sound(text: text) ?? .standard
         case nil: break
         default: fault(.sound, "is the full path of an audio file, or one of \(Sound.names.joined(separator: ", ")).")
         }
         switch document.values[AppSetting.soundRepeat.rawValue] {
-        case .string(let text)? where SoundLength(rawValue: text) != nil: soundLength = SoundLength(rawValue: text) ?? .once
+        case .string(let text)? where Chime.Repeat(rawValue: text) != nil: chime.repeats = Chime.Repeat(rawValue: text) ?? .once
         case nil: break
-        default: fault(.soundRepeat, "is \(SoundLength.allCases.map { "\"\($0.rawValue)\"" }.joined(separator: ", ")).")
+        default: fault(.soundRepeat, "is \(Chime.Repeat.allCases.map { "\"\($0.rawValue)\"" }.joined(separator: ", ")).")
         }
         switch document.values[AppSetting.registries.rawValue] {
         case .strings(let domains)?: registries = domains
@@ -246,11 +245,11 @@ public struct Config: Equatable, Sendable {
             undoWithin = name
             kept.set(AppSetting.undo.rawValue, to: .string(name))
         case .sound(let sound):
-            self.sound = sound
+            chime.sound = sound
             kept.set(AppSetting.sound.rawValue, to: .string(sound.text))
-        case .soundLength(let length):
-            soundLength = length
-            kept.set(AppSetting.soundRepeat.rawValue, to: .string(length.rawValue))
+        case .soundRepeat(let repeats):
+            chime.repeats = repeats
+            kept.set(AppSetting.soundRepeat.rawValue, to: .string(repeats.rawValue))
         case .registries(let domains):
             registries = domains
             kept.set(AppSetting.registries.rawValue, to: .strings(domains))

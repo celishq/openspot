@@ -128,7 +128,7 @@ public final class Toasts {
         voice?.play(chime, of: id)
         let due = clock.now().addingTimeInterval(Self.longestSound)
         sounding[id] = Task { [weak self, clock] in
-            guard chime.repeats else { return }
+            guard chime.repeats == .untilClicked else { return }
             do { try await clock.sleep(until: due, leeway: Self.leeway) } catch { return }
             guard !Task.isCancelled else { return }
             self?.silence(id)
