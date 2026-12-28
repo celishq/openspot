@@ -2,8 +2,6 @@
  * both land. */
 
 const file = "snippets.json"
-const gap = /\{(\p{L}[\p{L}\p{N} _-]{0,39})\}/gu
-const known = ["date", "clipboard"]
 const newID = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 
 async function load(env) {
@@ -31,13 +29,9 @@ async function find(env, id) {
   return snippet
 }
 
-/** The names between braces in a snippet that fills its gaps, each once, such as `Name` in `Hi {Name}`. */
-function gaps({ content, fills }) {
-  const names = fills ? [...content.matchAll(gap)].map((match) => match[1]) : []
-  return names.filter((name, index) => names.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === index)
-}
-
-const asked = (snippet) => gaps(snippet).filter((name) => !known.includes(name.toLowerCase()))
+/** The gaps of a snippet, or none when its switch is off. */
+const gaps = ({ content, fills }) => openspot.gaps(fills ? content : "")
+const asked = (snippet) => gaps(snippet).asked
 const label = (name) => name.charAt(0).toUpperCase() + name.slice(1)
 const today = () => new Date().toLocaleDateString(undefined, { dateStyle: "long" })
 
@@ -52,13 +46,13 @@ const typed = (input) => input["openspot.text"] ?? input.text ?? ""
 
 /** The text of a snippet with each gap filled, or nothing when a value is missing. */
 async function filled(input, env, snippet) {
-  const names = gaps(snippet).map((name) => name.toLowerCase())
+  const names = gaps(snippet).names.map((name) => name.toLowerCase())
   if (!names.length) return snippet.content
   const values = new Map(asked(snippet).map((name, index) => [name.toLowerCase(), input[`gap-${index}`] || (index ? "" : typed(input))]))
   if ([...values.values()].some((value) => !value)) return undefined
   if (names.includes("date")) values.set("date", today())
   if (names.includes("clipboard")) values.set("clipboard", await copied(env))
-  return snippet.content.replace(gap, (_, name) => values.get(name.toLowerCase()))
+  return gaps(snippet).fill((name) => values.get(name))
 }
 
 async function copied(env) {
@@ -121,7 +115,7 @@ function form(action, title, snippet) {
 /** How a snippet with gaps differs from the others. It keeps the panel open until its press is done, since it may ask. */
 function gapKeys(snippet) {
   const [name] = asked(snippet)
-  return gaps(snippet).length ? { action: "fill", close: "done", placeholder: name && label(name) } : {}
+  return gaps(snippet).names.length ? { action: "fill", close: "done", placeholder: name && label(name) } : {}
 }
 
 function row(snippet) {

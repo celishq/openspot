@@ -128,6 +128,7 @@ When it gets no answer, the promise rejects with an error whose `cause` says why
 | Call | What it does |
 | ---- | ------------ |
 | <a id="openspotblocks"></a>`openspot.blocks()` | `openspot.blocks(text)` reads what a command printed as one object per block. Each value is unescaped, and a repeated key, such as `file`, becomes a list. |
+| <a id="openspotgaps"></a>`openspot.gaps()` | `openspot.gaps(text)` finds the gaps of a text, such as `{query}`, each name once whatever its case. `names` lists them all, and `asked` leaves out `date` and `clipboard`, which need no answer. `fill(write)` gives the text with each gap replaced by what `write(name, before)` returns, where `name` is in lowercase and `before` is the text in front of the gap. |
 | <a id="openspotinturn"></a>`openspot.inTurn()` | `openspot.inTurn(change)` runs an async function once each earlier one of your spot is done, and gives what it returns. Read, change and keep in one of them, so two quick presses lose nothing. One that fails doesn't stop the next. A change inside another change waits forever, so don't nest them. |
 
 ## Limits

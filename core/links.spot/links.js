@@ -8,8 +8,6 @@ const first = [
 ]
 const own = "Your order"
 const readsAtOnce = 8
-const gap = /\{(\p{L}[\p{L}\p{N} _-]{0,39})\}/gu
-const known = ["date", "clipboard"]
 
 const isWeb = (url) => /^https?:\/\//i.test(url)
 const isPath = (url) => /^[/~]/.test(url)
@@ -22,14 +20,8 @@ const saysNothing = (title) => saysSignIn(title) || /^(home ?page|home|index|mai
 const now = () => Math.floor(Date.now() / 1000)
 const newID = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 
-/** The names between braces in an address, each once, such as `query` in `example.com/?q={query}`. */
-function gaps(url) {
-  const names = [...url.matchAll(gap)].map((match) => match[1])
-  return names.filter((name, index) => names.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === index)
-}
-
-const hasGaps = (url) => gaps(url).length > 0
-const asked = (url) => gaps(url).filter((name) => !known.includes(name.toLowerCase()))
+const hasGaps = (url) => openspot.gaps(url).names.length > 0
+const asked = (url) => openspot.gaps(url).asked
 const label = (name) => name.charAt(0).toUpperCase() + name.slice(1)
 
 /** The web page whose icon and name stand for a link, or nothing when a gap hides its site. */
@@ -61,10 +53,11 @@ const typed = (input) => (input["openspot.text"] ?? input.text ?? "").trim()
 async function filled(input, env, url) {
   const values = new Map(asked(url).map((name, index) => [name.toLowerCase(), input[`gap-${index}`] || (index ? "" : typed(input))]))
   if ([...values.values()].some((value) => !value)) return undefined
-  const names = gaps(url).map((name) => name.toLowerCase())
+  const gaps = openspot.gaps(url)
+  const names = gaps.names.map((name) => name.toLowerCase())
   if (names.includes("date")) values.set("date", today())
   if (names.includes("clipboard")) values.set("clipboard", await copied(env))
-  return url.replace(gap, (_, name, start) => encoded(values.get(name.toLowerCase()), url.slice(0, start)))
+  return gaps.fill((name, before) => encoded(values.get(name), before))
 }
 
 async function copied(env) {
@@ -188,7 +181,7 @@ function given(values) {
   const text = (value) => (typeof value === "string" ? value.trim() : "")
   const url = text(values.url)
   const full = isPath(url) || /^[a-z][a-z0-9+.-]*:/i.test(url) ? url : `https://${url}`
-  if (!url || (!isPath(url) && /\s/.test(url.replace(gap, "")))) return undefined
+  if (!url || (!isPath(url) && /\s/.test(openspot.gaps(url).fill(() => "")))) return undefined
   return { url: full, title: text(values.title), description: text(values.description), folder: text(values.folder) }
 }
 

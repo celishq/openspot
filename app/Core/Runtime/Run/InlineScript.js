@@ -7,6 +7,17 @@ openspot.inTurn = ((last) => (change) => {
   last = next.catch(() => {})
   return next
 })(Promise.resolve())
+openspot.gaps = function gaps(value) {
+  const text = String(value)
+  const gap = /\{(\p{L}[\p{L}\p{N} _-]{0,39})\}/gu
+  const all = [...text.matchAll(gap)].map((match) => match[1])
+  const names = all.filter((name, index) => all.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === index)
+  return {
+    names,
+    asked: names.filter((name) => !["date", "clipboard"].includes(name.toLowerCase())),
+    fill: (write) => text.replace(gap, (_, name, start) => String(write(name.toLowerCase(), text.slice(0, start)))),
+  }
+}
 openspot.handle = function handle(handlers, name, input, env, done) {
   const fail = (error) => done(false, error && error.message !== undefined ? String(error.message) : String(error), error && Number.isInteger(error.code) && error.code > 1 && error.code < 126 ? error.code : 1)
   let result
