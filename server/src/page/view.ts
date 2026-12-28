@@ -23,9 +23,13 @@ export type Entry = { label: string; icon?: string; isBad: boolean }
 /** What the page says at its foot: why something failed, what was done, or what is about to be, which can be undone. */
 export type Toast = { id: number; words: string; isBad?: boolean; link?: string; waits?: number }
 
+/** Which screen the page shows: nothing yet, one of the two at the door, the wait of a person with no role, or the spots. */
+export type Screen = 'loading' | 'sign-in' | 'join' | 'waiting' | 'spots'
+
 /** All that the page shows. */
 export interface State {
   host: string
+  screen: Screen
   spots?: Block[]
   spot?: string
   title?: string
@@ -38,8 +42,6 @@ export interface State {
   toast?: Toast
   npub?: string
   name: string
-  isJoining: boolean
-  isAtDoor: boolean
   error?: string
   now: number
 }
@@ -49,11 +51,11 @@ const button = (act: string, label: string, name: string, classes = 'w-tool') =>
 /** The name that `[members]` of server.toml takes for `name`. */
 export const memberOf = (name: string) => name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'me'
 
-function signIn({ host, isJoining, isBusy, name, error }: State): string {
+function signIn({ host, screen, isBusy, name, error }: State): string {
   const why = error ? `<p class="w-error" role="alert">${escaped(error)}</p>` : ''
   const off = isBusy ? ' disabled' : ''
   const head = `<h1>${escaped(host)}</h1>`
-  if (isJoining) {
+  if (screen === 'join') {
     return `<main class="w-door" data-key="join">${head}<p class="f-secondary">Your passkey is how this server knows you. There is no password.</p><form class="w-form" data-act="join"><label class="w-field"><span class="w-label">Your name</span><input class="f-field w-text" data-name name="name" required autocomplete="name" value="${escaped(name)}"></label>${why}<button class="w-button f-strong" type="submit"${off}>Make a passkey</button></form><button type="button" class="w-link" data-act="have">I have a passkey</button></main>`
   }
   return `<main class="w-door" data-key="sign-in">${head}<p class="f-secondary">Sign in to use the spots of your team.</p>${why}<button type="button" class="w-button f-strong" data-act="sign-in"${off}>Sign in with a passkey</button><button type="button" class="w-link" data-act="new">I'm new here</button></main>`
@@ -93,13 +95,13 @@ const toast = ({ id: key, words, isBad, link, waits }: Toast) =>
 const menu = ({ entries, right, top }: NonNullable<State['menu']>) =>
   `<div class="w-menu" role="menu" data-key="menu" style="right:${right}px;top:${top}px">${entries.map((entry, index) => `<button type="button" role="menuitem" data-entry="${index}"${entry.isBad ? ' class="w-bad"' : ''}>${icon(entry.icon)}<span>${escaped(entry.label)}</span></button>`).join('')}</div>`
 
-/** The whole page that shows `state`. */
-export function page(state: State): string {
-  const { spots, npub, sheets } = state
-  const isOut = !npub && (state.isAtDoor || !spots?.length)
-  const inside = spots === undefined && !state.error ? '<main class="w-door" data-key="loading"></main>'
-    : isOut ? signIn(state)
-      : !spots?.length ? waiting(state)
-        : `<div class="w-app${sheets.length ? ' w-has-spot' : ''}" data-key="app">${list(state)}${open(state)}</div>`
-  return `${inside}${state.menu ? menu(state.menu) : ''}${state.toast ? toast(state.toast) : ''}`
+const SCREENS: Record<Screen, (state: State) => string> = {
+  loading: () => '<main class="w-door" data-key="loading"></main>',
+  'sign-in': signIn,
+  join: signIn,
+  waiting,
+  spots: (state) => `<div class="w-app${state.sheets.length ? ' w-has-spot' : ''}" data-key="app">${list(state)}${open(state)}</div>`,
 }
+
+/** The whole page that shows `state`. */
+export const page = (state: State) => `${SCREENS[state.screen](state)}${state.menu ? menu(state.menu) : ''}${state.toast ? toast(state.toast) : ''}`

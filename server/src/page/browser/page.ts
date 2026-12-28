@@ -1,21 +1,24 @@
 import { type Block, id, labelOf, value, values } from '../../frame/blocks.ts'
-import { menuOf } from '../../frame/menu.ts'
 import { readFrame } from '../../frame/tree.ts'
 import { npub } from '../../nostr/key.ts'
+import type { Answer } from '../../frame/answer.ts'
 import { commandOf } from '../../frame/command.ts'
 import { countsDown } from '../../frame/countdown.ts'
 import { SpotToml } from '../../spots/spot-toml.ts'
 import { actionsSheet, titled } from '../actions.ts'
-import { type Inputs, Remote } from '../remote.ts'
+import { type Inputs, RemoteSpots } from '../remote-spots.ts'
 import { Session } from '../session.ts'
-import { type Entry, page, type Sheet, type State, type Toast } from '../view.ts'
+import { page, type Sheet, type State } from '../view.ts'
+import { Fields } from './fields.ts'
+import { Keyboard } from './keyboard.ts'
 import { morph } from './morph.ts'
 import { Places, shake, slide } from './motion.ts'
 import { passkeys } from './passkeys.ts'
+import { entriesOf, inputsOf, itemInputs, type Press } from './press.ts'
+import { Stack } from './stack.ts'
+import { Toasts } from './toasts.ts'
 
-/** How long a press that can be undone waits, and how long a toast stays, in milliseconds. */
-const UNDO = 5000
-const TOAST = 4000
+/** How long a person stops typing before the page runs it, and how old a sheet is when it's asked for again, in milliseconds. */
 const TYPING = 300
 const STALE = 5000
 const LONG_LIST = 7
@@ -25,36 +28,24 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent)
 const NAME = 'openspot.name'
 const TEXT_EVENT = 'openspot.sheet.text'
 
-/** What a press runs: the block pressed, the item it acts on, and the action it runs when its block names none. */
-interface Press {
-  block: Block
-  item?: Block
-  fallback: string
-  inputs?: Inputs
-}
-
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
-
-const dataOf = (block?: Block): Inputs =>
-  Object.fromEntries((block?.fields ?? []).filter(({ key }) => key.startsWith('data.')).map((field) => [`openspot.item.${field.key}`, field.value]))
-
-const itemInputs = (item?: Block): Inputs => (item ? { 'openspot.item': id(item), ...dataOf(item) } : {})
 
 /** The page of a server in a browser: what it shows, and what each press of a person does. */
 class Page {
   private readonly root: HTMLElement
-  private readonly remote = new Remote(location.origin)
+  private readonly fields: Fields
+  private readonly stack = new Stack()
+  private readonly toasts = new Toasts((toast) => this.draw({ toast }))
+  private readonly remote = new RemoteSpots(location.origin)
   private toml?: SpotToml
-  private count = 0
   private shownAt = 0
-  private undone?: (isUndone: boolean) => void
   private presses: (() => void)[] = []
   private typing?: ReturnType<typeof setTimeout>
-  private leaving?: ReturnType<typeof setTimeout>
-  private readonly state: State = { host: location.host, sheets: [], hasActions: false, searches: false, isBusy: false, name: localStorage.getItem(NAME) ?? '', isJoining: false, isAtDoor: false, now: Date.now() }
+  private readonly state: State = { host: location.host, screen: 'loading', sheets: [], hasActions: false, searches: false, isBusy: false, name: localStorage.getItem(NAME) ?? '', now: Date.now() }
 
   constructor(root: HTMLElement) {
     this.root = root
+    this.fields = new Fields(root)
   }
 
   async start(): Promise<void> {
@@ -68,14 +59,14 @@ class Page {
   }
 
   private get sheet(): Sheet | undefined {
-    return this.state.sheets.at(-1)
+    return this.stack.shown
   }
 
   private draw(change: Partial<State> = {}): void {
-    Object.assign(this.state, change)
+    Object.assign(this.state, change, { sheets: this.stack.sheets })
     const text = this.sheet?.text ?? ''
     const items = readFrame(text).rows.length
-    this.state.hasActions = this.entries().length > 0
+    this.state.hasActions = entriesOf(text, this.toml, { isRoot: !this.sheet?.route }).length > 0
     this.state.searches = this.sheet !== undefined && (items > LONG_LIST || this.sheet.query !== '' || this.toml?.hears.includes(TEXT_EVENT) === true || /^variant=search$/m.test(text))
     const next = document.createElement('div')
     next.innerHTML = page(this.state)
@@ -88,12 +79,13 @@ class Page {
 
   private async load(): Promise<void> {
     try {
-      const { rows } = readFrame(await this.remote.spots())
-      this.draw({ spots: rows.map((row) => row.block), error: undefined })
+      const { rows } = readFrame(await this.remote.list())
+      const isKnown = this.remote.session !== undefined
+      this.draw({ spots: rows.map((row) => row.block), screen: rows.length ? 'spots' : isKnown ? 'waiting' : 'sign-in', error: undefined })
       const wanted = decodeURIComponent(location.hash.slice(2))
       if (wanted && rows.some((row) => id(row.block) === wanted)) await this.open(wanted)
     } catch (error) {
-      this.draw({ spots: [], error: messageOf(error) })
+      this.draw({ spots: [], screen: this.remote.session ? 'waiting' : 'sign-in', error: messageOf(error) })
     }
   }
 
@@ -103,7 +95,8 @@ class Page {
     try {
       this.remote.session = await Session.open(passkeys, name)
       if (name !== undefined) localStorage.setItem(NAME, name)
-      this.draw({ npub: npub(this.remote.session.key.pubkey), name: name ?? this.state.name, isJoining: false, isAtDoor: false, sheets: [], spot: undefined })
+      this.stack.clear()
+      this.draw({ npub: npub(this.remote.session.key.pubkey), name: name ?? this.state.name, spot: undefined })
       await this.load()
     } catch (error) {
       this.draw({ error: messageOf(error) })
@@ -116,7 +109,8 @@ class Page {
     history.replaceState(null, '', `#/${encodeURIComponent(spot)}`)
     this.toml = undefined
     const block = this.state.spots?.find((each) => id(each) === spot)
-    this.draw({ spot, title: block && labelOf(block), sheets: [], menu: undefined })
+    this.stack.clear()
+    this.draw({ spot, title: block && labelOf(block), menu: undefined })
     const sheet = this.push({ route: '' })
     try {
       const toml = new SpotToml(await this.remote.toml(spot))
@@ -129,16 +123,16 @@ class Page {
     }
   }
 
-  private push(given: Partial<Sheet> & { route: string }): Sheet {
-    const sheet: Sheet = { id: ++this.count, query: '', typed: {}, ...given }
-    this.draw({ sheets: [...this.state.sheets, sheet], menu: undefined })
-    if (this.state.sheets.length > 1) slide(this.root.querySelector('.w-sheet'), false)
+  private push(given: Partial<Sheet> & { route: string }, replaces = false): Sheet {
+    const sheet = this.stack.push(given, replaces)
+    this.draw({ menu: undefined })
+    if (this.stack.sheets.length > 1) slide(this.root.querySelector('.w-sheet'), false)
     return sheet
   }
 
   private pop(toRoot = false): void {
-    if (this.state.sheets.length < 2) return
-    this.draw({ sheets: this.state.sheets.slice(0, toRoot ? 1 : -1), menu: undefined })
+    if (!this.stack.pop(toRoot)) return
+    this.draw({ menu: undefined })
     slide(this.root.querySelector('.w-sheet'), true)
   }
 
@@ -151,41 +145,23 @@ class Page {
     this.shownAt = Date.now()
     sheet.error = undefined
     if (answer.kind === 'error') {
-      if (sheet.text !== undefined) this.toast({ words: answer.text, isBad: true, link: answer.link })
+      if (sheet.text !== undefined) this.toasts.show({ words: answer.text, isBad: true, link: answer.link })
       else sheet.error = answer.text
     } else if (answer.kind === 'nothing') sheet.text = !sheet.route && titled(toml).length ? actionsSheet(toml) : 'frame=\n'
     else sheet.text = answer.text
     this.draw()
   }
 
-  private toast(toast: Omit<Toast, 'id'>, stays = TOAST): void {
-    clearTimeout(this.leaving)
-    this.draw({ toast: { id: ++this.count, ...toast } })
-    this.leaving = setTimeout(() => this.draw({ toast: undefined }), stays)
-  }
-
-  /** Waits while a person may undo `words`; whether they let it go on. */
-  private async waits(words: string): Promise<boolean> {
-    this.toast({ words, waits: UNDO }, UNDO)
-    const isUndone = await new Promise<boolean>((resolve) => {
-      this.undone = resolve
-      setTimeout(() => resolve(false), UNDO)
-    })
-    this.undone = undefined
-    if (isUndone) this.draw({ toast: undefined })
-    return !isUndone
-  }
-
-  private async press({ block, item, fallback, inputs = {} }: Press): Promise<void> {
+  private async press(press: Press): Promise<void> {
+    const { block, item, fallback } = press
     const commands = values(block, 'action')
-    const given = { ...itemInputs(item), ...dataOf(block), ...inputs }
+    const given = inputsOf(press)
     for (const text of commands.length ? commands : [fallback]) {
       const command = commandOf(text)
-      if (command.does === 'nothing') return this.toast({ words: `${labelOf(block)} works only in the Mac app.`, isBad: true })
+      if (command.does === 'nothing') return this.toasts.show({ words: `${labelOf(block)} works only in the Mac app.`, isBad: true })
       if (command.does === 'back') this.pop(command.toRoot)
       else if (command.does === 'push') {
-        if (command.replaces) this.state.sheets.pop()
-        this.push({ route: command.route, title: command.title ?? labelOf(block), query: command.query ?? '' })
+        this.push({ route: command.route, title: command.title ?? labelOf(block), query: command.query ?? '' }, command.replaces)
         await this.show()
       } else if (!(await this.act(command.action, given, block, item))) return
     }
@@ -201,29 +177,29 @@ class Page {
     let isDone = false
     this.draw({ isBusy: true, waits: (block && value(block, 'wait')) ?? undefined, menu: undefined })
     try {
-      if (confirm && !(await this.waits(confirm))) return false
+      if (confirm && !(await this.toasts.waits(confirm))) return false
       await this.remote.session?.confirm()
       const answer = await this.remote.call(spot, action, { ...inputs, ...(from.route ? { 'openspot.route': from.route } : {}) })
       isDone = answer.kind !== 'error'
       if (this.sheet !== from) return isDone
       return await this.take(answer, from, declared?.title ?? (block ? labelOf(block) : action), item)
     } catch (error) {
-      this.toast({ words: messageOf(error), isBad: true })
+      this.toasts.show({ words: messageOf(error), isBad: true })
       return false
     } finally {
-      if (!isDone) this.restore()
+      if (!isDone) this.fields.restore()
       this.draw({ isBusy: false, waits: undefined })
     }
   }
 
-  private async take(answer: Awaited<ReturnType<Remote['call']>>, from: Sheet, title: string, item?: Block): Promise<boolean> {
+  private async take(answer: Answer, from: Sheet, title: string, item?: Block): Promise<boolean> {
     const isForm = from.text?.startsWith('form=') === true
     if (answer.kind === 'error') {
       if (isForm) {
         from.error = answer.text
         this.draw()
         shake(this.root.querySelector('.w-form'))
-      } else this.toast({ words: answer.text, isBad: true, link: answer.link })
+      } else this.toasts.show({ words: answer.text, isBad: true, link: answer.link })
       return false
     }
     if (answer.kind === 'form') {
@@ -239,7 +215,7 @@ class Page {
       if (shown) shown.text = answer.text
       this.draw()
     } else await this.show()
-    if (isForm && answer.kind !== 'frame') this.toast({ words: `${title}: done.` })
+    if (isForm && answer.kind !== 'frame') this.toasts.show({ words: `${title}: done.` })
     return true
   }
 
@@ -247,48 +223,27 @@ class Page {
     const { sheet } = this
     const action = form.dataset.form
     if (!sheet || action === undefined || this.state.isBusy) return
-    const lacking = [...form.querySelectorAll<HTMLInputElement>('[data-field]')].find((field) => !field.checkValidity())
+    const lacking = this.fields.lackingOf(form)
     if (lacking) {
       sheet.error = `${lacking.getAttribute('aria-label')}: ${lacking.validationMessage}`
       this.draw()
       shake(form)
       return lacking.focus()
     }
-    const inputs: Inputs = {}
-    for (const field of form.querySelectorAll<HTMLInputElement>('[data-field]')) inputs[field.dataset.field ?? ''] = this.valueOf(field)
     const head = readFrame(sheet.text ?? '').root
-    await this.act(action, { ...itemInputs(sheet.item), ...inputs }, head, sheet.item)
-  }
-
-  /** What the field that `control` belongs to holds: a switch says true or false, and a list each value chosen. */
-  private valueOf(control: HTMLInputElement): string | string[] {
-    const name = control.dataset.field ?? ''
-    const all = [...this.root.querySelectorAll<HTMLInputElement>(`[data-field="${CSS.escape(name)}"]`)]
-    if (control.type === 'radio') return all.find((each) => each.checked)?.value ?? ''
-    if (control.type === 'checkbox') return control.dataset.type?.startsWith('[') ? all.filter((each) => each.checked).map((each) => each.value) : String(control.checked)
-    return control.value
+    await this.act(action, { ...itemInputs(sheet.item), ...this.fields.inputsOf(form) }, head, sheet.item)
   }
 
   private changed(control: HTMLInputElement): void {
     const { sheet } = this
     const name = control.dataset.field
     if (!sheet || name === undefined) return
-    const now = this.valueOf(control)
+    const now = this.fields.valueOf(control)
     sheet.typed[name] = [now].flat()
     if (control.closest('form')) return
     const block = readFrame(sheet.text ?? '').nodes.get(name)?.block
     if (!block || (!value(block, 'action') && !this.toml?.actions[name])) return
     void this.press({ block, fallback: name, inputs: { 'openspot.value': now } })
-  }
-
-  /** Gives each control outside a form back what the frame says it holds, after a change that was refused. */
-  private restore(): void {
-    for (const control of this.root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.w-sheet [data-field]')) {
-      if (control.closest('form') || control === document.activeElement && control.matches('.w-text')) continue
-      if (control instanceof HTMLSelectElement) control.value = control.querySelector<HTMLOptionElement>('option[selected]')?.value ?? ''
-      else if (control.type === 'checkbox' || control.type === 'radio') control.checked = control.defaultChecked
-      else control.value = control.defaultValue
-    }
   }
 
   private async search(query: string): Promise<void> {
@@ -303,24 +258,8 @@ class Page {
     this.draw()
   }
 
-  /** What the menu of the spot, or of `item`, offers. */
-  private entries(item?: Block): { entry: Entry; press: Press }[] {
-    const menu = menuOf(this.sheet?.text ?? '')
-    const blocks = (item ? menu.ofItem(item) : menu.ofSpot).map((block) => ({
-      entry: { label: labelOf(block), icon: value(block, 'icon'), isBad: this.toml?.actions[id(block)]?.destructive ?? false },
-      press: { block, item, fallback: id(block) },
-    }))
-    if (item || !this.toml || this.sheet?.route) return blocks
-    const lines = new Set((this.sheet?.text ?? '').split('\n'))
-    const actions = titled(this.toml).filter(([name]) => !lines.has(`action=${name}`) && !lines.has(`button=${name}`))
-    return [...blocks, ...actions.map(([name, action]) => ({
-      entry: { label: action.title ?? name, icon: action.icon, isBad: action.destructive },
-      press: { block: { fields: [{ key: 'button', value: name }, { key: 'title', value: action.title ?? name }], children: [] }, fallback: name },
-    }))]
-  }
-
   private openMenu(from: Element, item?: Block): void {
-    const all = this.entries(item)
+    const all = entriesOf(this.sheet?.text ?? '', this.toml, { item, isRoot: !this.sheet?.route })
     this.presses = all.map(({ press }) => () => void this.press(press))
     const { right, bottom } = from.getBoundingClientRect()
     const top = Math.max(8, Math.min(bottom + 4, innerHeight - all.length * 32 - 20))
@@ -335,12 +274,12 @@ class Page {
 
   private do(act: string, from: HTMLElement): void {
     if (act === 'sign-in' || act === 'have') void this.signIn()
-    else if (act === 'new') this.draw({ isJoining: true, isAtDoor: true, error: undefined })
-    else if (act === 'door') this.draw({ isAtDoor: true, sheets: [], spot: undefined, title: undefined })
+    else if (act === 'new') this.draw({ screen: 'join', error: undefined })
+    else if (act === 'door') this.close('sign-in')
     else if (act === 'sign-out') location.replace(location.pathname)
     else if (act === 'again') void this.load()
-    else if (act === 'copy') void navigator.clipboard.writeText(from.dataset.copy ?? '').then(() => this.toast({ words: 'Copied.' }), () => this.toast({ words: 'Select the line and copy it.', isBad: true }))
-    else if (act === 'undo') this.undone?.(true)
+    else if (act === 'copy') void navigator.clipboard.writeText(from.dataset.copy ?? '').then(() => this.toasts.show({ words: 'Copied.' }), () => this.toasts.show({ words: 'Select the line and copy it.', isBad: true }))
+    else if (act === 'undo') this.toasts.undo()
     else if (act === 'back') this.back()
     else if (act === 'spots') this.close()
     else if (act === 'actions') this.openMenu(from)
@@ -351,9 +290,10 @@ class Page {
     if (this.sheet?.text === undefined) void this.show()
   }
 
-  private close(): void {
+  private close(screen = this.state.screen): void {
     history.replaceState(null, '', location.pathname)
-    this.draw({ sheets: [], spot: undefined, title: undefined })
+    this.stack.clear()
+    this.draw({ screen, spot: undefined, title: undefined })
   }
 
   private listen(): void {
@@ -389,7 +329,7 @@ class Page {
       const control = event.target as HTMLInputElement
       if (control.type === 'range' && !control.closest('form')) this.changed(control)
     })
-    addEventListener('keydown', (event) => this.key(event))
+    new Keyboard(this.root, { confirm: () => this.confirm(), leave: () => (this.state.menu ? this.draw({ menu: undefined }) : this.back()) }).listen()
     addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && Date.now() - this.shownAt > STALE && this.sheet?.text && !this.sheet.text.startsWith('form=') && !this.state.isBusy) void this.show()
     })
@@ -402,28 +342,12 @@ class Page {
     void this.press({ block, item: isButton ? undefined : block, fallback: isButton ? name : 'press' })
   }
 
-  private key(event: KeyboardEvent): void {
-    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-      const form = this.root.querySelector<HTMLFormElement>('.w-form')
-      if (form) form.requestSubmit()
-      else {
-        const main = [...readFrame(this.sheet?.text ?? '').nodes.values()].find((node) => node.kind === 'button' && value(node.block, 'shortcut') === 'cmd+return')
-        if (main) this.pressed(main.id)
-      }
-    } else if (event.key === 'Escape') {
-      if (this.state.menu) this.draw({ menu: undefined })
-      else this.back()
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') this.step(event)
-  }
-
-  private step(event: KeyboardEvent): void {
-    const active = document.activeElement
-    if (!active?.matches('.w-press, .w-menu button, .w-search')) return
-    const all = [...this.root.querySelectorAll<HTMLElement>(active.closest('.w-menu') ? '.w-menu button' : active.closest('.w-list') ? '.w-list .w-press' : '.w-open .w-press')]
-    const next = all[all.indexOf(active as HTMLElement) + (event.key === 'ArrowDown' ? 1 : -1)]
-    if (!next) return
-    event.preventDefault()
-    next.focus()
+  /** Saves the form that is shown, or else presses the button that takes ⌘↩. */
+  private confirm(): void {
+    const form = this.root.querySelector<HTMLFormElement>('.w-form')
+    if (form) form.requestSubmit()
+    const main = form ? undefined : [...readFrame(this.sheet?.text ?? '').nodes.values()].find((node) => node.kind === 'button' && value(node.block, 'shortcut') === 'cmd+return')
+    if (main) this.pressed(main.id)
   }
 }
 

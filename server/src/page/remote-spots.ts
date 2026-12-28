@@ -10,8 +10,8 @@ export type Inputs = Record<string, string | string[]>
 export const bodyOf = (word: string, inputs: Inputs) =>
   linesOf([{ key: 'arg', value: word }, ...Object.entries(inputs).flatMap(([name, given]) => [given].flat().map((value) => ({ key: `input.${name}`, value })))])
 
-/** The server that a page came from, called as the person of `session`, or as anyone when there is none. */
-export class Remote {
+/** The spots of the server that a page came from, called as the person of `session`, or as anyone when there is none. */
+export class RemoteSpots {
   session?: Session
   private readonly origin: string
 
@@ -20,7 +20,7 @@ export class Remote {
   }
 
   /** The spots that the person may run, as the lines of a frame. */
-  spots(): Promise<string> {
+  list(): Promise<string> {
     return this.ask('GET', '/spots')
   }
 

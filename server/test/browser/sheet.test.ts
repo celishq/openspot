@@ -53,6 +53,14 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
     site.close()
   })
 
+  it('leaves the open spots for the door when a visitor signs in, and offers a new passkey there', async () => {
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.getByRole('button', { name: 'Sign in with a passkey' }).waitFor()
+    expect([await page.getByText('Task 9').count(), new URL(page.url()).hash]).toEqual([0, ''])
+    await page.getByRole('button', { name: "I'm new here" }).click()
+    await page.getByLabel('Your name').waitFor()
+  })
+
   it('runs an item, and shows the list that is left', async () => {
     await page.getByRole('button', { name: 'Task 2', exact: true }).click()
     await page.getByText('Task 2').waitFor({ state: 'detached' })

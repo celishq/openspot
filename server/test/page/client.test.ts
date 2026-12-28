@@ -5,7 +5,7 @@ import { commandOf, wordsOf } from '../../src/frame/command.ts'
 import { counted, left } from '../../src/frame/countdown.ts'
 import { actionsSheet } from '../../src/page/actions.ts'
 import { SpotToml } from '../../src/spots/spot-toml.ts'
-import { bodyOf } from '../../src/page/remote.ts'
+import { bodyOf } from '../../src/page/remote-spots.ts'
 import { FRESH, keyOf, Session } from '../../src/page/session.ts'
 
 describe('an answer', () => {
