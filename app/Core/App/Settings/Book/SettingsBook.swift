@@ -303,6 +303,10 @@ public final class SettingsBook {
         await run(SettingCall.setting(row.spot, row.key, to: value.isEmpty ? nil : value), as: "setting set")
     }
 
+    public func playSample(of sound: Sound) {
+        model?.toasts.playSample(of: sound)
+    }
+
     public func chosen(_ row: SettingRow) -> String {
         pending[row.item] ?? row.value ?? ""
     }

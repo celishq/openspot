@@ -7,6 +7,8 @@ import Observation
 public final class Toasts {
     public static let limit = 20
     public static let duration: TimeInterval = 5
+    static let longestSound: TimeInterval = 300
+    private static let sample = ToastID(spot: "", name: .given("sound-sample"))
     public static let leeway = Duration.milliseconds(50)
 
     @ObservationIgnored public private(set) var queue: [Toast] = []
@@ -18,6 +20,8 @@ public final class Toasts {
     public private(set) var leadKind: ToastKind?
     public private(set) var countdown: Countdown?
     @ObservationIgnored public weak var window: ToastWindow?
+    @ObservationIgnored public weak var voice: ToastVoice?
+    @ObservationIgnored private var sounding: [ToastID: Task<Void, Never>] = [:]
     @ObservationIgnored private let clock: RunClock
     @ObservationIgnored private var lastMade = 0
     @ObservationIgnored private var ending: Task<Void, Never>?
@@ -29,7 +33,7 @@ public final class Toasts {
         self.clock = clock
     }
 
-    public func add(_ note: ToastNote, spot: String = "", mark: ToastMark? = nil, press: (@MainActor @Sendable () -> Void)? = nil, fixKey key: Shortcut? = nil, lasts: TimeInterval = Toasts.duration, settle: (@MainActor () -> Void)? = nil) {
+    public func add(_ note: ToastNote, spot: String = "", mark: ToastMark? = nil, press: (@MainActor @Sendable () -> Void)? = nil, fixKey key: Shortcut? = nil, lasts: TimeInterval = Toasts.duration, chime: Chime? = nil, settle: (@MainActor () -> Void)? = nil) {
         let id = ToastID(spot: spot, name: note.id.map(ToastID.Name.given) ?? .made(nextMade()))
         let existing = queue.first { $0.id == id }
         let isFront = existing == nil || front?.id == id
@@ -50,6 +54,7 @@ public final class Toasts {
             settled = dropped(by: toast).compactMap(forget)
         }
         update()
+        if let chime { play(chime, of: id) }
         settled.forEach { $0() }
         if existing != nil, front?.id == id { start(toast) }
     }
@@ -109,7 +114,31 @@ public final class Toasts {
     private func forget(_ id: ToastID) -> (@MainActor () -> Void)? {
         let settle = queue.first { $0.id == id }?.settle
         queue.removeAll { $0.id == id }
+        silence(id)
         return settle
+    }
+
+    public func playSample(of sound: Sound) {
+        voice?.stop(Self.sample)
+        if sound != .silence { voice?.play(Chime(sound: sound), of: Self.sample) }
+    }
+
+    private func play(_ chime: Chime, of id: ToastID) {
+        silence(id)
+        voice?.play(chime, of: id)
+        let due = clock.now().addingTimeInterval(Self.longestSound)
+        sounding[id] = Task { [weak self, clock] in
+            guard chime.repeats else { return }
+            do { try await clock.sleep(until: due, leeway: Self.leeway) } catch { return }
+            guard !Task.isCancelled else { return }
+            self?.silence(id)
+        }
+    }
+
+    private func silence(_ id: ToastID) {
+        guard let ending = sounding.removeValue(forKey: id) else { return }
+        ending.cancel()
+        voice?.stop(id)
     }
 
     private func update() {

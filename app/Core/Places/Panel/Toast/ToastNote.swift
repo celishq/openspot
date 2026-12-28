@@ -12,6 +12,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
     public let kind: ToastKind
     public let fix: Fix?
     public let lasts: TimeInterval?
+    let sound: SoundAsk?
     private let source: Source?
 
     public init(words: String, kind: ToastKind = .confirm, fix: Fix? = nil, id: String? = nil) {
@@ -23,6 +24,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         action = nil
         item = nil
         lasts = nil
+        sound = nil
         source = nil
     }
 
@@ -75,6 +77,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         kind = source.isWork ? .work : source.isFailure ? .failure : .confirm
         fix = nil
         lasts = try source.notice.lasts()
+        sound = source.sound
         self.source = source
     }
 

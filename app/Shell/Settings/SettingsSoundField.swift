@@ -14,7 +14,7 @@ struct SettingsSoundField: View {
             if isMissing {
                 Text("File missing").foregroundStyle(SpotTheme.settingsClash)
             }
-            Menu(chosen.isEmpty && row.followsApp ? row.defaultWord : sound?.name ?? SettingValue.unset.word) {
+            Menu {
                 Picker("", selection: Binding(get: { chosen }, set: choose)) {
                     if row.followsApp {
                         Text(row.defaultWord).tag("")
@@ -30,10 +30,14 @@ struct SettingsSoundField: View {
                 .labelsHidden()
                 Divider()
                 Button("Choose File…") { chooseFile(from: file) }
+            } label: {
+                Text(chosen.isEmpty && row.followsApp ? row.defaultWord : sound?.name ?? SettingValue.unset.word)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
             }
-            .fixedSize()
             .accessibilityLabel(row.title)
         }
+        .frame(maxWidth: SpotTokens.pageFieldWidth, alignment: .trailing)
         .spotLoad(id: file) {
             isMissing = if let file { await Self.lacks(file) } else { false }
         }
@@ -52,6 +56,7 @@ struct SettingsSoundField: View {
     }
 
     private func choose(_ value: String) {
+        if let sound = Sound(text: value.isEmpty ? row.default ?? "" : value) { book.playSample(of: sound) }
         Task { await book.choose(value, for: row) }
     }
 }

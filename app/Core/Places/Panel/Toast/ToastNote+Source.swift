@@ -7,6 +7,7 @@ extension ToastNote {
         var item: String?
         var kinds = BlockKind.all
         var pictures = SiteReach.nowhere
+        var sound: SoundAsk?
         var isWork = false
         var isFailure = false
 

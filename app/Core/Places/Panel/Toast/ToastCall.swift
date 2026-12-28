@@ -19,10 +19,11 @@ enum ToastCall: NounCall {
         case .show(var source):
             source.kinds = context.caller?.kinds ?? BlockKind.all
             source.pictures = context.caller?.pictureSites ?? .anySite
-            guard source.notice.title == nil, source.notice.view == nil else { return Self.show(source, in: context) }
+            let readsFrame = source.notice.title == nil && source.notice.view == nil
+            guard readsFrame || source.notice.sound != nil else { return Self.show(source, in: context) }
             return { [source] in
                 var read = source
-                read.notice.view = await context.stdin.text()
+                if readsFrame { read.notice.view = await context.stdin.text() }
                 return await Self.show(read, in: context)()
             }
         }
@@ -31,6 +32,8 @@ enum ToastCall: NounCall {
     private static func show(_ source: ToastNote.Source, in context: CallContext) -> CommandAPI.Work {
         let note: ToastNote
         do {
+            var source = source
+            source.sound = try source.notice.sound.map { try SoundAsk.read($0, in: context) }
             note = try ToastNote(source)
             if let action = note.action {
                 guard let spot = context.caller else { throw SpotError.fault("`--action` of a notification runs an action of its spot, so send the notification from a spot.") }
