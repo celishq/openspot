@@ -5,6 +5,7 @@ extension SpotTokens {
     public static let aliasGap: CGFloat = 6
     public static let fieldTextGap: CGFloat = 8
     public static let fieldCaretRoom: CGFloat = 3
+    public static let formCaretInset: CGFloat = 5
     public static let tipGap: CGFloat = 4
     public static let tipWidth: CGFloat = 280
     public static let tipLines = 4
