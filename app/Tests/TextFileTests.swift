@@ -109,7 +109,7 @@ final class TextFileTests: XCTestCase {
 
         XCTAssertEqual(kept, "mine\n")
         guard case .conflict(let copy)? = events.first else { return XCTFail("\(events)") }
-        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("copies/\(copy)"), encoding: .utf8), "theirs\n")
+        XCTAssertEqual(try String(contentsOf: copy, encoding: .utf8), "theirs\n")
     }
 
     func testAnUnkeptCopyStopsTheSave() async throws {

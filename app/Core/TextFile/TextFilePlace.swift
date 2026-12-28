@@ -66,11 +66,11 @@ struct TextFilePlace: Sendable {
         return Self.stamp(of: descriptor)
     }
 
-    func keepCopy(of text: StillText, at date: Date) throws -> String {
+    func keepCopy(of text: StillText, at date: Date) throws -> URL {
         let stamp = date.formatted(.verbatim("\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits)-\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))\(minute: .twoDigits)\(second: .twoDigits)", locale: Locale(identifier: "en_US_POSIX"), timeZone: .current, calendar: Calendar(identifier: .gregorian)))
-        let copy = "\(stamp)-\(name)"
+        let copy = conflictsFolder.appendingPathComponent("\(stamp)-\(name)")
         try FileManager.default.createDirectory(at: conflictsFolder, withIntermediateDirectories: true)
-        try Data((text.words as String).utf8).write(to: conflictsFolder.appendingPathComponent(copy))
+        try Data((text.words as String).utf8).write(to: copy)
         let kept = try FileManager.default.contentsOfDirectory(atPath: conflictsFolder.path).filter { !$0.hasPrefix(".") }.sorted()
         for old in kept.dropLast(Self.copies) { try? FileManager.default.removeItem(at: conflictsFolder.appendingPathComponent(old)) }
         return copy

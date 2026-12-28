@@ -11,7 +11,7 @@ public final class TextFile {
 
     enum Event: Equatable, Sendable {
         case saved, changed
-        case conflict(copy: String)
+        case conflict(copy: URL)
         case failed(String)
     }
 

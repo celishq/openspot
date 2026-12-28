@@ -46,7 +46,9 @@ final class FileFieldTests: PanelCase {
 
         let names = { (folder: URL) in ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasSuffix(".md") } }
         XCTAssertEqual(names(copies).count, 14)
-        XCTAssertEqual(names(copies.appendingPathComponent("conflicts")).count, 1)
+        XCTAssertEqual(names(try data.appendingPathComponent("conflicts")).count, 1)
+        guard case .url(let kept)? = host.toasts.last?.note.fix else { return XCTFail("No way to the other version") }
+        XCTAssertEqual(try String(contentsOf: kept, encoding: .utf8), "theirs")
     }
 
     func testAFileOutsideWhatTheSpotMayWriteStaysShut() async throws {

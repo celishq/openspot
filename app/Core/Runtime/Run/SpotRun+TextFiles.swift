@@ -13,7 +13,7 @@ extension SpotRun {
         let fence = spot.fence(in: runs.settings).map { SpotFence($0, of: spot, in: runs.environment) }
         let url = URL(fileURLWithPath: path).standardizedFileURL
         let data = ScriptProcess.dataFolder(base: runs.environment, dataName: spot.dataName)
-        return TextFilePlace(url: url, conflictsFolder: data.appendingPathComponent("copies/conflicts", isDirectory: true)) {
+        return TextFilePlace(url: url, conflictsFolder: data.appendingPathComponent("conflicts", isDirectory: true)) {
             let real = URL(fileURLWithPath: Sandbox.real(url.path))
             guard let fence else { return real.path }
             return fence.allows(reading: real) && fence.allows(writing: real) ? real.path : nil
@@ -30,7 +30,7 @@ extension SpotRun {
             if let older = running(key) { stop(older) }
             act(Message(action, inputs: inputs + [value]), key: key, as: Act(generation: panel?.generation, keeping: id, showsAfter: showsSheet))
         case .changed: if showsSheet { show(need: .change) }
-        case .conflict(let copy): onReport(.toast(ToastNote(words: "\(place.name) also changed elsewhere. That version is kept as \(copy).", kind: .failure)))
+        case .conflict(let copy): onReport(.toast(ToastNote(words: "\(place.name) also changed elsewhere. That version is kept as \(copy.lastPathComponent).", kind: .failure, fix: .url(copy))))
         case .failed(let words): onReport(.toast(.failure(words)))
         }
     }
