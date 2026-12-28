@@ -74,15 +74,13 @@ export class JobRecords extends DurableObject<Env> {
     return job && this.write({ ...job, state: 'waiting', approval, shown, due, round: job.round + 1, judge: undefined, reason: undefined, changed: Date.now() })
   }
 
-  /** Takes a person's answer to the job `id`, once; or says why it doesn't count. */
+  /** Takes to the job `id`, once, an answer that its `Approval` lets a person give; or says why it comes too late. */
   async judge(id: string, { by, says, round, reason }: Answer, now = Date.now()): Promise<{ job: Job } | Refused> {
     const job = this.read(id)
     if (!job) return refusal('This request is gone.')
     if (job.state !== 'waiting') return refusal(job.judge ? `${job.judge} answered this request already.` : 'This request waits for no answer.')
     if (job.round !== round) return refusal('This request changed. Look at it again.')
     if (job.due !== undefined && now >= job.due) return refusal('This request expired.')
-    if (says === 'withdraw' && by !== job.asker) return refusal(`Only ${job.asker} can withdraw this request.`)
-    if (says !== 'withdraw' && by === job.asker) return refusal("You can't answer your own request.")
     const state = { approve: 'running', reject: 'rejected', withdraw: 'withdrawn' } as const
     return { job: this.write({ ...job, state: state[says], judge: by, reason, changed: now }) }
   }

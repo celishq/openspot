@@ -1,5 +1,5 @@
 import { type Block, id, labelOf, value } from '../frame/blocks.ts'
-import { icon } from '../frame/html/draw.ts'
+import { icon } from '../frame/html/words.ts'
 import { escaped } from '../frame/html/escaped.ts'
 import { form, sheet } from '../frame/html/sheet.ts'
 import { readFrame } from '../frame/tree.ts'

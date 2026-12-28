@@ -1,7 +1,8 @@
 import { type Block, id, value, values } from '../blocks.ts'
-import { attrs, fieldLook, icon, MAC_WORDS } from './draw.ts'
 import { escaped } from './escaped.ts'
+import { fieldLook } from './field.ts'
 import { colourOf } from './number.ts'
+import { icon, MAC_WORDS } from './words.ts'
 
 /** One choice of a field: what the field takes when it's chosen, its words and its colour. */
 export interface Option {
@@ -74,5 +75,10 @@ export function fills(block: Block): boolean {
   return !['bool', 'tick', 'slider'].includes(look) && value(block, 'type') !== 'bool' && !(value(block, 'type') === 'choice' && look === 'choice')
 }
 
-/** A button of a sheet or a form with `label` as its words, filled in a tone or plain. */
-export const wide = (label: string, more: string, classes: string[] = [], css: string[] = []) => `<button type="button"${more}${attrs(['w-button', ...classes], css)}>${label}</button>`
+/** A field that a person can change, with its title over it or beside it. */
+export function liveField(block: Block): string {
+  const title = value(block, 'title')
+  const words = title ? `<span class="${fills(block) ? 'w-label' : 'f-title f-truncate'}">${escaped(title)}</span>` : ''
+  if (fills(block)) return `<label class="w-field">${words}${control(block)}</label>`
+  return `<label class="f-line">${icon(value(block, 'icon'), 'f-icon f-secondary f-symbol')}${words}<span class="f-grow"></span>${control(block)}</label>`
+}

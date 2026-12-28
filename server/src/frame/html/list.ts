@@ -1,8 +1,9 @@
 import { type Block, id, value } from '../blocks.ts'
 import type { Row } from '../tree.ts'
-import { attrs, icon, toneColour, trend } from './draw.ts'
+import { attrs } from './css.ts'
 import { escaped } from './escaped.ts'
-import { reading } from './number.ts'
+import { reading, trend } from './number.ts'
+import { icon, toneColour } from './words.ts'
 
 /** A list that a person uses: what they search it for, the menu of each item, and its columns when it's a grid. */
 export interface LiveList {

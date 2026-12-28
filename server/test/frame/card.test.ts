@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { card } from '../../src/frame/html/draw.ts'
+import { card } from '../../src/frame/html/card.ts'
 import { readFrame } from '../../src/frame/tree.ts'
 
 describe('a tick', () => {

@@ -6,7 +6,7 @@ import { Call } from './spots/call.ts'
 import type { Config } from './config.ts'
 import { errorOf, fieldsOf, frameOf } from './frame/lines.ts'
 import type { Env } from './env.ts'
-import { Desk } from './jobs/desk.ts'
+import { SpotJobs } from './jobs/spot-jobs.ts'
 import { SpotServer } from './spot-server.ts'
 import type { Served } from './spots/spot.ts'
 import { pageAt } from './page/files.ts'
@@ -75,7 +75,7 @@ export function server(config: Config, served: Record<string, Served>) {
     const call = new Call(at, caller, request.headers.get('cf-connecting-ip') ?? 'unknown')
     try {
       const input = spot.inputs(word, fields)
-      const ofJob = spot.jobs.length ? await new Desk(at, caller, spot).answer(word, input) : undefined
+      const ofJob = spot.jobs.length ? await new SpotJobs(at, caller, spot).answer(word, input) : undefined
       return text(frameOf(ofJob ?? await call.run(spot, word, input, { id: signed ?? crypto.randomUUID(), fields })))
     } catch (error) {
       const why = refusalOf(error)

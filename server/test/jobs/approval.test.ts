@@ -40,7 +40,7 @@ describe('a refund of $80, which another person approves', () => {
   it("can't be approved by the person who asked, nor by one whose role doesn't name the approval, nor unseen", async () => {
     const id = await ask('ch_own')
     expect(await page(id, alice)).not.toContain('data.answer=approve')
-    expect(await answer(id, alice, 'approve')).toEqual([403, JSON.stringify({ error: "You can't answer this request." })])
+    expect(await answer(id, alice, 'approve')).toEqual([403, JSON.stringify({ error: "You can't answer your own request." })])
     expect((await answer(id, bob, 'approve'))[0]).toBe(404)
     expect((await page(id, bob))).toContain('This request is gone.')
     const own = await ask('ch_manager', maria)

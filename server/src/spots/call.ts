@@ -4,7 +4,7 @@ import type { Field } from '../frame/lines.ts'
 import type { Entry } from '../log.ts'
 import type { SpotServer } from '../spot-server.ts'
 import { CallSettings } from './settings.ts'
-import { Desk } from '../jobs/desk.ts'
+import { SpotJobs } from '../jobs/spot-jobs.ts'
 import type { AppEnv, Spot } from './spot.ts'
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -66,8 +66,8 @@ export class Call {
   }
 
   private jobsOf(spot: Spot, action: string, next: () => Way): AppEnv['job'] {
-    const desk = new Desk(this.server, this.caller, spot)
-    return { start: (name, input, more = {}) => desk.start(name, input, { ...more, action, call: next().id }), waiting: () => desk.waiting() }
+    const jobs = new SpotJobs(this.server, this.caller, spot)
+    return { start: (name, input, more = {}) => jobs.start(name, input, { ...more, action, call: next().id }), waiting: () => jobs.waiting() }
   }
 
   /** Each action of `spot` as a function of its inputs, each call reached by the `next` way, which answers its outputs, or null when it has none. */
