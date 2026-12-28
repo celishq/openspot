@@ -1,0 +1,44 @@
+frame=
+class=gap-inner
+
+box=top
+class=grid grid-cols-2 gap-inner
+
+picture=art
+parent=top
+class=h-56
+value=/System/Library/Desktop Pictures/.thumbnails/Sequoia.heic
+
+box=side
+parent=top
+class=justify-end
+
+button=play
+parent=side
+class=h-20 bg-accent rounded-full
+icon=pause.fill
+
+text=song
+value=Night drive
+
+text=time
+class=font-detail text-secondary
+value=2:14 / 3:40
+
+field=position
+type=number
+variant=slider
+value=60
+
+box=controls
+class=flex-row justify-center gap-inner
+
+button=previous
+parent=controls
+class=bg-transparent rounded-full
+icon=backward.fill
+
+button=following
+parent=controls
+class=bg-transparent rounded-full
+icon=forward.fill

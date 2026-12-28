@@ -1,4 +1,4 @@
-import { type Block, id, value } from './blocks.ts'
+import { type Block, blocks, id, PART_WORDS, value, word } from './blocks.ts'
 import { control, fills, wide } from './controls.ts'
 import { attrs, CARD_RADIUS, controlLook, icon, isRound, line, type Live, PADDING, part, type Place, root, toneColour, toneOf, trend } from './draw.ts'
 import { escaped } from './escaped.ts'
@@ -13,9 +13,12 @@ const KEYS: Record<string, string> = { 'cmd+return': '⌘↩' }
 /** The words of the button or the item `block`: its title, or else its id. */
 export const labelOf = (block: Block) => value(block, 'title') ?? id(block).charAt(0).toUpperCase() + id(block).slice(1)
 
+/** The words of a block that the page draws, or that draw nothing. */
+const DRAWN = new Set([...PART_WORDS, 'frame', 'form', 'error', 'out', 'option', 'part', 'peek', 'end', 'call', 'link'])
+
 const keyOf = (block: Block) => {
   const key = KEYS[value(block, 'shortcut') ?? '']
-  return key ? `<kbd class="w-key">${key}</kbd>` : ''
+  return key ? `<kbd class="w-key" aria-hidden="true">${key}</kbd>` : ''
 }
 
 function button(node: Node, look: Look): string {
@@ -77,9 +80,12 @@ function list(rows: Row[], query: string, menus: (block: Block) => Block[], colu
   return `<div${attrs(['f-rows', columns ? 'w-grid' : ''], columns ? [`grid-template-columns:repeat(${columns},minmax(0,1fr))`] : [])} role="list">${drawn.join('')}</div>`
 }
 
+/** The kinds of the frame `text` that only a view of the Mac app draws. */
+const viewsOf = (text: string) => blocks(text).map(word).filter((kind) => !DRAWN.has(kind) && !kind.startsWith('out.'))
+
 /** The frame `text` drawn as a sheet of a web page, its list less the items that `query` doesn't find. */
 export function sheet(text: string, query = ''): string {
-  const tree = readFrame(text)
+  const tree = readFrame(text, viewsOf(text))
   const menu = menuOf(text)
   const rows = (of: Tree, columns?: number) => list(of.rows, query.trim(), menu.ofItem, columns)
   const live: Live = { button, field, rows: (of, look) => rows(of, look.arrangement === 'grid' ? look.columns ?? 1 : undefined) }
@@ -101,5 +107,5 @@ export function form(text: string, typed: Record<string, string[]> = {}, error?:
     return `<label class="w-field${beside}" data-key="${escaped(name)}"><span class="w-label">${escaped(labelOf(block))}</span>${control(block, typed[name])}</label>`
   })
   const words = parts.filter((node) => node.kind === 'text').map(({ block }) => `<p class="f-secondary">${escaped(value(block, 'value') ?? '')}</p>`)
-  return `<form class="w-form" data-form="${escaped(id(head))}" novalidate>${words.join('')}${fields.join('')}${error ? `<p class="w-error" role="alert">${escaped(error)}</p>` : ''}<button type="submit" class="w-button f-strong"><span class="f-title">${escaped(save ? labelOf(save.block) : 'Save')}</span><kbd class="w-key">⌘↩</kbd></button></form>`
+  return `<form class="w-form" data-form="${escaped(id(head))}" novalidate>${words.join('')}${fields.join('')}${error ? `<p class="w-error" role="alert">${escaped(error)}</p>` : ''}<button type="submit" class="w-button f-strong"><span class="f-title">${escaped(save ? labelOf(save.block) : 'Save')}</span><kbd class="w-key" aria-hidden="true">⌘↩</kbd></button></form>`
 }

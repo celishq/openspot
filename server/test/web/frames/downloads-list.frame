@@ -1,0 +1,40 @@
+item=Invoice-1042.pdf
+title=Invoice-1042.pdf
+detail=Dec  4
+icon=doc
+data.path=/Users/you/Downloads/Invoice-1042.pdf
+
+item=Screenshot 2026-12-03 at 18.22.41.png
+title=Screenshot 2026-12-03 at 18.22.41.png
+detail=Dec  3
+icon=doc
+data.path=/Users/you/Downloads/Screenshot 2026-12-03 at 18.22.41.png
+
+item=Quarterly Report.pdf
+title=Quarterly Report.pdf
+detail=Nov 29
+icon=doc
+data.path=/Users/you/Downloads/Quarterly Report.pdf
+
+item=openspot-1.4.2.dmg
+title=openspot-1.4.2.dmg
+detail=Nov 27
+icon=doc
+data.path=/Users/you/Downloads/openspot-1.4.2.dmg
+
+item=Flight to Lisbon.pdf
+title=Flight to Lisbon.pdf
+detail=Nov 21
+icon=doc
+data.path=/Users/you/Downloads/Flight to Lisbon.pdf
+
+button=reveal
+title=Show in Finder
+icon=folder
+shortcut=cmd+o
+
+button=trash
+title=Move to Trash
+icon=trash
+shortcut=cmd+backspace
+close=false

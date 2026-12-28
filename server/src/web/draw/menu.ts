@@ -7,7 +7,7 @@ export interface Menu {
   ofSpot: Block[]
 }
 
-/** The menus of the frame `text`. A button that stands in a layout is in none, since it shows there. */
+/** The menus of the frame `text`, with the buttons inside a button in its place. A button that stands in a layout is in none, since it shows there. */
 export function menuOf(text: string): Menu {
   const read = patched(grouped(blocks(text)))
   const { written, rows } = readFrame(text)
@@ -18,8 +18,12 @@ export function menuOf(text: string): Menu {
   const acts = buttons.filter((block) => value(block, 'scope') !== undefined || isIn(block, 'items', 'item', 'peek') || !written)
   const onSpot = acts.filter((block) => value(block, 'scope') === 'spot' || (value(block, 'scope') === undefined && !isIn(block, 'items', 'item', 'peek') && !rows.some((row) => word(row.block) === 'item')))
   const onItem = acts.filter((block) => !onSpot.includes(block))
+  const opened = (block: Block): Block[] => {
+    const inside = read.filter((each) => word(each) === 'button' && parentOf(each) === id(block))
+    return inside.length ? inside : [block]
+  }
   return {
-    ofSpot: onSpot,
-    ofItem: (item) => onItem.filter((block) => !values(item, 'hides').includes(id(block)) && (!isIn(block, 'item') || parentOf(block) === id(item))),
+    ofSpot: onSpot.flatMap(opened),
+    ofItem: (item) => onItem.filter((block) => !values(item, 'hides').includes(id(block)) && (!isIn(block, 'item') || parentOf(block) === id(item))).flatMap(opened),
   }
 }

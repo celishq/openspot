@@ -1,5 +1,5 @@
 import { type Block, id, value, values } from './blocks.ts'
-import { attrs, fieldLook, icon } from './draw.ts'
+import { attrs, fieldLook, icon, MAC_WORDS } from './draw.ts'
 import { escaped } from './escaped.ts'
 import { colourOf } from './number.ts'
 
@@ -23,9 +23,6 @@ const KEYBOARDS: Record<string, string> = { number: 'decimal', duration: 'decima
 
 /** The types of field that only the Mac app can fill in. */
 const MAC_ONLY = new Set(['file', '[file]', 'shortcut', 'hotkey', 'attachment'])
-
-/** The words that say a part works only in the Mac app. */
-export const MAC_WORDS = 'Needs the Mac app'
 
 const flag = (name: string, on: boolean) => (on ? ` ${name}` : '')
 

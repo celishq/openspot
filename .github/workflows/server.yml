@@ -3,7 +3,7 @@ name: Server
 
 on:
   pull_request:
-    paths: ["server/**", "scripts/check-server.sh", "examples/cities.spot/**", "app/Tests/Vectors/**", ".github/workflows/server.yml"]
+    paths: ["server/**", "scripts/check-server.sh", "examples/cities.spot/**", "app/Tests/Vectors/**", "app/Frames/**", "docs/images/*.frame", ".github/workflows/server.yml"]
   push:
     branches: [main]
     paths: ["server/**"]
@@ -26,4 +26,8 @@ jobs:
       - run: npm ci --ignore-scripts
         working-directory: server
       - run: npm run verify
+        working-directory: server
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: server
+      - run: npm run browser
         working-directory: server

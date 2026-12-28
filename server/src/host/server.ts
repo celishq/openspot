@@ -9,6 +9,7 @@ import { Log } from './log.ts'
 import type { Env } from './env.ts'
 import { refusalOf } from './refusal.ts'
 import { type Handlers, Spot, type SpotFacts } from './spots/spot.ts'
+import { pageAt } from './page.ts'
 
 const BODY_LIMIT = 65_536
 
@@ -27,7 +28,7 @@ async function isNewest({ account }: Signer, env: Env): Promise<boolean> {
  * 64 KB, and the frame's lines as the answer. `GET /spots` lists the spots as items, and `GET /spots/<id>/spot.toml` gives the `spot.toml`
  * of one. A spot that no role of the caller names answers 404, as if it weren't there, and a word of one they see, 403. A signature that
  * doesn't hold answers 401, except for what is open to anyone. An error with a numeric `status` that a spot throws answers that status.
- * A call under `/channels` goes to the web door of the channels.
+ * A call under `/channels` goes to the web door of the channels, and `GET /` gives the page that runs the spots in a browser.
  */
 export function server(config: Config, served: Record<string, SpotFacts & { handlers: Handlers }>) {
   const access = new Access(config)
@@ -52,6 +53,8 @@ export function server(config: Config, served: Record<string, SpotFacts & { hand
 
   async function answer(request: Request, env: Env, wait: (work: Promise<unknown>) => void): Promise<Response> {
     const { pathname } = new URL(request.url)
+    const page = request.method === 'GET' ? pageAt(pathname) : undefined
+    if (page) return page
     const [, area, ...parts] = pathname.split('/')
     if (area === 'channels') return channels(request, env, parts.filter(Boolean))
     const text = (body: string) => new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8' } })

@@ -7,4 +7,5 @@ payments = { spot = "stripe" }
 
 [actions.refund]
 title = "Refund"
-inputs.order = { type = "text", required = true }
+inputs.order = "text"
+inputs.amount = "number"

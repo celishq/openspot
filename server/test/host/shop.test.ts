@@ -65,7 +65,7 @@ describe('a server of Support, which binds Stripe', () => {
   })
 
   it('tells a spot who called and their roles', async () => {
-    expect(await run('support', 'arg=show\n', victor)).toEqual([200, 'item=hello\ntitle=Hello victor\ndetail=viewer\n'])
+    expect(await run('support', 'arg=show\n', victor)).toEqual([200, 'item=hello\ntitle=Hello victor\ndetail=viewer\nselectable=false\n\nitem=refund\ntitle=Refund an order\nicon=creditcard\naction=refund\n'])
   })
 
   it('lends no one an action that no role of theirs names, though Support calls it', async () => {

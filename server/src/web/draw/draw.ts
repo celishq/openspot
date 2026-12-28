@@ -402,6 +402,13 @@ function rows(given: Row[]): string {
 /** The natural height of a part whose content fills the room it gets, such as a number or a picture. */
 const natural: Record<string, number> = { number: LIST_ROW, series: LIST_ROW, picture: CELL, items: LIST_ROW, icon: 24 }
 
+/** The words that say a part works only in the Mac app. */
+export const MAC_WORDS = 'Needs the Mac app'
+
+/** The heading of a guide and the line under it. */
+const guideHead = (block: Block) =>
+  [['title', 'f-font-heading'], ['detail', 'f-secondary']].map(([key, face]) => (value(block, key) ? `<p class="${face}">${escaped(value(block, key)!)}</p>` : '')).join('')
+
 /** The mark by which a page finds the part again when the frame changes; a still picture needs none. */
 const keyed = (node: Node, place: Place) => (place.live ? ` data-key="${escaped(node.id)}"` : '')
 
@@ -411,7 +418,7 @@ export function part(tree: Tree, node: Node, place: Place, parent: Look['arrange
   if (look.hidden) return ''
   const colour = colourOf(value(node.block, 'color')?.split(',')[0]) ?? place.colour
   const here = { ...place, colour }
-  const drawn = isFilled(node, look) ? { ...look, fill: undefined, corner: undefined } : look
+  const drawn = isFilled(node, look) || (place.live && node.kind === 'button' && !node.children.length) ? { ...look, fill: undefined, corner: undefined } : look
   const css = [...placed(look, parent, grows(node, look)), ...own(drawn, here)]
   const classes = ['f-part', `f-kind-${node.kind}`, ...words(look)]
   const fixed = look.height && typeof look.height === 'object' && 'steps' in look.height ? look.height.steps * 4 : undefined
@@ -420,8 +427,11 @@ export function part(tree: Tree, node: Node, place: Place, parent: Look['arrange
     css.push(...arranged(look), 'position:relative', past ? `margin-inline:-${px(past)}` : '')
     const children = tree.stack === node.id ? node.children.filter((key) => tree.nodes.get(key)!.kind === 'box').slice(0, 1) : node.children
     const inside = children.map((key) => part(tree, tree.nodes.get(key)!, here, look.arrangement ?? 'column')).join('')
+    const isGuide = place.live !== undefined && value(node.block, 'role') === 'guide'
+    const head = isGuide ? guideHead(node.block) : ''
+    if (isGuide) classes.push('w-guide')
     const pressed = place.live && (node.kind === 'button' || value(node.block, 'selectable') === 'true')
-    return pressed ? `<button type="button"${keyed(node, place)} data-press="${escaped(node.id)}"${attrs(classes, css)}>${inside}</button>` : `<div${keyed(node, place)}${attrs(classes, css)}>${inside}</div>`
+    return pressed ? `<button type="button"${keyed(node, place)} data-press="${escaped(node.id)}"${attrs(classes, css)}>${inside}</button>` : `<div${keyed(node, place)}${attrs(classes, css)}>${head}${inside}</div>`
   }
   if (natural[node.kind] !== undefined && parent !== 'grid' && !look.height && !grows(node, look) && !look.square) {
     css.push(`height:${px(natural[node.kind])}`)
@@ -462,7 +472,7 @@ export function part(tree: Tree, node: Node, place: Place, parent: Look['arrange
       content = place.live?.rows(tree, look) ?? rows(tree.rows)
       break
     default:
-      content = ''
+      content = place.live ? `<span class="f-detail">${MAC_WORDS}</span>` : ''
       classes.push('f-view')
   }
   const isPressed = place.live && value(node.block, 'selectable') === 'true'

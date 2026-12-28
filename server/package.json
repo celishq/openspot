@@ -1,6 +1,6 @@
 {
   "name": "openspot-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Runs the spots of a team on Cloudflare, for the Openspot app",
   "license": "MIT",
   "repository": {
@@ -36,19 +36,24 @@
       "default": "./dist/nostr/*.js"
     },
     "./draw/frame.css": "./dist/web/draw/frame.css",
-    "./draw/*": { "types": "./dist/web/draw/*.d.ts", "default": "./dist/web/draw/*.js" },
+    "./draw/*": {
+      "types": "./dist/web/draw/*.d.ts",
+      "default": "./dist/web/draw/*.js"
+    },
     "./frame/*": {
       "types": "./dist/frame/*.d.ts",
       "default": "./dist/frame/*.js"
     }
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/web/draw/frame.css dist/web/draw/",
+    "build": "rm -rf dist && npm run page && tsc -p tsconfig.build.json && cp src/web/draw/frame.css dist/web/draw/",
     "prepack": "npm run build",
-    "typecheck": "tsc --noEmit",
+    "page": "node scripts/page.ts",
+    "typecheck": "npm run page && tsc --noEmit && tsc --noEmit -p src/web/page",
     "icons": "node scripts/lucide.ts",
     "lint": "biome lint",
-    "test": "vitest run",
+    "test": "npm run page && vitest run",
+    "browser": "npm run page && vitest run --config vitest.browser.config.ts",
     "verify": "npm run typecheck && npm run lint && npm test && npm run build"
   },
   "dependencies": {
@@ -64,6 +69,7 @@
     "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",
     "lucide-static": "^1.96.0",
+    "playwright": "^1.66.0",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12",
     "wrangler": "^4.119.0"

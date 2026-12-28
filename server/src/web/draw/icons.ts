@@ -5,7 +5,7 @@ const SYMBOLS: Record<string, string> = {
   'airpodpro.left': 'headphones', 'airpodpro.right': 'headphones', airpods: 'headphones',
   'airpodspro.chargingcase.wireless': 'headphones', 'arrow.clockwise': 'rotate-cw', 'arrow.triangle.branch': 'git-branch',
   'arrow.up.arrow.down': 'arrow-up-down', 'battery.75': 'battery-medium', book: 'book', 'briefcase.fill': 'briefcase',
-  calendar: 'calendar', 'calendar.badge.clock': 'calendar-clock', checkmark: 'check', 'checkmark.circle.fill': 'circle-check', circle: 'circle', 'clock.fill': 'clock',
+  calendar: 'calendar', 'calendar.badge.clock': 'calendar-clock', checkmark: 'check', 'checkmark.circle.fill': 'circle-check', 'checkmark.circle': 'circle-check', circle: 'circle', 'clock.fill': 'clock',
   'cup.and.saucer.fill': 'coffee', display: 'monitor', 'dot.radiowaves.up.forward': 'radio-tower', 'equal.square': 'square-equal',
   eyedropper: 'pipette', folder: 'folder', 'gauge.with.dots.needle.33percent': 'gauge', gift: 'gift', hammer: 'hammer',
   headphones: 'headphones', hourglass: 'hourglass', iphone: 'smartphone', laptopcomputer: 'laptop', 'list.bullet.rectangle': 'list',
