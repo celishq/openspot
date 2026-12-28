@@ -32,7 +32,7 @@ final class PagePartsTests: XCTestCase {
     }
 
     func testThePartsOfAPageStandInTheOrderOfAPersonsQuestions() {
-        XCTAssertEqual(SpotSettings.Part.allCases.map(\.title), ["Settings", "Where It Shows", "Search", "Shortcuts", "Hidden from Search", "Permissions"])
+        XCTAssertEqual(SpotSettings.Part.allCases.map(\.title), ["Settings", "Notifications", "Where It Shows", "Search", "Shortcuts", "Hidden from Search", "Permissions"])
     }
 
     func testThePagesOfTheAppGroupTheirRowsByTitleWithTheUntitledFirst() {

@@ -219,6 +219,7 @@ public struct Spot: Equatable, Sendable {
             shipsOff: self.isBuiltIn ? nil : self.shipsOff,
             startsInMenuBar: self.startsInMenuBar,
             takesAlias: self.isFound,
+            takesSound: self.takesSound,
             folder: self.folder
         )
         return spot

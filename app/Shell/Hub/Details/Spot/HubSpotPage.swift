@@ -27,6 +27,7 @@ struct HubSpotPage: SettingsPageView {
     private func rows(of part: SpotSettings.Part) -> some View {
         switch part {
         case .own: own
+        case .notifications: notifications
         case .places: places
         case .search: search
         case .shortcuts: shortcuts

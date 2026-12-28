@@ -12,6 +12,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
     public let kind: ToastKind
     public let fix: Fix?
     public let lasts: TimeInterval?
+    let sound: SoundAsk?
     private let source: Source?
 
     public init(words: String, kind: ToastKind = .confirm, fix: Fix? = nil, id: String? = nil) {
@@ -23,6 +24,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         action = nil
         item = nil
         lasts = nil
+        sound = nil
         source = nil
     }
 
@@ -38,8 +40,8 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         self.init(words: words)
     }
 
-    init(_ source: Source) throws {
-        var blocks = source.notice.view.map { source.pictures.admitted(TextBlock.blocks(in: $0)) } ?? []
+    init(_ source: Source, sound: SoundAsk? = nil) throws {
+        var blocks = source.view.map { source.pictures.admitted(TextBlock.blocks(in: $0)) } ?? []
         var given: [TextBlock.Field] = []
         if let first = blocks.first, let key = first.fields.first?.key, RootKey.answers.contains(key) {
             guard key == RootKey.frame.rawValue else { throw SpotError.fault("A notification draws a frame, so its first block starts with `frame=`, not `\(key)=`.") }
@@ -49,7 +51,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
             given = Array(first.fields.dropFirst())
             blocks.removeFirst()
         }
-        let flags: [(String, String?)] = [("title", source.notice.title), ("detail", source.notice.detail), ("icon", source.notice.icon.flatMap(source.pictures.admits))]
+        let flags: [(String, String?)] = [("title", source.title), ("detail", source.detail), ("icon", source.icon.flatMap(source.pictures.admits))]
         for (key, value) in flags {
             guard let value else { continue }
             given.removeAll { $0.key == key }
@@ -64,7 +66,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         if let fault = tree?.faults.first { throw SpotError.fault("A notification \(fault).") }
         let title = head.value("title") ?? ""
         guard tree != nil || !title.isEmpty else { throw SpotError.fault("A notification needs words to show, or a `--view` to draw.") }
-        id = source.notice.id.flatMap { $0.isEmpty ? nil : $0 }
+        id = source.id.flatMap { $0.isEmpty ? nil : $0 }
         self.words = title
         let detail = head.value("detail").flatMap { $0.isEmpty ? nil : $0 }
         face = tree.map(Face.view) ?? .message(ToastLines(title, detail: detail), icon: Icon(text: head.value("icon")))
@@ -74,7 +76,8 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         guard !source.isWork || !source.isFailure else { throw SpotError.fault("A notification is `--work` or a `--failure`, so give one of them.") }
         kind = source.isWork ? .work : source.isFailure ? .failure : .confirm
         fix = nil
-        lasts = try source.notice.lasts()
+        lasts = try Timeout.seconds(source.timeout)
+        self.sound = sound
         self.source = source
     }
 
@@ -86,6 +89,6 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
 
     func hiding(_ values: FieldValues) -> ToastNote {
         guard let source else { return ToastNote(words: values.hiding(words), kind: kind, fix: fix) }
-        return (try? ToastNote(source.hiding(values))) ?? self
+        return (try? ToastNote(source.hiding(values), sound: sound)) ?? self
     }
 }

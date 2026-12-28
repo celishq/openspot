@@ -137,7 +137,7 @@ openspot notify --remove upload
 
 ### notify
 
-`openspot notify [--work] [--failure] [--action <name>] [--item <id>] [--detail <words>] [--icon <icon>] [--view <blocks>] [--id <id>] [--timeout <time>] [--title <words>] <title>...`
+`openspot notify [--work] [--failure] [--action <name>] [--item <id>] [--detail <words>] [--icon <icon>] [--view <blocks>] [--id <id>] [--timeout <time>] [--sound <sound>] [--title <words>] <title>...`
 
 | Flag               | Is                                                                                                           |
 | ------------------ | ------------------------------------------------------------------------------------------------------------ |
@@ -151,8 +151,12 @@ openspot notify --remove upload
 | `--title <words>`  | The title, in place of the words at the end.                                                                 |
 | `--view <blocks>`  | [Blocks](blocks.md) to draw in place of the words.                                                           |
 | `--timeout <time>` | How long it stays, such as `90s` or `10m`: 5 seconds by default, and 24 hours at most.                       |
+| `--sound <sound>`  | The sound it plays: `default`, a macOS sound, such as `Basso`, or an audio file of your spot. Without it, it's silent. |
 
 - Put the flags before the words.
+- `--sound` needs `sound = {}` under [`[settings]`](spot-toml.md#settings). `default` is the sound people chose in Settings. A sound
+  you name plays in its place, but never over what they chose for your spot, and never when their Sound is None.
+- The sound ends when the notification leaves. One that repeats stops after 5 minutes.
 - A run that fails shows the same warning sign as `--failure`.
 
 </details>

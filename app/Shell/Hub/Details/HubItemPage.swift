@@ -54,6 +54,7 @@ struct HubItemPage: View {
         case .top(.account): SettingsAccountPage(model: model, step: $step)
         case .top(.general): SettingsGeneralPage(model: model)
         case .top(.look): SettingsLookPage(model: model, wish: $wish)
+        case .top(.notifications): SettingsNotificationsPage(model: model)
         case .top(.keyboard): SettingsKeyboardPage(model: model)
         case .top(.contextMenu): SettingsContextMenuPage(model: model)
         case .top(.channels): SettingsChannelsPage(model: model)

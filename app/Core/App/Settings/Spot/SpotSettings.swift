@@ -3,6 +3,7 @@ import Foundation
 public struct SpotSettings: Equatable, Sendable {
     public enum Part: String, CaseIterable, Sendable {
         case own = "Settings"
+        case notifications = "Notifications"
         case places = "Where It Shows"
         case search = "Search"
         case shortcuts = "Shortcuts"
@@ -16,6 +17,7 @@ public struct SpotSettings: Equatable, Sendable {
 
     public let use: SettingRow?
     public let own: [SettingGroup]
+    public let notifications: [SettingRow]
     public let places: [SettingRow]
     public let search: [SettingRow]
     public let alias: SettingRow?
@@ -28,6 +30,7 @@ public struct SpotSettings: Equatable, Sendable {
         let keys = rows.filter { $0.group == .shortcut }
         use = rows.first { $0.group == .use }
         own = Self.groups(of: rows.filter { $0.group == .own })
+        notifications = rows.filter { $0.group == .notifications }
         places = rows.filter { $0.place?.isOfSearch == false }
         search = rows.filter { $0.place?.isOfSearch == true }
         alias = rows.first { $0.group == .alias }

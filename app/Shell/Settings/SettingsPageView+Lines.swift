@@ -75,13 +75,14 @@ extension SettingsPageView {
         HStack(spacing: SpotTokens.pageValueGap) {
             rowTile(row)
             described(row)
-                .frame(minWidth: row.isSegmented ? SpotTokens.pageTitleMinWidth : nil, alignment: .leading)
+                .fixedSize(horizontal: row.isSegmented && row.followsApp, vertical: false)
+                .frame(minWidth: row.isSegmented && !row.followsApp ? SpotTokens.pageTitleMinWidth : nil, alignment: .leading)
             Spacer(minLength: SpotTokens.pageValueGap)
             if book.value(of: row) == .unread {
                 SettingsWaitMark()
             } else {
                 value(of: row)
-                    .layoutPriority(1)
+                    .layoutPriority(row.kind == .sound ? 0 : 1)
             }
         }
     }
@@ -95,9 +96,11 @@ extension SettingsPageView {
             switchToggle("", isOn: Binding(get: { book.value(of: row).isOn }, set: { isOn in act { await $0.set(row, on: isOn) } }))
         case .field, .text:
             SettingTextField(row: row, book: book, isBoxed: false)
+        case .sound:
+            SettingsSoundField(row: row, book: book)
         case .choice where row.isSegmented:
             ViewThatFits(in: .horizontal) {
-                SpotSegments(row.title, selection: choice(row), choices: row.choices)
+                SpotSegments(row.title, selection: choice(row), options: row.segments)
                 menu(row)
             }
         case .choice where !row.choices.isEmpty:
@@ -115,16 +118,18 @@ extension SettingsPageView {
 
     private func menu(_ row: SettingRow) -> some View {
         Picker("", selection: choice(row)) {
-            if book.value(of: row) == .unset { Text(SettingValue.unset.word).tag("") }
+            if row.followsApp {
+                SettingsDefaultChoice(row: row)
+            } else if book.value(of: row) == .unset { Text(SettingValue.unset.word).tag("") }
             ForEach(row.choices, id: \.self) { Text($0).tag($0) }
         }
         .labelsHidden()
         .pickerStyle(.menu)
-        .fixedSize()
+        .fixedSize(horizontal: !row.followsApp, vertical: true)
     }
 
     private func choice(_ row: SettingRow) -> Binding<String> {
-        Binding(get: { book.value(of: row).text }, set: { value in act { await $0.set(row, to: value) } })
+        Binding(get: { row.followsApp ? book.chosen(row) ?? "" : book.value(of: row).text }, set: { value in act { await $0.choose(value, for: row) } })
     }
 
     func keyLine(_ row: SettingRow, isOutOfSpot: Bool = false, isAmongRemovable: Bool = false) -> some View {

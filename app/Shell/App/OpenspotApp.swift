@@ -69,6 +69,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         toast = ToastPanel.make(toasts: model.toasts)
+        model.toasts.voice = { PlayedChime($0).stop }
         let theme = ThemeFolder.standard(environment: model.files.environment, builtIn: mac.mac.theme).read()
         model.take(theme)
         appearanceWatch = NSApp.observe(\.effectiveAppearance, options: [.initial, .new]) { [weak self] app, _ in

@@ -369,6 +369,9 @@ A setting with neither a value nor a `default` sends no line. Its type decides i
 as `float = { default = "option+cmd+v" }`, which the float gets when people turn your spot on, unless Openspot,
 another spot or macOS already uses it.
 
+`sound = {}` is no setting either. It says that your spot sends [notifications with a sound](commands-show.md#notify), so its
+Settings let people choose that sound and whether it repeats.
+
 ### `[item]`: the rows your spot gives
 
 An `[item]` setting is a section with its `title`, its `description`, and a row for each item that the action of its name

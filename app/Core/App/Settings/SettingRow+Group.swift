@@ -5,6 +5,7 @@ extension SettingRow {
         case use
         case own
         case reach
+        case notifications
         case place(SpotPlace)
         case alias
         case action

@@ -2,7 +2,7 @@ import Foundation
 
 public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     public enum Kind: String, Encodable, Sendable {
-        case key, field, toggle, choice, secret, text, file, files, list, form, items, channels
+        case key, field, toggle, choice, secret, text, file, files, list, form, items, channels, sound
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -46,6 +46,14 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
 
     var showsItsDefault: Bool {
         isPanelShortcut || group == .use || place != nil
+    }
+
+    public var defaultWord: String {
+        "Default (\(`default`.map { kind == .sound ? Sound(text: $0)?.name ?? $0 : $0 } ?? ""))"
+    }
+
+    public var followsApp: Bool {
+        group == .notifications
     }
 
     init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil, isChangeable: Bool = false, takesTurns: Bool = false, takes: [String] = [], pictures: String? = nil, group: Group = .own, isReadOnly: Bool = false) {
@@ -97,8 +105,12 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         options ?? []
     }
 
+    public var segments: [(title: String, value: String)] {
+        (followsApp ? [(defaultWord, "")] : []) + choices.map { ($0, $0) }
+    }
+
     public var isSegmented: Bool {
-        (2...Self.segmentedChoices).contains(choices.count)
+        (2...Self.segmentedChoices).contains(segments.count)
     }
 
     public func picture(of choice: String) -> URL? {

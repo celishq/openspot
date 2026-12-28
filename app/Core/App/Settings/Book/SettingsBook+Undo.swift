@@ -76,7 +76,7 @@ extension SettingsBook {
     }
 
     private func raw(of row: SettingRow) -> String? {
-        pending[row.item] ?? rows.row(row.item)?.value ?? row.value
+        rows.row(row.item).flatMap(chosen) ?? chosen(row)
     }
 
     private func restore(_ befores: [(SettingRow, String?)]) async {

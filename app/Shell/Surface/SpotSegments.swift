@@ -18,10 +18,6 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
         _selection = selection
     }
 
-    init(_ label: String, selection: Binding<Value>, choices: [Value]) where Value == String {
-        self.init(label, selection: selection, options: choices.map { ($0, $0) })
-    }
-
     func makeNSView(context: Context) -> NSSegmentedControl {
         let control = SpotSegmentedControl(labels: titles, trackingMode: .selectOne, target: context.coordinator, action: #selector(Pick.pick(_:)))
         if #available(macOS 26.0, *) {

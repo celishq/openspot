@@ -32,6 +32,7 @@ public struct Manifest: Equatable, Sendable {
         var written: [String] = []
         var settings: [Setting] = []
         var floatKey: Trigger?
+        var takesSound = false
         var actions: [Action] = []
         var bindings: [Binding] = []
         var events: [Event] = []
@@ -150,6 +151,7 @@ public struct Manifest: Equatable, Sendable {
     public let sheet: Bool?
     public let floatAt: String?
     public let floatKey: Trigger?
+    public let takesSound: Bool
     public let triggers: Triggers
     public let authorizedHosts: [AuthorizedHost: String]
     public let listed: [SpotUse: [String: String]]
@@ -224,6 +226,7 @@ public struct Manifest: Equatable, Sendable {
         menuBar = text(Self.menuBarKey).flatMap(Bool.init)
         sheet = text(Self.sheetKey).flatMap(Bool.init)
         floatAt = text(Self.floatAtKey)
+        takesSound = script.takesSound
         floatKey = sheet == false ? nil : script.floatKey
         triggers = script.triggers
         authorizedHosts = script.authorizedHosts
@@ -320,7 +323,10 @@ public struct Manifest: Equatable, Sendable {
                     }
                     script.floatKey = key
                 }
-                script.settings += try section.keys.filter { $0 != float }.map { key in
+                let sound = AppSetting.sound.rawValue
+                let asksForSound = if case .table(let fields)? = section[sound] { fields.isEmpty } else { false }
+                if asksForSound { script.takesSound = true }
+                script.settings += try section.keys.filter { $0 != float && !(asksForSound && $0 == sound) }.map { key in
                     guard Setting.isKey(key) else { throw SpotError.fault("\(fileName): \(heading) has a key with a space: \(key).") }
                     return Setting(try Parameter(name: key, value: section[key], keys: Parameter.settingKeys, place: "\(heading) \(key)"))
                 }

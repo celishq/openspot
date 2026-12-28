@@ -25,7 +25,8 @@ To see every alert that waits, search for Alerts and press Return. To see how an
 To let a server, a CI job or a phone alert you, open the Settings of Alerts and click Add a Channel; see
 [Send anything to your Mac](send-to-your-mac.md).
 
-To see no toast for these alerts while the panel is closed, turn off Notify there.
+To see no toast for these alerts while the panel is closed, turn off Notify there. The toast plays a sound, which you choose
+under Notifications there.
 
 ## Get alerts from an agent on your Mac
 

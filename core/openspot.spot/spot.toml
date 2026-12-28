@@ -421,6 +421,9 @@ title = "Your Releases"
 icon = "checkmark.seal"
 uses = { spots = "Reads your releases in the Store and their verdicts." }
 
+[scripts.your-releases.settings]
+sound = {}
+
 [scripts.your-releases.on]
 "openspot.store.verdict" = true
 

@@ -22,11 +22,12 @@ public struct SpotRows: Equatable, Sendable {
     var shipsOff: Bool?
     var startsInMenuBar = false
     var takesAlias = false
+    var takesSound = false
     var folder: URL?
 
     private func kept(in config: Config) -> [KeptSetting] {
         config.settings.filter { value in
-            value.spot == spot && !ReservedSetting.isReserved(value.key) && Manifest.Setting.isKey(value.key) && !fields.contains { $0.id == value.key }
+            value.spot == spot && !ReservedSetting.isReserved(value.key) && !(takesSound && AppSetting.perSpot(value.key) != nil) && Manifest.Setting.isKey(value.key) && !fields.contains { $0.id == value.key }
         }
     }
 
@@ -63,7 +64,8 @@ public struct SpotRows: Equatable, Sendable {
             [SettingRow(spot: spot, name: name, key: ReservedSetting.enabled, title: "Use \(name)", value: chosenUse ?? String(!shipsOff), kind: .toggle, section: nil, icon: "power", default: String(!shipsOff), group: .use)]
         } ?? []
         let aliasRows = takesAlias ? [SettingRow(spot: spot, name: name, key: ReservedSetting.alias, title: "Alias", value: config.search.alias(of: spot)?.word, kind: .field, section: nil, icon: "character.cursor.ibeam", group: .alias)] : []
-        return enabledRows + fieldRows + keptRows + keyRows + panelRows + placeRows + aliasRows
+        let soundRows = takesSound ? AppSetting.perSpot.map { $0.row(of: spot, name: name, in: config) } : []
+        return enabledRows + fieldRows + keptRows + soundRows + keyRows + panelRows + placeRows + aliasRows
     }
 
     private func detail(of field: Manifest.Setting) -> String? {

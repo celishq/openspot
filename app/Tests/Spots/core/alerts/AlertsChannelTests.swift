@@ -303,6 +303,7 @@ final class AlertsChannelTests: PanelCase {
         model.panelWillHide()
         try send("Backup done", waits: nil)
         try await wait("the notification") { self.toasts.contains("Backup done") }
+        XCTAssertEqual(host.toasts.last?.note.sound, .standard)
 
         _ = try model.files.config.change { $0.set(setting: "notify", of: "alerts", to: "false") }
         await model.reload()

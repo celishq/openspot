@@ -369,7 +369,7 @@ function toggle(input, env) {
 }
 
 /** Shows the timers, starts one from typed words, a preset, the search or `/timer`, and pauses, extends or stops one.
- * `ring` runs when a timer ends, and its notification stays until a click. */
+ * `ring` runs when a timer ends, and its notification plays a sound and stays 10 minutes. */
 export default {
   async show(_, env) {
     return page(env)
@@ -404,7 +404,7 @@ export default {
   },
   async ring({ id, name, seconds, end }, env) {
     const isLate = Date.now() - new Date(end) > 60000
-    await env.notify(name ? `${name} is done.` : `Time’s up: ${lengthWords(seconds)}.`, { id, timeout: "24h", ...(isLate ? { detail: `It ended at ${hour(new Date(end), env)}.` } : {}) })
+    await env.notify(name ? `${name} is done.` : `Time’s up: ${lengthWords(seconds)}.`, { id, sound: "default", timeout: "10m", ...(isLate ? { detail: `It ended at ${hour(new Date(end), env)}.` } : {}) })
     return page(env)
   },
 }

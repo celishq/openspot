@@ -44,6 +44,7 @@ public final class SettingsBook {
     @ObservationIgnored private(set) var building: Task<Void, Never>?
     @ObservationIgnored private(set) var builds = 0
     @ObservationIgnored private var isAhead = false
+    @ObservationIgnored private var sample: Ring?
 
     public init() {
         chop.book = self
@@ -59,7 +60,7 @@ public final class SettingsBook {
 
     public func value(of row: SettingRow) -> SettingValue {
         if pending[row.item] == nil, row.spot == ReservedSetting.appSpot, row.value == SettingRow.unreadValue { return .unread }
-        let text = pending[row.item] ?? row.value
+        let text = chosen(row)
         return SettingValue(text.flatMap { $0.isEmpty && (row.kind != .files || row.default == nil) ? nil : $0 } ?? row.default ?? "", of: row.kind)
     }
 
@@ -301,6 +302,19 @@ public final class SettingsBook {
         pending[row.item] = value
         if row.pictures != nil { takePictures() }
         await run(SettingCall.setting(row.spot, row.key, to: value.isEmpty ? nil : value), as: "setting set")
+    }
+
+    public func playSample(of sound: Sound) {
+        sample?.stop()
+        sample = sound == .silence ? nil : model?.toasts.ring(Chime(sound: sound))
+    }
+
+    public func chosen(_ row: SettingRow) -> String? {
+        pending[row.item] ?? row.value
+    }
+
+    public func choose(_ value: String, for row: SettingRow) async {
+        if value.isEmpty { await remove(row) } else { await set(row, to: value) }
     }
 
     public func set(_ row: SettingRow, on isOn: Bool) async {

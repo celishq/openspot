@@ -431,8 +431,8 @@ The block has `version`, `macos`, the version of macOS, `model`, the model of th
 `openspot app settings [--at <where>]`
 
 Without `--at`, it opens at General under Installed. A place is `access`, `access/<id>`, `spot/<id>`,
-`row/<spot>/<key>`, `add/<spot>/<key>`, the form that adds an item to a list setting, `attention`, `general`, `keys`,
-`look`, `account`, `context-menu`, `channels`, `agents`, `developer` or `search/<words>`.
+`row/<spot>/<key>`, `add/<spot>/<key>`, the form that adds an item to a list setting, `attention`, `general`,
+`notifications`, `keys`, `look`, `account`, `context-menu`, `channels`, `agents`, `developer` or `search/<words>`.
 
 </details>
 

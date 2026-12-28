@@ -18,6 +18,7 @@ public final class Toasts {
     public private(set) var leadKind: ToastKind?
     public private(set) var countdown: Countdown?
     @ObservationIgnored public weak var window: ToastWindow?
+    @ObservationIgnored public var voice: Ring.Voice?
     @ObservationIgnored private let clock: RunClock
     @ObservationIgnored private var lastMade = 0
     @ObservationIgnored private var ending: Task<Void, Never>?
@@ -29,7 +30,7 @@ public final class Toasts {
         self.clock = clock
     }
 
-    public func add(_ note: ToastNote, spot: String = "", mark: ToastMark? = nil, press: (@MainActor @Sendable () -> Void)? = nil, fixKey key: Shortcut? = nil, lasts: TimeInterval = Toasts.duration, settle: (@MainActor () -> Void)? = nil) {
+    public func add(_ note: ToastNote, spot: String = "", mark: ToastMark? = nil, press: (@MainActor @Sendable () -> Void)? = nil, fixKey key: Shortcut? = nil, lasts: TimeInterval = Toasts.duration, chime: Chime? = nil, settle: (@MainActor () -> Void)? = nil) {
         let id = ToastID(spot: spot, name: note.id.map(ToastID.Name.given) ?? .made(nextMade()))
         let existing = queue.first { $0.id == id }
         let isFront = existing == nil || front?.id == id
@@ -50,6 +51,10 @@ public final class Toasts {
             settled = dropped(by: toast).compactMap(forget)
         }
         update()
+        if let chime {
+            toast.ring?.stop()
+            toast.ring = ring(chime)
+        }
         settled.forEach { $0() }
         if existing != nil, front?.id == id { start(toast) }
     }
@@ -107,9 +112,14 @@ public final class Toasts {
     }
 
     private func forget(_ id: ToastID) -> (@MainActor () -> Void)? {
-        let settle = queue.first { $0.id == id }?.settle
+        let toast = queue.first { $0.id == id }
         queue.removeAll { $0.id == id }
-        return settle
+        toast?.ring?.stop()
+        return toast?.settle
+    }
+
+    func ring(_ chime: Chime) -> Ring? {
+        voice.map { Ring(chime, by: $0, clock: clock) }
     }
 
     private func update() {

@@ -3,6 +3,8 @@ import Foundation
 public enum AppValue: Equatable, Sendable {
     case restore(String)
     case undo(String)
+    case sound(Sound)
+    case soundRepeat(Chime.Repeat)
     case registries([String])
     case stores([StoreAddress])
     case channelsServer(String?)
@@ -15,6 +17,12 @@ public enum AppValue: Equatable, Sendable {
         case .undo:
             guard let text, Config.undoTimes.contains(where: { $0.name == text }) else { return nil }
             self = .undo(text)
+        case .sound:
+            guard let sound = text.flatMap(Sound.init(text:)) else { return nil }
+            self = .sound(sound)
+        case .soundRepeat:
+            guard let repeats = text.flatMap(Chime.Repeat.init(rawValue:)) else { return nil }
+            self = .soundRepeat(repeats)
         case .registries:
             let domains = (text ?? "").split(whereSeparator: { $0 == "," || $0.isWhitespace }).map(String.init)
             guard domains.allSatisfy(AccountHandle.isDomain) else { return nil }
@@ -40,6 +48,8 @@ public enum AppValue: Equatable, Sendable {
         return switch setting {
         case .restore: (names(Config.restoreTimes), "\"5 minutes\"")
         case .undo: (names(Config.undoTimes), "\"20 seconds\"")
+        case .sound: ("the full path of an audio file, or \(Sound.names.map { "`\($0)`" }.joined(separator: ", "))", "Glass")
+        case .soundRepeat: (Chime.Repeat.allCases.map { "`\($0.rawValue)`" }.joined(separator: " or "), "\"Until Clicked\"")
         case .registries: ("domains split by commas", "\"openspot.sh, example.com\"")
         case .stores: ("stores split by commas, each a relay and a Blossom server", "\"wss://relay.example.com https://blossom.example.com\"")
         case .channelsServer: ("an https address, or an http address on localhost", "api.example.com")
@@ -47,10 +57,22 @@ public enum AppValue: Equatable, Sendable {
         }
     }
 
+    var text: String? {
+        switch self {
+        case .restore(let name), .undo(let name): name
+        case .sound(let sound): sound.text
+        case .soundRepeat(let repeats): repeats.rawValue
+        case .registries(let domains): domains.joined(separator: ", ")
+        case .stores(let stores): stores.map(\.text).joined(separator: ", ")
+        case .channelsServer(let address): address
+        }
+    }
+
     var act: String {
         switch self {
         case .restore: "changes how the panel opens"
         case .undo: "changes how long an action waits for Undo"
+        case .sound, .soundRepeat: "changes the sound of notifications"
         case .registries: "changes where handles are checked"
         case .stores: "changes where the Store finds spots"
         case .channelsServer: "changes where new channels take messages"
@@ -60,6 +82,7 @@ public enum AppValue: Equatable, Sendable {
     var used: String? {
         switch self {
         case .restore, .undo: nil
+        case .sound, .soundRepeat: "changed the sound of notifications"
         case .registries: "changed the handle registries"
         case .stores: "changed the stores"
         case .channelsServer: "changed where new channels take messages"

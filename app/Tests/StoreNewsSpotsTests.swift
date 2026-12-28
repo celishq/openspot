@@ -47,7 +47,7 @@ final class StoreNewsSpotsTests: RepoSpotsCase {
     func testAnApprovalOfYourSpotNotifiesYouAndTheCardListsWhatStillWaits() throws {
         let answer = try run("your-releases", "openspot.store.verdict", value: "cups", mine: releases)
 
-        XCTAssertEqual(answer.calls, ["notify --icon checkmark.seal --detail Version 2 is in the Store Cups is approved"])
+        XCTAssertEqual(answer.calls, ["notify --sound default --icon checkmark.seal --detail Version 2 is in the Store Cups is approved"])
         XCTAssertTrue(answer.output.hasPrefix("frame=\ntitle=Your Releases\ndetail=1 waiting for review\nshown=true\n"), answer.output)
         XCTAssertTrue(answer.output.contains("item=pens\nparent=items\ntitle=Pens\ndetail=Version 1 waiting for review\n"), answer.output)
         XCTAssertFalse(answer.output.contains("item=cups"), answer.output)
@@ -56,14 +56,14 @@ final class StoreNewsSpotsTests: RepoSpotsCase {
     func testARejectionNotifiesYouWithTheAdminsWholeReason() throws {
         let answer = try run("your-releases", "openspot.store.verdict", value: "inks", mine: releases)
 
-        XCTAssertEqual(answer.calls, ["notify --icon xmark.seal --detail It reads | the clipboard. Inks was rejected"])
+        XCTAssertEqual(answer.calls, ["notify --sound default --icon xmark.seal --detail It reads | the clipboard. Inks was rejected"])
     }
 
     func testARemovalByAnAdminNotifiesYouWithItsReason() throws {
         let removed = #"[{"spot":"cups","title":"Cups","version":2,"state":"removed","event":"e1","reason":"It reads the clipboard."}]"#
         let answer = try run("your-releases", "openspot.store.verdict", value: "cups", mine: removed)
 
-        XCTAssertEqual(answer.calls, ["notify --icon minus.circle --detail It reads the clipboard. Cups was removed from the Store"])
+        XCTAssertEqual(answer.calls, ["notify --sound default --icon minus.circle --detail It reads the clipboard. Cups was removed from the Store"])
     }
 
     func testAShowNotifiesNothingAndHidesTheCardWhenNothingWaits() throws {
