@@ -7,8 +7,10 @@ const TURNS = [0, 6, -4.8, 3, -1.5, 0]
 /** How far a sheet comes from at the side when it is pushed, in points. */
 const PUSH = 24
 
-/** The part of the way in which a card's face leaves, after which the sheet's own words come, so the two never show at once, and how soon those are clear. */
+/** The part of the way in which a card's face leaves, where what the sheet holds begins to come, also under a face that the card draws itself, and how soon that is clear. */
 const CARD_SHARE = 0.5
+const CONTENT_START = 0.2
+const DRAWN_START = 0.3
 const CONTENT_SOFTNESS = 4
 const STEPS = 12
 
@@ -17,11 +19,11 @@ const PARTS = `${SHEET}, ${SHEET} [data-key]:not(.w-busy), .w-card, .w-result`
 
 type Box = { x: number; y: number; width: number; height: number }
 
-/** A part in motion: its animations, and the place it goes to, as a box and as the page lays it out, so a drawing that leaves that place alone lets it go on. */
-type Run = { all: Animation[]; to: Box; laid: string; isLeaving: boolean }
+/** A part in motion: its animations, the place it goes to, as a box and as the page lays it out, so a drawing that leaves that place alone lets it go on, and the face of a card that goes with it. */
+type Run = { all: Animation[]; to: Box; laid: string; isLeaving: boolean; ghost?: HTMLElement }
 
-/** A card that becomes a sheet, or that a sheet goes back into, and the place of the card. */
-type Morph = { card: Element; from: Box; isOpening: boolean }
+/** A card that becomes a sheet, or that a sheet goes back into, with its place and a copy of its face, which goes from one corner of the sheet to the next. */
+type Morph = { card: Element; ghost: HTMLElement; from: Box; way: { x: number; y: number }[]; isOpening: boolean }
 
 /** A run that was stopped, and when each of its animations began. */
 type Resting = Run & { began: { start: Animation['startTime']; time: Animation['currentTime'] }[] }
@@ -45,8 +47,27 @@ const ease = (share: number) => {
   return at * at * (3 - 2 * at)
 }
 const faceOpacity = (progress: number) => 1 - ease(progress / CARD_SHARE)
-const wordsOpacity = (progress: number) => 1 - (1 - ease((progress - CARD_SHARE) / (1 - CARD_SHARE))) ** (1 / CONTENT_SOFTNESS)
+/** How much of what the sheet holds shows as it opens, as it closes, and both ways when the card draws a face of its own. */
+const arriving = (progress: number) => 1 - (1 - ease((progress - CONTENT_START) / (1 - CONTENT_START))) ** (1 / CONTENT_SOFTNESS)
+const leaving = (progress: number) => progress
+const overDrawn = (progress: number) => Math.max((progress - DRAWN_START) / (1 - DRAWN_START), 0)
 const faded = (opacity: (progress: number) => number): Keyframe[] => Array.from({ length: STEPS + 1 }, (_, at) => ({ opacity: opacity(at / STEPS) }))
+
+/** Whether `one` says just what `other` says, with no word of it cut. */
+const saysSame = (one: HTMLElement, other: HTMLElement) => one.innerHTML === other.innerHTML && other.scrollWidth <= other.clientWidth
+
+/** A copy of what `card` shows, in its place over the page. */
+function ghostOf(card: HTMLElement, { x, y, width }: Box): HTMLElement {
+  const ghost = card.cloneNode(true) as HTMLElement
+  ghost.classList.remove('w-out', 'w-chosen')
+  ghost.classList.add('w-ghost')
+  for (const name of ['data-key', 'data-card', 'data-found', 'role']) ghost.removeAttribute(name)
+  ghost.inert = true
+  const own = card.offsetWidth || width
+  Object.assign(ghost.style, { left: `${x}px`, top: `${y}px`, width: `${own}px`, scale: `${width / own}` })
+  document.body.append(ghost)
+  return ghost
+}
 
 /** Plays `frames` on `part`, held at both ends until it is over, or until its owner stops it when `isOwned`: WebKit shows the first frame once more when the end is not held. */
 function play(part: Element, frames: Keyframe[], time: Timing, isOwned = false): Animation {
@@ -85,7 +106,9 @@ export class Motion {
       const run = resting.get(part)
       const to = { ...box, x: box.x - (nowHolder?.x ?? 0), y: box.y - (nowHolder?.y ?? 0) }
       if (run && isSame(run.to, to)) this.resume(part, run)
-      else if (old && (!holder || oldHolder)) this.move(part, { ...old, x: old.x - (oldHolder?.x ?? 0), y: old.y - (oldHolder?.y ?? 0) }, to)
+      else run?.ghost?.remove()
+      if (this.runs.has(part)) continue
+      if (old && (!holder || oldHolder)) this.move(part, { ...old, x: old.x - (oldHolder?.x ?? 0), y: old.y - (oldHolder?.y ?? 0) }, to)
       else if (!old && (holder ? oldHolder && holder.closest(SHEET)?.getAttribute('data-key') === sheet : groups.has(part.className.split(' ')[0]))) play(part, [{ opacity: 0 }, { opacity: 1 }], TIMES['fade-in'])
     }
   }
@@ -109,10 +132,9 @@ export class Motion {
       play(sheet, [{ opacity: 0 }, { opacity: 1 }], TIMES['fade-in'])
       return
     }
-    this.rest()
+    this.halt()
     const [from, to] = [boxOf(card), boxOf(sheet)]
-    this.start(sheet, [this.frame(sheet, from, to, card), this.frame(sheet, to, to)], TIMES.grow, to, { card, from, isOpening: true })
-    this.face(card, from, [{ x: 0, y: 0 }, { x: to.x - from.x, y: to.y - from.y }], TIMES.grow, faded(faceOpacity))
+    this.start(sheet, [this.frame(sheet, from, to, card), this.frame(sheet, to, to)], TIMES.grow, to, { card, ghost: ghostOf(card as HTMLElement, from), from, way: [{ x: 0, y: 0 }, { x: to.x - from.x, y: to.y - from.y }], isOpening: true })
   }
 
   /** Shrinks the sheet back into `card`, or fades it when there is none; done when the time of that is over. */
@@ -121,12 +143,11 @@ export class Motion {
     if (!sheet || isStill()) return
     const time = card ? TIMES.shrink : TIMES['fade-out']
     const seen = boxOf(sheet)
-    this.rest()
+    this.halt()
     const natural = boxOf(sheet)
     if (card) {
       const to = boxOf(card)
-      this.start(sheet, [this.frame(sheet, seen, natural), this.frame(sheet, to, natural, card)], time, natural, { card, from: to, isOpening: false })
-      this.face(card, to, [{ x: seen.x - to.x, y: seen.y - to.y }, { x: 0, y: 0 }], time, faded((progress) => faceOpacity(1 - progress)))
+      this.start(sheet, [this.frame(sheet, seen, natural), this.frame(sheet, to, natural, card)], time, natural, { card, ghost: ghostOf(card as HTMLElement, to), from: to, way: [{ x: seen.x - to.x, y: seen.y - to.y }, { x: 0, y: 0 }], isOpening: false })
     } else this.runs.set(sheet, { all: [play(sheet, [{ opacity: 1 }, { opacity: 0 }], time, true)], to: natural, laid: '', isLeaving: true })
     await new Promise((resolve) => setTimeout(resolve, time.duration))
   }
@@ -152,58 +173,70 @@ export class Motion {
 
   /** Moves a sheet by `frames`. What it holds keeps its own size, so it is laid out once and only the edge of the glass passes over it. */
   private start(sheet: HTMLElement, frames: Keyframe[], time: Timing, to: Box, morph?: Morph): void {
+    const crossed = morph ? this.cross(sheet, time, to, morph) : []
     const inside = [...sheet.children].map((child) => {
       const { offsetWidth, offsetHeight } = child as HTMLElement
       const size = { width: `${offsetWidth}px`, height: `${offsetHeight}px`, flexShrink: 0, flexGrow: 0 }
       return play(child, [size, size], time, true)
     })
-    this.keep(sheet, [play(sheet, frames, time, true), ...inside, ...(morph ? this.cross(sheet, time, to, morph) : [])], to, morph?.isOpening === false)
+    this.keep(sheet, [play(sheet, frames, time, true), ...inside, ...crossed], to, morph?.isOpening === false, morph?.ghost)
   }
 
-  /** Fades what the sheet holds while the face of its card gives way to it. A glyph that both have stays, and a button shows once the glass reaches it. */
-  private cross(sheet: HTMLElement, time: Timing, to: Box, { card, from, isOpening }: Morph): Animation[] {
+  /** Turns the face of a card into the sheet, or back. The icon and the words of a card with no drawing of its own travel to those of the sheet as one header; the rest fades, and a button shows once the glass reaches it and the face of the card has gone. */
+  private cross(sheet: HTMLElement, time: Timing, to: Box, { card, ghost, from, way, isOpening }: Morph): Animation[] {
     const fade = (part: Element, opacity: (progress: number) => number) => play(part, faded((share) => opacity(isOpening ? share : 1 - share)), time, true)
     const reached = (part: Element) => {
       const { x, width } = boxOf(part)
-      return (progress: number) => Math.min(Math.max((from.width + (to.width - from.width) * progress - (x - to.x + width / 2)) / (width / 2), 0), 1)
+      return (progress: number) => Math.min(1 - faceOpacity(progress), Math.max((from.width + (to.width - from.width) * progress - (x - to.x + width / 2)) / (width / 2), 0))
     }
+    const isHeader = ghost.querySelector('.f-undrawn') !== null
+    const content = isHeader ? (isOpening ? arriving : leaving) : overDrawn
     const [head, ...rest] = sheet.children
-    const [lead, ...others] = head.children
-    const hasGlyph = card.querySelector('.f-undrawn > :is(.f-glyph, .w-glyph)') !== null
+    const [lead, words, ...others] = head.children
+    const own = [lead, ...words.children] as HTMLElement[]
+    const its = isHeader ? ['.f-glyph', '.f-title', '.f-detail'].map((at) => ghost.querySelector<HTMLElement>(at)) : []
+    const pairs = own.map((part, at) => [part, its[at]] as const)
+    const left = isHeader ? [...ghost.querySelectorAll('.f-glyph, .f-title, .f-detail, .f-tone-dot, .f-undrawn > :not(.f-glyph, .w-glyph, .f-words), .w-more')].filter((part) => !pairs.some(([, other]) => other === part)) : [...ghost.children]
     const accent = getComputedStyle(sheet).getPropertyValue('--f-accent')
     const isRinged = card.matches('.w-chosen') && matchMedia('(hover: hover)').matches
     const ring = [{ outlineColor: accent }, { outlineColor: 'transparent', offset: CARD_SHARE }, { outlineColor: 'transparent' }]
+    const carried = pairs.flatMap(([part, other]) => (other ? this.carry(part, other, time, to, from, isOpening) : [fade(part, content)]))
     return [
-      ...(hasGlyph ? [] : [fade(lead, wordsOpacity)]),
-      ...others.map((part) => fade(part, part.matches('button') ? reached(part) : wordsOpacity)),
-      ...rest.map((part) => fade(part, wordsOpacity)),
+      ...carried,
+      play(ghost, way.map(({ x, y }) => ({ translate: `${x}px ${y}px` })), time, true),
+      ...left.map((part) => fade(part, faceOpacity)),
+      ...others.map((part) => fade(part, part.matches('button') ? reached(part) : content)),
+      ...rest.map((part) => fade(part, content)),
       ...(isRinged ? [play(sheet, isOpening ? ring : [{ outlineColor: 'transparent' }, { outlineColor: 'transparent', offset: 1 - CARD_SHARE }, { outlineColor: accent }], time, true)] : []),
     ]
   }
 
-  /** Shows the face of `card` over the sheet while one becomes the other. */
-  private face(card: Element, at: Box, way: { x: number; y: number }[], time: Timing, opacity: Keyframe[]): void {
-    const face = card.querySelector<HTMLElement>('.f-card')?.cloneNode(true) as HTMLElement | undefined
-    if (!face) return
-    const layer = document.createElement('div')
-    layer.className = 'w-ghost'
-    layer.inert = true
-    const scale = at.width / ((card as HTMLElement).offsetWidth || at.width)
-    layer.style.cssText = `left:${at.x}px;top:${at.y}px;width:${at.width / scale}px;scale:${scale}`
-    layer.append(face)
-    document.body.append(layer)
-    play(layer, way.map(({ x, y }) => ({ translate: `${x}px ${y}px` })), time, true)
-    play(face, opacity, time, true)
-    setTimeout(() => layer.remove(), time.duration)
+  /** Moves `part` of the sheet and the card's `other` between their two places as one. What both say stays, and what differs gives way to the other. */
+  private carry(part: HTMLElement, other: HTMLElement, time: Timing, to: Box, from: Box, isOpening: boolean): Animation[] {
+    const [on, off] = [boxOf(part), boxOf(other)]
+    const zoom = off.height / other.offsetHeight
+    const [x, y] = [on.x - to.x - (off.x - from.x), on.y + on.height / 2 - to.y - (off.y + off.height / 2 - from.y)]
+    const isSame = saysSame(part, other)
+    const fill = part.matches('.f-glyph') && isSame ? getComputedStyle(other).backgroundColor : undefined
+    const ordered = (atCard: Keyframe, atSheet: Keyframe) => (isOpening ? [atCard, atSheet] : [atSheet, atCard])
+    const shown = (opacity: (progress: number) => number) => faded((share) => opacity(isOpening ? share : 1 - share))
+    return [
+      play(part, ordered({ transformOrigin: '0 50%', transform: `translate(${-x}px, ${-y}px) scale(${zoom})` }, { transformOrigin: '0 50%', transform: 'translate(0px, 0px) scale(1)' }), time, true),
+      play(other, ordered({ transformOrigin: '0 50%', transform: 'translate(0px, 0px) scale(1)' }, { transformOrigin: '0 50%', transform: `translate(${x / zoom}px, ${y / zoom}px) scale(${1 / zoom})` }), time, true),
+      play(part, shown((progress) => (isSame ? 1 : 1 - faceOpacity(progress))), time, true),
+      play(other, shown((progress) => (isSame ? 0 : faceOpacity(progress))), time, true),
+      ...(fill ? [play(part, ordered({ backgroundColor: fill }, { backgroundColor: getComputedStyle(part).backgroundColor }), time, true)] : []),
+    ]
   }
 
-  private keep(part: Element, all: Animation[], to: Box, isLeaving = false): void {
-    const run = { all, to, laid: laidAt(part), isLeaving }
+  private keep(part: Element, all: Animation[], to: Box, isLeaving = false, ghost?: HTMLElement): void {
+    const run = { all, to, laid: laidAt(part), isLeaving, ghost }
     this.runs.set(part, run)
     all[0].addEventListener('finish', () => {
       if (isLeaving || this.runs.get(part) !== run) return
       this.runs.delete(part)
       for (const each of all) each.cancel()
+      ghost?.remove()
     })
   }
 
@@ -214,9 +247,15 @@ export class Motion {
       if (part.isConnected && (run.isLeaving || (!part.matches(SHEET) && !part.matches('.w-held') && run.laid === laidAt(part)))) continue
       if (part.isConnected && part.matches(SHEET)) resting.set(part, { ...run, began: run.all.map(({ startTime, currentTime }) => ({ start: startTime, time: currentTime })) })
       for (const each of run.all) each.cancel()
+      if (!resting.has(part)) run.ghost?.remove()
       this.runs.delete(part)
     }
     return resting
+  }
+
+  /** Stops what `rest` stops, for good. */
+  private halt(): void {
+    for (const { ghost } of this.rest().values()) ghost?.remove()
   }
 
   private resume(part: Element, { began, ...run }: Resting): void {
