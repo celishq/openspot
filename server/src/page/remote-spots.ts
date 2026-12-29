@@ -3,6 +3,7 @@ import { authorization } from '../nostr/http.ts'
 import { type Answer, answerOf } from '../frame/answer.ts'
 import { Frame } from '../frame/frame.ts'
 import { SpotToml } from '../spots/spot-toml.ts'
+import { messageOf } from './message.ts'
 import type { Session } from './sign-in/session.ts'
 
 /** The inputs of a call, by name; a list gives each of its values. */
@@ -55,7 +56,7 @@ export class RemoteSpots {
     try {
       return answerOf(await this.ask('POST', `/spots/${encodeURIComponent(id)}`, bodyOf(word, inputs)))
     } catch (error) {
-      return { kind: 'error', text: error instanceof Error ? error.message : String(error) }
+      return { kind: 'error', text: messageOf(error) }
     }
   }
 

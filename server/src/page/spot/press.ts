@@ -3,7 +3,7 @@ import type { Frame } from '../../frame/frame.ts'
 import type { SpotToml } from '../../spots/spot-toml.ts'
 import { titled } from './actions.ts'
 import type { Inputs } from '../remote-spots.ts'
-import type { Entry } from '../view.ts'
+import type { MenuLine } from '../menu.ts'
 
 /** What a press runs: the block pressed, the item it acts on, and the action it runs when its block names none. */
 export interface Press {
@@ -22,17 +22,17 @@ export const itemInputs = (item?: Block): Inputs => (item ? { 'openspot.item': i
 /** The inputs of the call that `press` makes. */
 export const inputsOf = ({ block, item, inputs = {} }: Press): Inputs => ({ ...itemInputs(item), ...dataOf(block), ...inputs })
 
-/** The lines of the menu of `item`, or of the spot, on `frame`, each with its press. At its `root`, a spot also offers its titled actions that the frame doesn't name. */
-export function entriesOf(frame: Frame, toml?: SpotToml, { item, isRoot }: { item?: Block; isRoot: boolean } = { isRoot: false }): { entry: Entry; press: Press }[] {
+/** The menu of `item`, or of the spot, on `frame`, where `run` does the press of a line. At its `root`, a spot also offers its titled actions that the frame doesn't name. */
+export function menuOf(frame: Frame, toml: SpotToml | undefined, run: (press: Press) => void, { item, isRoot }: { item?: Block; isRoot: boolean }): MenuLine[] {
   const { menu } = frame
   const blocks = (item ? menu.ofItem(item) : menu.ofSpot).map((block) => ({
-    entry: { label: labelOf(block), icon: value(block, 'icon'), isBad: toml?.actions[id(block)]?.destructive ?? false },
-    press: { block, item, fallback: id(block) },
+    label: labelOf(block), icon: value(block, 'icon'), isBad: toml?.actions[id(block)]?.destructive,
+    run: () => run({ block, item, fallback: id(block) }),
   }))
   if (item || !toml || !isRoot) return blocks
   const actions = titled(toml).filter(([name]) => !frame.offers(name))
   return [...blocks, ...actions.map(([name, { title = name, icon, destructive }]) => ({
-    entry: { label: title, icon, isBad: destructive },
-    press: { block: { fields: [{ key: 'button', value: name }, { key: 'title', value: title }], children: [] }, fallback: name },
+    label: title, icon, isBad: destructive,
+    run: () => run({ block: { fields: [{ key: 'button', value: name }, { key: 'title', value: title }], children: [] }, fallback: name }),
   }))]
 }

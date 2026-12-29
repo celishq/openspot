@@ -2,12 +2,10 @@ import { icon } from '../frame/html/words.ts'
 import { escaped } from '../frame/html/escaped.ts'
 import { board, type BoardState, edit } from './board/board.ts'
 import { keys } from './keys.ts'
+import type { MenuLine } from './menu.ts'
 import { results, type Results } from './search/results.ts'
 import { signIn, waiting } from './sign-in/door.ts'
 import { opened, type OpenState } from './spot/opened.ts'
-
-/** A press of the menu: what its line says, and the block or the action it runs. */
-export type Entry = { label: string; icon?: string; isBad: boolean }
 
 /** What the page says at its foot: why something failed, what was done, or what is about to be, which can be undone. */
 export type Toast = { id: number; words: string; isBad?: boolean; link?: string; waits?: number }
@@ -30,7 +28,7 @@ export interface State {
   isShutting: boolean
   /** Whether the window is as narrow as a phone's. */
   isPhone: boolean
-  menu?: { entries: Entry[]; right: number; top: number }
+  menu?: { lines: MenuLine[]; right: number; top: number }
   isBusy: boolean
   /** What the open spot says while its action runs. */
   waits?: string
@@ -59,8 +57,8 @@ function spots(state: State): string {
 const toast = ({ id: key, words, isBad, link, waits }: Toast) =>
   `<div class="w-toast${isBad ? ' w-bad' : ''}" data-key="toast:${key}" role="${isBad ? 'alert' : 'status'}"><span>${escaped(words)}</span>${link && /^https?:/.test(link) ? `<a href="${escaped(link)}" target="_blank" rel="noreferrer">Open</a>` : ''}${waits ? `<button type="button" class="w-link" data-act="undo">Undo</button><i class="w-wait" style="animation-duration:${waits}ms"></i>` : ''}</div>`
 
-const menu = ({ entries, right, top }: NonNullable<State['menu']>) =>
-  `<div class="w-menu" role="menu" data-key="menu" style="right:${right}px;top:${top}px">${entries.map((entry, index) => `<button type="button" role="menuitem" data-entry="${index}"${entry.isBad ? ' class="w-bad"' : ''}>${icon(entry.icon)}<span>${escaped(entry.label)}</span></button>`).join('')}</div>`
+const menu = ({ lines, right, top }: NonNullable<State['menu']>) =>
+  `<div class="w-menu" role="menu" data-key="menu" style="right:${right}px;top:${top}px">${lines.map((line, index) => `<button type="button" role="menuitem" data-entry="${index}"${line.isBad ? ' class="w-bad"' : ''}>${icon(line.icon)}<span>${escaped(line.label)}</span></button>`).join('')}</div>`
 
 const SCREENS: Record<Screen, (state: State) => string> = {
   loading: () => '<main class="w-door" data-key="loading"></main>',

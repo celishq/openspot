@@ -2,7 +2,7 @@ import { type Block, id as idOf, value } from '../../frame/blocks.ts'
 import { SIZES, type Size } from '../../frame/html/card.ts'
 import { escaped } from '../../frame/html/escaped.ts'
 import { endOf } from '../../frame/html/list.ts'
-import { icon, toneColour } from '../../frame/html/words.ts'
+import { header, icon, toneColour } from '../../frame/html/words.ts'
 import { face } from '../board/board.ts'
 import type { Spot } from '../board/spot.ts'
 import type { Drawn } from '../remote-spots.ts'
@@ -34,7 +34,7 @@ const FEW = 5
 export const sizeOf = (size: Size): Size => (SIZES[size][1] > 1 ? 'large' : 'strip')
 
 const strip = (picture: string, title: string, detail: string, end = '') =>
-  `<div class="f-surface f-card f-undrawn f-undrawn-row">${picture}<span class="f-words"><span class="f-title f-truncate">${escaped(title)}</span>${detail ? `<span class="f-detail f-truncate">${escaped(detail)}</span>` : ''}</span>${end ? `<span class="f-grow"></span>${end}` : ''}</div>`
+  `<div class="f-surface f-card f-undrawn f-undrawn-row">${header({ picture, title, detail })}${end ? `<span class="f-grow"></span>${end}` : ''}</div>`
 
 const glyph = (name: string, tone?: string) => `<span class="w-glyph">${icon(name, 'f-glyph')}${tone ? `<i class="f-tone-dot" style="background:${tone}"></i>` : ''}</span>`
 

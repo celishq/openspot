@@ -1,3 +1,4 @@
+import { Latest } from '../latest.ts'
 import type { Sheet } from './opened.ts'
 
 /** The sheets of the open spot, in the order a person went through them: those behind the shown one, and those ahead that they came back from. */
@@ -14,7 +15,7 @@ export class Stack {
 
   /** A new sheet, not on the stack yet. */
   make(given: Partial<Sheet> & { route: string }): Sheet {
-    return { id: ++Stack.count, query: '', typed: {}, asks: 0, ...given }
+    return { id: ++Stack.count, query: '', typed: {}, asks: new Latest(), ...given }
   }
 
   /** Puts `sheet` after the shown one, or in its place when it `replaces` it, and drops those ahead. */

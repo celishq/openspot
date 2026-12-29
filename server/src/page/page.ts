@@ -2,7 +2,7 @@ import { Frame } from '../frame/frame.ts'
 import { npub } from '../nostr/key.ts'
 import { RemoteSpots } from './remote-spots.ts'
 import { Session } from './sign-in/session.ts'
-import { Menu } from './menu.ts'
+import { type MenuLine, menuUnder } from './menu.ts'
 import { page, type State } from './view.ts'
 import { Fields } from './spot/fields.ts'
 import { Hand } from './board/hand.ts'
@@ -16,7 +16,7 @@ import { Motion } from './drawing/motion.ts'
 import { setTimes } from './drawing/spring.ts'
 import { OpenSpot, type Surroundings } from './spot/open-spot.ts'
 import { passkeys } from './sign-in/passkeys.ts'
-import { entriesOf, type Press } from './spot/press.ts'
+import { menuOf, type Press } from './spot/press.ts'
 import { nameOf, Stops } from './spot/stops.ts'
 import { Toasts } from './toasts.ts'
 
@@ -41,7 +41,6 @@ class Page implements Surroundings {
   private readonly board = new LiveBoard(this.remote, () => this.draw())
   private readonly find = new LiveSearch(this.remote, this.board, () => this.draw())
   private readonly hand: Hand
-  private readonly menu: Menu
   private readonly stops: Stops
   private spot?: OpenSpot
   private typing?: ReturnType<typeof setTimeout>
@@ -72,7 +71,6 @@ class Page implements Surroundings {
     this.fields = new Fields(root)
     this.stops = new Stops(root)
     this.hand = new Hand(root, this.board, () => this.draw())
-    this.menu = new Menu(root, (change) => this.draw(change))
   }
 
   async start(): Promise<void> {
@@ -201,10 +199,16 @@ class Page implements Surroundings {
     this.state.isShutting = false
   }
 
+  /** Opens the menu of `lines` under `from`, with the focus on its first. */
+  private openMenu(from: HTMLElement, lines: MenuLine[]): void {
+    this.draw({ menu: menuUnder(from, lines) })
+    this.root.querySelector<HTMLElement>('.w-menu button')?.focus()
+  }
+
   /** Opens the menu of the open spot, or of its item `name`. */
   private openSpotMenu(from: HTMLElement, name?: string): void {
     const { spot } = this
-    if (spot) this.menu.open(from, spot.entries(name === undefined ? undefined : spot.frame.find(name)).map(({ entry, press }) => ({ entry, run: () => void spot.press(press) })))
+    if (spot) this.openMenu(from, spot.menu(name === undefined ? undefined : spot.frame.find(name)))
   }
 
   /** Opens the menu of the item `name` that a search found in the spot `id`. */
@@ -212,7 +216,7 @@ class Page implements Surroundings {
     const found = this.find.found(id, name)
     if (!found) return
     const { frame, block } = found
-    this.menu.open(from, entriesOf(frame, this.remote.tomls.get(id), { item: block, isRoot: false }).map(({ entry, press }) => ({ entry, run: () => void this.open(id, `found:${id}:${name}`, press) })))
+    this.openMenu(from, menuOf(frame, this.remote.tomls.get(id), (press) => void this.open(id, `found:${id}:${name}`, press), { item: block, isRoot: false }))
   }
 
   /** Opens the menu of the spot `id` from its card, `from`: Open, then its actions. */
@@ -220,8 +224,8 @@ class Page implements Surroundings {
     const origin = from.dataset.key
     const toml = this.remote.tomls.get(id) ?? (await this.remote.toml(id).catch(() => undefined))
     if (!this.isOnBoard) return
-    const actions = entriesOf(this.board.faceOf(id).frame ?? new Frame(''), toml, { isRoot: true })
-    this.menu.open(from, [{ entry: { label: 'Open', isBad: false }, run: () => void this.open(id, origin) }, ...actions.map(({ entry, press }) => ({ entry, run: () => void this.open(id, origin, press) }))])
+    const actions = menuOf(this.board.faceOf(id).frame ?? new Frame(''), toml, (press) => void this.open(id, origin, press), { isRoot: true })
+    this.openMenu(from, [{ label: 'Open', run: () => void this.open(id, origin) }, ...actions])
   }
 
   private openFound(id: string, name: string): void {
@@ -322,7 +326,7 @@ class Page implements Surroundings {
       const [act, open, more, entry, press, hide, show, whole] = ['act', 'open', 'more', 'entry', 'press', 'hide', 'show', 'whole'].map(at)
       const found = at('found')?.dataset.found
       if (this.state.menu && !from?.closest('.w-menu')) this.draw({ menu: undefined })
-      if (entry) this.menu.choose(Number(entry.dataset.entry))
+      if (entry) this.state.menu?.lines[Number(entry.dataset.entry)]?.run()
       else if (act && act.tagName !== 'FORM') this.acts[act.dataset.act ?? '']?.(act)
       else if (hide) this.board.hide(hide.dataset.hide ?? '')
       else if (show) this.board.show(show.dataset.show ?? '')

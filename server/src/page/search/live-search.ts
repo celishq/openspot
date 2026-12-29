@@ -3,6 +3,8 @@ import type { Frame } from '../../frame/frame.ts'
 import { SEARCH } from '../../spots/spot-toml.ts'
 import type { LiveBoard } from '../board/live-board.ts'
 import type { Spot } from '../board/spot.ts'
+import { Latest } from '../latest.ts'
+import { Selection } from '../selection.ts'
 import type { Drawn, RemoteSpots } from '../remote-spots.ts'
 import { keysOf, type Results, sizeOf } from './results.ts'
 import { soon } from '../soon.ts'
@@ -21,13 +23,11 @@ export class LiveSearch {
   /** The text that `answers` are for. */
   private answered = ''
   private readonly whole = new Set<string>()
-  /** Counts the texts, so an answer to an older one never shows. */
-  private turn = 0
+  private readonly asks = new Latest()
   private typing?: ReturnType<typeof setTimeout>
   private readonly remote: RemoteSpots
   private readonly board: LiveBoard
-  /** The result that a person went to with the arrows, if they did. */
-  private picked?: string
+  private readonly selection = new Selection()
   private readonly draw: () => void
 
   constructor(remote: RemoteSpots, board: LiveBoard, draw: () => void) {
@@ -44,8 +44,7 @@ export class LiveSearch {
     if (!this.answers && !named.length) return undefined
     const { answers } = this
     const shown: Results = { query, named, now, asked: answers ? this.asked.map((spot) => ({ spot, found: answers[spot.id], isWhole: this.whole.has(spot.id) })) : [] }
-    const keys = keysOf(shown)
-    return { ...shown, chosen: this.picked !== undefined && keys.includes(this.picked) ? this.picked : keys[0] }
+    return { ...shown, chosen: this.selection.of(keysOf(shown)) }
   }
 
   /** Goes `by` results down from the chosen one, or up. */
@@ -57,7 +56,7 @@ export class LiveSearch {
   }
 
   choose(key: string): void {
-    this.picked = key
+    this.selection.choose(key)
     this.draw()
   }
 
@@ -73,8 +72,8 @@ export class LiveSearch {
   /** Searches for `query` once the person stops typing; what is found for the text before it stays until then. */
   type(query: string): void {
     this.query = query
-    this.picked = undefined
-    this.turn++
+    this.selection.choose()
+    this.asks.next()
     clearTimeout(this.typing)
     if (query.trim().length < LEAST) {
       this.answers = undefined
@@ -102,7 +101,7 @@ export class LiveSearch {
   }
 
   private async ask(): Promise<void> {
-    const turn = ++this.turn
+    const isNewest = this.asks.next()
     const { query } = this
     const answers: Record<string, Drawn> = {}
     const work = this.asked.map(async ({ id }) => {
@@ -110,7 +109,7 @@ export class LiveSearch {
       if (this.answers === answers) this.draw()
     })
     await soon(Promise.all(work), TOGETHER)
-    if (turn !== this.turn) return
+    if (!isNewest()) return
     this.answers = answers
     this.answered = query
     this.draw()

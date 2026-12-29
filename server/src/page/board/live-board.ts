@@ -4,6 +4,8 @@ import { Arrangement } from './arrangement.ts'
 import { type BoardState, type Held, pulled } from './board.ts'
 import { cellsOf, columnsFor, Grid, MARGIN, type Placement, STEP, widthOf } from './grid.ts'
 import { type Spot, spotOf } from './spot.ts'
+import { Latest } from '../latest.ts'
+import { Selection } from '../selection.ts'
 import type { Drawn, RemoteSpots } from '../remote-spots.ts'
 
 /** How old the cards are when they're asked for again, in milliseconds. */
@@ -39,8 +41,7 @@ export class LiveBoard {
   /** Whether the key that arranges is down. */
   isKeyDown = false
   spots: Spot[] = []
-  /** The card that a person went to with the arrows, if they did. */
-  private picked?: string
+  private readonly selection = new Selection()
   private faces: Record<string, Drawn> = {}
   private arrangement = new Arrangement()
   private before: Arrangement[] = []
@@ -48,8 +49,7 @@ export class LiveBoard {
   private held?: Held
   private laid: Placement[] = []
   private askedAt = 0
-  /** How many times each spot was asked for its card, so a late answer never takes the place of a newer one. */
-  private asks: Record<string, number> = {}
+  private asks: Record<string, Latest> = {}
   private readonly remote: RemoteSpots
   private readonly draw: () => void
 
@@ -65,7 +65,7 @@ export class LiveBoard {
     this.name = `${KEPT}.${this.remote.session?.key.pubkey ?? 'anyone'}`
     this.arrangement = Arrangement.read(kept.read(this.name))
     this.before = []
-    this.picked = undefined
+    this.selection.choose()
     this.faces = {}
     this.refresh(true)
   }
@@ -84,18 +84,15 @@ export class LiveBoard {
   }
 
   get placed(): Placement[] {
-    return this.held ? this.laid : this.arrangement.place(this.spots, this.columns)
+    return this.held ? this.laid : this.base
   }
 
-  /** The card that Return opens: the one a person went to, else the first. */
   get chosen(): string | undefined {
-    const { placed, picked } = this
-    if (placed.some(({ id }) => id === picked)) return picked
-    return [...placed].sort((one, other) => one.row - other.row || one.column - other.column)[0]?.id
+    return this.selection.of([...this.placed].sort((one, other) => one.row - other.row || one.column - other.column).map(({ id }) => id))
   }
 
   choose(id: string): void {
-    this.picked = id
+    this.selection.choose(id)
     this.draw()
   }
 
@@ -114,10 +111,10 @@ export class LiveBoard {
   /** Asks the spot `id` for its card, which keeps what it says until the answer. */
   async ask(id: string): Promise<void> {
     const { spots } = this
-    const ask = (this.asks[id] ?? 0) + 1
-    this.asks[id] = ask
+    this.asks[id] ??= new Latest()
+    const isNewest = this.asks[id].next()
     const face = await this.remote.drawn(id, 'show', { 'openspot.event': 'openspot.panel.open' })
-    if (this.spots !== spots || this.asks[id] !== ask) return
+    if (this.spots !== spots || !isNewest()) return
     this.faces[id] = face
     this.draw()
   }
@@ -194,7 +191,7 @@ export class LiveBoard {
       this.choose(this.grid.beside(chosen, dx, dy, placed) ?? chosen)
       return
     }
-    this.picked = chosen
+    this.selection.choose(chosen)
     const at = placed.find((one) => one.id === chosen)
     if (!at || at.row + dy < 0) return
     const laid = this.grid.moved(chosen, { row: at.row + dy, column: at.column + dx }, at.size, placed)

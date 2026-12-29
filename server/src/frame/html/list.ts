@@ -3,7 +3,7 @@ import type { Row } from '../tree.ts'
 import { attrs } from './css.ts'
 import { escaped } from './escaped.ts'
 import { reading, trend } from './number.ts'
-import { icon, toneColour } from './words.ts'
+import { header, icon, toneColour } from './words.ts'
 
 /** A list that a person uses: what they search it for, the menu of each item, and its columns when it's a grid. */
 export interface LiveList {
@@ -27,7 +27,7 @@ function row({ block }: Row, live?: LiveList): string {
   const detail = value(block, 'detail')
   const dot = toneColour(value(block, 'tone') ?? value(block, 'color'))
   const picture = value(block, 'icon') ? `<span class="f-row-icon">${icon(value(block, 'icon'))}${dot ? `<i class="f-tone-dot" style="background:${dot}"></i>` : ''}</span>` : ''
-  const inside = `${picture}<span class="f-words"><span class="f-title f-truncate">${escaped(title)}</span>${detail ? `<span class="f-detail f-truncate">${escaped(detail)}</span>` : ''}</span><span class="f-grow"></span>${endOf(block)}`
+  const inside = `${header({ picture, title, detail })}<span class="f-grow"></span>${endOf(block)}`
   const key = live ? ` data-key="row:${escaped(id(block))}"` : ''
   if (!live || kind !== 'item' || value(block, 'selectable') === 'false') return `<div class="f-row"${key} role="listitem">${inside}</div>`
   const more = live.menuOf(block).length ? `<button type="button" class="w-more" data-more="${escaped(id(block))}" aria-label="Actions of ${escaped(title)}">${icon('ellipsis')}</button>` : ''

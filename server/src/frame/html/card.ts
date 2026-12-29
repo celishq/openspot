@@ -1,10 +1,9 @@
 import type { Look } from '../style.ts'
 import type { Tree } from '../tree.ts'
 import { px } from './css.ts'
-import { escaped } from './escaped.ts'
 import { type Place, root } from './part.ts'
 import { CARD_RADIUS, CELL, GLYPH_INSET, lengthOf, PADDING } from './sizes.ts'
-import { icon } from './words.ts'
+import { header, icon } from './words.ts'
 
 const COLUMN_GAP = lengthOf('column-gap')
 const ROW_GAP = lengthOf('row-gap')
@@ -50,8 +49,7 @@ export function card(tree: Tree, size: Size, active = false): string {
 export function glyphCard(head: { icon: string; title: string; detail: string }, size: Size, active = false): string {
   const { width, height } = cardSize(size)
   const glyph = icon(head.icon, 'f-glyph')
-  const words = `<span class="f-words"><span class="f-title">${escaped(head.title)}</span>${head.detail ? `<span class="f-detail">${escaped(head.detail)}</span>` : ''}</span>`
-  const content = size === 'small' ? glyph : SIZES[size][1] > 1 ? `${glyph}<span class="f-grow"></span>${words}` : `${glyph}${words}`
+  const content = size === 'small' ? glyph : header({ ...head, picture: SIZES[size][1] > 1 ? `${glyph}<span class="f-grow"></span>` : glyph })
   const style = `width:${px(width)};height:${px(height)};${cardCorner(size)};padding:${px(PADDING)}`
   return `<div class="f-surface f-card f-undrawn${active ? ' f-solid' : ''} f-undrawn-${SIZES[size][1] > 1 ? 'column' : size === 'small' ? 'small' : 'row'}" style="${style}">${content}</div>`
 }
