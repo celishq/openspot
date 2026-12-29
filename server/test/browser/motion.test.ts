@@ -289,7 +289,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     expect([await boxOf('.w-sheet'), await page.locator('.w-edge').count()]).toEqual([first, 0])
   })
 
-  it('keeps both pages until the end of a turn, also when an answer comes on the way, with no word cut', async () => {
+  it('keeps both pages until the end of a turn, also when an answer comes on the way', async () => {
     await page.setViewportSize({ width: 900, height: 260 })
     await page.locator('[data-card="a"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
@@ -304,17 +304,48 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.keyboard.press('Escape')
     await answer
     await pause(100)
-    const cut = await page.evaluate(() => {
-      const { document, window } = globalThis as unknown as { document: { querySelector: (at: string) => { getBoundingClientRect: () => Box } | null }; window: { glass: (at: string) => Box } }
-      return [['#page .w-sheet', '#page .w-sheet .w-head'], ['.w-leaving .w-sheet', '.w-leaving .w-head']].map(([sheet, head]) => {
-        const words = document.querySelector(head)?.getBoundingClientRect()
-        const glass = words && window.glass(sheet)
-        return words && glass ? words.x >= glass.x - 1 && words.x + words.width <= glass.x + glass.width + 1 : undefined
-      })
-    })
-    expect(cut).toEqual([true, true])
+    expect(await page.locator('.w-leaving').count()).toBe(1)
     await page.locator('.w-leaving').waitFor({ state: 'detached' })
     expect((await boxOf('.w-sheet')).height).toBe(height)
+  })
+
+  it('narrows a page into its bar as the app does: its words shrink with its height alone and fade with its width', async () => {
+    await page.locator('[data-card="a"] .w-face').click()
+    await page.locator('.w-sheet').getByText('Row 5').waitFor()
+    await pause(500)
+    await slow()
+    const look = () => page.evaluate(() => {
+      type Part = { getBoundingClientRect: () => Box; offsetWidth: number; offsetHeight: number }
+      type Motion = { effect: { target: { closest: (at: string) => unknown }; getComputedTiming: () => { endTime: number } }; currentTime: number; pause: () => void; play: () => void }
+      const { document, getComputedStyle, window } = globalThis as unknown as { document: { getAnimations: () => Motion[]; querySelector: (at: string) => Part }; getComputedStyle: (part: Part) => { opacity: string }; window: { glass: (at: string) => Box } }
+      const motions = document.getAnimations().filter(({ effect }) => effect.target.closest('.w-glass, .w-flow'))
+      for (const motion of motions) motion.pause()
+      const moments = [0.05, 0.12, 0.2, 0.3, 0.5].map((share) => {
+        for (const motion of motions) motion.currentTime = motion.effect.getComputedTiming().endTime * share
+        return ['#page', '.w-leaving'].map((page) => {
+          const [glass, sheet, head] = [window.glass(`${page} .w-sheet`), document.querySelector(`${page} .w-sheet`), document.querySelector(`${page} .w-sheet .w-head`)]
+          return { width: glass.width, height: glass.height, zoom: head.getBoundingClientRect().height / head.offsetHeight, shown: Number(getComputedStyle(head).opacity), whole: Number(getComputedStyle(sheet).opacity) }
+        })
+      })
+      for (const motion of motions) motion.play()
+      return moments
+    })
+    const FULL = (await boxOf('.w-sheet')).width
+    const checked = async (heights: () => Promise<[number, number]>) => {
+      const moments = await look()
+      const own = await heights()
+      for (const pages of moments) for (const [at, { width, height, zoom, shown }] of pages.entries()) {
+        expect(zoom).toBeCloseTo(Math.min(height / own[at], 1), 1)
+        expect(Math.abs(shown - Math.max((width / FULL - 0.3) / 0.7, 0))).toBeLessThan(0.06)
+      }
+      return moments
+    }
+    const list = (await boxOf('.w-sheet')).height
+    await page.locator('.w-sheet [data-press="0"]').click()
+    await page.locator('.w-leaving').waitFor()
+    const natural = async (): Promise<number> => page.evaluate(() => Math.max(...[...(globalThis as unknown as { document: { querySelectorAll: (at: string) => Iterable<{ offsetHeight: number }> } }).document.querySelectorAll('#page .w-flow')].map(({ offsetHeight }) => offsetHeight)))
+    const pushed = await checked(async () => [await natural(), list])
+    expect(pushed.map(([, leaving]) => leaving.whole)).toEqual([1, 1, 1, 1, 1].map((_, at) => (at < 4 ? 1 : expect.any(Number))))
   })
 
   it('leaves the words of a card where they are when the sheet has gone back into it', async () => {
