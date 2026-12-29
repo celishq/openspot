@@ -1,4 +1,5 @@
-import { glassBox, moveGlass } from './glass.ts'
+import { Copy } from './copy.ts'
+import { Glass } from './glass.ts'
 import { type Box, boxOf, faded, play } from './play.ts'
 import type { Runs } from './runs.ts'
 import { TIMES, type Timing } from './spring.ts'
@@ -17,44 +18,38 @@ const HANDOVER = 0.03
 /** How a person goes from one sheet to another: to a new one, back or forward to one they were on, or back with the one they leave dropped. */
 export type Turn = 'push' | 'back' | 'forward' | 'pop'
 
-/** The bar on the left or on the right of a sheet at `box`. */
-const barAt = ({ x, y, width, height }: Box, isLeft: boolean): Box => ({ x: isLeft ? x - GAP - BAR : x + width + GAP, y: y + ENDS, width: BAR, height: Math.max(height - 2 * ENDS, BAR) })
+/** The side of a sheet on which a bar lies: that of the sheets behind it, or of those ahead. */
+type Side = 'behind' | 'ahead'
+
+/** The bar on `side` of a sheet at `box`. */
+const barAt = ({ x, y, width, height }: Box, side: Side): Box => ({ x: side === 'behind' ? x - GAP - BAR : x + width + GAP, y: y + ENDS, width: BAR, height: Math.max(height - 2 * ENDS, BAR) })
 
 /** The bars beside the sheet of `root`. */
 export const barsOf = (root: Element) => [...root.querySelectorAll<HTMLElement>('.w-edge')]
 
 /** Makes `change`, which shows another sheet: the one before it shrinks to a bar on the side it goes to, and the new one grows out of a bar on the other. When that one is still on its way out, both go on from where they are seen. */
-export function turnPage(root: Element, runs: Runs, turn: Turn, change: () => void): void {
+export function turnSheet(root: Element, runs: Runs, turn: Turn, change: () => void): void {
   const old = root.querySelector<HTMLElement>('.w-sheet')
   if (!old) {
     change()
     return
   }
-  const last = runs.ghostOf(old)?.querySelector('.w-sheet')
-  const midway = last ? { key: (last as HTMLElement).dataset.was, box: glassBox(last), opacity: opacityOf(last) } : undefined
-  const [seen, shown] = [glassBox(old), opacityOf(old)]
+  const last = runs.copyOf(old)?.sheet
+  const midway = last ? { key: last.dataset.key, box: new Glass(last).box, opacity: opacityOf(last) } : undefined
+  const [seen, shown] = [new Glass(old).box, opacityOf(old)]
   const edges = new Map(barsOf(root).map((edge) => [edge.dataset.key, boxOf(edge)]))
   runs.halt()
   const from = boxOf(old)
-  const scrolls = [...old.children].map(({ scrollTop }) => scrollTop)
-  const leaving = old.closest('.w-glass')?.cloneNode(true) as HTMLElement
-  const gone = leaving.querySelector('.w-sheet') as HTMLElement
+  const copy = new Copy('sheet', old.closest('.w-glass') as HTMLElement)
   change()
   const sheet = root.querySelector<HTMLElement>('.w-sheet')
   if (!sheet || sheet === old) return
   runs.halt()
   const to = boxOf(sheet)
-  const isLeft = turn === 'push' || turn === 'forward'
+  const [side, other]: Side[] = turn === 'push' || turn === 'forward' ? ['behind', 'ahead'] : ['ahead', 'behind']
   const time = TIMES.grow
-  leaving.classList.add('w-leaving')
-  gone.dataset.was = old.dataset.key
-  gone.removeAttribute('data-key')
-  leaving.inert = true
-  leaving.ariaHidden = 'true'
-  Object.assign(leaving.style, { left: `${from.x}px`, top: `${from.y}px`, width: `${from.width}px`, height: `${from.height}px` })
-  document.body.append(leaving)
-  for (const [at, child] of [...gone.children].entries()) child.scrollTop = scrolls[at]
-  const bar = barAt(to, isLeft)
+  const gone = copy.lay({ left: `${from.x}px`, top: `${from.y}px`, width: `${from.width}px`, height: `${from.height}px` }).sheet as HTMLElement
+  const bar = barAt(to, side)
   const back = midway?.key === sheet.dataset.key ? midway : undefined
   const comes = back ? [{ opacity: back.opacity }, { opacity: 1 }] : turn === 'push' ? [{ opacity: 0 }, { opacity: 1 }] : undefined
   const end = turn === 'pop' ? { ...bar, x: bar.x + BAR / 2, width: 0 } : bar
@@ -69,10 +64,10 @@ export function turnPage(root: Element, runs: Runs, turn: Turn, change: () => vo
     return play(edge, [{ transformOrigin: '0 0', transform: `translate(${was.x - now.x}px, ${was.y - now.y}px) scale(1, ${was.height / now.height})` }, { transformOrigin: '0 0', transform: 'translate(0px, 0px) scale(1, 1)' }], time, true)
   })
   runs.keep(sheet, [
-    ...fitted(sheet, to, [back?.box ?? barAt(from, !isLeft), to], time, comes),
+    ...fitted(sheet, to, [back?.box ?? barAt(from, other), to], time, comes),
     ...fitted(gone, from, [seen, end], time, turn === 'pop' ? [{ opacity: shown }, { opacity: 0 }] : handover(shown, 0)),
     ...moved,
-  ], to, false, leaving)
+  ], to, 'shown', copy)
 }
 
 const opacityOf = (part: Element) => Number(getComputedStyle(part).opacity)
@@ -89,5 +84,5 @@ function fitted(sheet: HTMLElement, own: Box, boxes: [Box, Box], time: Timing, o
     const transformOrigin = `${own.x + own.width / 2 - box.x}px ${own.y - box.y}px`
     return [play(child, boxes.map(({ height }) => ({ transformOrigin, transform: `scale(${Math.min(height / own.height, 1)})` })), time, true), play(child, shown, time, true)]
   })
-  return [...moveGlass(sheet, { boxes, own, opacity, isCentred: true }, time), ...inside]
+  return [...new Glass(sheet).move({ boxes, own, opacity, isCentred: true }, time), ...inside]
 }

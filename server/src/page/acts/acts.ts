@@ -1,11 +1,9 @@
-import { Frame } from '../frame/frame.ts'
+import { Hand } from '../board/hand.ts'
+import type { Page } from '../page.ts'
+import { nameOf, Stops } from '../spot/stops.ts'
 import { ActionsPress } from './actions-press.ts'
-import { Hand } from './board/hand.ts'
 import { Keyboard, type Keys } from './keyboard.ts'
-import { type MenuLine, menuOn, type Point } from './menu.ts'
-import type { Page } from './page.ts'
-import { menuOf } from './spot/press.ts'
-import { nameOf, Stops } from './spot/stops.ts'
+import { Menu } from './menu.ts'
 
 /** How long a person stops typing before the page runs it, in milliseconds. */
 const TYPING = 300
@@ -19,6 +17,7 @@ export class Acts implements Keys {
   private readonly page: Page
   private readonly hand: Hand
   private readonly stops: Stops
+  private readonly menu: Menu
   private typing?: ReturnType<typeof setTimeout>
 
   /** What each act does with what it is given, and with the part it was pressed on; only `false` says that it could not. */
@@ -42,12 +41,12 @@ export class Acts implements Keys {
     'open-chosen': () => this.openChosen(),
 
     press: (name, from) => (foundBy(from) === undefined ? this.page.spot?.pressed(name) : this.openFound(foundBy(from) ?? '', name)),
-    turn: (by) => this.page.isOnSheet && this.page.spot?.turn(Number(by)),
+    turn: (by) => this.page.isOnSheet && this.page.spot?.sheets.turn(Number(by)),
     select: (at) => this.page.isOnSheet && this.stops.select(Number(at)),
     confirm: () => this.confirm(),
     undo: () => this.page.toasts.undo(),
 
-    menu: () => this.showActions(),
+    menu: () => this.menu.show(),
     entry: (at) => this.page.state.menu?.lines[Number(at)]?.run(),
 
     help: () => this.page.draw({ over: 'keys' }),
@@ -61,12 +60,13 @@ export class Acts implements Keys {
     this.page = page
     this.hand = new Hand(page.root, page.board, () => page.draw())
     this.stops = new Stops(page.root)
+    this.menu = new Menu(page)
   }
 
   listen(modifier: 'Meta' | 'Control'): void {
     const { root } = this.page
     this.hand.listen()
-    new ActionsPress(root, (target, at) => this.showActionsAt(target, at)).listen()
+    new ActionsPress(root, (target, at) => this.menu.showAt(target, at)).listen()
     new Keyboard(modifier, this).listen()
     root.addEventListener('click', ({ target }) => target instanceof Element && this.pressed(target))
     root.addEventListener('focusin', ({ target }) => (target as HTMLElement).closest('.w-sheet') && this.page.spot?.chose(nameOf(target as HTMLElement)))
@@ -84,7 +84,7 @@ export class Acts implements Keys {
 
   step(dx: number, dy: number, isMove: boolean): boolean {
     const { page } = this
-    if (page.state.menu) return dy !== 0 && this.stepMenu(dy)
+    if (page.state.menu) return dy !== 0 && this.menu.step(dy)
     if (page.isOnSheet) return this.stops.step(dx, dy)
     if (!page.isOnBoard) return false
     if (!page.state.results) page.board.step(dx, dy, isMove)
@@ -132,73 +132,9 @@ export class Acts implements Keys {
       return
     }
     clearTimeout(this.typing)
-    const run = () => (isSearch ? void this.page.spot?.search(control.value) : this.page.spot?.changed(control))
+    const run = () => (isSearch ? void this.page.spot?.sheets.search(control.value) : this.page.spot?.changed(control))
     if (control.matches('.w-text')) this.typing = setTimeout(run, isSearch ? 0 : TYPING)
     else if (control.type !== 'range') run()
-  }
-
-  /** Opens a menu of `lines` at a point, or under `from`; whether it has a line. */
-  private openMenu(from: Element, lines: MenuLine[], at?: Point): boolean {
-    if (!lines.length) return false
-    this.page.draw({ menu: menuOn(from, lines, at) })
-    this.page.root.querySelector<HTMLElement>('.w-menu button')?.focus()
-    return true
-  }
-
-  /** Goes from one line of the menu to the next. */
-  private stepMenu(dy: number): boolean {
-    const all = [...this.page.root.querySelectorAll<HTMLElement>('.w-menu button')]
-    const at = all.indexOf(document.activeElement as HTMLElement)
-    const next = at < 0 ? all[0] : all[at + dy]
-    next?.focus()
-    return next !== undefined
-  }
-
-  /** Shows the actions of what the arrows are on. */
-  private showActions(): void {
-    const { chosen, root } = this.page
-    const active = document.activeElement
-    const part = chosen ?? (active?.closest('.w-sheet') ? active : root.querySelector('.w-sheet'))
-    if (part) this.showActionsOf(part)
-  }
-
-  /** Shows the actions of what a person pressed at a point; whether it has some. */
-  private showActionsAt(target: Element, at: Point): boolean {
-    if (target.closest('input, textarea, select, a, .w-menu') || this.page.board.isArranging) return false
-    if (this.page.state.menu) this.page.draw({ menu: undefined })
-    return this.showActionsOf(target, at)
-  }
-
-  /** Shows the actions of what `part` lies in: a row of the open spot, or else that spot; a result; or a card. */
-  private showActionsOf(part: Element, at?: Point): boolean {
-    const { isOnSheet, isOnBoard, spot, find, remote } = this.page
-    const sheet = part.closest('.w-sheet')
-    if (isOnSheet && spot && sheet) {
-      const row = part.closest('.w-row')
-      const item = row ? spot.frame.find(pressOf(row)) : undefined
-      return (item !== undefined && this.openMenu(row ?? sheet, spot.menu(item), at)) || (!spot.frame.isForm && this.openMenu(sheet.querySelector('.w-head') ?? sheet, spot.menu(), at))
-    }
-    const card = isOnBoard ? part.closest<HTMLElement>('.w-card, .w-result') : null
-    if (!card) return false
-    const { found: id } = card.dataset
-    if (id === undefined) return this.showCardActions(card, at)
-    const name = pressOf(card)
-    const found = find.found(id, name)
-    return found !== undefined && this.openMenu(card, menuOf(found.frame, remote.tomls.get(id), (press) => void this.page.open(id, `found:${id}:${name}`, press), { item: found.block, isRoot: false }), at)
-  }
-
-  /** Shows the actions of a spot on its `card`: Open, then its own, once the spot has said what they are. */
-  private showCardActions(card: HTMLElement, at?: Point): boolean {
-    const { board, remote } = this.page
-    const [id, origin] = [card.querySelector<HTMLElement>('[data-open]')?.dataset.open, card.dataset.key]
-    if (id === undefined) return false
-    const show = (toml = remote.tomls.get(id)) => {
-      const actions = menuOf(board.cards.of(id).frame ?? new Frame(''), toml, (press) => void this.page.open(id, origin, press), { isRoot: true })
-      this.openMenu(card, [{ label: 'Open', run: () => void this.page.open(id, origin) }, ...actions], at)
-    }
-    if (remote.tomls.get(id)) show()
-    else void remote.toml(id).catch(() => undefined).then((toml) => this.page.isOnBoard && show(toml))
-    return true
   }
 
   private openFound(id: string, name: string): void {
@@ -239,7 +175,7 @@ export class Acts implements Keys {
       ;(document.activeElement as HTMLElement | null)?.blur()
       page.draw({ menu: undefined })
     } else if (page.state.over) page.draw({ over: undefined })
-    else if (page.spot?.isDeep) page.spot.back()
+    else if (page.spot?.isDeep) page.spot.sheets.back()
     else if (page.spot) void page.shut()
     else if (page.find.query) page.find.type('')
     else if (page.board.isEditing) page.edit()
@@ -248,6 +184,3 @@ export class Acts implements Keys {
 
 /** The spot whose search found what `from` is on, if one did. */
 const foundBy = (from: HTMLElement) => from.closest<HTMLElement>('[data-found]')?.dataset.found
-
-/** The name of the item that a row or a result presses. */
-const pressOf = (part: Element) => part.querySelector<HTMLElement>('[data-press]')?.dataset.press ?? ''

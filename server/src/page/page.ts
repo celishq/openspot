@@ -1,9 +1,10 @@
 import { npub } from '../nostr/key.ts'
-import { Acts } from './acts.ts'
+import { Acts } from './acts/acts.ts'
 import { Board } from './board/board.ts'
 import { Motion } from './drawing/motion.ts'
 import { patch } from './drawing/patch.ts'
 import { setTimes } from './drawing/spring.ts'
+import { kept } from './kept.ts'
 import { messageOf } from './message.ts'
 import { RemoteSpots } from './remote-spots.ts'
 import { Search } from './search/search.ts'
@@ -38,7 +39,7 @@ export class Page implements Surroundings {
   /** Whether something waits to be drawn. */
   private isDue = false
   spot?: OpenSpot
-  readonly state: State = { host: location.host, screen: 'loading', query: '', isShutting: false, isPhone: false, isBusy: false, name: localStorage.getItem(NAME) ?? '', now: Date.now() }
+  readonly state: State = { host: location.host, screen: 'loading', query: '', isShutting: false, isPhone: false, isBusy: false, name: kept.read(NAME) ?? '', now: Date.now() }
 
   constructor(root: HTMLElement) {
     this.root = root
@@ -120,7 +121,7 @@ export class Page implements Surroundings {
     try {
       const session = await Session.open(passkeys, name)
       this.remote.signIn(session)
-      if (name !== undefined) localStorage.setItem(NAME, name)
+      if (name !== undefined) kept.write(NAME, name)
       this.leave()
       this.kept.forget()
       this.find.type('')
@@ -178,7 +179,7 @@ export class Page implements Surroundings {
   /** Asks for what the page shows again when a person comes back to it. */
   private refresh(): void {
     if (document.visibilityState !== 'visible' || this.state.screen !== 'spots') return
-    this.spot?.refresh()
+    this.spot?.sheets.refresh()
     this.board.refresh()
   }
 

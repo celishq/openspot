@@ -1,6 +1,7 @@
 .w-out { visibility: hidden; }
-.w-ghost { position: fixed; z-index: 4; transform-origin: 0 0; pointer-events: none; }
-.w-ghost, .w-ghost * { animation: none !important; }
-.w-ghost .f-card { background: none; box-shadow: none; overflow: visible; }
-.w-leaving { position: fixed; z-index: 3; margin: 0; max-height: none !important; pointer-events: none; }
+.w-copy { position: fixed; pointer-events: none; }
+.w-card-copy { z-index: 4; transform-origin: 0 0; }
+.w-card-copy, .w-card-copy * { animation: none !important; }
+.w-card-copy .f-card { background: none; box-shadow: none; overflow: visible; }
+.w-sheet-copy { z-index: 3; margin: 0; max-height: none !important; }
 .w-was { position: absolute; top: 0; left: 0; background: none !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
