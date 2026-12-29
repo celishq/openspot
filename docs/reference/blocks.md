@@ -68,6 +68,7 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 | `progress` | a number, 0 to 1 | none             | How much of the work is done.                   |
 | `wait`     | text             | a spinner and Saving… | What Save says while your script reads what a form sent. |
 | `rows`     | 1 to 4           | the card's size  | The height of the card, in rows, at the width of its [size](spot-toml.md#size). |
+| `sheet`    | a frame, repeated | none            | Another sheet of your spot, which Openspot keeps and shows at once when people open it; see [Sheets an answer carries](#sheets-an-answer-carries). |
 
 - The card grows or shrinks when a frame changes `rows`. The cards under it move down, and the panel grows with them until
   it fills the screen, then scrolls. When it shrinks, the cards
@@ -78,6 +79,33 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
   [Show the card only when it has something](../show/the-card.md#show-the-card-only-when-it-has-something).
 - When a frame turns empty, with no block at all, while its sheet is open, the sheet closes.
 - When several blocks show on the card or in the menu bar, the first one leads.
+
+### Sheets an answer carries
+
+When one read gives you the data of several sheets, such as the same figures for a day and for a week, print them all.
+Each `sheet=` of the head is a whole frame as one value, which starts with `frame=` and its route:
+
+```ini
+frame=
+title=Visits
+sheet=frame=week\n\nitem=visits\ntitle=70 visits
+
+button=week
+title=7 days
+action=route push week --replace
+close=false
+
+item=visits
+title=12 visits
+```
+
+- `openspot route push week` then draws that sheet at the press. Openspot still runs `show` for it, and changes the sheet
+  only where the new answer differs.
+- When that run fails, the sheet stays as it is.
+- An answer carries 16 sheets at most. A sheet with no route, or inside another carried sheet, is skipped.
+- In JavaScript, `sheet` takes an array of the sheets, each an array of blocks:
+  `{ frame: "", sheet: [[{ frame: "week" }, { item: "visits", title: "70 visits" }]] }`.
+- An Openspot older than this key skips it, and the sheet waits for its `show`. So does the page of a spot server in a browser.
 
 ## Selected blocks
 

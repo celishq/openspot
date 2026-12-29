@@ -40,6 +40,7 @@ public struct Frame: Equatable, Sendable {
     public private(set) var start: String?
     public private(set) var select: String?
     public private(set) var shape = CardShape()
+    public private(set) var sheets: [CarriedSheet] = []
     public let isPicture: Bool
     public let isMark: Bool
     let failure: SpotError?
@@ -94,7 +95,9 @@ public struct Frame: Equatable, Sendable {
 
     public init(text: String, kinds: [BlockKind] = BlockKind.all, pictures: SiteReach = .nowhere) {
         FrameParses.meter?.add()
-        self.init(grouped: Self.grouping(pictures.admitted(TextBlock.blocks(in: text))), kinds: kinds)
+        let blocks = pictures.admitted(TextBlock.blocks(in: text))
+        self.init(grouped: Self.grouping(blocks), kinds: kinds)
+        sheets = CarriedSheet.texts(in: blocks).compactMap { CarriedSheet(text: $0, kinds: kinds, pictures: pictures) }
     }
 
     init(text: String, of spot: Spot) {
@@ -107,7 +110,7 @@ public struct Frame: Equatable, Sendable {
 
     init(grouped written: [TextBlock], kinds: [BlockKind]) {
         var unknown: [String] = []
-        let blocks = GuideBox.laidOut(TextBlock.patching([], with: written) { ViewTree.patchID(of: $0, in: kinds) }.map { Self.known($0, kinds: kinds, unknown: &unknown) })
+        let blocks = GuideBox.laidOut(TextBlock.patching([], with: written) { ViewTree.patchID(of: $0, in: kinds) }.map { CarriedSheet.dropped(from: Self.known($0, kinds: kinds, unknown: &unknown)) })
         unknownKeys = unknown
         MarkdownCache.shared.readAhead(blocks)
         let frame = FrameRoot(blocks: blocks, kinds: kinds)

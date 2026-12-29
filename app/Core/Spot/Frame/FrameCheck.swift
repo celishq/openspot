@@ -63,6 +63,7 @@ public struct FrameCheck: Equatable, Sendable {
         if let list = blocks.first(where: BlockKind.items.holds), let peek = list.value(BlockKind.opensPeekKey), peek != "true" {
             faults.append("the list has peek=\(peek), which takes only true")
         }
+        faults += CarriedSheet.faults(in: blocks, kinds: kinds, isApp: isApp)
         self.output = output
         partFaults = faults
     }

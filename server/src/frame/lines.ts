@@ -21,7 +21,7 @@ export const linesOf = (fields: Field[]) => fields.map(({ key, value }) => `${ke
 function blockOf(value: unknown): string {
   if (Array.isArray(value)) return value.map(blockOf).join('\n')
   const given = Object.entries(value ?? {}).filter(([, each]) => each !== undefined && each !== null)
-  return linesOf(given.flatMap(([key, each]) => [each].flat().map((one) => ({ key, value: String(one) }))))
+  return linesOf(given.flatMap(([key, each]) => [each].flat().map((one) => ({ key, value: key === 'sheet' && Array.isArray(one) ? blockOf(one) : String(one) }))))
 }
 
 /** What a spot's function returned, as the lines that Openspot's own JavaScript runtime prints for it. */

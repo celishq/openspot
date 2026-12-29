@@ -212,6 +212,20 @@ final class InlineHandlersTests: SpotRunsCase {
         """)
     }
 
+    func testAnAnswerCarriesItsOtherSheetsAsArraysOfBlocks() async throws {
+        try inline("ranges", toml: "", """
+        export default {
+          show: () => [{ frame: "", sheet: [[{ frame: "week" }, { box: "list", children: [{ item: "a", title: "A\\nB" }] }], [{ frame: "month" }, { item: "b", title: "B" }]] }, { item: "now", title: "Now" }],
+        }
+        """)
+
+        let frame = Frame(text: try await runs.answer(of: try spot("ranges"), "show", limit: 60))
+
+        XCTAssertEqual(frame.items.map(\.title), ["Now"])
+        XCTAssertEqual(frame.sheets.map(\.route), ["week", "month"])
+        XCTAssertEqual(frame.sheets.map { $0.frame.items.map(\.title) }, [["A\nB"], ["B"]])
+    }
+
     func testEnvHandsBytesToACommandAndGivesBytesBackOnlyWhenAsked() async throws {
         listen(CommandAPI(mac: Mac(), places: .test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs, nouns: CommandNoun.all + [EchoCall.noun]))
         try inline("byter", toml: "[actions.go]\noutputs.said = 'text'", """

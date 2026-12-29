@@ -79,4 +79,29 @@ final class FocusRingTests: XCTestCase {
         XCTAssertNil(FocusRing(style: Style(classes: "p-2"), surface: .sheet))
         XCTAssertNil(FocusRing(style: Style(classes: "bg-transparent"), surface: .sheet))
     }
+
+    func testAPressAreaTakesTheCornerOfItsButtonAndThatOfAControlWhereItHasNone() throws {
+        let tree = Frame(text: """
+        frame=
+
+        button=filled
+        class=bg-tile rounded-full
+
+        button=clear
+        class=rounded-full
+
+        button=square
+        class=bg-tile
+
+        button=bare
+        class=px-1.5
+
+        """).tree
+        let edge = { (id: String) in try XCTUnwrap(tree.node(id)).style.resolved(for: []).pressEdge(on: .sheet) }
+
+        XCTAssertEqual(try edge("filled"), SurfaceEdge(radius: .infinity))
+        XCTAssertEqual(try edge("clear"), SurfaceEdge(radius: .infinity))
+        XCTAssertEqual(try edge("square"), SurfaceEdge(radius: 0))
+        XCTAssertEqual(try edge("bare"), SurfaceEdge.sheet.inner())
+    }
 }
