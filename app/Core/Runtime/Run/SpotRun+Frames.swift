@@ -115,6 +115,7 @@ extension SpotRun {
         if case .answer(let query) = ask { return takeAnswers(lines.answers, to: query) }
         if case .show(_, _, _, _, let input) = ask, !frame.isEmpty, shownAnswer?.repeats(frame) == true, lines.parts.isEmpty, panel?.holdsParts != true, !list.hasFailed { return takeRepeat(lines, from: input, answers: answers) }
         let next: ItemList.Rows? = if case .show = ask { await newRows(lines.items, search: Self.search(of: lines, in: spot)) } else { nil }
+        let sheets: [ReadySheet] = if case .show = ask { await ready(lines.sheets) } else { [] }
         let mark: FrameMark? = if case .show = ask, !frame.isEmpty { FrameMark(frame) } else { nil }
         shownAnswer = ShownAnswer(frame: lines, mark: mark, input: shownAnswer?.input, time: shownAnswer?.time)
         let hadRoom = !spot.shape.isEmpty
@@ -123,7 +124,7 @@ extension SpotRun {
         case .show(let generation, _, let query, _, let input):
             let held = heldPage
             heldPage = nil
-            if let held { state = held.state }
+            if let blank = held?.state { state = blank }
             if answers { renewAnswer(from: input) }
             if let form = ItemForm(output: lines) { return onReport(.form(form)) }
             if spot.showsState { takeState(lines, leaves: spot.shape.isEmpty && (hadRoom || leavingState != nil)) } else { takeHeader(lines) }
@@ -150,6 +151,7 @@ extension SpotRun {
             } else {
                 takeRows()
             }
+            carry(sheets)
             if list.search == .script, !list.query.isEmpty, list.query != query { self.ask() }
         case .answer:
             return

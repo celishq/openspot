@@ -11,6 +11,31 @@ final class FrameTests: XCTestCase {
         XCTAssertEqual(frame.unknownKeys, ["title on a text", "title on a box"])
     }
 
+    func testAHeadCarriesOtherSheetsEachAsAWholeFrameByItsRoute() {
+        let frame = Frame(text: "frame=\nsheet=frame=week\\n\\nitem=a\\ntitle=A\\\\nB\nsheet=frame=month\\n\\nitem=b\\ntitle=B\n\nitem=now\ntitle=Now\n")
+
+        XCTAssertEqual(frame.items.map(\.title), ["Now"])
+        XCTAssertEqual(frame.sheets.map(\.route), ["week", "month"])
+        XCTAssertEqual(frame.sheets.map { $0.frame.items.map(\.title) }, [["A\nB"], ["B"]])
+        XCTAssertNil(frame.root?.value("sheet"))
+    }
+
+    func testACarriedSheetWithNoRouteIsLeftOutAndACheckSaysSo() {
+        let text = "frame=\nsheet=frame=\\n\\nitem=a\\ntitle=A\nsheet=item=b\\ntitle=B\n\nitem=now\ntitle=Now\n"
+
+        XCTAssertEqual(Frame(text: text).sheets, [])
+        XCTAssertEqual(FrameCheck(text: text).partFaults, Array(repeating: "a sheet of the root names no route. Start it with frame=<route>", count: 2))
+    }
+
+    func testACheckReadsEachCarriedSheetAndCountsThem() {
+        let faulty = "frame=\nsheet=frame=week\\n\\ntext=a\\ntitle=A\\nvalue=B\n\nitem=now\ntitle=Now\n"
+        let many = "frame=\n" + (1...17).map { "sheet=frame=\($0)\\n\\nitem=a\\ntitle=A\n" }.joined() + "\nitem=now\ntitle=Now\n"
+
+        XCTAssertEqual(FrameCheck(text: faulty).partFaults, ["in the sheet week, the part a has an unknown key: title"])
+        XCTAssertEqual(FrameCheck(text: many).partFaults, ["the root has 17 sheets, and takes 16 at most"])
+        XCTAssertEqual(Frame(text: many).sheets.count, 16)
+    }
+
     func testAPressButtonTitlesReturnAsAnOpenButtonDoes() {
         let text = "button=press\ntitle=Copy\nclose=false\n\nitem=a\ntitle=A\n"
         let frame = Frame(text: text)

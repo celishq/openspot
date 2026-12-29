@@ -388,6 +388,7 @@
 		215C01C19AE879ED918087B7 /* SourcedMediaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BFEF99BC03B08DE5692E0B0 /* SourcedMediaTests.swift */; };
 		2179CF7D3C99BC5ADFCB370C /* SpotCountdownSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0619178CE403267BE3874B21 /* SpotCountdownSchedule.swift */; };
 		218BB9AC9EBC1C6C3C3A783C /* PanelPresence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82EA832396F8D0698758513C /* PanelPresence.swift */; };
+		21A17152298FDAEE140BB29B /* CarriedSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AD9EDBAF4F69198D2A17240 /* CarriedSheet.swift */; };
 		21B29C19C525CC51D4413E87 /* HubIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1E709FC4A2D36E93996BC4 /* HubIcon.swift */; };
 		21C1B39146DA8F906A695068 /* AccountChopLayerTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 747649C0DBF62CB84AB32CC6 /* AccountChopLayerTile.swift */; };
 		21CADD208519317D47681FAD /* SettingsAccessPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9F9459722B96982820B4340 /* SettingsAccessPage.swift */; };
@@ -4572,6 +4573,7 @@
 		9A82B1F1A6DFC010822B07D7 /* NewerMacMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewerMacMode.swift; sourceTree = "<group>"; };
 		9A91758CE9E941B5C095939B /* TimelineSpotLook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineSpotLook.swift; sourceTree = "<group>"; };
 		9AAB73436588E884FF7310F7 /* ChopKeyText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChopKeyText.swift; sourceTree = "<group>"; };
+		9AD9EDBAF4F69198D2A17240 /* CarriedSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarriedSheet.swift; sourceTree = "<group>"; };
 		9AE0C42889EF388A27325803 /* KeyedTitleLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyedTitleLayoutTests.swift; sourceTree = "<group>"; };
 		9AE17A796DA0F2B6CFA0CB99 /* SpotTipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotTipView.swift; sourceTree = "<group>"; };
 		9AF57B0D93089DEEEA778AA5 /* Pulse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pulse.swift; sourceTree = "<group>"; };
@@ -7024,6 +7026,7 @@
 		5AFE88B824F163C54997887F /* Frame */ = {
 			isa = PBXGroup;
 			children = (
+				9AD9EDBAF4F69198D2A17240 /* CarriedSheet.swift */,
 				F598D2A427E85FEB93C6F865 /* Frame.swift */,
 				1968637735BDD3123E784D4A /* FrameCheck.swift */,
 				169508072AE7F29227761A5A /* FrameFault.swift */,
@@ -10900,6 +10903,7 @@
 				6A58F59E04260E9E410CAC1A /* CardPush.swift in Sources */,
 				142171499C236BDA4E058433 /* CardShape.swift in Sources */,
 				5C20B1D54D0C3E10C0BAA4FF /* CardStack.swift in Sources */,
+				21A17152298FDAEE140BB29B /* CarriedSheet.swift in Sources */,
 				06147FDEA58C94226A03C708 /* Channel.swift in Sources */,
 				449755A4F5FE1D69F5D8E37A /* ChannelCall.swift in Sources */,
 				D9DF93440B800B2E038FC0EC /* ChannelChange.swift in Sources */,

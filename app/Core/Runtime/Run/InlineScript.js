@@ -31,7 +31,7 @@ openspot.answer = function answer(value) {
     let text = ""
     for (const [key, each] of Object.entries(value || {})) {
       if (each === undefined || each === null) continue
-      for (const one of Array.isArray(each) ? each : [each]) text += `${key}=${write(one)}\n`
+      for (const one of Array.isArray(each) ? each : [each]) text += `${key}=${write(key === "sheet" && Array.isArray(one) ? frame(flat(one)) : one)}\n`
     }
     return text
   }
