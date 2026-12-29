@@ -92,40 +92,27 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     site.close()
   })
 
-  it('grows a sheet out of its card to the first row of the board, and back', async () => {
-    const [card, first] = [await boxOf('[data-card="e"]'), await boxOf('[data-card="a"]')]
-    await record('.w-sheet')
-    await page.locator('[data-card="e"] .w-face').click()
-    await page.locator('.w-sheet').getByText('Row 5').waitFor()
-    await pause(400)
-    const opened = await stop()
-    for (const side of ['x', 'y', 'width', 'height'] as const) expect([side, isOneWay(opened.map((box) => box[side]))]).toEqual([side, true])
-    expect(opened[0].width).toBeLessThan((card.width + 439) / 2)
-    expect([opened.at(-1)?.y, opened.at(-1)?.width]).toEqual([first.y, 439])
-    await record('.w-sheet')
-    await page.keyboard.press('Escape')
-    await page.locator('.w-sheet').waitFor({ state: 'detached' })
-    const closed = await stop()
-    for (const side of ['x', 'y', 'width', 'height'] as const) expect([side, isOneWay(closed.map((box) => box[side]))]).toEqual([side, true])
-    expect(await page.locator('.w-ghost').count()).toBe(0)
-  })
-
-  it.each(['a', 'c', 'e'])('keeps the sheet and the face of its card %s on one corner, and lands on the card', async (id) => {
-    const card = await boxOf(`[data-card="${id}"]`)
+  it.each(['a', 'c', 'e'])('grows a sheet out of its card %s to the first row of the board and back, with the face of the card on its corner', async (id) => {
+    const [card, first] = [await boxOf(`[data-card="${id}"]`), await boxOf('[data-card="a"]')]
     await stepMorphs()
     await page.locator(`[data-card="${id}"] .w-face`).click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
     await pause(400)
     const sheet = await boxOf('.w-sheet')
+    expect([sheet.y, sheet.width]).toEqual([first.y, 439])
     await page.keyboard.press('Escape')
     await page.locator('.w-sheet').waitFor({ state: 'detached' })
     const morphs = await page.evaluate(() => (globalThis as unknown as { morphs: Moment[][] }).morphs)
     expect(morphs.map(({ length }) => length)).toEqual([21, 21])
     for (const { gap, both } of morphs.flat()) expect([gap < 1, both < 0.1]).toEqual([true, true])
+    for (const morph of morphs) {
+      for (const side of ['x', 'y', 'width', 'height'] as const) expect([side, isOneWay(morph.map((each) => each.sheet[side]))]).toEqual([side, true])
+    }
     const [opening, closing] = morphs
     for (const [seen, place] of [[opening[0], card], [opening[20], sheet], [closing[0], sheet], [closing[20], card]] as const) {
       for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(seen.sheet[side] - place[side])).toBeLessThan(1)
     }
+    expect(await page.locator('.w-ghost').count()).toBe(0)
   })
 
   it('opens a list that came late in one way, with what it holds at its own size', async () => {
