@@ -150,6 +150,11 @@ describe('a call', () => {
     for (const word of ['press', 'toString', '__proto__']) expect(await (await post(worker, '/spots/echo', `arg=${word}\n`)).text()).toBe('')
   })
 
+  it('writes each sheet that an answer carries as one value, a whole frame', async () => {
+    const worker = echo({ show: () => [{ frame: '', sheet: [[{ frame: 'week' }, { item: 'a', title: 'A\nB' }], [{ frame: 'month' }]] }, { item: 'now' }] })
+    expect(await (await post(worker, '/spots/echo', 'arg=show\n')).text()).toBe('frame=\nsheet=frame=week\\n\\nitem=a\\ntitle=A\\\\nB\\n\nsheet=frame=month\\n\n\nitem=now\n')
+  })
+
   it('is refused with a reason when its spot, its word or its method is missing, or its body is over 64 KB', async () => {
     const worker = echo({ show: () => 'item=a\n' })
     const refusals: [Response, number, string][] = [
