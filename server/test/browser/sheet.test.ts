@@ -80,7 +80,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
   const chosen = () => page.evaluate(() => (globalThis as unknown as { document: { activeElement: { textContent: string } } }).document.activeElement.textContent)
   const heading = (name: string) => page.getByRole('heading', { name, exact: true }).waitFor()
 
-  it('pushes a page, leaves a bar for the one before it, and goes back and forward by the bars and the keys', async () => {
+  it('pushes a sheet, leaves a bar for the one before it, and goes back and forward by the bars and the keys', async () => {
     await page.waitForTimeout(500)
     const root = await page.locator('.w-sheet').boundingBox()
     await page.getByRole('button', { name: 'Task 1', exact: true }).click()

@@ -1,5 +1,5 @@
 import { npub } from '../nostr/key.ts'
-import { Acts } from './acts.ts'
+import { Acts } from './acts/acts.ts'
 import { Board } from './board/board.ts'
 import { Motion } from './drawing/motion.ts'
 import { patch } from './drawing/patch.ts'

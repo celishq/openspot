@@ -148,7 +148,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     expect((await boxOf('.w-sheet [data-key="row:0"]')).width).toBe(439 - 26)
   })
 
-  it('turns a page into a bar beside the next one, and the bar back into the page', async () => {
+  it('turns a sheet into a bar beside the next one, and the bar back into the sheet', async () => {
     await page.locator('[data-card="a"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
     await pause(500)
@@ -187,7 +187,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     }
   })
 
-  it('moves cards, sheets and pages by what needs no new layout, on a curve that Safari takes', async () => {
+  it('moves cards and sheets by what needs no new layout, on a curve that Safari takes', async () => {
     await page.evaluate(() => {
       type Steps = Record<string, unknown>[]
       const { Element, window } = globalThis as unknown as { Element: { prototype: { animate: (steps: Steps, time: { easing: string }) => object } }; window: { moved: string[]; curves: string[] } }
@@ -255,7 +255,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     expect(await page.locator('.w-card-copy, .w-out').count()).toBe(0)
   })
 
-  it('turns a page back from where it is when a person presses Esc on its way', async () => {
+  it('turns a sheet back from where it is when a person presses Esc on its way', async () => {
     await page.locator('[data-card="a"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
     await pause(500)
@@ -267,7 +267,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     expect([await boxOf('.w-sheet'), await page.locator('.w-edge').count()]).toEqual([first, 0])
   })
 
-  it('keeps both pages until the end of a turn, also when an answer comes on the way', async () => {
+  it('keeps both sheets until the end of a turn, also when an answer comes on the way', async () => {
     await page.setViewportSize({ width: 900, height: 260 })
     await page.locator('[data-card="a"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
@@ -287,7 +287,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     expect((await boxOf('.w-sheet')).height).toBe(height)
   })
 
-  it('narrows a page into its bar as the app does: its words shrink with its height alone and fade with its width', async () => {
+  it('narrows a sheet into its bar as the app does: its words shrink with its height alone and fade with its width', async () => {
     await page.locator('[data-card="a"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
     await pause(500)
@@ -393,7 +393,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     expect(onTheWay[1]).toBe(0)
   })
 
-  it('keeps the rows of a page in their places while it turns, also when a new answer comes', async () => {
+  it('keeps the rows of a sheet in their places while it turns, also when a new answer comes', async () => {
     await page.locator('[data-card="a"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
     await page.locator('.w-sheet [data-press="0"]').click()

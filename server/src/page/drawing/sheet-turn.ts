@@ -28,7 +28,7 @@ const barAt = ({ x, y, width, height }: Box, side: Side): Box => ({ x: side === 
 export const barsOf = (root: Element) => [...root.querySelectorAll<HTMLElement>('.w-edge')]
 
 /** Makes `change`, which shows another sheet: the one before it shrinks to a bar on the side it goes to, and the new one grows out of a bar on the other. When that one is still on its way out, both go on from where they are seen. */
-export function turnPage(root: Element, runs: Runs, turn: Turn, change: () => void): void {
+export function turnSheet(root: Element, runs: Runs, turn: Turn, change: () => void): void {
   const old = root.querySelector<HTMLElement>('.w-sheet')
   if (!old) {
     change()

@@ -1,8 +1,8 @@
 import { type CardSheet, copyOf, cross, radiiOf } from './card-sheet.ts'
 import { Glass } from './glass.ts'
-import { barsOf, type Turn, turnPage } from './page-turn.ts'
 import { type Box, boxOf, isSame, isStill, play } from './play.ts'
 import { Runs } from './runs.ts'
+import { barsOf, type Turn, turnSheet } from './sheet-turn.ts'
 import { TIMES, type Timing } from './spring.ts'
 
 /** The shake of a refused form, in milliseconds and in points at each of its turns. */
@@ -67,10 +67,10 @@ export class Motion {
     }
   }
 
-  /** Makes `change`, which shows another sheet, and turns the page to it. */
+  /** Makes `change`, which shows another sheet, and turns to it. */
   turn(turn: Turn, change: () => void): void {
     if (isStill()) change()
-    else turnPage(this.root, this.runs, turn, change)
+    else turnSheet(this.root, this.runs, turn, change)
   }
 
   /** Shakes a form whose save was refused. */

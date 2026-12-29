@@ -1,9 +1,9 @@
+import { Hand } from '../board/hand.ts'
+import type { Page } from '../page.ts'
+import { nameOf, Stops } from '../spot/stops.ts'
 import { ActionsPress } from './actions-press.ts'
-import { Hand } from './board/hand.ts'
 import { Keyboard, type Keys } from './keyboard.ts'
 import { Menu } from './menu.ts'
-import type { Page } from './page.ts'
-import { nameOf, Stops } from './spot/stops.ts'
 
 /** How long a person stops typing before the page runs it, in milliseconds. */
 const TYPING = 300

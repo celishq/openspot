@@ -18,7 +18,7 @@ This folder is an npm package with its own checks and its own version. It takes 
 | `spots/` | a spot, and each call of it with its inputs and settings |
 | `jobs/` | the work that waits, and who approves it |
 | [`channels/`](src/channels/README.md) | the channels, which the server also serves under `/channels` |
-| `page/` | the page in a browser: `Page` holds it, `sign-in/` lets a person in, `board/` has the cards, `search/` what every spot found, `spot/` the one that is open, and `drawing/` puts it on the screen |
+| `page/` | the page in a browser: `Page` holds it, `acts/` has what a person can do there, `sign-in/` lets a person in, `board/` has the cards, `search/` what every spot found, `spot/` the one that is open, and `drawing/` puts it on the screen and moves it |
 | `frame/` | the language that the app and a spot speak, and in `html/` its drawing |
 | [`nostr/`](src/nostr/README.md) | events, keys, signed requests, gifts and a relay |
 | `build/` | the command that reads a server's folder and writes its Worker |

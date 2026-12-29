@@ -1,6 +1,6 @@
 import { Frame } from '../../frame/frame.ts'
 import type { SpotToml } from '../../spots/spot-toml.ts'
-import type { Turn } from '../drawing/page-turn.ts'
+import type { Turn } from '../drawing/sheet-turn.ts'
 import { Latest } from '../latest.ts'
 import { messageOf } from '../message.ts'
 import { soon } from '../soon.ts'

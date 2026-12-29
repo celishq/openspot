@@ -1,7 +1,7 @@
-import { Frame } from '../frame/frame.ts'
-import type { Page } from './page.ts'
-import { menuOf } from './spot/press.ts'
-import type { State } from './view.ts'
+import { Frame } from '../../frame/frame.ts'
+import type { Page } from '../page.ts'
+import { menuOf } from '../spot/press.ts'
+import type { State } from '../view.ts'
 
 /** A line of the menu: what it says, and what choosing it does. */
 export type MenuLine = { label: string; icon?: string; isBad?: boolean; run: () => void }
