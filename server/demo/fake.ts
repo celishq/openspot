@@ -23,7 +23,7 @@ Object.defineProperty(navigator, 'credentials', { value: { get: async () => cred
 
 function listed(): string {
   if (name === 'waiting') return ''
-  const team = Object.entries(TEAM).map(([item, { title, icon, detail, sizes }]) => ({ item, title, icon, detail, 'data.sizes': sizes }))
+  const team = Object.entries(TEAM).map(([item, { title, icon, detail, sizes, toml }]) => ({ item, title, icon, detail, 'data.sizes': sizes, 'data.searched': toml?.includes('search = true') || undefined }))
   return frameOf(isFrame ? [{ item: 'sample', title: name.slice(FRAME.length), icon: 'rectangle' }, ...team] : team)
 }
 
@@ -62,6 +62,7 @@ async function found({ does, at }: Step): Promise<HTMLElement> {
 async function take(step: Step): Promise<void> {
   const element = await found(step)
   if (step.does === 'click') element.click()
+  if (step.does === 'key') element.dispatchEvent(new KeyboardEvent('keydown', { key: step.words, bubbles: true }))
   if (step.does === 'type') {
     ;(element as HTMLInputElement).value = step.words ?? ''
     element.dispatchEvent(new Event('input', { bubbles: true }))

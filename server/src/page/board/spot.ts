@@ -9,6 +9,8 @@ export interface Spot {
   icon: string
   /** The sizes that its card may have, its own first. */
   sizes: Size[]
+  /** Whether a search asks it. */
+  isSearched: boolean
 }
 
 export const isSize = (text: unknown): text is Size => typeof text === 'string' && Object.hasOwn(SIZES, text)
@@ -16,5 +18,5 @@ export const isSize = (text: unknown): text is Size => typeof text === 'string' 
 /** The spot that a `block` of the list says. */
 export function spotOf(block: Block): Spot {
   const sizes = (value(block, 'data.sizes') ?? '').split(',').filter(isSize)
-  return { id: id(block), title: labelOf(block), detail: value(block, 'detail') ?? '', icon: value(block, 'icon') ?? 'circle', sizes: sizes.length ? sizes : ['wide', 'small', 'square', 'strip', 'large'] }
+  return { id: id(block), title: labelOf(block), detail: value(block, 'detail') ?? '', icon: value(block, 'icon') ?? 'circle', sizes: sizes.length ? sizes : ['wide', 'small', 'square', 'strip', 'large'], isSearched: value(block, 'data.searched') === 'true' }
 }

@@ -89,6 +89,30 @@ People never see a setting that the server gives. Any other setting of the spot 
 `env.caller` holds the `name` of the person in `[members]`, their `roles`, and their `account`. Someone the server doesn't know
 has no name.
 
+## Let people find things in it
+
+Someone who types an email or an order number on [the board of a browser](../use/in-the-browser.md#find-a-customer-or-an-order)
+asks every spot that hears `search`. Say so in `spot.toml`:
+
+```toml
+[on]
+search = true
+```
+
+Then answer the text with items, as you would on a Mac:
+
+```js norun
+async search(input) {
+  const found = await findOrders(input["openspot.query"])
+  return found.map(({ id, customer, total }) => ({
+    item: id, title: `#${id} · ${customer}`, detail: total, icon: "shippingbox", action: `route push order/${id}`,
+  }))
+},
+```
+
+Answer nothing when you find nothing. The page shows your first five items, so put the best ones first. A press of an item does
+what its `action` says.
+
 ## Refuse a call
 
 To refuse a call, throw an error with a `status`, as Refunds does over $100. People see its words, so say what they can do.

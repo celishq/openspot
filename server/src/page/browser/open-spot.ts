@@ -12,6 +12,7 @@ import { messageOf } from './message.ts'
 import type { KeptSheets } from './kept-sheets.ts'
 import { shake, slide, unfold } from './motion.ts'
 import { entriesOf, inputsOf, itemInputs, type Press } from './press.ts'
+import { soon } from './soon.ts'
 import { Stack } from './stack.ts'
 import type { Toasts } from './toasts.ts'
 
@@ -41,9 +42,6 @@ export interface Surroundings {
   acted: (id: string) => void
 }
 
-/** Waits for `work`, but no longer than `ms` milliseconds. */
-const soon = (work: Promise<unknown>, ms: number) => Promise.race([work, new Promise((resolve) => setTimeout(resolve, ms))])
-
 /** The spot that a person has open: its sheets, and what each press on them does. */
 export class OpenSpot {
   readonly id: string
@@ -66,10 +64,21 @@ export class OpenSpot {
 
   /** Reads what the spot says of itself, and shows its first sheet. */
   async open(): Promise<void> {
+    this.start()
+    await this.go(this.stack.make({ route: '' }))
+  }
+
+  /** Opens by `press`, one that the board or a search offers: on the sheet that it leads to, or on the first one, where its action runs. */
+  async enter(press: Press): Promise<void> {
+    this.start()
+    if (commandOf(values(press.block, 'action')[0] ?? press.fallback).does === 'run') await this.go(this.stack.make({ route: '' }))
+    await this.press(press)
+  }
+
+  private start(): void {
     this.toml = this.page.kept.tomls.get(this.id)
     this.reading = this.read()
     this.reading.catch(() => undefined)
-    await this.go(this.stack.make({ route: '' }))
   }
 
   private async read(): Promise<void> {
@@ -165,8 +174,8 @@ export class OpenSpot {
     const { block, item, fallback } = press
     const commands = values(block, 'action')
     const given = inputsOf(press)
-    for (const text of commands.length ? commands : [fallback]) {
-      if (!this.sheet) return
+    for (const [index, text] of (commands.length ? commands : [fallback]).entries()) {
+      if (index && !this.sheet) return
       const command = commandOf(text)
       if (command.does === 'nothing') return this.page.toasts.show({ words: `${labelOf(block)} works only in the Mac app.`, isBad: true })
       if (command.does === 'back') this.pop(command.toRoot)

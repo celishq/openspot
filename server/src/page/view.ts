@@ -4,6 +4,8 @@ import { escaped } from '../frame/html/escaped.ts'
 import { form, sheet } from '../frame/html/sheet.ts'
 import type { Frame } from '../frame/frame.ts'
 import { board, type BoardState, edit } from './board/board.ts'
+import { keys } from './keys.ts'
+import { results, type Results } from './search/results.ts'
 
 /** One sheet of the open spot: the route that `show` prints it for, or the form that an action asked with, and what the person typed there. */
 export interface Sheet {
@@ -33,6 +35,10 @@ export interface State {
   host: string
   screen: Screen
   board?: BoardState
+  /** What a person typed in the search of the board, and what shows for it in place of the cards. */
+  query: string
+  results?: Results
+  isShowingKeys: boolean
   /** The id, the title and the icon of the open spot. */
   spot?: { id: string; title: string; icon: string }
   sheets: Sheet[]
@@ -69,10 +75,10 @@ function waiting({ host, npub = '', name }: State): string {
   return `<main class="w-door" data-key="waiting"><h1>${escaped(host)}</h1><p>You're signed in, but no spot is open to you yet.</p><p class="f-secondary">Send this line to the person who runs the server. They add it under [members] of server.toml, and give your name a role.</p><pre class="w-code">${escaped(line)}</pre><button type="button" class="w-button f-strong" data-act="copy" data-copy="${escaped(line)}">Copy the line</button><button type="button" class="w-link" data-act="again">I've been added</button></main>`
 }
 
-/** The bar over the board: whose server it is, and the presses for the board and for the person. */
-function bar({ host, npub, board: shown }: State): string {
+/** The bar over the board: whose server it is, and the search of every spot, and the presses for the board and for the person. */
+function bar({ host, npub, board: shown, query }: State): string {
   const press = (act: string, label: string) => `<button type="button" class="f-chip-button" data-act="${act}">${label}</button>`
-  return `<header class="w-bar"><b class="f-truncate">${escaped(host)}</b><span class="f-grow"></span>${shown?.isEditing ? '' : press('edit', 'Edit')}${npub ? press('sign-out', 'Sign out') : press('door', 'Sign in')}</header>`
+  return `<header class="w-bar"><b class="f-truncate">${escaped(host)}</b><input type="search" class="f-field w-text w-find" data-find aria-label="Search every spot" placeholder="Search" value="${escaped(query)}" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="w-tools">${shown?.isEditing ? '' : press('edit', 'Edit')}${npub ? press('sign-out', 'Sign out') : press('door', 'Sign in')}</span></header>`
 }
 
 /** The sheet of the open spot, over the board. */
@@ -95,9 +101,9 @@ function open(state: State): string {
 
 /** The board under its bar, the list that edits it, and the open spot over both. */
 function spots(state: State): string {
-  const { board: shown, sheets } = state
+  const { board: shown, sheets, results: found, isShowingKeys } = state
   if (!shown) return ''
-  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${sheets.length ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${sheets.length ? ' inert' : ''}>${bar(state)}<div class="w-stage">${board(shown)}</div></div>${shown.isEditing ? edit(shown) : ''}${open(state)}</div>`
+  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${sheets.length || isShowingKeys ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${sheets.length || isShowingKeys ? ' inert' : ''}>${bar(state)}<div class="w-stage">${found ? results(found) : board(shown)}</div></div>${shown.isEditing ? edit(shown) : ''}${open(state)}${isShowingKeys ? keys() : ''}</div>`
 }
 
 const toast = ({ id: key, words, isBad, link, waits }: Toast) =>

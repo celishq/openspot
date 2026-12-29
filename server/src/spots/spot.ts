@@ -5,6 +5,9 @@ import { checkedInputs } from './inputs.ts'
 import type { SpotEnv } from './spot-env.ts'
 import { textsOf, type Types, typed } from './values.ts'
 
+/** The word that asks a spot what it finds for a text. */
+export const SEARCH = 'search'
+
 /** A spot's function for each word: it takes the inputs and the call's env. */
 export type Handlers = Record<string, (input: Record<string, unknown>, env: SpotEnv) => unknown>
 
@@ -21,6 +24,8 @@ export type SpotFacts = {
   detail?: string
   icon?: string
   sizes?: Size[]
+  /** Whether a search asks it. */
+  isSearched?: boolean
 }
 
 /** A spot as the build serves it: its facts, and what its program exports. */

@@ -7,7 +7,7 @@ import { errorOf, fieldsOf, frameOf } from './frame/lines.ts'
 import type { Env } from './env.ts'
 import { SpotJobs } from './jobs/spot-jobs.ts'
 import { SpotServer } from './spot-server.ts'
-import type { Served } from './spots/spot.ts'
+import { SEARCH, type Served } from './spots/spot.ts'
 import { pageAt } from './page/files.ts'
 
 const BODY_LIMIT = 65_536
@@ -41,7 +41,7 @@ export function server(config: Config, served: Record<string, Served>) {
     const { caller, signed, fault } = await signedCaller(request, at)
     if (id === undefined) {
       const listed = Object.values(spots).filter((spot) => access.sees(caller, spot.id))
-      return fault ? fault.answer() : text(frameOf([{ frame: '' }, ...listed.map(({ id: item, facts: { title, detail, icon, sizes } }) => ({ item, title, detail, icon, 'data.sizes': sizes?.join(',') }))]))
+      return fault ? fault.answer() : text(frameOf([{ frame: '' }, ...listed.map(({ id: item, facts: { title, detail, icon, sizes, isSearched } }) => ({ item, title, detail, icon, 'data.sizes': sizes?.join(','), 'data.searched': (isSearched && access.allows(caller, item, { action: SEARCH })) || undefined }))]))
     }
     if (!Object.hasOwn(spots, id) || !access.sees(caller, id)) return (fault ?? new Refusal(`This server has no spot ${id}.`, 404)).answer()
     const spot = spots[id]

@@ -1,6 +1,6 @@
 {
   "name": "openspot-server",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Runs the spots of a team on Cloudflare, for the Openspot app",
   "license": "MIT",

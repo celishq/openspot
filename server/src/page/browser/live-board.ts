@@ -108,6 +108,11 @@ export class LiveBoard {
     this.draw()
   }
 
+  /** What the card of the spot `id` shows. */
+  frameOf(id: string): Frame | undefined {
+    return this.faces[id]?.frame
+  }
+
   hide(id: string): void {
     this.change(this.arrangement.hide(id))
   }

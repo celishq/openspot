@@ -35,6 +35,27 @@ When a message offers Undo, nothing has happened yet. Choose Undo before it goes
 
 In a form, press Ctrl and Return to save, or `⌘` Return on a Mac.
 
+## Find a customer or an order
+
+Type anywhere on the board, such as an email or an order number. Each spot that can look shows what it found under its name.
+
+Press Return to open the first result, or use the arrows to choose another. Press Esc to come back to the results, and again for
+the board.
+
+A search asks only the spots that you can use. The server's log says that you searched a spot, but never what you typed.
+
+## Use the keyboard
+
+| Key                       | Does                                            |
+| ------------------------- | ----------------------------------------------- |
+| Any letter, or `/`        | Searches                                        |
+| The arrows, and Return    | Choose a card or a row, and open it             |
+| `⌘K`, or Ctrl K           | Shows the actions of the card or the row        |
+| `1` to `9`                | Presses that button of the open spot            |
+| `⌘` Return, or Ctrl Return | Presses the main button, or saves a form       |
+| Esc                       | Goes back one step                              |
+| `?`                       | Shows the keys                                  |
+
 ## Arrange your board
 
 The board shows every spot that you can use. Choose Edit to change how you see it:

@@ -5,6 +5,12 @@ export interface Keys {
   step: (dx: number, dy: number, isMove: boolean) => boolean
   arrange: (isOn: boolean) => void
   undo: () => void
+  /** Brings the person to the search of the board; whether it could. */
+  find: () => boolean
+  actions: () => void
+  /** Presses the button that is the `at`th on the open sheet. */
+  choose: (at: number) => void
+  help: () => void
 }
 
 const ARROWS: Record<string, [dx: number, dy: number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
@@ -12,7 +18,7 @@ const ARROWS: Record<string, [dx: number, dy: number]> = { ArrowLeft: [-1, 0], A
 /** How long the key that arranges is down before the cards show it, in milliseconds, so a shortcut of the browser doesn't. */
 const HOLD = 200
 
-/** The keyboard: ⌘↩ or Ctrl ↩ confirms, Escape leaves, the arrows step through the cards or the rows, and `modifier` held down arranges the cards. */
+/** The keyboard: ⌘↩ or Ctrl ↩ confirms, Escape leaves, the arrows step through the cards or the rows, a letter searches, and `modifier` held down arranges the cards. */
 export class Keyboard {
   private readonly root: HTMLElement
   private readonly modifier: string
@@ -32,18 +38,30 @@ export class Keyboard {
   }
 
   private press(event: KeyboardEvent): void {
-    const { key, repeat, metaKey, ctrlKey, shiftKey } = event
+    const { key, repeat, metaKey, ctrlKey, altKey, shiftKey } = event
     const isTyping = document.activeElement?.matches('input, textarea, select') === true
     if (key === this.modifier) {
       if (!repeat && !isTyping) this.holding = setTimeout(() => this.keys.arrange(true), HOLD)
       return
     }
     this.release()
-    if (key === 'Enter' && (metaKey || ctrlKey)) this.keys.confirm()
+    if (key === 'Enter' && (metaKey || ctrlKey || document.activeElement?.matches('.w-find'))) this.keys.confirm()
     else if (key === 'Escape') this.keys.leave()
     else if (key.toLowerCase() === 'z' && (metaKey || ctrlKey) && !shiftKey && !isTyping) this.keys.undo()
+    else if (key.toLowerCase() === 'k' && (metaKey || ctrlKey) && !shiftKey) {
+      event.preventDefault()
+      this.keys.actions()
+    } else if (!isTyping && !metaKey && !ctrlKey && !altKey && key.length === 1 && key !== ' ') this.type(event)
     else if (ARROWS[key] && !metaKey && !ctrlKey && !isTyping && this.keys.step(...ARROWS[key], shiftKey)) event.preventDefault()
     else if (key === 'ArrowDown' || key === 'ArrowUp') this.walk(event)
+  }
+
+  /** A letter or a digit starts a search with itself in it, and a slash one with nothing in it; on an open sheet, a digit presses a button. */
+  private type(event: KeyboardEvent): void {
+    if (event.key === '?') this.keys.help()
+    else if (this.keys.find()) {
+      if (event.key === '/') event.preventDefault()
+    } else if (/^[1-9]$/.test(event.key) && !event.repeat) this.keys.choose(Number(event.key))
   }
 
   private release(): void {
@@ -54,10 +72,10 @@ export class Keyboard {
   private walk(event: KeyboardEvent): void {
     const active = document.activeElement
     const isInMenu = active?.closest('.w-menu')
-    if (active && active !== document.body && !active.matches('.w-press, .w-face, .w-tool, .w-menu button, .w-search')) return
-    const all = [...this.root.querySelectorAll<HTMLElement>(isInMenu ? '.w-menu button' : '.w-sheet .w-press')]
+    if (active && active !== document.body && !active.matches('.w-press, .w-button, .w-face, .w-tool, .w-menu button, .w-search, .w-find')) return
+    const all = [...this.root.querySelectorAll<HTMLElement>(isInMenu ? '.w-menu button' : '.w-sheet .w-press, .w-sheet .w-button, .w-found .w-press')]
     const at = all.indexOf(active as HTMLElement)
-    const next = at < 0 ? all[0] : all[at + (event.key === 'ArrowDown' ? 1 : -1)]
+    const next = at < 0 ? all[active?.matches('.w-find') && event.key === 'ArrowDown' ? 1 : 0] ?? all[0] : all[at + (event.key === 'ArrowDown' ? 1 : -1)]
     if (!next) return
     event.preventDefault()
     next.focus()

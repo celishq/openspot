@@ -26,6 +26,7 @@ const ORDERS: [string, string, number, string][] = [
   ['10478', 'Tom Becker', 64.25, 'Shipped'], ['10477', 'Lucía Fernández', 129, 'Paid'], ['10476', 'Noah Martin', 35.4, 'Late'], ['10475', 'Emma Rossi', 77, 'Shipped'],
   ['10474', 'Oleh Kovalenko', 250, 'Paid'], ['10473', 'Sara Lindqvist-Johansson', 12.99, 'Shipped'], ['10472', 'David Cohen', 99, 'Paid'], ['10471', 'Chloé Dubois', 58.75, 'Shipped'],
 ]
+const emailOf = (name: string) => `${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, '.')}@example.com`
 const priced = (amount: number) => `$${amount.toFixed(2)}`
 const row = (item: string, title: string, detail: string, more: Block = {}): Block => ({ item, title, detail, ...more })
 const fact = (item: string, title: string, detail: string) => row(item, title, detail, { selectable: false })
@@ -36,6 +37,13 @@ const request: JobRecord = { id: 'r1', spot: 'refunds', action: 'large-refund', 
 
 /** The requests that the refunds of the demo hold; an answer changes them until the page loads again. */
 const jobs = [request]
+
+/** The refunds given back, with the order of each. */
+const REFUNDS: [string, string, string, string][] = [['a', '10479', '$18.00', 'Never arrived'], ['b', '10472', '$24.50', 'Arrived broken']]
+const customerOf = (order: string) => ORDERS.find(([id]) => id === order)?.[1] ?? ''
+
+/** Whether the order `id` is what a person looks for, by its number, or the name or the email of its customer. */
+const isSought = (query: string, id: string) => [id, customerOf(id), emailOf(customerOf(id))].some((text) => text.toLowerCase().includes(query.toLowerCase().replace(/^#/, '')))
 
 const refundForm: Block[] = [
   { form: 'refund', title: 'Refund an order' },
@@ -56,21 +64,37 @@ function refunds({ word, route, inputs }: Call): Block[] | string {
     jobs[0] = { ...request, state: 'done', judge: 'you' }
     return sheetOf(jobs[0], { isTheirs: false } as Approval)
   }
+  if (word === 'search') {
+    const waits = jobs.filter(({ state }) => state === 'waiting' && isSought(inputs['openspot.query'], '10482'))
+    const given = REFUNDS.filter(([, order]) => isSought(inputs['openspot.query'], order))
+    return [
+      ...waits.map(() => row('waits', 'Refund of $80 · #10482', 'Waiting for approval', { icon: 'hourglass', action: 'route push job/r1' })),
+      ...given.map(([id, order, amount, why]) => row(id, `Refund of ${amount} · #${order}`, why, { icon: 'checkmark.circle', action: `route push refund/${id}` })),
+    ]
+  }
+  const [id, order, amount, why] = REFUNDS.find(([each]) => route === `refund/${each}`) ?? []
+  if (id) return [{ frame: '', title: `Refund of ${amount}`, detail: 'Paid back' }, fact('order', 'Order', `#${order}`), fact('who', 'Customer', customerOf(String(order))), fact('why', 'Why', String(why))]
   if (route.startsWith('job/')) return sheetOf(jobs[0], { isTheirs: true } as Approval)
   return [
     ...waitingRow(jobs.filter((job) => job.state === 'waiting')),
     row('new', 'Refund an order', 'Up to $100', { icon: 'creditcard', action: 'refund' }),
-    row('a', 'Priya Nair', '$18.00 · Never arrived · today', { icon: 'checkmark.circle' }),
-    row('b', 'David Cohen', '$24.50 · Arrived broken · today', { icon: 'checkmark.circle' }),
+    ...REFUNDS.map(([item, order, amount, why]) => row(item, customerOf(order), `${amount} · ${why} · today`, { icon: 'checkmark.circle', action: `route push refund/${item}` })),
   ]
 }
 
-function orders({ route }: Call): Block[] {
+function orders({ word, route, inputs }: Call): Block[] {
+  if (word === 'cancel') return []
+  if (word === 'search') {
+    return [
+      ...ORDERS.filter(([order]) => isSought(inputs['openspot.query'], order)).map(([order, who, sum, now]) => row(order, `#${order} · ${who}`, `${priced(sum)} · ${now} · today`, { icon: now === 'Late' ? 'exclamationmark.triangle' : 'shippingbox', action: `route push order/${order} --title "#${order}"` })),
+      { button: 'cancel', title: 'Cancel the order', icon: 'xmark', scope: 'item', confirm: 'Cancelling the order.' },
+    ]
+  }
   const [id, name, amount, state] = ORDERS.find(([each]) => route === `order/${each}`) ?? []
   if (!id) return ORDERS.map(([order, who, sum, now]) => row(order, who, `#${order} · ${priced(sum)} · ${now}`, { icon: now === 'Late' ? 'exclamationmark.triangle' : 'shippingbox', action: `route push order/${order} --title "#${order}"` }))
   return [
     { frame: '', title: `#${id}`, detail: state },
-    fact('who', 'Customer', String(name)), fact('sum', 'Total', priced(Number(amount))), fact('at', 'Ordered', 'Today, 09:12'), fact('to', 'Ships to', 'Porto, Portugal'),
+    fact('who', 'Customer', String(name)), fact('mail', 'Email', emailOf(String(name))), fact('sum', 'Total', priced(Number(amount))), fact('at', 'Ordered', 'Today, 09:12'), fact('to', 'Ships to', 'Porto, Portugal'),
     row('track', 'Track the parcel', 'DHL', { icon: 'shippingbox', action: 'link open https://example.com' }),
   ]
 }
@@ -79,8 +103,8 @@ const list = (...blocks: Block[]) => () => blocks
 
 /** The spots of a made-up team, by id. */
 export const TEAM: Record<string, Sample> = {
-  refunds: { title: 'Refunds', icon: 'creditcard', sizes: 'strip,wide,small', detail: '1 waits for you', toml: '[actions.refund]\ntitle = "Refund"\n[actions.approve]\ntitle = "Approve a refund"\n', answer: refunds },
-  orders: { title: 'Orders', icon: 'shippingbox', detail: '12 today', sizes: 'large,strip,square,wide,small', card: [{ frame: '', class: 'gap-inner' }, { number: 'orders', variant: 'series', title: 'Orders today', class: 'card:flex grow small:hidden wide:hidden strip:hidden', value: [3, 5, 4, 8, 6, 9, 12, 7, 10, 14, 11, 12] }], answer: orders },
+  refunds: { title: 'Refunds', icon: 'creditcard', sizes: 'strip,wide,small', detail: '1 waits for you', toml: '[actions.refund]\ntitle = "Refund"\n[actions.approve]\ntitle = "Approve a refund"\n[on]\nsearch = true\n', answer: refunds },
+  orders: { title: 'Orders', icon: 'shippingbox', detail: '12 today', toml: '[on]\nsearch = true\n[actions.cancel]\ndestructive = true\n', sizes: 'large,strip,square,wide,small', card: [{ frame: '', class: 'gap-inner' }, { number: 'orders', variant: 'series', title: 'Orders today', class: 'card:flex grow small:hidden wide:hidden strip:hidden', value: [3, 5, 4, 8, 6, 9, 12, 7, 10, 14, 11, 12] }], answer: orders },
   deploys: {
     title: 'Deploys', icon: 'arrow.up.circle', detail: 'All live', toml: '[actions.rollback]\ntitle = "Roll back"\nconfirm = "Rolling back the website to build 411."\ndestructive = true\n',
     answer: ({ word }) => (word === 'rollback' ? '' : [

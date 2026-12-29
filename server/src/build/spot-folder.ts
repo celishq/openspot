@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import type { SpotFacts } from '../spots/spot.ts'
+import { SEARCH, type SpotFacts } from '../spots/spot.ts'
 import { RESERVED } from '../spots/spot-env.ts'
 import { SpotToml } from '../spots/spot-toml.ts'
 import type { Types } from '../spots/values.ts'
@@ -44,7 +44,7 @@ export class SpotFolder {
     this.checkUses(isOpen)
     if (this.toml.tables.public !== undefined) this.fail('public is no key. Name the spot in can of [roles.anyone] of server.toml.')
     const { title = this.id, detail, icon, sizes, tables } = this.toml
-    return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(sizes === undefined ? {} : { sizes }), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), toml: servedToml(this.text, tables, given) }
+    return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(sizes === undefined ? {} : { sizes }), ...(this.toml.hears.includes(SEARCH) ? { isSearched: true } : {}), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), toml: servedToml(this.text, tables, given) }
   }
 
   private bindings(ids: string[]): Record<string, string> {

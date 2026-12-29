@@ -77,7 +77,7 @@ Channels also need the variable `HOLD`, the most seconds that a call waits for a
 | Call                        | Answers                                                              |
 | --------------------------- | -------------------------------------------------------------------- |
 | `GET /`                     | The page for [people in a browser](../use/in-the-browser.md).        |
-| `GET /spots`                | The spots that the caller can run, as items. `data.sizes` holds the sizes of the card. |
+| `GET /spots`                | The spots that the caller can run, as items. `data.sizes` holds the sizes of the card, and `data.searched=true` marks a spot that a search asks. |
 | `GET /spots/<id>/spot.toml` | The `spot.toml` of one, less its bindings and the settings that the server gives. |
 | `POST /spots/<id>`          | The frame of one word, as [the protocol](protocol.md#a-spot-on-a-server) says. |
 
@@ -97,7 +97,7 @@ An error that a spot throws with a `status` answers that status. Any other error
 
 ## The log
 
-Each action writes one line of JSON, and so does each answer to a request and the end of each job:
+Each action writes one line of JSON, and so does each search, each answer to a request and the end of each job:
 
 | Key       | Is                                                             |
 | --------- | -------------------------------------------------------------- |
@@ -106,7 +106,7 @@ Each action writes one line of JSON, and so does each answer to a request and th
 | `spot`, `action` | What ran.                                               |
 | `through` | The spot that called it, when it wasn't the person.            |
 | `account`, `name` | Who called.                                            |
-| `inputs`  | The inputs as they came. Never take a secret as an input.      |
+| `inputs`  | The inputs as they came. Never take a secret as an input. A search has none, so the log never says what someone looked for. |
 | `status`  | `done`, `refused` or `failed`.                                 |
 | `error`   | Why it was refused or failed.                                  |
 | `ms`      | How long it took.                                              |

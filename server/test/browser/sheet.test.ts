@@ -69,10 +69,10 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
   })
 
   it('finds the items that a search names, and keeps the caret in it', async () => {
-    await page.getByRole('searchbox').pressSequentially('task 4')
+    await page.locator('.w-sheet').getByRole('searchbox').pressSequentially('task 4')
     await page.getByText('Task 3').waitFor({ state: 'detached' })
     expect(await page.locator('.w-row').count()).toBe(1)
-    expect(await page.getByRole('searchbox').inputValue()).toBe('task 4')
+    expect(await page.locator('.w-sheet').getByRole('searchbox').inputValue()).toBe('task 4')
   })
 
   it('pushes a sheet and goes back', async () => {
