@@ -55,6 +55,21 @@ extension AppPlaces {
         try await store.get(folder.lastPathComponent, network: network) { proofs.readBlob($0) }
     }
 
+    @concurrent
+    func getNewestVersion(of id: String, in store: RelayStore) async throws -> Bool {
+        guard let folder = StoreSource.relay(store).find(id) else { return false }
+        guard let network else { throw ServerFault.noNetwork }
+        let proofs = proofs
+        return try await store.getNewest(folder.lastPathComponent, network: network) { proofs.readBlob($0) }
+    }
+
+    @concurrent
+    func getEarlierVersions(of id: String, in store: RelayStore) async throws {
+        guard let folder = StoreSource.relay(store).find(id), let network else { return }
+        let proofs = proofs
+        try await store.getEarlier(folder.lastPathComponent, network: network) { proofs.readBlob($0) }
+    }
+
     public func readStartingSet() -> StartingSet {
         let shipped = Set(spots.coreChoices().map(SpotsFolder.coreID(of:)))
         return StartingSet(core: StartingSet.ids.filter(shipped.contains))

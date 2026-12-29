@@ -222,24 +222,45 @@ public final class Store {
         if let next, let home = home(of: id), home.place == place { pages[id] = (home.card, next) }
         guard wanted == nil || wanted == id else { return }
         let choice = page?.id == next?.id ? next?.samples.kept(shown) : next?.samples.first
-        if next?.isCard == true { fetch(id) }
+        if next?.isCard == true { fetchAgain(id) }
         if next != page { page = next }
         show(choice)
         for author in next?.history.authors ?? [] { Task.detached(priority: .utility) { [places] in await places.refreshHandle(of: author.account, handle: author.handle) } }
     }
 
     public func fetch(_ id: String) {
-        guard !fetching.contains(id), let relay = home(of: id)?.place.source?.relay else { return }
+        guard fetches[id] == nil, let relay = home(of: id)?.place.source?.relay else { return }
         fetching.insert(id)
         let places = places
         fetches[id] = Task { [weak self] in
-            _ = await Self.run({ try await places.getStoreSpot(id, in: relay) })
+            let newest = await Self.run { try await places.getNewestVersion(of: id, in: relay) }
+            await self?.showFetched(id)
+            guard case .success(true) = newest else {
+                self?.fetches[id] = nil
+                return
+            }
+            _ = await Self.run { try await places.getEarlierVersions(of: id, in: relay) }
             guard let self else { return }
             self.fetches[id] = nil
-            self.pages[id] = nil
-            if self.page?.id == id { await self.load(id) }
             self.fetching.remove(id)
+            if self.page?.id == id, self.page?.isCard == true { self.fetch(id) }
         }
+    }
+
+    private func fetchAgain(_ id: String) {
+        guard let running = fetches[id], !fetching.contains(id) else { return fetch(id) }
+        fetching.insert(id)
+        running.cancel()
+    }
+
+    private func settled(_ id: String) async {
+        while let running = fetches[id] { await running.value }
+    }
+
+    private func showFetched(_ id: String) async {
+        pages[id] = nil
+        if page?.id == id { await load(id) }
+        fetching.remove(id)
     }
 
     public func show(size: SampleSize) {
@@ -268,13 +289,15 @@ public final class Store {
             toast("Openspot fetched \(page.spot.name) and checked each file. Read its review, then choose Get again.")
             return
         }
-        await install(id, from: place, read: page.trust)
+        let source = place
+        await settled(id)
+        await install(id, from: source, read: page.trust)
     }
 
     func install(_ id: String, at cell: PanelCell) async -> Bool {
         if home(of: id) == nil { await read() }
         guard let home = home(of: id) else { return true }
-        await fetches[id]?.value
+        await settled(id)
         if let relay = home.place.source?.relay {
             let places = places
             if case .failure(let error) = await Self.run({ try await places.getStoreSpot(id, in: relay) }) {
@@ -314,7 +337,7 @@ public final class Store {
     private func install(_ id: String, from place: StorePlace, read: [ReviewLine]?, at cell: PanelCell? = nil) async -> Bool {
         switch await Self.review(id, at: place, places, opened: opened, tools: tools, now: clock.now()) {
         case .success(let review?) where read != nil && review.lines != read:
-            await load(id)
+            if page?.id == id { await load(id) }
             toast("\(review.name) changed after you opened its page, so Openspot added nothing. Read it again.")
         case .success(let review?) where cell != nil && read == nil && review.isAsked:
             return await put(.install(review), at: cell)
