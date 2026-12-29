@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Openspot on the web · demo</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: light dark; --line: light-dark(#0000001a, #ffffff1f); --fill: light-dark(#0000000f, #ffffff1a); }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 13px/1.3 -apple-system, system-ui, sans-serif; background: light-dark(#e9e9ec, #0e0e0f); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: light-dark(#fff, #1c1c1e); }
+fieldset { display: flex; margin: 0; padding: 2px; border: 0; border-radius: 12px; background: var(--fill); }
+fieldset label { padding: 3px 10px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+fieldset label:has(:checked) { background: light-dark(#fff, #5a5a5e); box-shadow: 0 1px 3px #0003; }
+fieldset label:has(:focus-visible), select:focus-visible { outline: 2px solid #0a84ff; }
+fieldset input { position: absolute; opacity: 0; }
+select { font: inherit; height: 28px; }
+p { margin: 0; flex: 1 1 200px; opacity: 0.7; }
+main { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: stretch; gap: 16px; padding: 16px; }
+iframe { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: transparent; }
+main[data-width="phone"] iframe { flex: 0 0 390px; height: min(100%, 780px); }
+img { align-self: flex-start; width: 385px; border-radius: 10px; }
+[hidden] { display: none !important; }
+</style>
+<header>
+  <select id="state" aria-label="State"></select>
+  <fieldset id="theme"></fieldset>
+  <fieldset id="width"></fieldset>
+  <p id="says" role="status"></p>
+</header>
+<main><iframe title="The page"></iframe><img alt="The same frame in the app" hidden></main>
+<script type="module" src="/stage.js"></script>
+</html>

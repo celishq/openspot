@@ -1,8 +1,9 @@
-import { type Block, id, labelOf, value } from '../frame/blocks.ts'
+import { type Block, value } from '../frame/blocks.ts'
 import { icon } from '../frame/html/words.ts'
 import { escaped } from '../frame/html/escaped.ts'
 import { form, sheet } from '../frame/html/sheet.ts'
 import type { Frame } from '../frame/frame.ts'
+import { board, type BoardState, edit } from './board/board.ts'
 
 /** One sheet of the open spot: the route that `show` prints it for, or the form that an action asked with, and what the person typed there. */
 export interface Sheet {
@@ -29,9 +30,9 @@ export type Screen = 'loading' | 'sign-in' | 'join' | 'waiting' | 'spots'
 export interface State {
   host: string
   screen: Screen
-  spots?: Block[]
-  spot?: string
-  title?: string
+  board?: BoardState
+  /** The id, the title and the icon of the open spot. */
+  spot?: { id: string; title: string; icon: string }
   sheets: Sheet[]
   menu?: { entries: Entry[]; right: number; top: number }
   hasActions: boolean
@@ -65,26 +66,35 @@ function waiting({ host, npub = '', name }: State): string {
   return `<main class="w-door" data-key="waiting"><h1>${escaped(host)}</h1><p>You're signed in, but no spot is open to you yet.</p><p class="f-secondary">Send this line to the person who runs the server. They add it under [members] of server.toml, and give your name a role.</p><pre class="w-code">${escaped(line)}</pre><button type="button" class="w-button f-strong" data-act="copy" data-copy="${escaped(line)}">Copy the line</button><button type="button" class="w-link" data-act="again">I've been added</button></main>`
 }
 
-function list({ spots = [], spot, npub }: State): string {
-  const rows = spots.map((block) => `<button type="button" class="f-row w-press w-spot" data-open="${escaped(id(block))}"${id(block) === spot ? ' aria-current="page"' : ''}><span class="f-row-icon">${icon(value(block, 'icon') ?? 'circle')}</span><span class="f-words"><span class="f-title f-truncate">${escaped(labelOf(block))}</span>${value(block, 'detail') ? `<span class="f-detail f-truncate">${escaped(value(block, 'detail') ?? '')}</span>` : ''}</span></button>`)
-  const foot = npub ? '<button type="button" class="w-link" data-act="sign-out">Sign out</button>' : '<button type="button" class="w-link" data-act="door">Sign in</button>'
-  return `<nav class="w-list" data-key="list" aria-label="Spots">${rows.join('')}<span class="f-grow"></span>${foot}</nav>`
+/** The bar over the board: whose server it is, and the presses for the board and for the person. */
+function bar({ host, npub, board: shown }: State): string {
+  const press = (act: string, label: string) => `<button type="button" class="f-chip-button" data-act="${act}">${label}</button>`
+  return `<header class="w-bar"><b class="f-truncate">${escaped(host)}</b><span class="f-grow"></span>${shown?.isEditing ? '' : press('edit', 'Edit')}${npub ? press('sign-out', 'Sign out') : press('door', 'Sign in')}</header>`
 }
 
+/** The sheet of the open spot, over the board. */
 function open(state: State): string {
-  const { sheets, isBusy, waits, hasActions, searches, now } = state
+  const { sheets, isBusy, waits, hasActions, searches, now, spot } = state
   const shown = sheets.at(-1)
-  if (!shown) return '<main class="w-open" data-key="none"><p class="w-empty">Choose a spot.</p></main>'
+  if (!shown || !spot) return ''
   const frame = shown.frame?.at(now)
   const head = frame?.tree.root
   const isForm = frame?.isForm === true
-  const title = (head && value(head, 'title')) ?? shown.title ?? state.title ?? ''
+  const title = (head && value(head, 'title')) ?? shown.title ?? spot.title
   const detail = head && value(head, 'detail')
   const progress = Number(head && value(head, 'progress'))
   const search = searches && !isForm ? `<input type="search" class="f-field w-text w-search" data-search aria-label="Search" placeholder="Search" value="${escaped(shown.query)}" autocomplete="off">` : ''
   const body = frame === undefined ? (shown.error ? `<p class="w-error" role="alert">${escaped(shown.error)}</p>` : '<p class="w-empty">Loading…</p>')
     : isForm ? form(frame, shown.typed, shown.error) : sheet(frame, shown.query)
-  return `<main class="w-open" data-key="open"><header class="w-head">${sheets.length > 1 ? button('back', 'Back', 'chevron.left') : button('spots', 'All spots', 'chevron.left', 'w-tool w-only-narrow')}<span class="f-words"><h1 class="f-title f-truncate">${escaped(title)}</h1>${detail ? `<span class="f-detail f-truncate">${escaped(detail)}</span>` : ''}</span><span class="f-grow"></span>${isBusy ? `<span class="w-busy" role="status">${escaped(waits ?? 'Working…')}</span>` : ''}${hasActions && !isForm ? button('actions', 'Actions', 'ellipsis') : ''}</header>${progress > 0 && progress <= 1 ? `<span class="f-bar w-progress"><i style="left:0;width:${progress * 100}%;background:var(--f-accent)"></i></span>` : ''}${search}<section class="f-surface w-sheet" data-key="sheet:${shown.id}"${isBusy ? ' aria-busy="true"' : ''}>${body}</section></main>`
+  const lead = sheets.length > 1 ? button('back', 'Back', 'chevron.left') : `<span class="w-tool">${icon((head && value(head, 'icon')) ?? spot.icon)}</span>`
+  return `<div class="w-over" data-key="over"><div class="w-shade" data-act="spots"></div><main class="f-surface w-sheet" data-key="sheet:${shown.id}" aria-label="${escaped(title)}"${isBusy ? ' aria-busy="true"' : ''}><header class="w-head">${lead}<span class="f-words"><h1 class="f-title f-truncate">${escaped(title)}</h1>${detail ? `<span class="f-detail f-truncate">${escaped(detail)}</span>` : ''}</span><span class="f-grow"></span>${isBusy ? `<span class="w-busy" role="status">${escaped(waits ?? 'Working…')}</span>` : ''}${hasActions && !isForm ? button('actions', 'Actions', 'ellipsis') : ''}${button('spots', 'Close', 'xmark')}</header>${progress > 0 && progress <= 1 ? `<span class="f-bar w-progress"><i style="left:0;width:${progress * 100}%;background:var(--f-accent)"></i></span>` : ''}${search}<div class="w-body">${body}</div></main></div>`
+}
+
+/** The board under its bar, the list that edits it, and the open spot over both. */
+function spots(state: State): string {
+  const { board: shown, sheets } = state
+  if (!shown) return ''
+  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${sheets.length ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${sheets.length ? ' inert' : ''}>${bar(state)}<div class="w-stage">${board(shown)}</div></div>${shown.isEditing ? edit(shown) : ''}${open(state)}</div>`
 }
 
 const toast = ({ id: key, words, isBad, link, waits }: Toast) =>
@@ -98,7 +108,7 @@ const SCREENS: Record<Screen, (state: State) => string> = {
   'sign-in': signIn,
   join: signIn,
   waiting,
-  spots: (state) => `<div class="w-app${state.sheets.length ? ' w-has-spot' : ''}" data-key="app">${list(state)}${open(state)}</div>`,
+  spots,
 }
 
 /** The whole page that shows `state`. */

@@ -18,7 +18,7 @@ This folder is an npm package with its own checks and its own version. It takes 
 | `spots/` | a spot, and each call of it with its inputs and settings |
 | `jobs/` | the work that waits, and who approves it |
 | [`channels/`](src/channels/README.md) | the channels, which the server also serves under `/channels` |
-| `page/` | the page in a browser: its sign-in, its calls, and in `browser/` what runs there: `Page`, and the `OpenSpot` in it |
+| `page/` | the page in a browser: its sign-in, its calls, and in `board/` where its cards lie, and in `browser/` what runs there: `Page`, the `LiveBoard` and the `OpenSpot` in it |
 | `frame/` | the language that the app and a spot speak, and in `html/` its drawing |
 | [`nostr/`](src/nostr/README.md) | events, keys, signed requests, gifts and a relay |
 | `build/` | the command that reads a server's folder and writes its Worker |
@@ -30,6 +30,7 @@ This folder is an npm package with its own checks and its own version. It takes 
 npm ci
 npm run verify                    # types, lint, tests and the build
 npm run browser                   # the page in Chromium and WebKit
+npm run demo                      # the page in each of its states on a made-up team, at http://localhost:8799
 node test/browser/frames.ts       # draws the sample frames of the app into .temp/
 npm run icons                     # writes the icons again from Lucide
 ```

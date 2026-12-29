@@ -1,0 +1,186 @@
+import { mkdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { type Browser, chromium, type Page, webkit } from 'playwright'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { server } from '../../src/server.ts'
+import type { Handlers, Served } from '../../src/spots/spot.ts'
+import { Site } from './site.ts'
+
+let stock = 7
+const spot = (title: string, handlers: Handlers, sizes?: Served['sizes']): Served => ({ handlers, inputs: {}, settings: {}, bindings: {}, toml: `title = "${title}"\n`, title, sizes })
+const said = (words: string) => () => `frame=\ndetail=${words}\n\nitem=one\ntitle=${words} inside\n`
+const served: Record<string, Served> = {
+  a: spot('Alpha', { show: said('first') }),
+  b: spot('Beta', { show: () => `frame=\ndetail=${stock} left\n\nitem=take\ntitle=Take one\naction=take\n`, take: () => String(stock-- && '') }, ['strip', 'large']),
+  c: spot('Gamma', { show: () => { throw new Error('Gamma is asleep.') } }, ['small', 'wide']),
+  d: spot('Delta', { show: () => 'frame=\n\nnumber=n\nvariant=ring\ntitle=Full\nvalue=40\nmax=100\nunit=%\nclass=card:flex\n' }, ['square']),
+}
+const pictures = fileURLToPath(new URL('../../.temp/', import.meta.url))
+
+describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board in %s', (name, engine) => {
+  const site = new Site({})
+  let browser: Browser
+  let page: Page
+  const faults: string[] = []
+  const card = (id: string) => page.locator(`[data-card="${id}"]`)
+  /** The row and the column of each card, by the points it lies at once it rests. */
+  const cells = async () => {
+    await page.waitForTimeout(320)
+    const all = await page.locator('[data-card]').evaluateAll((cards) => (cards as unknown as { dataset: { card: string }; offsetTop: number; offsetLeft: number }[]).map((one) => [one.dataset.card, `${one.offsetTop / 76} ${one.offsetLeft / 75}`] as const))
+    return Object.fromEntries(all)
+  }
+  const drag = async (from: { x: number; y: number }, x: number, y: number) => {
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x + x / 2, from.y + y / 2)
+    await page.mouse.move(from.x + x, from.y + y)
+  }
+  const boxOf = async (id: string) => (await card(id).boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }
+  const middle = async (id: string) => {
+    const box = await boxOf(id)
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+
+  beforeAll(async () => {
+    mkdirSync(pictures, { recursive: true })
+    site.worker = server({ members: {}, roles: { anyone: { members: [], can: Object.keys(served) } }, settings: {} } as never, served)
+    await site.open()
+    browser = await engine.launch()
+  })
+  beforeEach(async () => {
+    page = await (await browser.newContext({ viewport: { width: 700, height: 640 }, reducedMotion: 'no-preference' })).newPage()
+    page.setDefaultTimeout(10_000)
+    page.on('pageerror', (error) => faults.push(error.message))
+    await page.goto(site.origin)
+    await card('d').getByText('40').waitFor()
+  })
+  afterAll(async () => {
+    await browser?.close()
+    site.close()
+  })
+
+  it('shows each spot as a live card at its own size, and why one has none', async () => {
+    expect(await cells()).toEqual({ a: '0 0', b: '0 2', c: '0 6', d: '1 0' })
+    await card('a').getByText('first').waitFor()
+    await card('b').getByText(`${stock} left`).waitFor()
+    expect(await card('c').getByRole('button').getAttribute('aria-label')).toBe('Gamma, Gamma is asleep.')
+    await page.screenshot({ path: `${pictures}board-${name}.png` })
+  })
+
+  it('opens a spot over its card, and the card says what is new once it is closed', async () => {
+    const before = stock
+    await card('b').click()
+    await page.getByRole('button', { name: 'Take one' }).click()
+    await expect.poll(() => stock).toBe(before - 1)
+    await page.keyboard.press('Escape')
+    await card('b').getByText(`${before - 1} left`).waitFor()
+    expect(await page.locator('[data-card="b"] :focus').count()).toBe(1)
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Enter')
+    await page.getByRole('heading', { name: 'Alpha' }).waitFor()
+    await page.mouse.click(5, 600)
+    await page.getByRole('heading', { name: 'Alpha' }).waitFor({ state: 'detached' })
+  })
+
+  it('moves and resizes a card in Edit, keeps that for the next visit, and takes it back', async () => {
+    await page.getByRole('button', { name: 'Edit' }).click()
+    const start = await cells()
+    const { width } = await boxOf('d')
+    const step = (width / 139) * 75
+    await drag(await middle('d'), step, step)
+    await page.locator('.w-slot').waitFor()
+    await page.mouse.up()
+    expect(await cells()).toEqual({ ...start, d: '2 1' })
+    const box = await boxOf('a')
+    await drag({ x: box.x + box.width - 4, y: box.y + box.height - 4 }, -step, 0)
+    await page.mouse.up()
+    expect(Math.round((await boxOf('a')).width / (width / 139))).toBe(64)
+    const arranged = await cells()
+    await page.reload()
+    await card('d').getByText('40').waitFor()
+    expect(await cells()).toEqual(arranged)
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Reset' }).click()
+    expect(await cells()).toEqual(start)
+    await page.keyboard.press('Control+z')
+    expect(await cells()).toEqual(arranged)
+  })
+
+  it('hides a spot and shows it again, by its card or by the list', async () => {
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await card('a').getByRole('button', { name: 'Hide Alpha' }).click()
+    await page.getByRole('heading', { name: 'Hidden (1)' }).waitFor()
+    expect(Object.keys(await cells())).toEqual(['b', 'c', 'd'])
+    for (const title of ['Beta', 'Gamma', 'Delta']) await page.locator('.w-edit').getByRole('button', { name: `Hide ${title}` }).click()
+    await page.getByText('Every spot is hidden.').waitFor()
+    await page.locator('.w-edit').getByRole('button', { name: 'Show Alpha' }).click()
+    await card('a').getByText('first').waitFor()
+    await page.getByRole('button', { name: 'Done' }).click()
+    expect(await cells()).toEqual({ a: '0 0' })
+  })
+
+  it('arranges while the key is held, and opens no spot by it', async () => {
+    const key = (await page.evaluate(() => /Mac/.test(navigator.userAgent))) ? 'Meta' : 'Control'
+    await page.keyboard.down(key)
+    await page.locator('.w-arranging').waitFor()
+    await drag(await middle('d'), 75, 76)
+    await page.mouse.up()
+    await page.keyboard.up(key)
+    expect((await cells()).d).toBe('2 1')
+    expect(await page.locator('.w-arranging, .w-sheet').count()).toBe(0)
+    await drag(await middle('a'), 75, 76)
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
+    expect((await cells()).a).toBe('0 0')
+  })
+
+  it('puts a held card back on Escape, and moves the chosen one with Shift and an arrow', async () => {
+    await page.getByRole('button', { name: 'Edit' }).click()
+    const start = await cells()
+    await drag(await middle('d'), 75, 76)
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
+    expect(await cells()).toEqual(start)
+    await card('d').locator('.w-face').focus()
+    await page.keyboard.press('Shift+ArrowDown')
+    expect((await cells()).d).toBe('2 0')
+    expect(await page.locator('.w-edit').count()).toBe(1)
+  })
+
+  it.runIf(name === 'Chromium')('moves a card under a finger that rests on it, and scrolls under one that does not', async () => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 420 }, hasTouch: true, isMobile: true })
+    page = await context.newPage()
+    await page.goto(site.origin)
+    await card('d').getByText('40').waitFor()
+    await page.getByRole('button', { name: 'Edit' }).tap()
+    const start = await cells()
+    const finger = await context.newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: { x: number; y: number }) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] })
+    const swipe = async (rest: number) => {
+      const from = await middle('a')
+      await touch('touchStart', from)
+      await page.waitForTimeout(rest)
+      for (let y = 10; y <= 80; y += 10) await touch('touchMove', { x: from.x, y: from.y + (rest ? y : -y) })
+      await touch('touchEnd')
+    }
+    await swipe(350)
+    expect((await cells()).a).toBe('1 0')
+    await page.getByRole('button', { name: 'Undo' }).tap()
+    expect(await cells()).toEqual(start)
+    await swipe(0)
+    expect(await cells()).toEqual(start)
+    expect(await page.locator('.w-stage').evaluate((stage) => (stage as unknown as { scrollTop: number }).scrollTop)).toBeGreaterThan(0)
+  })
+
+  it('fits four columns to a phone, with no scroll sideways', async () => {
+    await page.setViewportSize({ width: 375, height: 700 })
+    expect(Object.values(await cells()).every((cell) => Number(cell.split(' ')[1]) < 4)).toBe(true)
+    const { x, width } = await boxOf('b')
+    expect([Math.round(x), Math.round(width)]).toEqual([16, 343])
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: `${pictures}board-phone-${name}.png` })
+    expect(await page.locator('html').evaluate((html) => (html as unknown as { scrollWidth: number }).scrollWidth)).toBe(375)
+    expect(faults).toEqual([])
+  })
+})

@@ -77,7 +77,7 @@ Channels also need the variable `HOLD`, the most seconds that a call waits for a
 | Call                        | Answers                                                              |
 | --------------------------- | -------------------------------------------------------------------- |
 | `GET /`                     | The page for [people in a browser](../use/in-the-browser.md).        |
-| `GET /spots`                | The spots that the caller can run, as items.                         |
+| `GET /spots`                | The spots that the caller can run, as items. `data.sizes` holds the sizes of the card. |
 | `GET /spots/<id>/spot.toml` | The `spot.toml` of one, less its bindings and the settings that the server gives. |
 | `POST /spots/<id>`          | The frame of one word, as [the protocol](protocol.md#a-spot-on-a-server) says. |
 

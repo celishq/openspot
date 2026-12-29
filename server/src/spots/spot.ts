@@ -1,3 +1,4 @@
+import type { Size } from '../frame/html/card.ts'
 import type { Field } from '../frame/lines.ts'
 import type { JobSteps } from '../jobs/job.ts'
 import { checkedInputs } from './inputs.ts'
@@ -10,7 +11,7 @@ export type Handlers = Record<string, (input: Record<string, unknown>, env: Spot
 /** A spot's durable work, by name: each takes the input it was started with, and what it does its parts through. */
 export type Jobs = Record<string, (input: Record<string, unknown>, job: JobSteps) => unknown>
 
-/** What a `spot.toml` says of a spot that a server runs: the inputs of each action, its settings, the id of each spot it binds, its words and the `spot.toml` as served. */
+/** What a `spot.toml` says of a spot that a server runs: the inputs of each action, its settings, the id of each spot it binds, its words, the sizes of its card and the `spot.toml` as served. */
 export type SpotFacts = {
   inputs: Record<string, Types>
   settings: Types
@@ -19,6 +20,7 @@ export type SpotFacts = {
   title: string
   detail?: string
   icon?: string
+  sizes?: Size[]
 }
 
 /** A spot as the build serves it: its facts, and what its program exports. */

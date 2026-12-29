@@ -29,11 +29,26 @@ the line it shows.
 
 ## Use a spot
 
-Choose a spot on the left. Press an item to open it, and `…` to see what else it can do.
+Each spot is a card on your board. Choose one to open it, and press Esc to go back. Press an item to open it, and `…` to see what else it can do.
 
 When a message offers Undo, nothing has happened yet. Choose Undo before it goes away, and nothing will.
 
 In a form, press Ctrl and Return to save, or `⌘` Return on a Mac.
+
+## Arrange your board
+
+The board shows every spot that you can use. Choose Edit to change how you see it:
+
+- Drag a card to move it. On a phone, rest a finger on it first.
+- Drag the corner of a card to change its size.
+- Choose Hide to take a spot off the board, and Show to put it back.
+- Choose Undo to take back a change, or Reset for the board that everyone starts with.
+
+With a keyboard, you can hold `⌘`, or Ctrl on Windows, to move, resize and hide cards without Edit. In Edit, Shift and an arrow
+moves the chosen card.
+
+Your browser keeps the board, so your phone and your computer each have their own. A new spot of the server shows on
+it by itself.
 
 ## Answer a request
 
@@ -46,7 +61,7 @@ You can't approve your own request. To take it back, open it and choose Withdraw
 
 ## What works in a browser
 
-The page shows a spot's lists, forms and buttons. It has no cards, no peek and no channels. A part that needs a Mac, such as a file
+The page shows a spot's card, lists, forms and buttons. It has no peek and no channels. A part that needs a Mac, such as a file
 to choose, says so.
 
 ## See also
