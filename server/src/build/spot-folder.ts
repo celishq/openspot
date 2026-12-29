@@ -43,8 +43,8 @@ export class SpotFolder {
   facts(given: string[], ids: string[], isOpen: boolean): SpotFacts {
     this.checkUses(isOpen)
     if (this.toml.tables.public !== undefined) this.fail('public is no key. Name the spot in can of [roles.anyone] of server.toml.')
-    const { title = this.id, detail, icon, tables } = this.toml
-    return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), toml: servedToml(this.text, tables, given) }
+    const { title = this.id, detail, icon, sizes, tables } = this.toml
+    return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(sizes === undefined ? {} : { sizes }), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), toml: servedToml(this.text, tables, given) }
   }
 
   private bindings(ids: string[]): Record<string, string> {

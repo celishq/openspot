@@ -21,7 +21,7 @@ export const cardSize = (size: Size) => {
 }
 
 /** The corner of a card: half a cell for a short card narrower than the grid, else the card corner. */
-const cardRadius = (size: Size) => (SIZES[size][1] === 1 && SIZES[size][0] < 4 ? CELL / 2 : CARD_RADIUS)
+export const cardRadius = (size: Size) => (SIZES[size][1] === 1 && SIZES[size][0] < 4 ? CELL / 2 : CARD_RADIUS)
 
 /** A card's corner as the panel draws it: round when it is half the card's height, as a capsule, else a squircle. */
 function cardCorner(size: Size): string {

@@ -54,6 +54,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
   })
 
   it('leaves the open spots for the door when a visitor signs in, and offers a new passkey there', async () => {
+    await page.getByRole('button', { name: 'Close' }).click()
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
     await page.getByRole('button', { name: 'Sign in with a passkey' }).waitFor()
     expect([await page.getByText('Task 9').count(), new URL(page.url()).hash]).toEqual([0, ''])
@@ -110,12 +111,13 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
     expect(ran).toEqual(['slow'])
   })
 
-  it('moves among the rows by the arrow keys, and shows the list or the spot on a phone', async () => {
+  it('moves among the rows by the arrow keys, and goes back to the board on a phone', async () => {
     await page.getByRole('button', { name: 'Task 2', exact: true }).focus()
     await page.keyboard.press('ArrowDown')
     expect(await page.evaluate(() => (globalThis as unknown as { document: { activeElement: { textContent: string } } }).document.activeElement.textContent)).toContain('Task 3')
     await page.setViewportSize({ width: 390, height: 800 })
-    await page.getByRole('button', { name: 'All spots' }).click()
-    await page.getByRole('navigation', { name: 'Spots' }).getByText('Tasks').waitFor()
+    await page.getByRole('button', { name: 'Close' }).click()
+    await page.getByText('Task 3').waitFor({ state: 'detached' })
+    await page.locator('[data-card="tasks"]').waitFor()
   })
 })

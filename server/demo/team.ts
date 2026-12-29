@@ -15,6 +15,9 @@ export interface Sample {
   icon: string
   detail?: string
   toml?: string
+  /** The sizes of its card, and the blocks that it draws there when it draws its own. */
+  sizes?: string
+  card?: Block[]
   answer: (call: Call) => Block[] | string
 }
 
@@ -76,8 +79,8 @@ const list = (...blocks: Block[]) => () => blocks
 
 /** The spots of a made-up team, by id. */
 export const TEAM: Record<string, Sample> = {
-  refunds: { title: 'Refunds', icon: 'creditcard', detail: '1 waits for you', toml: '[actions.refund]\ntitle = "Refund"\n[actions.approve]\ntitle = "Approve a refund"\n', answer: refunds },
-  orders: { title: 'Orders', icon: 'shippingbox', detail: '12 today', answer: orders },
+  refunds: { title: 'Refunds', icon: 'creditcard', sizes: 'strip,wide,small', detail: '1 waits for you', toml: '[actions.refund]\ntitle = "Refund"\n[actions.approve]\ntitle = "Approve a refund"\n', answer: refunds },
+  orders: { title: 'Orders', icon: 'shippingbox', detail: '12 today', sizes: 'large,strip,square,wide,small', card: [{ frame: '', class: 'gap-inner' }, { number: 'orders', variant: 'series', title: 'Orders today', class: 'card:flex grow small:hidden wide:hidden strip:hidden', value: [3, 5, 4, 8, 6, 9, 12, 7, 10, 14, 11, 12] }], answer: orders },
   deploys: {
     title: 'Deploys', icon: 'arrow.up.circle', detail: 'All live', toml: '[actions.rollback]\ntitle = "Roll back"\nconfirm = "Rolling back the website to build 411."\ndestructive = true\n',
     answer: ({ word }) => (word === 'rollback' ? '' : [
@@ -86,9 +89,9 @@ export const TEAM: Record<string, Sample> = {
     ]),
   },
   'on-call': { title: 'On call', icon: 'phone', detail: 'Jonas until Friday', answer: list(row('now', 'Jonas Weber', 'Until Friday, 09:00', { icon: 'phone' }), row('next', 'Aiko Tanaka', 'From Friday', { icon: 'clock' }), row('then', 'You', 'From 8 January', { icon: 'clock' })) },
-  access: { title: 'Access', icon: 'key', answer: list(row('db', 'Read the database', 'For one hour', { icon: 'cylinder' }), row('admin', 'Admin panel', 'For today', { icon: 'lock' })) },
-  flags: { title: 'Feature flags', icon: 'flag', detail: '3 on', answer: list(row('a', 'New checkout', 'On for 20%', { icon: 'flag' }), row('b', 'Dark invoices', 'On for everyone', { icon: 'flag' }), row('c', 'Gift cards', 'Off', { icon: 'flag' })) },
-  invoices: { title: 'Invoices', icon: 'doc.text', answer: () => 'frame=\n' },
-  runbooks: { title: 'Runbooks', icon: 'book', answer: list(row('a', 'The website is down', 'Read it first', { icon: 'book' }), row('b', 'Payments fail', 'Updated in November', { icon: 'book' })) },
-  status: { title: 'Status', icon: 'waveform.path.ecg', detail: '98% up', answer: () => new Error('The status page didn\'t answer in 10 seconds.') as never },
+  access: { title: 'Access', icon: 'key', sizes: 'small,wide', answer: list(row('db', 'Read the database', 'For one hour', { icon: 'cylinder' }), row('admin', 'Admin panel', 'For today', { icon: 'lock' })) },
+  flags: { title: 'Feature flags', icon: 'flag', sizes: 'small,wide', detail: '3 on', answer: list(row('a', 'New checkout', 'On for 20%', { icon: 'flag' }), row('b', 'Dark invoices', 'On for everyone', { icon: 'flag' }), row('c', 'Gift cards', 'Off', { icon: 'flag' })) },
+  invoices: { title: 'Invoices', icon: 'doc.text', sizes: 'small,wide', answer: () => 'frame=\n' },
+  runbooks: { title: 'Runbooks', icon: 'book', sizes: 'small,wide', answer: list(row('a', 'The website is down', 'Read it first', { icon: 'book' }), row('b', 'Payments fail', 'Updated in November', { icon: 'book' })) },
+  status: { title: 'Status', icon: 'waveform.path.ecg', detail: '98% up', sizes: 'square,small', card: [{ frame: '' }, { number: 'up', variant: 'ring', title: 'Status', value: 98, max: 100, unit: '%', class: 'card:flex grow h-full' }], answer: () => new Error('The status page didn\'t answer in 10 seconds.') as never },
 }

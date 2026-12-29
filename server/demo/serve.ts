@@ -3,7 +3,7 @@ import { createServer, type ServerResponse } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
-/** Serves the demo of the page to this computer alone: a stage, the real page on a made-up team, and the looks to choose from. */
+/** Serves the demo of the page to this computer alone: a stage, and in it the real page on a made-up team. */
 const PORT = Number(process.env.PORT ?? 8799)
 
 /** How long the files stay still before the stage loads again, in milliseconds. */
@@ -37,11 +37,6 @@ const ROUTES: Record<string, (search: URLSearchParams) => string | Promise<strin
   '/page.js': () => script('src/page/browser/page.ts'),
   '/frames': () => JSON.stringify(pictured()),
   '/page': (search) => read('src/page/page.html').replace('<link rel="stylesheet" href="/page.css">', `<style>${styles(themed(search), ...PAGE)}${search.get('state') === 'undo' ? STILL_BAR : ''}</style>`).replace('<script type="module"', '<script src="/fake.js"></script>\n<script type="module"'),
-  '/look': async (search) => {
-    const code = await script('demo/looks.ts')
-    const { lookOf } = (await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)) as typeof import('./looks.ts')
-    return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Look</title><style>${styles(themed(search), ...PAGE, 'demo/looks.css')}</style><body class="f-stage" inert>${lookOf(search.get('look') ?? 'a', search.get('state') ?? 'home')}</body></html>`
-  },
 }
 
 const typeOf = (path: string) => (path.endsWith('.js') ? 'text/javascript' : path === '/frames' ? 'application/json' : 'text/html')

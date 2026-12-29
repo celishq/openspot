@@ -1,14 +1,15 @@
-import { type Block, id as idOf, labelOf } from '../../frame/blocks.ts'
-import { readFrame } from '../../frame/tree.ts'
+import type { Block } from '../../frame/blocks.ts'
 import { npub } from '../../nostr/key.ts'
 import { RemoteSpots } from '../remote-spots.ts'
 import { Session } from '../session.ts'
 import { page, type State } from '../view.ts'
 import { Fields } from './fields.ts'
+import { Hand } from './hand.ts'
 import { Keyboard } from './keyboard.ts'
+import { LiveBoard } from './live-board.ts'
 import { messageOf } from './message.ts'
 import { morph } from './morph.ts'
-import { Places } from './motion.ts'
+import { grow, Places } from './motion.ts'
 import { OpenSpot, type Surroundings } from './open-spot.ts'
 import { passkeys } from './passkeys.ts'
 import { Toasts } from './toasts.ts'
@@ -26,6 +27,8 @@ class Page implements Surroundings {
   readonly fields: Fields
   readonly toasts = new Toasts((toast) => this.draw({ toast }))
   readonly remote = new RemoteSpots(location.origin)
+  private readonly board = new LiveBoard(this.remote, () => this.draw())
+  private readonly hand: Hand
   private spot?: OpenSpot
   private presses: (() => void)[] = []
   private typing?: ReturnType<typeof setTimeout>
@@ -34,13 +37,14 @@ class Page implements Surroundings {
   constructor(root: HTMLElement) {
     this.root = root
     this.fields = new Fields(root)
+    this.hand = new Hand(root, this.board, () => this.draw())
   }
 
   async start(): Promise<void> {
     this.listen()
     await this.load()
     setInterval(() => {
-      if (!this.spot?.frame.countsDown) return
+      if (!this.spot?.frame.countsDown && !this.board.countsDown) return
       this.state.now = Date.now()
       this.draw()
     }, 1000)
@@ -52,25 +56,26 @@ class Page implements Surroundings {
 
   draw(change: Partial<State> = {}): void {
     const { spot } = this
-    Object.assign(this.state, change, { spot: spot?.id, title: spot?.title, sheets: spot?.sheets ?? [], hasActions: spot !== undefined && spot.entries().length > 0, searches: spot?.searches === true })
+    Object.assign(this.state, change, { board: this.board.state(this.state.now), spot: spot && { id: spot.id, title: spot.title, icon: spot.icon }, sheets: spot?.sheets ?? [], hasActions: spot !== undefined && spot.entries().length > 0, searches: spot?.searches === true })
     const next = document.createElement('div')
     next.innerHTML = page(this.state)
     if (!IS_MAC) for (const key of next.querySelectorAll('.w-key')) key.textContent = 'Ctrl ↩'
+    if (!IS_MAC) for (const key of next.querySelectorAll('.w-mod')) key.textContent = 'Ctrl'
     const places = new Places(this.root)
     morph(this.root, next)
     places.settle()
-    document.title = this.state.title ? `${this.state.title} · ${this.state.host}` : this.state.host
+    document.title = spot ? `${spot.title} · ${this.state.host}` : this.state.host
   }
 
   private async load(): Promise<void> {
     try {
-      const { rows } = readFrame(await this.remote.list())
-      const isKnown = this.remote.session !== undefined
-      this.draw({ spots: rows.map((row) => row.block), screen: rows.length ? 'spots' : isKnown ? 'waiting' : 'sign-in', error: undefined })
+      await this.board.load()
+      const { spots } = this.board
+      this.draw({ screen: spots.length ? 'spots' : this.remote.session ? 'waiting' : 'sign-in', error: undefined })
       const wanted = decodeURIComponent(location.hash.slice(2))
-      if (wanted && rows.some((row) => idOf(row.block) === wanted)) await this.open(wanted)
+      if (wanted && spots.some(({ id }) => id === wanted)) await this.open(wanted)
     } catch (error) {
-      this.draw({ spots: [], screen: this.remote.session ? 'waiting' : 'sign-in', error: messageOf(error) })
+      this.draw({ screen: this.remote.session ? 'waiting' : 'sign-in', error: messageOf(error) })
     }
   }
 
@@ -93,9 +98,27 @@ class Page implements Surroundings {
   private async open(id: string): Promise<void> {
     history.replaceState(null, '', `#/${encodeURIComponent(id)}`)
     this.leave()
-    const block = this.state.spots?.find((each) => idOf(each) === id)
-    this.spot = new OpenSpot(this, id, block && labelOf(block))
-    await this.spot.open()
+    const spot = this.board.spots.find((each) => each.id === id)
+    if (!spot) return
+    this.spot = new OpenSpot(this, spot)
+    const opening = this.spot.open()
+    void grow(this.root.querySelector('.w-sheet'), this.cardOf(id))
+    await opening
+  }
+
+  private cardOf(id: string): HTMLElement | null {
+    return this.root.querySelector(`[data-card="${CSS.escape(id)}"]`)
+  }
+
+  /** Puts the open spot back into its card, which then says what is new. */
+  private async shut(): Promise<void> {
+    const { spot } = this
+    if (!spot) return
+    await grow(this.root.querySelector('.w-sheet'), this.cardOf(spot.id), true)
+    if (this.spot !== spot) return
+    this.close()
+    this.cardOf(spot.id)?.querySelector<HTMLElement>('.w-face')?.focus()
+    void this.board.ask(spot.id)
   }
 
   private leave(): void {
@@ -121,7 +144,10 @@ class Page implements Surroundings {
     else if (act === 'copy') void navigator.clipboard.writeText(from.dataset.copy ?? '').then(() => this.toasts.show({ words: 'Copied.' }), () => this.toasts.show({ words: 'Select the line and copy it.', isBad: true }))
     else if (act === 'undo') this.toasts.undo()
     else if (act === 'back') this.spot?.back()
-    else if (act === 'spots') this.close()
+    else if (act === 'spots') void this.shut()
+    else if (act === 'edit') this.edit()
+    else if (act === 'undo-board') this.board.undo()
+    else if (act === 'reset') this.board.reset()
     else if (act === 'actions') this.openMenu(from)
   }
 
@@ -129,6 +155,37 @@ class Page implements Surroundings {
     history.replaceState(null, '', location.pathname)
     this.leave()
     this.draw({ screen })
+  }
+
+  private edit(): void {
+    this.board.isEditing = !this.board.isEditing
+    this.draw()
+  }
+
+  /** Leaves what is in front: a held card, the menu, a sheet, the open spot, or the edit of the board. */
+  private escape(): void {
+    if (this.hand.cancel()) return
+    if (this.state.menu) this.draw({ menu: undefined })
+    else if (this.state.sheets.length > 1) this.spot?.back()
+    else if (this.spot) void this.shut()
+    else if (this.board.isEditing) this.edit()
+  }
+
+  /** Steps from the card that has the focus to the one beside it, or moves it there while `isMove`. */
+  private step(dx: number, dy: number, isMove: boolean): boolean {
+    if (this.spot || this.state.screen !== 'spots' || document.activeElement?.closest('.w-edit')) return false
+    const id = document.activeElement?.closest<HTMLElement>('[data-card]')?.dataset.card
+    if (isMove && id && this.board.isArranging) this.board.step(id, dx, dy)
+    const next = id === undefined ? this.board.placed[0]?.id : isMove ? id : this.board.beside(id, dx, dy)
+    if (next) this.cardOf(next)?.querySelector<HTMLElement>('.w-face')?.focus()
+    return true
+  }
+
+  /** Arranges the board while its key is down. */
+  private arrange(isKeyDown: boolean): void {
+    if (this.board.isKeyDown === isKeyDown || (isKeyDown && (this.spot || this.state.screen !== 'spots'))) return
+    this.board.isKeyDown = isKeyDown
+    this.draw()
   }
 
   /** Sends the form that is shown, or else presses the main button of the open spot. */
@@ -139,13 +196,16 @@ class Page implements Surroundings {
   }
 
   private listen(): void {
+    this.hand.listen()
     this.root.addEventListener('click', (event) => {
       const from = event.target instanceof Element ? event.target : undefined
       const at = (name: string) => from?.closest<HTMLElement>(`[data-${name}]`)
-      const [act, open, more, entry, press] = ['act', 'open', 'more', 'entry', 'press'].map(at)
+      const [act, open, more, entry, press, hide, show] = ['act', 'open', 'more', 'entry', 'press', 'hide', 'show'].map(at)
       if (this.state.menu && !from?.closest('.w-menu')) this.draw({ menu: undefined })
       if (entry) this.presses[Number(entry.dataset.entry)]?.()
       else if (act && act.tagName !== 'FORM') this.do(act.dataset.act ?? '', act)
+      else if (hide) this.board.hide(hide.dataset.hide ?? '')
+      else if (show) this.board.show(show.dataset.show ?? '')
       else if (open) void this.open(open.dataset.open ?? '')
       else if (more) this.openMenu(more, this.spot?.frame.find(more.dataset.more ?? ''))
       else if (press) this.spot?.pressed(press.dataset.press ?? '')
@@ -171,9 +231,12 @@ class Page implements Surroundings {
       const control = event.target as HTMLInputElement
       if (control.type === 'range' && !control.closest('form')) this.spot?.changed(control)
     })
-    new Keyboard(this.root, { confirm: () => this.confirm(), leave: () => (this.state.menu ? this.draw({ menu: undefined }) : this.spot?.back()) }).listen()
+    new Keyboard(this.root, IS_MAC ? 'Meta' : 'Control', { confirm: () => this.confirm(), leave: () => this.escape(), step: (dx, dy, isMove) => this.step(dx, dy, isMove), arrange: (isOn) => this.arrange(isOn), undo: () => !this.spot && this.board.undo() }).listen()
+    addEventListener('resize', () => this.draw())
     addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') this.spot?.refresh()
+      if (document.visibilityState !== 'visible' || this.state.screen !== 'spots') return
+      this.spot?.refresh()
+      this.board.refresh()
     })
   }
 }

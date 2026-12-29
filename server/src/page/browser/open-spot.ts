@@ -4,6 +4,7 @@ import { commandOf } from '../../frame/command.ts'
 import { Frame } from '../../frame/frame.ts'
 import { SpotToml } from '../../spots/spot-toml.ts'
 import { actionsSheet, titled } from '../actions.ts'
+import type { Spot } from '../board/spot.ts'
 import type { Inputs, RemoteSpots } from '../remote-spots.ts'
 import type { Sheet, State } from '../view.ts'
 import type { Fields } from './fields.ts'
@@ -34,16 +35,18 @@ export interface Surroundings {
 /** The spot that a person has open: its sheets, and what each press on them does. */
 export class OpenSpot {
   readonly id: string
-  readonly title?: string
+  readonly title: string
+  readonly icon: string
   private readonly page: Surroundings
   private readonly stack = new Stack()
   private toml?: SpotToml
   private shownAt = 0
 
-  constructor(page: Surroundings, id: string, title?: string) {
+  constructor(page: Surroundings, { id, title, icon }: Spot) {
     this.page = page
     this.id = id
     this.title = title
+    this.icon = icon
   }
 
   /** Reads what the spot says of itself, and shows its first sheet. */

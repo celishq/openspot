@@ -21,7 +21,7 @@ Object.defineProperty(navigator, 'credentials', { value: { get: async () => cred
 
 function listed(): string {
   if (name === 'waiting') return ''
-  const team = Object.entries(TEAM).map(([item, { title, icon, detail }]) => ({ item, title, icon, detail }))
+  const team = Object.entries(TEAM).map(([item, { title, icon, detail, sizes }]) => ({ item, title, icon, detail, 'data.sizes': sizes }))
   return frameOf(isFrame ? [{ item: 'sample', title: name.slice(FRAME.length), icon: 'rectangle' }, ...team] : team)
 }
 
@@ -29,7 +29,9 @@ function answered(id: string, body: string): string {
   const fields = fieldsOf(body)
   const inputs = Object.fromEntries(fields.filter(({ key }) => key.startsWith('input.')).map(({ key, value }) => [key.slice('input.'.length), value]))
   const word = fields.find(({ key }) => key === 'arg')?.value ?? 'show'
-  const answer = TEAM[id]?.answer({ word, route: inputs['openspot.route'] ?? '', inputs })
+  const { card } = TEAM[id]
+  if (card && inputs['openspot.event'] === 'openspot.panel.open') return frameOf(card)
+  const answer = TEAM[id].answer({ word, route: inputs['openspot.route'] ?? '', inputs })
   return answer instanceof Error ? errorOf(answer) : frameOf(answer)
 }
 

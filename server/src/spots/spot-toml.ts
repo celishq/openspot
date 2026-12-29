@@ -1,11 +1,21 @@
 import { parse, type TomlTable, type TomlValue } from 'smol-toml'
 import { isTable, mapped, table } from '../toml.ts'
+import { type Size, SIZES } from '../frame/html/card.ts'
 import type { Declared, Types } from './values.ts'
 
 /** An action as a `spot.toml` declares it: its words, what a press of it says and waits for, and its inputs. */
 export type Action = { title?: string; detail?: string; icon?: string; confirm?: string; destructive: boolean; inputs: Types }
 
 const textOf = (value: TomlValue | undefined) => (typeof value === 'string' ? value : undefined)
+
+const isSize = (value: TomlValue): value is Size => typeof value === 'string' && Object.hasOwn(SIZES, value)
+
+/** The sizes that `size` names: only those of a list, or the one it names before every other. */
+function sizesOf(size: TomlValue | undefined): Size[] | undefined {
+  const named = [size ?? []].flat().filter(isSize)
+  if (!named.length) return undefined
+  return Array.isArray(size) ? named : [...new Set([...named, ...(Object.keys(SIZES) as Size[])])]
+}
 
 const declaredOf = (_: string, value: TomlValue): Declared => {
   const { type, required, default: other, options, pattern } = isTable(value) ? value : { type: value }
@@ -18,6 +28,8 @@ export class SpotToml {
   readonly title?: string
   readonly detail?: string
   readonly icon?: string
+  /** The sizes that its card may have, its own first, when it says one. */
+  readonly sizes?: Size[]
   readonly actions: Record<string, Action>
   readonly settings: Types
   /** The events that it hears. */
@@ -31,10 +43,11 @@ export class SpotToml {
 
   constructor(text: string) {
     this.tables = parse(text)
-    const { title, detail, icon, actions, settings, on, main, bindings } = this.tables
+    const { title, detail, icon, size, actions, settings, on, main, bindings } = this.tables
     this.title = textOf(title)
     this.detail = textOf(detail)
     this.icon = textOf(icon)
+    this.sizes = sizesOf(size)
     this.actions = mapped(table(actions), (_, value) => {
       const action = table(value)
       return { title: textOf(action.title), detail: textOf(action.detail), icon: textOf(action.icon), confirm: textOf(action.confirm), destructive: action.destructive === true, inputs: mapped(table(action.inputs), declaredOf) }

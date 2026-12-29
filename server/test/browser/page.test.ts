@@ -63,6 +63,7 @@ describe('a teammate with no Mac', () => {
   })
 
   it('is refused one over the limit and one of no number, and keeps what they typed', async () => {
+    await page.getByRole('button', { name: 'Close' }).click()
     await page.getByRole('button', { name: 'Support' }).click()
     await refund('ch_2', '150')
     await page.getByRole('alert').getByText('A refund over $100 needs a lead.').waitFor()

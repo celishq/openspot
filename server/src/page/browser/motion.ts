@@ -1,5 +1,7 @@
 /** The times and the curve of the app's own motion, in milliseconds. */
 const MOVE = 250
+const GROW = 250
+const SHRINK = 150
 const FADE = 100
 const SHAKE = 250
 const CURVE = 'cubic-bezier(0.2, 0.1, 0.2, 1)'
@@ -56,4 +58,13 @@ export function slide(sheet: Element | null, isBack: boolean): void {
 /** Shakes a form whose save was refused. */
 export function shake(part: Element | null): void {
   if (part && !isStill()) part.animate([0, -REACH, REACH, -REACH / 2, REACH / 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: SHAKE })
+}
+
+/** Grows a sheet out of its card, or shrinks it back into it; done once it is there. */
+export async function grow(sheet: Element | null, card: Element | null, isBack = false): Promise<void> {
+  if (!sheet || !card || isStill()) return
+  const [from, to] = [card, sheet].map((each) => each.getBoundingClientRect())
+  const small = { opacity: 0, transformOrigin: '0 0', transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / Math.max(to.height, 1)})` }
+  const whole = { opacity: 1, transformOrigin: '0 0', transform: 'none' }
+  await sheet.animate(isBack ? [whole, small] : [small, whole], { duration: isBack ? SHRINK : GROW, easing: CURVE, fill: isBack ? 'forwards' : 'none' }).finished.catch(() => undefined)
 }
