@@ -13,7 +13,7 @@ export interface LiveList {
 }
 
 /** What a row shows at its end: a number, the bars of a series, or the check of an item. */
-function endOf(block: Block): string {
+export function endOf(block: Block): string {
   if (block.fields[0].key !== 'number' && block.fields[0].key !== 'series') return value(block, 'checked') === 'true' ? '<span class="f-check">✓</span>' : ''
   const read = reading(block)
   const tone = toneColour(value(block, 'tone'))

@@ -25,6 +25,9 @@ export interface State {
   results?: Results
   isShowingKeys: boolean
   spot?: OpenState
+  /** The key of the card or the result that the open spot came out of, and whether it goes back there now. */
+  origin?: string
+  isShutting: boolean
   menu?: { entries: Entry[]; right: number; top: number }
   isBusy: boolean
   /** What the open spot says while its action runs. */
@@ -46,8 +49,9 @@ function bar({ host, npub, board: shown, query }: State): string {
 function spots(state: State): string {
   const { board: shown, spot, results: found, isShowingKeys } = state
   const isCovered = isShowingKeys || spot?.sheets.length
+  const open = spot?.sheets.length ? state.origin : undefined
   if (!shown) return ''
-  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${isCovered ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered ? ' inert' : ''}>${bar(state)}<div class="w-stage">${found ? results(found) : board(shown)}</div></div>${shown.isEditing ? edit(shown) : ''}${opened(state)}${isShowingKeys ? keys() : ''}</div>`
+  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${isCovered && !state.isShutting ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered ? ' inert' : ''}>${bar(state)}<div class="w-stage">${found ? results(found, open) : board(shown, open)}</div></div>${shown.isEditing ? edit(shown) : ''}${opened(state)}${isShowingKeys ? keys() : ''}</div>`
 }
 
 const toast = ({ id: key, words, isBad, link, waits }: Toast) =>

@@ -5,7 +5,7 @@ import type { Handlers, Served } from '../../src/spots/spot.ts'
 import { Site } from './site.ts'
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-const spot = (title: string, handlers: Handlers, isSearched = true): Served => ({ handlers, inputs: { cancel: {} }, settings: {}, bindings: {}, toml: `title = "${title}"\n[actions.cancel]\ntitle = "Clean up"\n`, title, isSearched })
+const spot = (title: string, handlers: Handlers, isSearched = true, sizes?: Served['sizes']): Served => ({ sizes, handlers, inputs: { cancel: {} }, settings: {}, bindings: {}, toml: `title = "${title}"\n[actions.cancel]\ntitle = "Clean up"\n`, title, isSearched })
 
 describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search in %s', (_, engine) => {
   const site = new Site()
@@ -14,7 +14,9 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
   let asked: string[]
   let cancelled: unknown[]
   const card = (id: string) => page.locator(`[data-card="${id}"] .w-face`)
-  const row = (name: string | RegExp) => page.locator('.w-found').getByRole('button', { name, exact: true })
+  const row = (name: string | RegExp) => page.locator('.w-result').filter({ has: page.locator('.f-title', { hasText: typeof name === 'string' ? new RegExp(`^${name}$`) : name }) }).locator('.w-face')
+  const titles = () => page.locator('.w-result .f-title').allTextContents()
+  const chosen = (name: string) => page.locator('.w-chosen').getByText(name, { exact: true }).waitFor()
   const sheet = (name: string) => page.locator('.w-sheet').getByRole('heading', { name })
   const orders: Handlers = {
     show: ({ 'openspot.route': route }) => (route ? `frame=\nclass=gap-inner\ntitle=Order ${route}\n\nitem=x\ntitle=Paid\n\nbutton=keep\ntitle=Keep\naction=route push 7\n\nbutton=cancel\ntitle=Cancel\n` : 'item=all\ntitle=Every order\n'),
@@ -31,7 +33,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
     const served = {
       orders: spot('Orders', orders),
       broken: spot('Refunds', { show: () => 'item=a\n', search: ({ 'openspot.query': query }) => { if (query === 'nobody') return ''; throw new Error('Stripe is away.') } }),
-      quiet: spot('Notes', { show: () => 'item=a\ntitle=A note\n', search: () => { throw new Error('Never asked.') } }, false),
+      quiet: spot('Notes', { show: () => 'item=a\ntitle=A note\n', search: () => { throw new Error('Never asked.') } }, false, ['large']),
     }
     site.worker = server({ members: {}, roles: { anyone: { members: [], can: Object.keys(served) } }, settings: {} } as never, served)
     await site.open()
@@ -56,12 +58,25 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
     expect([name.width > 0, field.x >= name.x + name.width, button.x >= field.x + field.width, button.x + button.width <= 1280]).toEqual([true, true, true, true])
   })
 
+  it('has the focus from the start, while the arrows move a ring over the cards and Return opens the one it is on', async () => {
+    await page.locator('.w-find:focus').waitFor()
+    await page.locator('[data-card="orders"].w-chosen').waitFor()
+    await page.keyboard.press('ArrowRight')
+    await page.locator('[data-card="broken"].w-chosen').waitFor()
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Enter')
+    await sheet('Orders').waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('.w-find:focus').waitFor()
+    await page.locator('[data-card="orders"].w-chosen').waitFor()
+  })
+
   it('starts at a letter, asks once when typing stops, and shows what each spot found or why it could not look', async () => {
     await page.keyboard.type('maria')
     await row('maria 1').waitFor()
     expect([await page.getByLabel('Search every spot').inputValue(), asked]).toEqual(['maria', ['maria']])
-    expect(await page.locator('.w-found h2').allTextContents()).toEqual(['Orders (2)', 'Refunds'])
-    await page.locator('.w-found').getByText('Stripe is away.').waitFor()
+    expect(await titles()).toEqual(['maria 1', 'maria 2', 'Refunds'])
+    await page.locator('.w-result').getByText('Stripe is away.').waitFor()
     expect(await page.locator('.w-board').count()).toBe(0)
     expect(page.url()).not.toContain('maria')
   })
@@ -74,10 +89,10 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
     await sheet('Order 1').waitFor()
     await page.keyboard.press('Escape')
     await page.locator('.w-sheet').waitFor({ state: 'detached' })
-    await page.locator('.w-found [data-press="1"]:focus').waitFor()
-    await page.getByLabel('Search every spot').focus()
+    await chosen('maria 1')
+    await page.locator('.w-find:focus').waitFor()
     await page.keyboard.press('ArrowDown')
-    await page.locator('.w-found [data-press="2"]:focus').waitFor()
+    await chosen('maria 2')
     await page.keyboard.press('Enter')
     await sheet('Order 2').waitFor()
     await page.keyboard.press('Escape')
@@ -101,10 +116,11 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
   it('finds a spot by its name, shows five rows until all are asked for, and says when there is nothing', async () => {
     await page.keyboard.type('n')
     await row('Notes').waitFor()
-    expect(asked).toEqual([])
+    expect([asked, await titles()]).toEqual([[], ['Refunds', 'Notes']])
+    expect(await page.locator('.w-result').evaluateAll((all) => (all as unknown as { offsetHeight: number }[]).map(({ offsetHeight }) => offsetHeight))).toEqual([64, 140])
     await page.getByLabel('Search every spot').fill('many')
     await row('many 5').waitFor()
-    expect(await row(/many/).count()).toBe(5 + 5)
+    expect(await row(/^many/).count()).toBe(5)
     await row('Show all 8').click()
     await row('many 8').waitFor()
     await page.getByLabel('Search every spot').fill('nobody')
@@ -121,11 +137,11 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
     await page.keyboard.press('Escape')
     await page.locator('.w-sheet').waitFor({ state: 'detached' })
     await page.keyboard.press('Escape')
-    await card('orders').focus()
+    await card('orders').waitFor()
     await page.keyboard.press('Control+k')
     await page.getByRole('menuitem', { name: 'Open' }).waitFor()
     await page.keyboard.press('Escape')
-    await page.locator('[data-card="orders"] .w-face:focus').waitFor()
+    await page.locator('.w-find:focus').waitFor()
     await page.keyboard.press('Control+k')
     await page.getByRole('menuitem', { name: 'Clean up' }).click()
     await expect.poll(() => cancelled).toEqual(['1', undefined])

@@ -11,7 +11,7 @@ import type { OpenState, Sheet } from './opened.ts'
 import type { Fields } from './fields.ts'
 import { messageOf } from '../message.ts'
 import type { KeptSheets } from './kept-sheets.ts'
-import { shake, slide, unfold } from '../drawing/motion.ts'
+import type { Motion } from '../drawing/motion.ts'
 import { entriesOf, inputsOf, itemInputs, type Press } from './press.ts'
 import { soon } from '../soon.ts'
 import { Stack } from './stack.ts'
@@ -30,6 +30,7 @@ const EMPTY = new Frame('')
 /** The page around an open spot: where it is drawn, and what it shares with the rest. */
 export interface Surroundings {
   readonly root: HTMLElement
+  readonly motion: Motion
   readonly fields: Fields
   readonly toasts: Toasts
   readonly remote: RemoteSpots
@@ -143,7 +144,7 @@ export class OpenSpot {
   private push(sheet: Sheet, replaces = false): void {
     this.stack.push(sheet, replaces)
     this.page.draw({ menu: undefined })
-    if (this.isDeep) slide(this.page.root.querySelector('.w-sheet'), false)
+    if (this.isDeep) this.page.motion.slide(false)
     else this.page.grows()
   }
 
@@ -151,7 +152,7 @@ export class OpenSpot {
     this.moves++
     if (!this.stack.pop(toRoot)) return
     this.page.draw({ menu: undefined })
-    slide(this.page.root.querySelector('.w-sheet'), true)
+    this.page.motion.slide(true)
   }
 
   /** Draws `sheet` again from what `show` says now. */
@@ -164,8 +165,6 @@ export class OpenSpot {
     ])
     if (ask !== sheet.asks) return
     this.shownAt = Date.now()
-    const waited = sheet.frame ? undefined : this.page.root.querySelector<HTMLElement>(`[data-key="sheet:${sheet.id}"]`)
-    const height = waited?.offsetHeight
     sheet.error = undefined
     if (fault) sheet.error = fault
     else if (answer.kind === 'error') {
@@ -174,9 +173,7 @@ export class OpenSpot {
     } else if (answer.kind === 'nothing') sheet.frame = !sheet.route && this.toml && titled(this.toml).length ? actionsSheet(this.toml) : new Frame('frame=\n')
     else sheet.frame = new Frame(answer.text)
     if (answer.kind !== 'error') this.page.kept.keep(this.id, sheet)
-    if (sheet !== this.sheet) return
-    this.page.draw()
-    if (waited && height) unfold(waited, height)
+    if (sheet === this.sheet) this.page.draw()
   }
 
   /** Runs each command of `press` in turn, until one fails or the person leaves the spot. */
@@ -231,7 +228,7 @@ export class OpenSpot {
       if (isForm) {
         from.error = answer.text
         this.page.draw()
-        shake(this.page.root.querySelector('.w-form'))
+        this.page.motion.shake()
       } else this.page.toasts.show({ words: answer.text, isBad: true, link: answer.link })
       return false
     }
@@ -263,7 +260,7 @@ export class OpenSpot {
     if (lacking) {
       sheet.error = `${lacking.getAttribute('aria-label')}: ${lacking.validationMessage}`
       this.page.draw()
-      shake(form)
+      this.page.motion.shake()
       return lacking.focus()
     }
     await this.act(action, { ...itemInputs(sheet.item), ...this.page.fields.inputsOf(form) }, this.frame.tree.root, sheet.item)

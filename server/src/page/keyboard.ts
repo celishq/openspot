@@ -3,6 +3,8 @@ export interface Keys {
   confirm: () => void
   leave: () => void
   step: (dx: number, dy: number, isMove: boolean) => boolean
+  /** Opens what the arrows are on; whether there was one. */
+  open: () => boolean
   arrange: (isOn: boolean) => void
   undo: () => void
   /** Brings the person to the search of the board; whether it could. */
@@ -39,20 +41,23 @@ export class Keyboard {
 
   private press(event: KeyboardEvent): void {
     const { key, repeat, metaKey, ctrlKey, altKey, shiftKey } = event
-    const isTyping = document.activeElement?.matches('input, textarea, select') === true
+    const active = document.activeElement
+    const isFinding = active?.matches('.w-find') === true
+    const isTyping = active?.matches('input, textarea, select') === true && !(isFinding && !(active as HTMLInputElement).value)
     if (key === this.modifier) {
-      if (!repeat && !isTyping) this.holding = setTimeout(() => this.keys.arrange(true), HOLD)
+      if (!repeat && (!isTyping || isFinding)) this.holding = setTimeout(() => this.keys.arrange(true), HOLD)
       return
     }
     this.release()
-    if (key === 'Enter' && (metaKey || ctrlKey || document.activeElement?.matches('.w-find'))) this.keys.confirm()
+    if (key === 'Enter' && (metaKey || ctrlKey)) this.keys.confirm()
+    else if (key === 'Enter' && (isFinding || active === document.body)) this.keys.open() && event.preventDefault()
     else if (key === 'Escape') this.keys.leave()
     else if (key.toLowerCase() === 'z' && (metaKey || ctrlKey) && !shiftKey && !isTyping) this.keys.undo()
     else if (key.toLowerCase() === 'k' && (metaKey || ctrlKey) && !shiftKey) {
       event.preventDefault()
       this.keys.actions()
     } else if (!isTyping && !metaKey && !ctrlKey && !altKey && key.length === 1 && key !== ' ') this.type(event)
-    else if (ARROWS[key] && !metaKey && !ctrlKey && !isTyping && this.keys.step(...ARROWS[key], shiftKey)) event.preventDefault()
+    else if (ARROWS[key] && !metaKey && !ctrlKey && (!isTyping || (isFinding && ARROWS[key][1])) && this.keys.step(...ARROWS[key], shiftKey)) event.preventDefault()
     else if (key === 'ArrowDown' || key === 'ArrowUp') this.walk(event)
   }
 
@@ -72,10 +77,10 @@ export class Keyboard {
   private walk(event: KeyboardEvent): void {
     const active = document.activeElement
     const isInMenu = active?.closest('.w-menu')
-    if (active && active !== document.body && !active.matches('.w-press, .w-button, .w-face, .w-tool, .w-menu button, .w-search, .w-find')) return
-    const all = [...this.root.querySelectorAll<HTMLElement>(isInMenu ? '.w-menu button' : '.w-sheet .w-press, .w-sheet .w-button, .w-found .w-press')]
+    if (active && active !== document.body && !active.matches('.w-press, .w-button, .w-tool, .w-menu button, .w-search')) return
+    const all = [...this.root.querySelectorAll<HTMLElement>(isInMenu ? '.w-menu button' : '.w-sheet .w-press, .w-sheet .w-button')]
     const at = all.indexOf(active as HTMLElement)
-    const next = at < 0 ? all[active?.matches('.w-find') && event.key === 'ArrowDown' ? 1 : 0] ?? all[0] : all[at + (event.key === 'ArrowDown' ? 1 : -1)]
+    const next = at < 0 ? all[0] : all[at + (event.key === 'ArrowDown' ? 1 : -1)]
     if (!next) return
     event.preventDefault()
     next.focus()

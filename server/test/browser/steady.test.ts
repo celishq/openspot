@@ -96,7 +96,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a page tha
     await page.getByRole('button', { name: 'Back' }).click()
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     await page.getByText('Count 2').waitFor()
-    await page.locator('[data-card="a"]').getByText('2 kept').waitFor()
+    await page.locator('[data-card="a"]').getByText('2 kept').waitFor({ state: 'attached' })
     await watch(page, '.w-sheet .w-body')
     await page.getByText('Count 2').click()
     await page.getByText('Inside 2').waitFor()

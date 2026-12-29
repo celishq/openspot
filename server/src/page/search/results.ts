@@ -1,41 +1,80 @@
+import { type Block, id as idOf, value } from '../../frame/blocks.ts'
+import { SIZES, type Size } from '../../frame/html/card.ts'
 import { escaped } from '../../frame/html/escaped.ts'
-import { list } from '../../frame/html/list.ts'
-import { icon } from '../../frame/html/words.ts'
+import { endOf } from '../../frame/html/list.ts'
+import { icon, toneColour } from '../../frame/html/words.ts'
+import { face } from '../board/board.ts'
 import type { Spot } from '../board/spot.ts'
 import type { Drawn } from '../remote-spots.ts'
 
-/** What a search shows: the spots whose name holds the text, and what each spot that looks found, once it has answered. */
+/** What a search shows: the spots whose name holds the text, each as its card, and what each spot that looks found, once it has answered. */
 export interface Results {
   query: string
-  named: Spot[]
+  named: { spot: Spot; size: Size; face: Drawn }[]
   asked: { spot: Spot; found?: Drawn; isWhole: boolean }[]
+  /** The key of the result that Return opens. */
+  chosen?: string
+  now: number
 }
 
-/** How many rows of a spot show before a person asks for all. */
+/** A result as a card of its own: what its press does, what it shows, and whether it has actions. */
+interface Result {
+  key: string
+  press?: string
+  size?: Size
+  card: string
+  from?: string
+  more?: string
+}
+
+/** How many items of a spot show before a person asks for all. */
 const FEW = 5
 
-const titled = (name: string, title: string, inside: string, from = '') => `<section data-key="found:${escaped(name)}"${from}><h2 class="f-section">${escaped(title)}</h2>${inside}</section>`
+/** The size of the result that stands for a spot: two rows high when its card is. */
+export const sizeOf = (size: Size): Size => (SIZES[size][1] > 1 ? 'large' : 'strip')
 
-function named(spots: Spot[]): string {
-  if (!spots.length) return ''
-  const rows = spots.map(({ id, title, icon: name }) => `<div class="f-row w-row" role="listitem" data-key="spot:${escaped(id)}"><button type="button" class="w-press" data-open="${escaped(id)}"><span class="f-row-icon">${icon(name)}</span><span class="f-title f-truncate">${escaped(title)}</span></button></div>`)
-  return titled('', 'Spots', `<div class="f-rows" role="list">${rows.join('')}</div>`)
+const strip = (picture: string, title: string, detail: string, end = '') =>
+  `<div class="f-surface f-card f-undrawn f-undrawn-row">${picture}<span class="f-words"><span class="f-title f-truncate">${escaped(title)}</span>${detail ? `<span class="f-detail f-truncate">${escaped(detail)}</span>` : ''}</span>${end ? `<span class="f-grow"></span>${end}` : ''}</div>`
+
+const glyph = (name: string, tone?: string) => `<span class="w-glyph">${icon(name, 'f-glyph')}${tone ? `<i class="f-tone-dot" style="background:${tone}"></i>` : ''}</span>`
+
+function itemOf(spot: Spot, block: Block, hasActions: boolean): Result {
+  const [name, title] = [idOf(block), value(block, 'title') ?? idOf(block)]
+  const tone = toneColour(value(block, 'tone') ?? value(block, 'color'))
+  return {
+    key: `found:${spot.id}:${name}`, from: spot.id, press: value(block, 'selectable') === 'false' ? undefined : `data-press="${escaped(name)}"`,
+    card: strip(glyph(value(block, 'icon') ?? spot.icon, tone), title, value(block, 'detail') ?? spot.title, endOf(block)), more: hasActions ? name : undefined,
+  }
 }
 
-function answered({ spot: { id, title }, found, isWhole }: Results['asked'][number], isDone: boolean): string {
-  const from = ` data-found="${escaped(id)}"`
-  if (!found) return titled(id, title, '<p class="w-seeks">Searching…</p>', from)
-  if (found.error !== undefined) return titled(id, title, `<p class="w-error">${escaped(found.error)}</p>`, from)
-  const { rows = [] } = found.frame?.tree ?? {}
-  if (!rows.length) return isDone ? '' : titled(id, title, '<p class="f-secondary">Nothing found</p>', from)
-  const shown = isWhole ? rows : rows.slice(0, FEW)
-  const rest = shown.length < rows.length ? `<button type="button" class="w-link" data-whole="${escaped(id)}">Show all ${rows.length}</button>` : ''
-  return titled(id, `${title} (${rows.length})`, list(shown, { query: '', menuOf: found.frame?.menu.ofItem ?? (() => []) }) + rest, from)
+function answered({ spot, found, isWhole }: Results['asked'][number], isDone: boolean): Result[] {
+  const say = (detail: string) => [{ key: `found:${spot.id}`, card: strip(glyph(spot.icon), spot.title, detail) }]
+  if (!found) return say('Searching…')
+  if (found.error !== undefined) return say(found.error)
+  const items = (found.frame?.tree.rows ?? []).map(({ block }) => block)
+  if (!items.length) return isDone ? [] : say('Nothing found')
+  const shown = isWhole ? items : items.slice(0, FEW)
+  const rest = shown.length < items.length ? [{ key: `rest:${spot.id}`, press: `data-whole="${escaped(spot.id)}"`, card: strip(glyph(spot.icon), `Show all ${items.length}`, spot.title) }] : []
+  return [...shown.map((block) => itemOf(spot, block, (found.frame?.menu.ofItem(block).length ?? 0) > 0)), ...rest]
 }
 
-/** The results in place of the board, in its order; a spot that found nothing leaves once every spot has answered. */
-export function results({ query, named: spots, asked }: Results): string {
+/** Every result, from the first to the last: the spots by name, then what each spot found, in the order of the board. */
+function all({ named, asked, now }: Results): Result[] {
   const isDone = asked.every(({ found }) => found)
-  const groups = named(spots) + asked.map((one) => answered(one, isDone)).join('')
-  return `<div class="f-surface w-found" data-key="found" role="region" aria-label="Results">${groups || `<p class="w-empty">Nothing found for “${escaped(query)}”</p>`}</div>`
+  const spots = named.map(({ spot, size, face: { frame, error } }) => ({ key: `spot:${spot.id}`, press: `data-open="${escaped(spot.id)}"`, size, card: face(spot, size, { frame: frame?.at(now), error }) }))
+  return [...spots, ...asked.flatMap((one) => answered(one, isDone))]
+}
+
+/** The keys of the results that a person can open, in their order. */
+export const keysOf = (results: Results): string[] => all(results).filter(({ press }) => press).map(({ key }) => key)
+
+/** The results in place of the board, each as a card as wide as the search. */
+export function results(state: Results, open?: string): string {
+  const drawn = all(state).map(({ key, press, size, card, from, more }) => {
+    const inside = press ? `<button type="button" class="w-face" tabindex="-1" ${press}>${card}</button>` : card
+    const actions = more === undefined ? '' : `<button type="button" class="w-more" tabindex="-1" data-more="${escaped(more)}" aria-label="Actions">${icon('ellipsis')}</button>`
+    const marks = `${key === state.chosen ? ' w-chosen' : ''}${key === open ? ' w-out' : ''}${size === 'large' ? ' w-tall' : ''}${press || from ? '' : ' w-says'}`
+    return `<div class="w-result${marks}" data-key="${escaped(key)}"${from ? ` data-found="${escaped(from)}"` : ''} role="listitem">${inside}${actions}</div>`
+  })
+  return `<div class="w-results" data-key="results" role="list" aria-label="Results">${drawn.join('') || `<p class="w-empty" data-key="none">Nothing found for “${escaped(state.query)}”</p>`}</div>`
 }

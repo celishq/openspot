@@ -37,9 +37,10 @@ In a form, press Ctrl and Return to save, or `⌘` Return on a Mac.
 
 ## Find a customer or an order
 
-Type anywhere on the board, such as an email or an order number. Each spot that can look shows what it found under its name.
+Type an email or an order number: the search is ready as soon as the board opens. A spot whose name matches shows its card, and
+each thing that a spot found has a card of its own.
 
-Press Return to open the first result, or use the arrows to choose another. Press Esc to come back to the results, and again for
+A ring marks the first result. Press Return to open it, or use the arrows to move the ring. Press Esc to come back to the results, and again for
 the board.
 
 A search asks only the spots that you can use. The server's log says that you searched a spot, but never what you typed.
@@ -49,7 +50,7 @@ A search asks only the spots that you can use. The server's log says that you se
 | Key                       | Does                                            |
 | ------------------------- | ----------------------------------------------- |
 | Any letter, or `/`        | Searches                                        |
-| The arrows, and Return    | Choose a card or a row, and open it             |
+| The arrows, and Return    | Move the ring to a card or a row, and open it   |
 | `⌘K`, or Ctrl K           | Shows the actions of the card or the row        |
 | `1` to `9`                | Presses that button of the open spot            |
 | `⌘` Return, or Ctrl Return | Presses the main button, or saves a form       |

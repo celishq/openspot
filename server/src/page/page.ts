@@ -12,7 +12,8 @@ import { LiveBoard } from './board/live-board.ts'
 import { LiveSearch } from './search/live-search.ts'
 import { messageOf } from './message.ts'
 import { morph } from './drawing/morph.ts'
-import { grow, Places } from './drawing/motion.ts'
+import { Motion } from './drawing/motion.ts'
+import { setTimes } from './drawing/spring.ts'
 import { OpenSpot, type Surroundings } from './spot/open-spot.ts'
 import { passkeys } from './sign-in/passkeys.ts'
 import { entriesOf, type Press } from './spot/press.ts'
@@ -21,6 +22,9 @@ import { Toasts } from './toasts.ts'
 /** How long a person stops typing before the page runs it, in milliseconds. */
 const TYPING = 300
 
+/** Whether a person points here with a mouse, so a field in focus brings up no keyboard over the page. */
+const HAS_MOUSE = matchMedia('(hover: hover)').matches
+
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent)
 
 const NAME = 'openspot.name'
@@ -28,19 +32,18 @@ const NAME = 'openspot.name'
 /** The page of a server in a browser: the sign-in, the spots a person may run, and the one that is open. */
 class Page implements Surroundings {
   readonly root: HTMLElement
+  readonly motion: Motion
   readonly fields: Fields
   readonly toasts = new Toasts((toast) => this.draw({ toast }))
   readonly remote = new RemoteSpots(location.origin)
   readonly kept = new KeptSheets()
   private readonly board = new LiveBoard(this.remote, () => this.draw())
-  private readonly find = new LiveSearch(this.remote, () => this.board.spots, () => this.draw())
+  private readonly find = new LiveSearch(this.remote, this.board, () => this.draw())
   private readonly hand: Hand
   private readonly menu: Menu
   private spot?: OpenSpot
-  /** The card or the row that the open spot came out of. */
-  private origin: () => HTMLElement | null = () => null
   private typing?: ReturnType<typeof setTimeout>
-  private readonly state: State = { host: location.host, screen: 'loading', query: '', isShowingKeys: false, isBusy: false, name: localStorage.getItem(NAME) ?? '', now: Date.now() }
+  private readonly state: State = { host: location.host, screen: 'loading', query: '', isShowingKeys: false, isShutting: false, isBusy: false, name: localStorage.getItem(NAME) ?? '', now: Date.now() }
 
   /** What each press of the page's own buttons does, by its `data-act`. */
   private readonly acts: Record<string, (from: HTMLElement) => void> = {
@@ -63,12 +66,14 @@ class Page implements Surroundings {
 
   constructor(root: HTMLElement) {
     this.root = root
+    this.motion = new Motion(root)
     this.fields = new Fields(root)
     this.hand = new Hand(root, this.board, () => this.draw())
     this.menu = new Menu(root, (change) => this.draw(change))
   }
 
   async start(): Promise<void> {
+    setTimes(document.documentElement.style)
     this.listen()
     await this.load()
     setInterval(() => {
@@ -89,14 +94,13 @@ class Page implements Surroundings {
 
   draw(change: Partial<State> = {}): void {
     const { spot } = this
-    Object.assign(this.state, change, { board: this.board.state(this.state.now), query: this.find.query, results: this.find.results, spot: spot?.state })
+    Object.assign(this.state, change, { board: this.board.state(this.state.now), query: this.find.query, results: this.find.results(this.state.now), spot: spot?.state })
     const next = document.createElement('div')
     next.innerHTML = page(this.state)
     if (!IS_MAC) for (const key of next.querySelectorAll('.w-key')) key.textContent = 'Ctrl ↩'
     if (!IS_MAC) for (const key of next.querySelectorAll('.w-mod')) key.textContent = 'Ctrl'
-    const places = new Places(this.root)
-    morph(this.root, next)
-    places.settle()
+    this.motion.around(() => morph(this.root, next))
+    this.focus()
     document.title = spot ? `${spot.title} · ${this.state.host}` : this.state.host
   }
 
@@ -131,22 +135,38 @@ class Page implements Surroundings {
     }
   }
 
-  /** Opens the spot `id` out of `origin`, on its first sheet or by `press`. */
-  private async open(id: string, origin = () => this.cardOf(id), press?: Press): Promise<void> {
+  /** Keeps the focus in the search while nothing lies over the board, so a person can type and step at any time. */
+  private focus(): void {
+    const active = document.activeElement
+    if (HAS_MOUSE && this.isOnBoard && (active === document.body || !active?.isConnected)) this.search?.focus({ preventScroll: true })
+  }
+
+  private get search(): HTMLInputElement | null {
+    return this.root.querySelector('.w-find')
+  }
+
+  private partOf(key?: string): HTMLElement | null {
+    return key === undefined ? null : this.root.querySelector(`[data-key="${CSS.escape(key)}"]`)
+  }
+
+  /** Opens the spot `id` out of the part of the page with the key `origin`, on its first sheet or by `press`. */
+  private async open(id: string, origin = `card:${id}`, press?: Press): Promise<void> {
     history.replaceState(null, '', `#/${encodeURIComponent(id)}`)
     this.leave()
     const spot = this.board.spots.find((each) => each.id === id)
     if (!spot) return
-    this.root.querySelector<HTMLElement>('.w-find:focus')?.blur()
-    this.origin = origin
+    if (origin.startsWith('card:')) this.board.choose(id)
+    else this.find.choose(origin)
+    ;(document.activeElement as HTMLElement | null)?.blur()
     const opened = new OpenSpot(this, spot)
     this.spot = opened
+    this.state.origin = origin
     await (press ? opened.enter(press) : opened.open())
     if (this.spot === opened && !opened.isOpen) this.close()
   }
 
   grows(): void {
-    if (this.spot) void grow(this.root.querySelector('.w-sheet'), this.origin())
+    this.motion.grow(this.partOf(this.state.origin))
   }
 
   acted(id: string): void {
@@ -154,24 +174,21 @@ class Page implements Surroundings {
     void this.board.ask(id)
   }
 
-  private cardOf(id: string): HTMLElement | null {
-    return this.root.querySelector(`[data-card="${CSS.escape(id)}"]`)
-  }
-
   /** Puts the open spot back into its card, which then says what is new. */
   private async shut(): Promise<void> {
     const { spot } = this
-    if (!spot) return
-    await grow(this.root.querySelector('.w-sheet'), this.origin(), true)
+    if (!spot || this.state.isShutting) return
+    this.draw({ isShutting: true })
+    await this.motion.shrink(this.partOf(this.state.origin))
     if (this.spot !== spot) return
     this.close()
-    this.origin()?.querySelector<HTMLElement>('.w-face, .w-press')?.focus()
     void this.board.ask(spot.id)
   }
 
   private leave(): void {
     this.spot?.close()
     this.spot = undefined
+    this.state.isShutting = false
   }
 
   /** Opens the menu of the open spot, or of its item `name`. */
@@ -185,40 +202,49 @@ class Page implements Surroundings {
     const found = this.find.found(id, name)
     if (!found) return
     const { frame, block } = found
-    this.menu.open(from, entriesOf(frame, this.remote.tomls.get(id), { item: block, isRoot: false }).map(({ entry, press }) => ({ entry, run: () => void this.open(id, () => this.rowOf(id, name), press) })))
+    this.menu.open(from, entriesOf(frame, this.remote.tomls.get(id), { item: block, isRoot: false }).map(({ entry, press }) => ({ entry, run: () => void this.open(id, `found:${id}:${name}`, press) })))
   }
 
-  /** Opens the menu of the card of the spot `id`: Open, then its actions. */
-  private async openCardMenu(id: string): Promise<void> {
+  /** Opens the menu of the spot `id` from its card, `from`: Open, then its actions. */
+  private async openCardMenu(from: HTMLElement, id: string): Promise<void> {
+    const origin = from.dataset.key
     const toml = this.remote.tomls.get(id) ?? (await this.remote.toml(id).catch(() => undefined))
-    const card = this.cardOf(id)
-    if (!card || !this.isOnBoard) return
-    const actions = entriesOf(this.board.frameOf(id) ?? new Frame(''), toml, { isRoot: true })
-    this.menu.open(card, [{ entry: { label: 'Open', isBad: false }, run: () => void this.open(id) }, ...actions.map(({ entry, press }) => ({ entry, run: () => void this.open(id, undefined, press) }))])
+    if (!this.isOnBoard) return
+    const actions = entriesOf(this.board.faceOf(id).frame ?? new Frame(''), toml, { isRoot: true })
+    this.menu.open(from, [{ entry: { label: 'Open', isBad: false }, run: () => void this.open(id, origin) }, ...actions.map(({ entry, press }) => ({ entry, run: () => void this.open(id, origin, press) }))])
   }
 
   private openFound(id: string, name: string): void {
     const block = this.find.found(id, name)?.block
-    if (block) void this.open(id, () => this.rowOf(id, name), { block, item: block, fallback: 'press' })
+    if (block) void this.open(id, `found:${id}:${name}`, { block, item: block, fallback: 'press' })
   }
 
-  private rowOf(id: string, name: string): HTMLElement | null {
-    return this.root.querySelector(`[data-found="${CSS.escape(id)}"] [data-key="row:${CSS.escape(name)}"]`)
+  /** The card or the result that the arrows are on. */
+  private get chosen(): HTMLElement | null {
+    const { results, board } = this.state
+    return this.isOnBoard ? this.partOf(results ? results.chosen : board?.chosen && `card:${board.chosen}`) : null
   }
 
-  /** Opens the menu of the row or the card that has the focus, else of the open spot. */
+  /** Opens the menu of what is chosen: a card, a result, or a row of the open spot, else of that spot. */
   private actions(): void {
-    const active = document.activeElement
-    const row = active?.closest('.w-row') ?? (active?.matches('.w-find') ? this.root.querySelector('.w-found .w-row') : null)
+    const { chosen } = this
+    const row = this.spot ? document.activeElement?.closest('.w-row') : chosen
     const more = row?.querySelector<HTMLElement>('.w-more') ?? (this.spot ? this.root.querySelector<HTMLElement>('.w-sheet [data-act="actions"]') : null)
-    const card = active?.closest<HTMLElement>('[data-card]')?.dataset.card
+    const id = chosen?.querySelector<HTMLElement>('[data-open]')?.dataset.open
     if (more) more.click()
-    else if (card && this.isOnBoard) void this.openCardMenu(card)
+    else if (chosen && id) void this.openCardMenu(chosen, id)
+  }
+
+  /** Opens what is chosen; while a person types, only once the results are those of the text. */
+  private openChosen(): boolean {
+    if (!this.chosen || this.board.isArranging || !this.find.isSettled) return false
+    this.chosen.querySelector<HTMLElement>('.w-face')?.click()
+    return true
   }
 
   private toSearch(): boolean {
-    if (!this.isOnBoard || this.board.isEditing) return false
-    this.root.querySelector<HTMLInputElement>('.w-find')?.focus()
+    if (!this.isOnBoard) return false
+    this.search?.focus()
     return true
   }
 
@@ -236,26 +262,23 @@ class Page implements Surroundings {
   /** Leaves what is in front: a held card, the menu, a sheet, the open spot, or the edit of the board. */
   private escape(): void {
     if (this.hand.cancel()) return
-    if (this.state.menu) this.menu.leave()
+    if (this.state.menu) {
+      ;(document.activeElement as HTMLElement | null)?.blur()
+      this.draw({ menu: undefined })
+    }
     else if (this.state.isShowingKeys) this.draw({ isShowingKeys: false })
     else if (this.spot?.isDeep) this.spot.back()
     else if (this.spot) void this.shut()
-    else if (this.find.query) this.leaveSearch()
+    else if (this.find.query) this.find.type('')
     else if (this.board.isEditing) this.edit()
   }
 
-  private leaveSearch(): void {
-    this.find.type('')
-    this.root.querySelector<HTMLElement>('.w-find')?.blur()
-  }
-
-  /** Steps from the card that has the focus to the one beside it, or moves it there while `isMove`. */
+  /** Steps from the chosen card or result to the next, or moves the card there while `isMove`. */
   private step(dx: number, dy: number, isMove: boolean): boolean {
-    if (!this.isOnBoard || this.state.results || document.activeElement?.closest('.w-edit')) return false
-    const id = document.activeElement?.closest<HTMLElement>('[data-card]')?.dataset.card
-    if (isMove && id && this.board.isArranging) this.board.step(id, dx, dy)
-    const next = id === undefined ? this.board.placed[0]?.id : isMove ? id : this.board.beside(id, dx, dy)
-    if (next) this.cardOf(next)?.querySelector<HTMLElement>('.w-face')?.focus()
+    if (!this.isOnBoard) return false
+    if (!this.state.results) this.board.step(dx, dy, isMove)
+    else if (dy) this.find.step(dy)
+    this.chosen?.scrollIntoView({ block: 'nearest' })
     return true
   }
 
@@ -270,8 +293,8 @@ class Page implements Surroundings {
   private confirm(): void {
     const form = this.root.querySelector<HTMLFormElement>('.w-form')
     if (form) form.requestSubmit()
-    else if (this.state.results && !this.spot && this.find.isSettled) this.root.querySelector<HTMLElement>('.w-found .w-press')?.click()
-    else this.spot?.confirm()
+    else if (this.spot) this.spot.confirm()
+    else this.openChosen()
   }
 
   /** Presses the `at`th button of the open spot, but not under a menu. */
@@ -292,7 +315,7 @@ class Page implements Surroundings {
       else if (hide) this.board.hide(hide.dataset.hide ?? '')
       else if (show) this.board.show(show.dataset.show ?? '')
       else if (whole) this.find.showAll(whole.dataset.whole ?? '')
-      else if (open) void this.open(open.dataset.open ?? '', () => (open.isConnected ? open.parentElement : null))
+      else if (open) void this.open(open.dataset.open ?? '', open.closest<HTMLElement>('[data-key]')?.dataset.key)
       else if (more && found !== undefined) this.openFoundMenu(more, found, more.dataset.more ?? '')
       else if (more) this.openSpotMenu(more, more.dataset.more)
       else if (press && found !== undefined) this.openFound(found, press.dataset.press ?? '')
@@ -323,7 +346,7 @@ class Page implements Surroundings {
       const control = event.target as HTMLInputElement
       if (control.type === 'range' && !control.closest('form')) this.spot?.changed(control)
     })
-    new Keyboard(this.root, IS_MAC ? 'Meta' : 'Control', { confirm: () => this.confirm(), leave: () => this.escape(), step: (dx, dy, isMove) => this.step(dx, dy, isMove), arrange: (isOn) => this.arrange(isOn), undo: () => !this.spot && this.board.undo(), find: () => this.toSearch(), actions: () => this.actions(), choose: (at) => this.choose(at), help: () => this.draw({ isShowingKeys: true }) }).listen()
+    new Keyboard(this.root, IS_MAC ? 'Meta' : 'Control', { confirm: () => this.confirm(), leave: () => this.escape(), step: (dx, dy, isMove) => this.step(dx, dy, isMove), open: () => this.openChosen(), arrange: (isOn) => this.arrange(isOn), undo: () => !this.spot && this.board.undo(), find: () => this.toSearch(), actions: () => this.actions(), choose: (at) => this.choose(at), help: () => this.draw({ isShowingKeys: true }) }).listen()
     addEventListener('resize', () => this.draw())
     addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'visible' || this.state.screen !== 'spots') return

@@ -1,9 +1,10 @@
 import type { Block } from '../../frame/blocks.ts'
 import type { Frame } from '../../frame/frame.ts'
 import { SEARCH } from '../../spots/spot-toml.ts'
+import type { LiveBoard } from '../board/live-board.ts'
 import type { Spot } from '../board/spot.ts'
 import type { Drawn, RemoteSpots } from '../remote-spots.ts'
-import type { Results } from './results.ts'
+import { keysOf, type Results, sizeOf } from './results.ts'
 import { soon } from '../soon.ts'
 
 /** How long a person stops typing before the spots are asked, and how long the first of them may take to show together, in milliseconds. */
@@ -24,22 +25,40 @@ export class LiveSearch {
   private turn = 0
   private typing?: ReturnType<typeof setTimeout>
   private readonly remote: RemoteSpots
-  private readonly spots: () => Spot[]
+  private readonly board: LiveBoard
+  /** The result that a person went to with the arrows, if they did. */
+  private picked?: string
   private readonly draw: () => void
 
-  constructor(remote: RemoteSpots, spots: () => Spot[], draw: () => void) {
+  constructor(remote: RemoteSpots, board: LiveBoard, draw: () => void) {
     this.remote = remote
-    this.spots = spots
+    this.board = board
     this.draw = draw
   }
 
-  /** What shows in place of the board, or nothing until there is something to show. */
-  get results(): Results | undefined {
+  /** What shows in place of the board at `now`, or nothing until there is something to show. */
+  results(now: number): Results | undefined {
     const query = this.query.trim()
     if (!query) return undefined
-    const named = this.spots().filter(({ title }) => title.toLowerCase().includes(query.toLowerCase()))
-    if (!this.answers) return named.length ? { query, named, asked: [] } : undefined
-    return { query, named, asked: this.asked.map((spot) => ({ spot, found: this.answers?.[spot.id], isWhole: this.whole.has(spot.id) })) }
+    const named = this.board.spots.filter(({ title }) => title.toLowerCase().includes(query.toLowerCase())).map((spot) => ({ spot, size: sizeOf(this.board.sizeOf(spot.id)), face: this.board.faceOf(spot.id) }))
+    if (!this.answers && !named.length) return undefined
+    const { answers } = this
+    const shown: Results = { query, named, now, asked: answers ? this.asked.map((spot) => ({ spot, found: answers[spot.id], isWhole: this.whole.has(spot.id) })) : [] }
+    const keys = keysOf(shown)
+    return { ...shown, chosen: this.picked !== undefined && keys.includes(this.picked) ? this.picked : keys[0] }
+  }
+
+  /** Goes `by` results down from the chosen one, or up. */
+  step(by: number): void {
+    const shown = this.results(0)
+    if (!shown?.chosen) return
+    const keys = keysOf(shown)
+    this.choose(keys[Math.min(Math.max(keys.indexOf(shown.chosen) + by, 0), keys.length - 1)])
+  }
+
+  choose(key: string): void {
+    this.picked = key
+    this.draw()
   }
 
   /** Whether what shows is what was found for the text as it is now. */
@@ -48,12 +67,13 @@ export class LiveSearch {
   }
 
   private get asked(): Spot[] {
-    return this.spots().filter(({ isSearched }) => isSearched)
+    return this.board.spots.filter(({ isSearched }) => isSearched)
   }
 
   /** Searches for `query` once the person stops typing; what is found for the text before it stays until then. */
   type(query: string): void {
     this.query = query
+    this.picked = undefined
     this.turn++
     clearTimeout(this.typing)
     if (query.trim().length < LEAST) {
