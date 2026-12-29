@@ -38,7 +38,7 @@ Each word of a spot takes its inputs and an `env`:
 | `env`                      | Is                                                                                  |
 | -------------------------- | ----------------------------------------------------------------------------------- |
 | `caller`                   | Who calls: `name` in `[members]`, `roles`, and `account`, their account ID.         |
-| `call.id`                  | The id of the call. The same request sent again has the same id. A call to a bound spot has its own. |
+| `call.id`                  | The id of the call. A step of a job keeps its id when it runs again. A call to a bound spot has its own. |
 | `settings`                 | Each setting by its name, but no secret. The server's value wins over the person's, and that over the default. |
 | `setting.get(name)`        | One setting, a secret too. It waits.                                                |
 | `<binding>.<action>(inputs)` | Runs an action of a spot in `[bindings]`, and gives its outputs or `null`. It waits. |
@@ -89,8 +89,8 @@ A signature follows [NIP-98](https://github.com/nostr-protocol/nips/blob/master/
 | 400    | The body names no word, or an input is missing or has the wrong type.   |
 | 401    | The signature doesn't hold.                                             |
 | 403    | The caller sees the spot, but can't run this word. Or the account replaced its key. |
-| 404    | No role of the caller names the spot, or there is none.                 |
-| 409    | The request was answered already, changed, or expired.                  |
+| 404    | No role of the caller names the spot, or there is none. Or the spot declares no such action. |
+| 409    | The request was answered already, changed, or expired. Or a copy of a signed action came. |
 | 413    | The body is over 64 KB.                                                 |
 
 An error that a spot throws with a `status` answers that status. Any other error answers a frame, `error=<why>`.
@@ -106,7 +106,7 @@ Each action writes one line of JSON, and so does each search, each answer to a r
 | `spot`, `action` | What ran.                                               |
 | `through` | The spot that called it, when it wasn't the person.            |
 | `account`, `name` | Who called.                                            |
-| `inputs`  | The inputs as they came. Never take a secret as an input. A search has none, so the log never says what someone looked for. |
+| `inputs`  | The inputs as they came, without each one that is a `secret` or [`private`](spot-toml.md#an-input). A search has none, so the log never says what someone looked for. |
 | `status`  | `done`, `refused` or `failed`.                                 |
 | `error`   | Why it was refused or failed.                                  |
 | `ms`      | How long it took.                                              |

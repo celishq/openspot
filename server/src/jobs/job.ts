@@ -107,7 +107,7 @@ export function jobOf(config: Config, served: Record<string, Served>): new (ctx:
       const ended = await jobRecordsOf(this.env).end(job.id, why)
       const isRefused = ended !== undefined && ['rejected', 'withdrawn', 'expired'].includes(ended.state)
       const status = ended?.state === 'done' ? 'done' : isRefused ? 'refused' : 'failed'
-      this.server.log.write(job.started, { call: job.id, spot: job.spot, action: job.name, name: job.asker, inputs: JSON.parse(job.input) }, status, isRefused ? ended.state : why)
+      this.server.log.write(job.started, { call: job.id, spot: job.spot, action: job.name, name: job.asker, inputs: this.server.spots[job.spot].logged(job.action, JSON.parse(job.input)) }, status, isRefused ? ended.state : why)
     }
   }
 }

@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { type Person, person } from '../../src/testing/person.ts'
+import { type Person, person, request } from '../../src/testing/person.ts'
 import { House } from './house.ts'
 
 const [alice, bob, maria, omar, lea] = [person(), person(), person(), person(), person()]
@@ -35,6 +35,13 @@ describe('a refund of $80, which another person approves', () => {
     await house.start(toml())
     expect(await page(id, alice)).toContain('detail=Done')
     expect(refundsOf('ch_restart')).toEqual([{ body: 'charge=ch_restart&amount=8000&metadata%5Bby%5D=alice', key: `${id}.refund.1` }])
+  })
+
+  it('is paid once when its signed request is copied', async () => {
+    const signed = request('POST', '/spots/support', 'arg=refund\ninput.order=ch_copy\ninput.amount=20\n', alice)
+    expect((await house.send(signed))[0]).toBe(200)
+    expect(await house.send(signed)).toEqual([409, JSON.stringify({ error: 'This request was used already. Look at what it did, then try again.' })])
+    expect(refundsOf('ch_copy')).toHaveLength(1)
   })
 
   it("can't be skipped by a call of Stripe itself", async () => {

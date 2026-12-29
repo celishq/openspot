@@ -37,6 +37,7 @@ function environment(): Env {
           known.set(id, keys)
           return true
         },
+        takes: async () => true,
       }),
     },
   } as never
