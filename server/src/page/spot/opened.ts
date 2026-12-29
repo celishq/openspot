@@ -3,6 +3,7 @@ import type { Frame } from '../../frame/frame.ts'
 import { escaped } from '../../frame/html/escaped.ts'
 import { form, sheet } from '../../frame/html/sheet.ts'
 import { header, icon } from '../../frame/html/words.ts'
+import { glass } from '../drawing/glass.ts'
 import type { Latest } from '../latest.ts'
 import type { State } from '../view.ts'
 
@@ -63,5 +64,5 @@ export function opened({ spot, isBusy, waits, now, isPhone }: State): string {
   const body = frame === undefined ? (shown.error ? `<p class="w-error" role="alert">${escaped(shown.error)}</p>` : '<p class="w-empty">Loading…</p>')
     : isForm ? form(frame, shown.typed, shown.error) : sheet(frame, shown.query)
   const lead = isPhone && at > 0 ? `<button type="button" class="w-tool" data-turn="-1" aria-label="${escaped(`Back to ${titleOf(sheets[at - 1], spot)}`)}">${icon('chevron.left')}</button>` : icon((head && value(head, 'icon')) ?? spot.icon, 'f-glyph')
-  return `<div class="w-over" data-key="over"><div class="w-shade" data-act="close-spot"></div><div class="w-flow" data-key="flow"><main class="f-surface w-sheet" data-key="sheet:${shown.id}" aria-label="${escaped(title)}"${isBusy ? ' aria-busy="true"' : ''}><header class="w-head">${header({ picture: lead, title, detail, tag: 'h1' })}<span class="f-grow"></span>${waits ? `<span class="w-busy" data-key="busy" role="status">${escaped(waits)}</span>` : ''}${hasActions && !isForm ? button('actions', 'Actions', 'ellipsis') : ''}${button('close-spot', 'Close', 'xmark')}</header>${progress > 0 && progress <= 1 ? `<span class="f-bar w-progress"><i style="left:0;width:${progress * 100}%;background:var(--f-accent)"></i></span>` : ''}${search}<div class="w-body">${body}</div></main>${isPhone ? '' : bars(spot)}</div></div>`
+  return `<div class="w-over" data-key="over"><div class="w-shade" data-act="close-spot"></div><div class="w-flow" data-key="flow">${glass(`<main class="f-surface w-sheet" data-key="sheet:${shown.id}" aria-label="${escaped(title)}"${isBusy ? ' aria-busy="true"' : ''}><header class="w-head">${header({ picture: lead, title, detail, tag: 'h1' })}<span class="f-grow"></span>${waits ? `<span class="w-busy" data-key="busy" role="status">${escaped(waits)}</span>` : ''}${hasActions && !isForm ? button('actions', 'Actions', 'ellipsis') : ''}${button('close-spot', 'Close', 'xmark')}</header>${progress > 0 && progress <= 1 ? `<span class="f-bar w-progress"><i style="left:0;width:${progress * 100}%;background:var(--f-accent)"></i></span>` : ''}${search}<div class="w-body">${body}</div></main>`)}${isPhone ? '' : bars(spot)}</div></div>`
 }

@@ -4,6 +4,7 @@
 .w-card { position: absolute; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .w-face { display: block; position: relative; border-radius: var(--w-radius); transition: transform var(--w-press); }
 .w-face .f-card { corner-shape: round !important; transition: width var(--w-move), height var(--w-move), opacity var(--w-fade-out); }
+.w-stretched .w-face, .w-stretched .f-card { width: 100% !important; }
 .w-face:focus-visible { outline-offset: -2px; }
 @media (hover: hover) { .w-chosen .w-face::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--f-accent); border-radius: inherit; pointer-events: none; } .w-has-spot .w-chosen .w-face::after { content: none; } }
 /* A card that waits for its first answer says its name only when that takes long. */

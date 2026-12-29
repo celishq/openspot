@@ -1,4 +1,5 @@
-import { type CardSheet, cross, ghostOf, glassAt, moveGlass } from './card-sheet.ts'
+import { type CardSheet, cross, ghostOf } from './card-sheet.ts'
+import { glassBox, moveGlass } from './glass.ts'
 import { barsOf, type Turn, turnPage } from './page-turn.ts'
 import { type Box, boxOf, isSame, isStill, play } from './play.ts'
 import { Runs } from './runs.ts'
@@ -10,6 +11,9 @@ const TURNS = [0, 6, -4.8, 3, -1.5, 0]
 
 const SHEET = '.w-sheet'
 const PARTS = `${SHEET}, ${SHEET} [data-key]:not(.w-busy), .w-card, .w-result`
+
+/** Where `part` is seen: a sheet as far as its glass goes. */
+const seen = (part: Element) => (part.matches(SHEET) ? glassBox(part) : boxOf(part))
 
 /** All that moves on a page. Each part goes from where it is seen to where it is drawn next, a group as one, at the times of the app. */
 export class Motion {
@@ -26,14 +30,14 @@ export class Motion {
       change()
       return
     }
-    const before = new Map(this.parts().map((part) => [this.nameOf(part), { box: boxOf(part), group: part.className.split(' ')[0] }]))
+    const before = new Map(this.parts().map((part) => [this.nameOf(part), { box: seen(part), group: part.className.split(' ')[0] }]))
     const sheet = this.root.querySelector(SHEET)?.getAttribute('data-key')
     const groups = new Set([...before.values()].map(({ group }) => group))
     change()
     const resting = this.runs.rest()
     const isTurning = [...resting.values()].some(({ ghost }) => ghost?.matches('.w-leaving'))
     const parts = this.parts().filter((part) => !isTurning || part.matches(SHEET) || !part.closest(SHEET))
-    const now = new Map(parts.map((part) => [part, boxOf(part)]))
+    const now = new Map(parts.map((part) => [part, seen(part)]))
     for (const part of parts) {
       const box = now.get(part) as Box
       const holder = part.parentElement?.closest(PARTS)
@@ -70,7 +74,7 @@ export class Motion {
     }
     this.runs.halt()
     const [from, to] = [boxOf(card), boxOf(sheet)]
-    this.start(sheet, [glassAt(sheet, from, to, card), glassAt(sheet, to, to)], TIMES.grow, to, { card, ghost: ghostOf(card as HTMLElement, from), from, way: [{ x: 0, y: 0 }, { x: to.x - from.x, y: to.y - from.y }], isOpening: true })
+    this.start(sheet, [from, to], TIMES.grow, to, { card, ghost: ghostOf(card as HTMLElement, from), from, way: [{ x: 0, y: 0 }, { x: to.x - from.x, y: to.y - from.y }], isOpening: true })
   }
 
   /** Shrinks the sheet back into `card`, or fades it when there is none; done when the time of that is over. */
@@ -78,13 +82,13 @@ export class Motion {
     const sheet = this.root.querySelector<HTMLElement>(SHEET)
     if (!sheet || isStill()) return
     const time = card ? TIMES.shrink : TIMES['fade-out']
-    const seen = boxOf(sheet)
+    const from = glassBox(sheet)
     this.runs.halt()
     for (const edge of barsOf(this.root)) play(edge, [{ opacity: getComputedStyle(edge).opacity }, { opacity: 0 }], TIMES['fade-out'], true)
     const natural = boxOf(sheet)
     if (card) {
       const to = boxOf(card)
-      this.start(sheet, [glassAt(sheet, seen, natural), glassAt(sheet, to, natural, card)], time, natural, { card, ghost: ghostOf(card as HTMLElement, to), from: to, way: [{ x: seen.x - to.x, y: seen.y - to.y }, { x: 0, y: 0 }], isOpening: false })
+      this.start(sheet, [from, to], time, natural, { card, ghost: ghostOf(card as HTMLElement, to), from: to, way: [{ x: from.x - to.x, y: from.y - to.y }, { x: 0, y: 0 }], isOpening: false })
     } else this.runs.keep(sheet, [play(sheet, [{ opacity: 1 }, { opacity: 0 }], time, true)], natural, true)
     await new Promise((resolve) => setTimeout(resolve, time.duration))
   }
@@ -94,17 +98,17 @@ export class Motion {
     const isPut = Math.abs(from.x - to.x) + Math.abs(from.y - to.y) < 1
     if (isPut && (!isSheet || isSame(from, to))) return
     if (isSheet) {
-      this.start(part as HTMLElement, [glassAt(part, from, to), glassAt(part, to, to)], TIMES.move, to)
+      this.start(part as HTMLElement, [from, to], TIMES.move, to)
       return
     }
     const scale = to.width / ((part as HTMLElement).offsetWidth || to.width) || 1
     this.runs.keep(part, [play(part, [{ transform: `translate(${(from.x - to.x) / scale}px, ${(from.y - to.y) / scale}px)` }, { transform: 'none' }], TIMES.move, true)], to)
   }
 
-  /** Moves a sheet by `frames`, out of a card or back into it when it `crosses` one. */
-  private start(sheet: HTMLElement, frames: Keyframe[], time: Timing, to: Box, crosses?: CardSheet): void {
-    const crossed = crosses ? cross(sheet, time, to, crosses) : []
-    this.runs.keep(sheet, [...moveGlass(sheet, frames, time), ...crossed], to, crosses?.isOpening === false, crosses?.ghost)
+  /** Moves a sheet between `boxes`, out of a card or back into it when it `crosses` one. */
+  private start(sheet: HTMLElement, boxes: [Box, Box], time: Timing, own: Box, crosses?: CardSheet): void {
+    const crossed = crosses ? cross(sheet, time, own, crosses) : []
+    this.runs.keep(sheet, [...moveGlass(sheet, { boxes, own }, time), ...crossed], own, crosses?.isOpening === false, crosses?.ghost)
   }
 
   private parts(): Element[] {

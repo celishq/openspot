@@ -3,15 +3,12 @@ import { kept } from '../kept.ts'
 import type { RemoteSpot } from '../remote-spot.ts'
 import type { RemoteSpots } from '../remote-spots.ts'
 import { Selection } from '../selection.ts'
-import { EDIT, PHONE } from '../sizes.ts'
+import { EDIT, PHONE, SHEET } from '../sizes.ts'
 import { Arrangement } from './arrangement.ts'
 import { cellsOf, columnsFor, Grid, MARGIN, type Placement, widthOf } from './grid.ts'
 import { type Held, laidBy, pulled } from './held.ts'
 import { LiveCards } from './live-cards.ts'
 import type { BoardState } from './view.ts'
-
-/** The most that the board of a phone is enlarged. */
-const LARGEST = 1.3
 
 const KEPT = 'openspot.board'
 
@@ -71,8 +68,8 @@ export class Board {
   }
 
   state(now: number): BoardState {
-    const { spots, cards: { faces }, columns, zoom, placed, held, isArranging, isEditing, chosen } = this
-    return { spots, faces, columns, zoom, placed, held, chosen, isArranging, isEditing, canUndo: this.before.length > 0, isChanged: !this.arrangement.isEmpty, now }
+    const { spots, cards: { faces }, grid, zoom, placed, held, isArranging, isEditing, chosen } = this
+    return { spots, faces, grid, zoom, placed, held, chosen, isArranging, isEditing, canUndo: this.before.length > 0, isChanged: !this.arrangement.isEmpty, now }
   }
 
   /** The spots that are not hidden. */
@@ -132,7 +129,7 @@ export class Board {
 
   /** How the held card looks under the pointer. */
   get pulled(): Record<string, string> {
-    return this.held ? pulled(this.held) : {}
+    return this.held ? pulled(this.held, this.grid) : {}
   }
 
   /** Lets go of the held card: where it is, or where it was when `isUndone`. */
@@ -164,14 +161,18 @@ export class Board {
     return columnsFor(innerWidth, cellsOf(this.spots.map(({ sizes }) => sizes[0])))
   }
 
+  /** The grid of the board; the columns of a phone share the width that its search and its sheets have. */
   private get grid(): Grid {
-    return new Grid(this.columns)
+    const { columns } = this
+    if (innerWidth > PHONE) return new Grid(columns)
+    const gaps = widthOf(columns, 0)
+    return new Grid(columns, (Math.min(innerWidth - 2 * MARGIN, Math.max(SHEET, widthOf(columns))) - gaps) / columns)
   }
 
   private get zoom(): number {
-    const isPhone = innerWidth <= PHONE
-    const room = innerWidth - 2 * MARGIN - (this.isEditing && !isPhone ? EDIT : 0)
-    return Math.min(isPhone ? LARGEST : 1, room / widthOf(this.columns))
+    if (innerWidth <= PHONE) return 1
+    const room = innerWidth - 2 * MARGIN - (this.isEditing ? EDIT : 0)
+    return Math.min(1, room / widthOf(this.columns))
   }
 
   private get base(): Placement[] {

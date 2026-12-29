@@ -2,6 +2,11 @@
 .w-shade { position: absolute; inset: 0; }
 /* The shown sheet with a bar beside it for each sheet behind and ahead, as in the app. */
 .w-flow { position: relative; width: min(var(--w-sheet), 100%); max-height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.w-glass, .w-pane { position: relative; display: flex; flex-direction: column; width: 100%; min-height: 0; border-radius: var(--f-card-radius); }
+/* The shadow and the edge of a glass that moves; one at rest has them on its sheet. */
+.w-cast, .w-rim { position: absolute; inset: 0; border-radius: inherit; opacity: 0; pointer-events: none; }
+.w-cast { box-shadow: var(--w-shade); }
+.w-rim { box-shadow: inset 0 1px 0 var(--w-rim), inset 0 0 0 0.5px var(--w-rim); outline: 2px solid transparent; outline-offset: -2px; }
 .w-edge { position: absolute; top: calc(26px + var(--at) * 14px); height: max(100% - 52px - var(--at) * 28px, 8px); width: 13px; opacity: calc(1 - var(--at) * 0.28); }
 .w-edge i { display: block; width: 8px; height: 100%; border-radius: 4px; }
 .w-behind-edge { left: calc(-16px - var(--at) * 13px); padding-right: 5px; }
@@ -10,7 +15,7 @@
 .w-behind-edge::after { right: 0; }
 .w-ahead-edge::after { left: 0; }
 @media (hover: hover) { .w-edge:hover::after { opacity: 1; transition: opacity var(--w-fade-in) 0.25s; } }
-.w-sheet { width: 100%; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 13px; border-radius: var(--f-card-radius); --r: 0; outline: 2px solid transparent; outline-offset: -2px; }
+.w-sheet { width: 100%; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 13px; border-radius: var(--f-card-radius); --r: 0; }
 .w-head { display: flex; align-items: center; gap: 6px; min-height: 36px; flex: none; }
 .w-head h1 { font: inherit; }
 .w-tool { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--f-tile); flex: none; }

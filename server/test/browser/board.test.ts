@@ -202,6 +202,8 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
     expect(Object.values(await cells()).every((cell) => Number(cell.split(' ')[1]) < 4)).toBe(true)
     const { x, width } = await boxOf('b')
     expect([Math.round(x), Math.round(width)]).toEqual([16, 343])
+    const heights = await page.locator('[data-card]').evaluateAll((all) => all.map((each) => (each as unknown as { offsetHeight: number }).offsetHeight))
+    expect(heights.filter((height) => ![64, 140].includes(height))).toEqual([])
     await page.getByRole('button', { name: 'Edit' }).click()
     await rest()
     await page.screenshot({ path: `${pictures}board-phone-${name}.png` })
