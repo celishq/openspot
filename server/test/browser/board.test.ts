@@ -7,7 +7,7 @@ import type { Handlers, Served } from '../../src/spots/spot.ts'
 import { Site } from './site.ts'
 
 let stock = 7
-const spot = (title: string, handlers: Handlers, sizes?: Served['sizes']): Served => ({ handlers, inputs: {}, settings: {}, bindings: {}, toml: `title = "${title}"\n`, title, sizes })
+const spot = (title: string, handlers: Handlers, sizes?: Served['sizes']): Served => ({ handlers, inputs: { take: {} }, settings: {}, bindings: {}, toml: `title = "${title}"\n`, title, sizes })
 const said = (words: string) => () => `frame=\ndetail=${words}\n\nitem=one\ntitle=${words} inside\n`
 const served: Record<string, Served> = {
   a: spot('Alpha', { show: said('first') }),

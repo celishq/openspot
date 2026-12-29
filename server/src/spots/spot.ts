@@ -8,6 +8,9 @@ import { textsOf, type Types, typed } from './values.ts'
 /** A spot's function for each word: it takes the inputs and the call's env. */
 export type Handlers = Record<string, (input: Record<string, unknown>, env: SpotEnv) => unknown>
 
+/** The words that a spot hears beside its actions and the events of `openspot.`. */
+const WORDS = ['show', 'search', 'every', 'press', 'drag', 'command', 'schedule']
+
 /** A spot's durable work, by name: each takes the input it was started with, and what it does its parts through. */
 export type Jobs = Record<string, (input: Record<string, unknown>, job: JobSteps) => unknown>
 
@@ -59,6 +62,17 @@ export class Spot {
   /** Whether it has a function for `word`. */
   runs(word: string): boolean {
     return Object.hasOwn(this.handlers, word) && typeof this.handlers[word] === 'function'
+  }
+
+  /** Whether a call may name `word`: an action it declares, or a word or an event that every spot may hear. */
+  answers(word: string): boolean {
+    return this.actions.includes(word) || WORDS.includes(word) || word.startsWith('openspot.')
+  }
+
+  /** The `input` of `word` as the log may keep it: without each input declared private or a secret. */
+  logged(word: string, input: Record<string, unknown>): Record<string, unknown> {
+    const hidden = Object.entries(this.typesOf(word)).filter(([, { type, private: isPrivate }]) => isPrivate || /^\[?secret\b/.test(type)).map(([name]) => name)
+    return Object.fromEntries(Object.entries(input).filter(([name]) => !hidden.some((each) => name === each || name.startsWith(`${each}.`))))
   }
 
   /** The inputs of `word` that `fields` hold, each by the type its action declares; a required list with no value is empty. */

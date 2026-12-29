@@ -12,7 +12,7 @@ type Worker = ReturnType<typeof server>
 
 const temp = mkdtempSync(join(tmpdir(), 'openspot-api-'))
 const [alice, victor, stranger] = [person(), person(), person()]
-const base = { STRIPE_KEY: 'key', ACCOUNTS: { idFromName: (id: string) => id, get: () => ({ holds: async () => true }) }, JOB_RECORDS: { idFromName: (id: string) => id, get: () => ({ list: async () => [] }) } }
+const base = { STRIPE_KEY: 'key', ACCOUNTS: { idFromName: (id: string) => id, get: () => ({ holds: async () => true, takes: async () => true }) }, JOB_RECORDS: { idFromName: (id: string) => id, get: () => ({ list: async () => [] }) } }
 const env = base as never
 
 describe('a server of Support, which binds Stripe', () => {
@@ -62,14 +62,21 @@ describe('a server of Support, which binds Stripe', () => {
     ])
   })
 
-  it('gives the same request sent again the same key, and each other request a new one', async () => {
-    const signed = request('POST', '/spots/support', 'arg=refund\ninput.order=ch_1\n', alice)
-    await worker.fetch(signed.clone() as Request, env)
-    await worker.fetch(signed, env)
-    await run('support', 'arg=refund\ninput.order=ch_2\n', alice)
+  it('gives each request a key of its own, also for the same words', async () => {
+    for (const _ of [1, 2]) await run('support', 'arg=refund\ninput.order=ch_1\n', alice)
     expect(once[0]).toMatch(/^[0-9a-f]{64}\.2$/)
-    expect(once[1]).toBe(once[0])
-    expect(once[2]).not.toBe(once[0])
+    expect(once[1]).not.toBe(once[0])
+  })
+
+  it('refuses the copy of a signed action, and pays once', async () => {
+    const taken = new Set<string>()
+    const kept = { ...base, ACCOUNTS: { idFromName: (id: string) => id, get: (of: string) => ({ holds: async () => true, takes: async (id: string) => !taken.has(`${of} ${id}`) && Boolean(taken.add(`${of} ${id}`)) }) } } as never
+    const signed = request('POST', '/spots/support', 'arg=refund\ninput.order=ch_1\n', alice)
+    const copy = signed.clone() as Request
+    expect((await worker.fetch(signed, kept)).status).toBe(200)
+    const again = await worker.fetch(copy, kept)
+    expect([again.status, await again.json()]).toEqual([409, { error: 'This request was used already. Look at what it did, then try again.' }])
+    expect(once).toHaveLength(1)
   })
 
   it('tells a spot who called and their roles', async () => {

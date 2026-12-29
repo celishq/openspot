@@ -23,7 +23,7 @@ const post = (worker: Worker, path: string, body: string, env: Partial<Parameter
 const OPEN = { members: {}, roles: { anyone: { members: [], can: ['*'] } }, settings: {} }
 
 function echo(handlers: Handlers, facts: Partial<SpotFacts> = {}, settings: Config['settings'] = {}): Worker {
-  return server({ ...OPEN, settings }, { echo: { handlers, inputs: {}, settings: {}, bindings: {}, toml: '', title: 'Echo', ...facts } })
+  return server({ ...OPEN, settings }, { echo: { handlers, inputs: Object.fromEntries(Object.keys(handlers).map((name) => [name, {}])), settings: {}, bindings: {}, toml: '', title: 'Echo', ...facts } })
 }
 
 const ANYONE = '[roles.anyone]\ncan = ["cities"]\n'
@@ -95,11 +95,48 @@ describe('a call', () => {
     expect(await ask(`${given}input.on=false\ninput.day=2026-11-22\ninput.size=m\ninput.counts=1\n`)).toEqual([200, 'ran'])
   })
 
+  it('refuses a required input given only in parts, which an attachment alone may have', async () => {
+    const go = vi.fn(() => 'ran')
+    const worker = echo({ go }, { inputs: { go: { amount: { type: 'number', required: true }, page: { type: 'attachment', required: true } } } })
+    const parts = await post(worker, '/spots/echo', 'arg=go\ninput.amount.x=1\ninput.page.url=https://a.test\n')
+    expect([parts.status, await parts.json()]).toEqual([400, { error: 'go needs amount.' }])
+    expect(go).not.toHaveBeenCalled()
+    expect((await post(worker, '/spots/echo', 'arg=go\ninput.amount=1\ninput.page.url=https://a.test\n')).status).toBe(200)
+  })
+
+  it('refuses a function that the spot declares as no action, and runs the words and events that a spot hears', async () => {
+    const [helper, heard] = [vi.fn(() => 'ran'), vi.fn(() => 'ran')]
+    const worker = echo({ helper, show: heard, press: heard, 'openspot.sheet.text': heard }, { inputs: {} })
+    const answer = await post(worker, '/spots/echo', 'arg=helper\n')
+    expect([answer.status, await answer.json()]).toEqual([404, { error: 'echo has no action helper.' }])
+    expect(helper).not.toHaveBeenCalled()
+    for (const word of ['show', 'press', 'openspot.sheet.text']) expect(await (await post(worker, '/spots/echo', `arg=${word}\n`)).text()).toBe('ran')
+  })
+
+  it('reads no more of a body than 64 KB, before it checks who signed', async () => {
+    let read = 0
+    const body = new ReadableStream({ pull: (stream) => { if (read >= 1_048_576) return stream.close(); read += 16_384; stream.enqueue(new Uint8Array(16_384).fill(97)) } }, { highWaterMark: 0 })
+    const request = new Request('http://localhost:8792/spots/echo', { method: 'POST', body, headers: { authorization: 'Nostr nope' }, duplex: 'half' } as RequestInit)
+    const answer = await echo({ show: () => 'item=a\n' }).fetch(request, {} as Env)
+    expect([answer.status, await answer.json()]).toEqual([413, { error: 'The body is over 64 KB.' }])
+    expect(read).toBeLessThanOrEqual(65_536 + 2 * 16_384)
+  })
+
+  it('leaves out of the log each input that the spot calls private, and each secret', async () => {
+    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const inputs = { go: { order: { type: 'text' }, contact: { type: 'text', private: true }, page: { type: 'attachment', private: true }, token: { type: 'secret' } } }
+    const worker = echo({ go: ({ contact }) => `item=${contact}\n` }, { inputs })
+    const answer = await post(worker, '/spots/echo', 'arg=go\ninput.order=7\ninput.contact=ana@example.com\ninput.page.url=https://a.test\ninput.token=abcdefgh\n')
+    expect(await answer.text()).toBe('item=ana@example.com\n')
+    expect(spy.mock.calls.map(([line]) => JSON.parse(line).inputs)).toEqual([{ order: '7' }])
+    spy.mockRestore()
+  })
+
   it('gives an input that is not sent its default, and checks what one spot passes to another', async () => {
     const inputs = { go: { n: { type: 'number', default: 2 } }, add: { n: { type: 'number', required: true } } }
     const add = vi.fn(({ n }: Record<string, unknown>) => ({ n }))
     const worker = server(OPEN, {
-      echo: { handlers: { go: ({ n }) => String(n), pass: (_, env) => (env.other as { add: (input: object) => unknown }).add({ n: Number.NaN }) }, inputs, settings: {}, bindings: { other: 'other' }, toml: '', title: 'Echo' },
+      echo: { handlers: { go: ({ n }) => String(n), pass: (_, env) => (env.other as { add: (input: object) => unknown }).add({ n: Number.NaN }) }, inputs: { ...inputs, pass: {} }, settings: {}, bindings: { other: 'other' }, toml: '', title: 'Echo' },
       other: { handlers: { add }, inputs, settings: {}, bindings: {}, toml: '', title: 'Other' },
     })
     expect(await (await post(worker, '/spots/echo', 'arg=go\n')).text()).toBe('2')

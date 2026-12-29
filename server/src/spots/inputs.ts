@@ -40,7 +40,7 @@ export function checkedInputs(word: string, input: Record<string, unknown>, type
     }
     delete checked[name]
     if (declared.default !== undefined) checked[name] = declared.default
-    else if (declared.required && !Object.keys(input).some((key) => key.startsWith(`${name}.`))) throw refused(`${word} needs ${name}.`)
+    else if (declared.required && !(/^\[?attachment\b/.test(declared.type) && Object.keys(input).some((key) => key.startsWith(`${name}.`)))) throw refused(`${word} needs ${name}.`)
   }
   return checked
 }

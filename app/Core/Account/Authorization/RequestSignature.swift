@@ -22,7 +22,7 @@ struct RequestSignature: Sendable {
     func event(of url: URL, method: String, body: Data?, at date: Date = Date()) throws -> NostrEvent {
         let payload = body.flatMap { $0.isEmpty ? nil : [["payload", Data(SHA256.hash(data: $0)).hex]] } ?? []
         let owner = account.map { [[Self.accountTag] + $0.events.map(\.line)] } ?? []
-        return try NostrEvent.sign(kind: Self.kind, tags: [["u", url.absoluteString], ["method", method.uppercased()]] + payload + owner, content: "", by: key, at: date)
+        return try NostrEvent.sign(kind: Self.kind, tags: [["u", url.absoluteString], ["method", method.uppercased()], ["nonce", UUID().uuidString]] + payload + owner, content: "", by: key, at: date)
     }
 
     func header(of url: URL, method: String, body: Data?, at date: Date = Date()) throws -> String {

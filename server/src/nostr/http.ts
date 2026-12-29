@@ -71,12 +71,13 @@ export async function verifiedSigner(request: Request, check: HttpAuthCheck = {}
 
 /**
  * The NIP-98 `Authorization: Nostr` header value by which `key` signs a request of `method` to `url` with `body`, at `now` in seconds,
- * carrying the events of its `account` when they are given.
+ * carrying the events of its `account` when they are given, and a nonce, so two requests of one second differ.
  */
 export function authorization(key: Key, url: string, method: string, body: string | null, now = Math.floor(Date.now() / 1000), account: NostrEvent[] = []): string {
   const tags = [
     ['u', url],
     ['method', method],
+    ['nonce', crypto.randomUUID()],
     ...(body ? [['payload', sha256Hex(new TextEncoder().encode(body))]] : []),
     ...(account.length ? [[ACCOUNT_TAG, ...account.map((event) => JSON.stringify(event))]] : []),
   ]

@@ -2,7 +2,7 @@ import Foundation
 
 extension Manifest {
     public struct Parameter: Equatable, Sendable {
-        static let inputKeys: Set<String> = ["type", "required", "default", "description", "options", "pattern"]
+        static let inputKeys: Set<String> = ["type", "required", "default", "description", "options", "pattern", "private"]
         static let settingKeys: Set<String> = ["type", "options", "default", "title", "description", "icon", "takes", "pictures", "writes"]
 
         public let name: String
@@ -83,6 +83,10 @@ extension Manifest {
                 guard type.kind == .file else { throw fault("has writes, which only a file takes.") }
                 isReadOnly = !flag
             default: throw fault("takes true or false in writes.")
+            }
+            switch fields["private"] {
+            case nil, .boolean: break
+            default: throw fault("takes true or false in private.")
             }
             if let folder = try text("pictures") {
                 guard type == ValueType(.choice) else { throw fault("has pictures, which only a choice takes.") }

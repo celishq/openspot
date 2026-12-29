@@ -11,7 +11,7 @@ final class RequestSignatureTests: XCTestCase {
         let event = try NostrEvent(line: line)
         XCTAssertEqual(event.kind, 27235)
         XCTAssertEqual(event.content, "")
-        XCTAssertEqual(event.tags, [
+        XCTAssertEqual(event.tags.filter { $0.first != "nonce" }, [
             ["u", "https://openspot.sh/analytics/sql"], ["method", "POST"],
             ["payload", "e004ebd5b5532a4b85984a62f8ad48a81aa3460c1ca07701f386135d72cdecf5"]
         ])
@@ -23,7 +23,7 @@ final class RequestSignatureTests: XCTestCase {
 
         let event = try RequestSignature(key: DemoAccount.alice.key()).event(of: url, method: "GET", body: nil)
 
-        XCTAssertEqual(event.tags, [["u", "https://openspot.sh/analytics/sql?day=1"], ["method", "GET"]])
+        XCTAssertEqual(event.tags.map(\.first), ["u", "method", "nonce"])
     }
 
     func testARequestCarriesTheChainOfItsAccountWhichKeepsItsIDWhenTheKeyIsReplaced() throws {
@@ -50,6 +50,16 @@ final class RequestSignatureTests: XCTestCase {
 
         let event = try RequestSignature(AccountRecord(key: key)).event(of: url, method: "GET", body: nil)
 
-        XCTAssertEqual(event.tags.map(\.first), ["u", "method"])
+        XCTAssertEqual(event.tags.map(\.first), ["u", "method", "nonce"])
+    }
+
+    func testTwoRequestsOfOneMomentDiffer() throws {
+        let url = try XCTUnwrap(URL(string: "https://openspot.sh/spots/cups"))
+        let signature = try RequestSignature(key: DemoAccount.alice.key())
+        let now = Date()
+
+        let ids = try (0..<2).map { _ in try signature.event(of: url, method: "POST", body: Data("arg=add".utf8), at: now).id }
+
+        XCTAssertNotEqual(ids[0], ids[1])
     }
 }

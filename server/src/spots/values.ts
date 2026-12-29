@@ -1,7 +1,7 @@
 import type { Field } from '../frame/lines.ts'
 
-/** An input or a setting as a `spot.toml` declares it: its type, such as `number` or `[text]`, whether it must be there, its default, the options of a choice, and its pattern. */
-export type Declared = { type: string; required?: boolean; default?: unknown; options?: string[]; pattern?: string }
+/** An input or a setting as a `spot.toml` declares it: its type, such as `number` or `[text]`, whether it must be there, its default, the options of a choice, its pattern, and whether the log leaves it out. */
+export type Declared = { type: string; required?: boolean; default?: unknown; options?: string[]; pattern?: string; private?: boolean }
 
 /** Each declared input of an action, or setting of a spot, by its name. */
 export type Types = Record<string, Declared>

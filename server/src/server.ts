@@ -1,6 +1,7 @@
 import { Refusal, refusalOf } from './refusal.ts'
 import { MEMBER } from './access/member-header.ts'
 import { signedCaller } from './access/signed-caller.ts'
+import { bodyWithin } from './body.ts'
 import { channels } from './channels/web-door.ts'
 import { Call } from './spots/call.ts'
 import type { Config } from './config.ts'
@@ -27,17 +28,20 @@ const authorizing = (host: string) => `\n[uses.network]\n${JSON.stringify(host)}
  * A call under `/channels` goes to the web door of the channels, and `GET /` gives the page that runs the spots in a browser.
  */
 export function server(config: Config, served: Record<string, Served>) {
-  async function answer(request: Request, env: Env, wait: (work: Promise<unknown>) => void): Promise<Response> {
-    const { pathname } = new URL(request.url)
-    const page = pageFor(request)
+  async function answer(sent: Request, env: Env, wait: (work: Promise<unknown>) => void): Promise<Response> {
+    const { pathname } = new URL(sent.url)
+    const page = pageFor(sent)
     if (page) return page
     const [, area, ...parts] = pathname.split('/')
-    if (area === 'channels') return channels(request, env, parts.filter(Boolean))
+    if (area === 'channels') return channels(sent, env, parts.filter(Boolean))
     const text = (body: string, more?: Record<string, string>) => new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', ...more } })
     const [, id, file] = /^\/spots(?:\/([^/]+)(\/spot\.toml)?)?$/.exec(pathname) ?? []
-    const isRead = request.method === 'GET' && (pathname === '/spots' || file !== undefined)
-    const isCall = request.method === 'POST' && id !== undefined && file === undefined
-    if (!isRead && !isCall) return refusal(404, `Nothing answers ${request.method} ${pathname}.`)
+    const isRead = sent.method === 'GET' && (pathname === '/spots' || file !== undefined)
+    const isCall = sent.method === 'POST' && id !== undefined && file === undefined
+    if (!isRead && !isCall) return refusal(404, `Nothing answers ${sent.method} ${pathname}.`)
+    const read = isCall ? await bodyWithin(sent, BODY_LIMIT) : undefined
+    if (isCall && !read) return refusal(413, `The body is over ${BODY_LIMIT / 1024} KB.`)
+    const request = read ? new Request(sent.url, { method: sent.method, headers: sent.headers, body: read }) : sent
     const at = new SpotServer(config, served, env, wait)
     const { access, spots } = at
     const { caller, signed, fault } = await signedCaller(request, at)
@@ -48,9 +52,7 @@ export function server(config: Config, served: Record<string, Served>) {
     if (!Object.hasOwn(spots, id) || !access.sees(caller, id)) return (fault ?? new Refusal(`This server has no spot ${id}.`, 404)).answer()
     const spot = spots[id]
     if (isRead) return text(access.isOpen(id) ? spot.facts.toml : spot.facts.toml + authorizing(new URL(at.originOf(request)).host))
-    const body = await request.text()
-    if (new TextEncoder().encode(body).length > BODY_LIMIT) return refusal(413, `The body is over ${BODY_LIMIT / 1024} KB.`)
-    const fields = fieldsOf(body)
+    const fields = fieldsOf(await request.text())
     const word = fields.find((field) => field.key === 'arg')?.value
     if (!word) return refusal(400, 'The body names no word. Start it with arg=, such as arg=show.')
     const call = new Call(at, caller, request.headers.get('cf-connecting-ip') ?? 'unknown')

@@ -121,10 +121,22 @@ The server checks each input before your code runs. A call with a wrong `type`, 
 your action. So Refunds doesn't mark its inputs `required`, or a press could not
 [ask for them in a form](../act/forms.md).
 
+Only the actions in `spot.toml` can be called, so a function that you export for yourself stays yours.
+
 ## Do it once
 
-When a call is sent again, such as after a lost connection, `env.call.id` stays the same. Refunds gives it to Stripe, which then pays
-once. A second press is a new call with a new id.
+Each press is a new call with a new `env.call.id`. The server runs a signed action once, and refuses a copy of its request. A step
+of [a job](approvals.md) keeps its id when it runs again, so give the id to a service such as Stripe, which then pays once.
+
+## Keep an input out of the log
+
+The server logs the inputs of each action. Mark one that holds something personal, such as an email:
+
+```toml
+inputs.contact = { type = "text", private = true }
+```
+
+The log leaves out only that input. The words of an error that you throw go in the log too, so don't repeat the value there.
 
 ## Call another spot of the server
 

@@ -340,6 +340,7 @@ keys:
 | `writes`      | A setting | For a `file` or `[file]`: `false` lets your spot only read what people pick, and its page says so. Default: `true`, which lets it change the files too. |
 | `required`    | An input  | `true` when each call must give it. Default: `false`.                   |
 | `pattern`     | An input  | A regular expression that each value of a `url` or a `text` matches.    |
+| `private`     | An input  | `true` keeps its value out of the log of a spot server. Default: `false`. |
 
 What an input takes, an output and a value of an event take too.
 

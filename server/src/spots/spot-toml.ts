@@ -21,8 +21,8 @@ function sizesOf(size: TomlValue | undefined): Size[] | undefined {
 }
 
 const declaredOf = (_: string, value: TomlValue): Declared => {
-  const { type, required, default: other, options, pattern } = isTable(value) ? value : { type: value }
-  return { type: typeof type === 'string' ? type : 'text', ...(required === true ? { required } : {}), ...(other === undefined ? {} : { default: other }), ...(Array.isArray(options) ? { options: options.map(String) } : {}), ...(typeof pattern === 'string' ? { pattern } : {}) }
+  const { type, required, default: other, options, pattern, private: isPrivate } = isTable(value) ? value : { type: value }
+  return { type: typeof type === 'string' ? type : 'text', ...(required === true ? { required } : {}), ...(other === undefined ? {} : { default: other }), ...(Array.isArray(options) ? { options: options.map(String) } : {}), ...(typeof pattern === 'string' ? { pattern } : {}), ...(isPrivate === true ? { private: true } : {}) }
 }
 
 /** What a `spot.toml` says of a spot, as the build and the page read it. */

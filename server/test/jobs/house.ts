@@ -49,8 +49,12 @@ export class House {
 
   /** The status and the text that `who` gets for `lines` sent to `spot`. */
   async run(spot: string, who: Person, ...lines: string[]): Promise<[number, string]> {
-    const signed = request('POST', `/spots/${spot}`, `${lines.join('\n')}\n`, who)
-    const answer = await this.runtime?.dispatchFetch(signed.url, { method: 'POST', headers: Object.fromEntries(signed.headers), body: await signed.text() })
+    return this.send(request('POST', `/spots/${spot}`, `${lines.join('\n')}\n`, who))
+  }
+
+  /** The status and the text that the request `signed` gets, which stays unread, so it can be sent again. */
+  async send(signed: Request): Promise<[number, string]> {
+    const answer = await this.runtime?.dispatchFetch(signed.url, { method: 'POST', headers: Object.fromEntries(signed.headers), body: await signed.clone().text() })
     return [answer?.status ?? 0, (await answer?.text()) ?? '']
   }
 

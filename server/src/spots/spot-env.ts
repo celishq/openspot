@@ -22,7 +22,7 @@ type Given = {
 export const RESERVED: Record<keyof Given, true> = { call: true, caller: true, limit: true, settings: true, setting: true, job: true }
 
 /**
- * The env that a spot's call gets: `call.id`, the same when the same signed request comes again, `caller`, who made it, `limit`, which answers false past 5 calls a minute to the spot from the
+ * The env that a spot's call gets: `call.id`, the same each time a part of a job runs again, `caller`, who made it, `limit`, which answers false past 5 calls a minute to the spot from the
  * caller's IP, `settings`, each of its settings by name less the secrets, `setting.get`, which gives one, a secret too, and each spot it
  * binds by the binding's name, with that spot's actions. A spot with jobs also gets `job`: `start` starts one by its name, and `waiting` gives
  * the row that leads to what waits for an answer.

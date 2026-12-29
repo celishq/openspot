@@ -2,6 +2,7 @@ import { addressOf, hexOf } from '../nostr/address.ts'
 import { opened, wrapped } from '../nostr/gift.ts'
 import { Key } from '../nostr/key.ts'
 import { DELETION } from '../nostr/kinds.ts'
+import { bodyWithin } from '../body.ts'
 import { fieldsOf, frameOf } from '../frame/lines.ts'
 import { type Refused, refused } from '../refusal.ts'
 import { secondsOf } from '../time.ts'
@@ -65,8 +66,8 @@ export async function channels(request: Request, env: ChannelsEnv, parts: string
   const wait = new URL(request.url).searchParams.get('wait')
   const time = wait ? secondsOf(wait) : Math.max(keep, ANSWER.usual)
   if (time === undefined) return refusal(400, 'wait takes a time such as 90s, 10m or 2h.')
-  const body = await request.arrayBuffer()
-  if (body.byteLength > TEXT_LIMIT) return refusal(413, `The text is over ${TEXT_LIMIT / 1024} KB.`)
+  const body = await bodyWithin(request, TEXT_LIMIT)
+  if (!body) return refusal(413, `The text is over ${TEXT_LIMIT / 1024} KB.`)
   const content = new TextDecoder().decode(body)
   if (!content.trim()) return refusal(400, 'The text is empty.')
   const earlier = wait === null && known ? await inbox.waitOf(receipt.pubkey) : undefined
