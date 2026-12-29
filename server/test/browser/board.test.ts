@@ -23,9 +23,15 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
   let page: Page
   const faults: string[] = []
   const card = (id: string) => page.locator(`[data-card="${id}"]`)
+  /** Waits for the next drawing of the page, then until every motion on it has ended. */
+  const rest = () => page.evaluate(async () => {
+    const { document, requestAnimationFrame } = globalThis as unknown as { document: { getAnimations: () => { finished: Promise<unknown> }[] }; requestAnimationFrame: (run: () => void) => void }
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    await Promise.allSettled(document.getAnimations().map(({ finished }) => finished))
+  })
   /** The row and the column of each card, by the points it lies at once it rests. */
   const cells = async () => {
-    await page.waitForTimeout(320)
+    await rest()
     const all = await page.locator('[data-card]').evaluateAll((cards) => (cards as unknown as { dataset: { card: string }; offsetTop: number; offsetLeft: number }[]).map((one) => [one.dataset.card, `${one.offsetTop / 76} ${one.offsetLeft / 75}`] as const))
     return Object.fromEntries(all)
   }
@@ -178,7 +184,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
     const { x, width } = await boxOf('b')
     expect([Math.round(x), Math.round(width)]).toEqual([16, 343])
     await page.getByRole('button', { name: 'Edit' }).click()
-    await page.waitForTimeout(300)
+    await rest()
     await page.screenshot({ path: `${pictures}board-phone-${name}.png` })
     expect(await page.locator('html').evaluate((html) => (html as unknown as { scrollWidth: number }).scrollWidth)).toBe(375)
     expect(faults).toEqual([])
