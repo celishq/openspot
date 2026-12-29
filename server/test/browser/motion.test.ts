@@ -2,22 +2,17 @@ import { type Browser, chromium, type Page, webkit } from 'playwright'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { server } from '../../src/server.ts'
 import type { Served } from '../../src/spots/spot.ts'
+import { type Box, FILM, type Film } from './film.ts'
 import { Site } from './site.ts'
 
-type Box = { x: number; y: number; width: number; height: number }
 /** The icon or the title at one moment: how much the sheet's shows, how much the card's shows, and how far apart they are. */
 type Pair = { sheet: number; card: number; apart: number }
 /** How a sheet and the face of its card lie at one moment: the sheet's box, how far apart their corners are, the parts of the header that both have, and how much shows of the close button, of what the sheet holds and of a face that a card draws itself. */
 type Moment = { sheet: Box; gap: number; pairs: Pair[]; close: number; body: number; drawn: number }
-/** Where the glass of the sheet that `at` holds or lies in is seen: where all its panes lie over each other. */
-const GLASS = `window.glass = (at) => {
-  const wrap = document.querySelector(at)?.closest('.w-glass')
-  const boxes = [...(wrap?.querySelectorAll('.w-pane') ?? [])].map((pane) => pane.getBoundingClientRect())
-  if (!boxes.length) return undefined
-  const [x, y] = [Math.max(...boxes.map((box) => box.x)), Math.max(...boxes.map((box) => box.y))]
-  return { x, y, width: Math.min(...boxes.map((box) => box.right)) - x, height: Math.min(...boxes.map((box) => box.bottom)) - y }
-}`
 type Seen = { boxes: Box[]; isOver: boolean }
+
+/** The 21 even moments of a motion, from its start to its end. */
+const MOMENTS = Array.from({ length: 21 }, (_, at) => at / 20)
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const rows = Array.from({ length: 6 }, (_, at) => `item=${at}\ntitle=Row ${at}\naction=route push row\n`).join('\n')
@@ -37,26 +32,21 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
   let page: Page
   const boxOf = async (at: string) => (await page.locator(at).boundingBox()) as Box
   /** Steps each morph of a card and its sheet through 21 fixed moments as it begins, and notes how the two lie at each, however few frames this computer draws. */
-  const stepMorphs = () => page.evaluate(() => {
+  const stepMorphs = () => page.evaluate((moments) => {
     type Part = { getBoundingClientRect: () => Box; parentElement: Part | null }
-    type Motion = { effect: { target: { closest: (at: string) => unknown }; getComputedTiming: () => { endTime: number } }; currentTime: number; pause: () => void; play: () => void }
     const { document, getComputedStyle, MutationObserver, window } = globalThis as unknown as {
-      document: { body: object; querySelector: (at: string) => Part | null; getAnimations: () => Motion[] }
+      document: { body: object; querySelector: (at: string) => Part | null }
       getComputedStyle: (part: Part) => { opacity: string }
       MutationObserver: new (run: (changes: { addedNodes: Iterable<{ className?: string }> }[]) => void) => { observe: (on: object, what: object) => void }
-      window: { morphs: Moment[][]; glass: (at: string) => Box }
+      window: { morphs: Moment[][] } & Film
     }
     window.morphs = []
     const part = (at: string) => document.querySelector(at) as Part
     const shown = (of: Part | null): number => (of ? Number(getComputedStyle(of).opacity) * shown(of.parentElement) : 1)
     new MutationObserver((changes) => {
       if (!changes.some(({ addedNodes }) => [...addedNodes].some(({ className }) => className?.includes('w-ghost')))) return
-      const motions = document.getAnimations().filter(({ effect }) => effect.target.closest('.w-glass, .w-ghost'))
-      const end = Math.max(...motions.map(({ effect }) => effect.getComputedTiming().endTime))
-      for (const motion of motions) motion.pause()
-      window.morphs.push(Array.from({ length: 21 }, (_, at) => {
-        for (const motion of motions) motion.currentTime = (end * at) / 20
-        const [{ x, y, width, height }, face] = [window.glass('.w-sheet'), part('.w-ghost').getBoundingClientRect()]
+      window.morphs.push(window.film('.w-glass, .w-ghost', moments, () => {
+        const [{ x, y, width, height }, face] = [window.glass('.w-sheet') as Box, part('.w-ghost').getBoundingClientRect()]
         const pairs = [['.w-sheet .w-head > .f-glyph', '.w-ghost .f-glyph'], ['.w-sheet h1', '.w-ghost .f-title']].flatMap(([one, other]) => {
           const [own, its] = [part(one), part(other)]
           if (!own || !its) return []
@@ -65,12 +55,8 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
         })
         return { sheet: { x, y, width, height }, gap: Math.max(Math.abs(x - face.x), Math.abs(y - face.y)), pairs, close: shown(part('.w-sheet [data-act="close-spot"]')), body: shown(part('.w-sheet .w-body')), drawn: part('.w-ghost .f-undrawn') ? 0 : shown(part('.w-ghost .f-card')) }
       }))
-      for (const motion of motions) {
-        motion.currentTime = 0
-        motion.play()
-      }
     }).observe(document.body, { childList: true })
-  })
+  }, MOMENTS)
 
   /** Notes the box of what is `at` the selector in every frame until `stop`. */
   const record = (at: string) => page.evaluate((selector) => {
@@ -100,7 +86,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page?.close()
     page = await browser.newPage({ viewport: { width: 900, height: 700 }, reducedMotion: 'no-preference' })
     page.setDefaultTimeout(5000)
-    await page.addInitScript(GLASS)
+    await page.addInitScript(FILM)
     await page.goto(site.origin)
     await page.locator('[data-card="e"]').waitFor()
     await pause(300)
@@ -168,24 +154,16 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await pause(500)
     const first = await boxOf('.w-sheet')
     const turned = async (press: () => Promise<void>) => {
-      await page.evaluate(() => {
-        type Motion = { effect: { target: { closest: (at: string) => unknown }; getComputedTiming: () => { endTime: number } }; currentTime: number; pause: () => void; play: () => void }
-        const { document, MutationObserver, window } = globalThis as unknown as { document: { body: object; querySelector: (at: string) => { getBoundingClientRect: () => Box }; getAnimations: () => Motion[] }; MutationObserver: new (run: () => void) => { observe: (on: object, what: object) => void; disconnect: () => void }; window: { turn: [Box, Box][]; glass: (at: string) => Box } }
+      await page.evaluate((moments) => {
+        const { document, MutationObserver, window } = globalThis as unknown as { document: { body: object; querySelector: (at: string) => object | null }; MutationObserver: new (run: () => void) => { observe: (on: object, what: object) => void; disconnect: () => void }; window: { turn?: [Box, Box][] } & Film }
         const watch = new MutationObserver(() => {
           if (!document.querySelector('.w-leaving')) return
           watch.disconnect()
-          const motions = document.getAnimations().filter(({ effect }) => effect.target.closest('.w-flow, .w-leaving'))
-          const end = Math.max(...motions.map(({ effect }) => effect.getComputedTiming().endTime))
-          for (const motion of motions) motion.pause()
-          window.turn = Array.from({ length: 21 }, (_, at) => {
-            for (const motion of motions) motion.currentTime = (end * at) / 20
-            return ['#page .w-sheet', '.w-leaving'].map(window.glass) as [Box, Box]
-          })
-          for (const motion of motions) { motion.currentTime = 0; motion.play() }
+          window.turn = window.film('.w-flow, .w-leaving', moments, () => ['#page .w-sheet', '.w-leaving'].map(window.glass) as [Box, Box])
         })
-        delete (window as { turn?: unknown }).turn
+        delete window.turn
         watch.observe(document.body, { childList: true })
-      })
+      }, MOMENTS)
       await press()
       await page.waitForFunction(() => (globalThis as unknown as { turn?: unknown }).turn)
       await page.locator('.w-leaving').waitFor({ state: 'detached' })
@@ -316,19 +294,11 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await slow()
     const look = () => page.evaluate(() => {
       type Part = { getBoundingClientRect: () => Box; offsetWidth: number; offsetHeight: number }
-      type Motion = { effect: { target: { closest: (at: string) => unknown }; getComputedTiming: () => { endTime: number } }; currentTime: number; pause: () => void; play: () => void }
-      const { document, getComputedStyle, window } = globalThis as unknown as { document: { getAnimations: () => Motion[]; querySelector: (at: string) => Part }; getComputedStyle: (part: Part) => { opacity: string }; window: { glass: (at: string) => Box } }
-      const motions = document.getAnimations().filter(({ effect }) => effect.target.closest('.w-glass, .w-flow'))
-      for (const motion of motions) motion.pause()
-      const moments = [0.05, 0.12, 0.2, 0.3, 0.5].map((share) => {
-        for (const motion of motions) motion.currentTime = motion.effect.getComputedTiming().endTime * share
-        return ['#page', '.w-leaving'].map((page) => {
-          const [glass, sheet, head] = [window.glass(`${page} .w-sheet`), document.querySelector(`${page} .w-sheet`), document.querySelector(`${page} .w-sheet .w-head`)]
-          return { width: glass.width, height: glass.height, zoom: head.getBoundingClientRect().height / head.offsetHeight, shown: Number(getComputedStyle(head).opacity), whole: Number(getComputedStyle(sheet).opacity) }
-        })
-      })
-      for (const motion of motions) motion.play()
-      return moments
+      const { document, getComputedStyle, window } = globalThis as unknown as { document: { querySelector: (at: string) => Part }; getComputedStyle: (part: Part) => { opacity: string }; window: Film }
+      return window.film('.w-glass, .w-flow', [0.05, 0.12, 0.2, 0.3, 0.5], () => ['#page', '.w-leaving'].map((page) => {
+        const [glass, sheet, head] = [window.glass(`${page} .w-sheet`) as Box, document.querySelector(`${page} .w-sheet`), document.querySelector(`${page} .w-sheet .w-head`)]
+        return { width: glass.width, height: glass.height, zoom: head.getBoundingClientRect().height / head.offsetHeight, shown: Number(getComputedStyle(head).opacity), whole: Number(getComputedStyle(sheet).opacity) }
+      }))
     })
     const FULL = (await boxOf('.w-sheet')).width
     const checked = async (heights: () => Promise<[number, number]>) => {
@@ -359,16 +329,11 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.keyboard.press('Escape')
     await page.locator('.w-ghost').waitFor()
     const apart = await page.evaluate(() => {
-      type Motion = { effect: { target: { closest: (at: string) => unknown }; getComputedTiming: () => { endTime: number } }; currentTime: number; pause: () => void; play: () => void }
-      const { document } = globalThis as unknown as { document: { getAnimations: () => Motion[]; querySelector: (at: string) => { getBoundingClientRect: () => Box } } }
-      const motions = document.getAnimations().filter(({ effect }) => effect.target.closest('.w-glass, .w-ghost'))
-      for (const motion of motions) { motion.pause(); motion.currentTime = motion.effect.getComputedTiming().endTime - 0.001 }
-      const boxes = ['.f-title', '.f-glyph'].flatMap((part) => {
+      const { document, window } = globalThis as unknown as { document: { querySelector: (at: string) => { getBoundingClientRect: () => Box } }; window: Film }
+      return Math.max(...window.film('.w-glass, .w-ghost', [1], () => ['.f-title', '.f-glyph'].flatMap((part) => {
         const [one, other] = [`#page .w-sheet .w-head ${part}`, `[data-key="spot:c"] ${part}`].map((at) => document.querySelector(at).getBoundingClientRect())
         return (['x', 'y', 'height'] as const).map((side) => Math.abs(one[side] - other[side]))
-      })
-      for (const motion of motions) motion.play()
-      return Math.max(...boxes)
+      }))[0])
     })
     expect(apart).toBeLessThan(0.05)
   })
@@ -386,16 +351,14 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.keyboard.press('Escape')
     await page.locator('.w-ghost').waitFor()
     const [rounds, shadow] = await page.evaluate(() => {
-      type Motion = { effect: { target: { closest: (at: string) => unknown }; getComputedTiming: () => { endTime: number } }; currentTime: number; pause: () => void; play: () => void }
       type Part = { getBoundingClientRect: () => Box }
-      const { document, getComputedStyle } = globalThis as unknown as { document: { getAnimations: () => Motion[]; querySelectorAll: (at: string) => Iterable<Part> }; getComputedStyle: (part: Part) => { borderRadius: string; opacity: string } }
-      const motions = document.getAnimations().filter(({ effect }) => effect.target.closest('.w-glass, .w-ghost'))
-      for (const motion of motions) { motion.pause(); motion.currentTime = motion.effect.getComputedTiming().endTime - 0.001 }
-      const rounds = [...document.querySelectorAll('.w-glass .w-pane, .w-glass .w-sheet')].map((part) => Math.round(Number.parseFloat(getComputedStyle(part).borderRadius)))
-      const cast = [...document.querySelectorAll('.w-cast i')].find((part) => Number(getComputedStyle(part).opacity) > 0.99) as Part
-      const { x, y, width, height } = cast.getBoundingClientRect()
-      for (const motion of motions) motion.play()
-      return [rounds, { x, y, width, height, radius: Math.round(Number.parseFloat(getComputedStyle(cast).borderRadius)) }] as const
+      const { document, getComputedStyle, window } = globalThis as unknown as { document: { querySelectorAll: (at: string) => Iterable<Part> }; getComputedStyle: (part: Part) => { borderRadius: string; opacity: string }; window: Film }
+      return window.film('.w-glass, .w-ghost', [1], () => {
+        const rounds = [...document.querySelectorAll('.w-glass .w-pane, .w-glass .w-sheet')].map((part) => Math.round(Number.parseFloat(getComputedStyle(part).borderRadius)))
+        const cast = [...document.querySelectorAll('.w-cast i')].find((part) => Number(getComputedStyle(part).opacity) > 0.99) as Part
+        const { x, y, width, height } = cast.getBoundingClientRect()
+        return [rounds, { x, y, width, height, radius: Math.round(Number.parseFloat(getComputedStyle(cast).borderRadius)) }] as const
+      })[0]
     })
     expect(new Set(rounds)).toEqual(new Set([Math.round(Number.parseFloat(radii[at]))]))
     expect(shadow.radius).toBe(rounds[0])
