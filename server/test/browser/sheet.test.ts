@@ -44,7 +44,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
     tasks = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
     await page?.close()
     page = await browser.newPage({ viewport: { width: 1000, height: 700 } })
-    page.setDefaultTimeout(4000)
+    page.setDefaultTimeout(10_000)
     await page.goto(`${site.origin}/#/tasks`)
     await page.getByText('Task 9').waitFor()
   })

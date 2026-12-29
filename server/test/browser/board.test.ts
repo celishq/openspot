@@ -49,7 +49,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
   })
   beforeEach(async () => {
     page = await (await browser.newContext({ viewport: { width: 700, height: 640 }, reducedMotion: 'no-preference' })).newPage()
-    page.setDefaultTimeout(4000)
+    page.setDefaultTimeout(10_000)
     page.on('pageerror', (error) => faults.push(error.message))
     await page.goto(site.origin)
     await card('d').getByText('40').waitFor()

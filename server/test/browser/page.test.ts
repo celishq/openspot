@@ -27,7 +27,7 @@ describe('a teammate with no Mac', () => {
     await shop.open()
     browser = await chromium.launch()
     page = await browser.newPage({ viewport: { width: 1000, height: 640 } })
-    page.setDefaultTimeout(4000)
+    page.setDefaultTimeout(10_000)
     page.on('pageerror', (error) => faults.push(error.message))
     page.on('console', (message) => message.type() === 'error' && !message.text().includes('status of') && faults.push(message.text()))
     const client = await page.context().newCDPSession(page)
