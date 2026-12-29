@@ -1,17 +1,16 @@
-import { cardSize } from '../../frame/html/card.ts'
-import { Frame } from '../../frame/frame.ts'
+import { cardSize, type Size } from '../../frame/html/card.ts'
 import { readFrame } from '../../frame/tree.ts'
-import { Arrangement } from '../board/arrangement.ts'
-import type { BoardState, Face, Held } from '../board/board.ts'
-import { cellsOf, columnsFor, Grid, MARGIN, type Placement, STEP, widthOf } from '../board/grid.ts'
-import { type Spot, spotOf } from '../board/spot.ts'
-import type { RemoteSpots } from '../remote-spots.ts'
+import { Arrangement } from './arrangement.ts'
+import { type BoardState, type Held, pulled } from './board.ts'
+import { cellsOf, columnsFor, Grid, MARGIN, type Placement, STEP, widthOf } from './grid.ts'
+import { type Spot, spotOf } from './spot.ts'
+import type { Drawn, RemoteSpots } from '../remote-spots.ts'
 
 /** How old the cards are when they're asked for again, in milliseconds. */
 const STALE = 30_000
 
 /** The width of a window that is a phone's, the most its board is enlarged, and the room of the list that edits the board, in points. */
-const PHONE = 700
+export const PHONE = 700
 const LARGEST = 1.3
 const EDIT = 313
 
@@ -40,7 +39,9 @@ export class LiveBoard {
   /** Whether the key that arranges is down. */
   isKeyDown = false
   spots: Spot[] = []
-  private faces: Record<string, Face> = {}
+  /** The card that a person went to with the arrows, if they did. */
+  private picked?: string
+  private faces: Record<string, Drawn> = {}
   private arrangement = new Arrangement()
   private before: Arrangement[] = []
   private name = KEPT
@@ -64,6 +65,7 @@ export class LiveBoard {
     this.name = `${KEPT}.${this.remote.session?.key.pubkey ?? 'anyone'}`
     this.arrangement = Arrangement.read(kept.read(this.name))
     this.before = []
+    this.picked = undefined
     this.faces = {}
     this.refresh(true)
   }
@@ -85,9 +87,21 @@ export class LiveBoard {
     return this.held ? this.laid : this.arrangement.place(this.spots, this.columns)
   }
 
+  /** The card that Return opens: the one a person went to, else the first. */
+  get chosen(): string | undefined {
+    const { placed, picked } = this
+    if (placed.some(({ id }) => id === picked)) return picked
+    return [...placed].sort((one, other) => one.row - other.row || one.column - other.column)[0]?.id
+  }
+
+  choose(id: string): void {
+    this.picked = id
+    this.draw()
+  }
+
   state(now: number): BoardState {
-    const { spots, faces, columns, zoom, placed, held, isArranging, isEditing } = this
-    return { spots, faces, columns, zoom, placed, held, isArranging, isEditing, canUndo: this.before.length > 0, isChanged: !this.arrangement.isEmpty, now }
+    const { spots, faces, columns, zoom, placed, held, isArranging, isEditing, chosen } = this
+    return { spots, faces, columns, zoom, placed, held, chosen, isArranging, isEditing, canUndo: this.before.length > 0, isChanged: !this.arrangement.isEmpty, now }
   }
 
   /** Asks each shown spot for its card again when they are old, or when `isForced`. */
@@ -102,10 +116,20 @@ export class LiveBoard {
     const { spots } = this
     const ask = (this.asks[id] ?? 0) + 1
     this.asks[id] = ask
-    const answer = await this.remote.call(id, 'show', { 'openspot.event': 'openspot.panel.open' })
+    const face = await this.remote.drawn(id, 'show', { 'openspot.event': 'openspot.panel.open' })
     if (this.spots !== spots || this.asks[id] !== ask) return
-    this.faces[id] = answer.kind === 'error' ? { error: answer.text } : { frame: answer.kind === 'nothing' ? undefined : new Frame(answer.text) }
+    this.faces[id] = face
     this.draw()
+  }
+
+  /** What the card of the spot `id` shows. */
+  faceOf(id: string): Drawn {
+    return this.faces[id] ?? {}
+  }
+
+  /** The size of the spot `id` on the board, or the one it would have there. */
+  sizeOf(id: string): Size {
+    return this.placed.find((one) => one.id === id)?.size ?? this.spots.find((spot) => spot.id === id)?.sizes[0] ?? 'strip'
   }
 
   hide(id: string): void {
@@ -134,7 +158,7 @@ export class LiveBoard {
     const from = placed.find((one) => one.id === id)
     if (!from) return
     this.laid = placed
-    this.held = { id, from, by: { x: 0, y: 0 }, isResize }
+    this.held = { id, from, by: { x: 0, y: 0 }, sizes: isResize ? this.spots.find((spot) => spot.id === id)?.sizes : undefined }
     this.draw()
   }
 
@@ -143,13 +167,13 @@ export class LiveBoard {
     const { held, laid } = this
     if (!held) return false
     held.by = { x: x / this.zoom, y: y / this.zoom }
-    this.laid = held.isResize ? this.resized(held) : this.moved(held)
+    this.laid = held.sizes ? this.resized(held) : this.moved(held)
     return JSON.stringify(laid) !== JSON.stringify(this.laid)
   }
 
-  /** How far the held card is from its place, as a style says it. */
-  get offset(): string | undefined {
-    return this.held && !this.held.isResize ? `translate(${this.held.by.x}px, ${this.held.by.y}px)` : undefined
+  /** How the held card looks under the pointer. */
+  get pulled(): Record<string, string> {
+    return this.held ? pulled(this.held) : {}
   }
 
   /** Lets go of the held card: where it is, or where it was when `isUndone`. */
@@ -162,18 +186,19 @@ export class LiveBoard {
     else this.lay(held.id, laid)
   }
 
-  /** Moves the card `id` one cell. */
-  step(id: string, dx: number, dy: number): void {
-    const { placed } = this
-    const at = placed.find((one) => one.id === id)
+  /** Goes from the chosen card to the one beside it, or moves the card there while `isMove`. */
+  step(dx: number, dy: number, isMove: boolean): void {
+    const { chosen, placed } = this
+    if (chosen === undefined) return
+    if (!isMove || !this.isArranging) {
+      this.choose(this.grid.beside(chosen, dx, dy, placed) ?? chosen)
+      return
+    }
+    this.picked = chosen
+    const at = placed.find((one) => one.id === chosen)
     if (!at || at.row + dy < 0) return
-    const laid = this.grid.moved(id, { row: at.row + dy, column: at.column + dx }, at.size, placed)
-    if (JSON.stringify(laid) !== JSON.stringify(placed)) this.lay(id, laid)
-  }
-
-  /** The card beside `id` in a direction. */
-  beside(id: string, dx: number, dy: number): string | undefined {
-    return this.grid.beside(id, dx, dy, this.placed)
+    const laid = this.grid.moved(chosen, { row: at.row + dy, column: at.column + dx }, at.size, placed)
+    if (JSON.stringify(laid) !== JSON.stringify(placed)) this.lay(chosen, laid)
   }
 
   private get columns(): number {
@@ -203,11 +228,10 @@ export class LiveBoard {
   }
 
   /** The places in the size whose corner is nearest to the one the person holds. */
-  private resized({ id, from, by }: Held): Placement[] {
+  private resized({ id, from, by, sizes = [] }: Held): Placement[] {
     const { base, grid } = this
     const corner = ({ row, column, size }: Placement) => ({ x: column * STEP.x + cardSize(size).width, y: row * STEP.y + cardSize(size).height })
     const start = corner(from)
-    const sizes = this.spots.find((spot) => spot.id === id)?.sizes ?? []
     const choices = sizes.map((size) => (size === from.size ? base : grid.moved(id, from, size, base))).map((laid) => {
       const at = corner(laid.find((one) => one.id === id) ?? from)
       return { laid, far: Math.hypot(at.x - start.x - by.x, at.y - start.y - by.y) }

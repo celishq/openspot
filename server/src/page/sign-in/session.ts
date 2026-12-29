@@ -1,6 +1,6 @@
 import { hkdf } from '@noble/hashes/hkdf.js'
 import { sha256 } from '@noble/hashes/sha2.js'
-import { Key } from '../nostr/key.ts'
+import { Key } from '../../nostr/key.ts'
 
 const text = (words: string) => new TextEncoder().encode(words)
 

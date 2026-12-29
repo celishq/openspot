@@ -6,6 +6,9 @@ import type { Declared, Types } from './values.ts'
 /** An action as a `spot.toml` declares it: its words, what a press of it says and waits for, and its inputs. */
 export type Action = { title?: string; detail?: string; icon?: string; confirm?: string; destructive: boolean; inputs: Types }
 
+/** The word that asks a spot what it finds for a text. */
+export const SEARCH = 'search'
+
 const textOf = (value: TomlValue | undefined) => (typeof value === 'string' ? value : undefined)
 
 const isSize = (value: TomlValue): value is Size => typeof value === 'string' && Object.hasOwn(SIZES, value)

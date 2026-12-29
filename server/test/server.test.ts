@@ -150,6 +150,22 @@ describe('a call', () => {
     for (const word of ['press', 'toString', '__proto__']) expect(await (await post(worker, '/spots/echo', `arg=${word}\n`)).text()).toBe('')
   })
 
+  it('names a spot that a search asks, but not to a person who may only approve there', async () => {
+    const spot = { handlers: {}, inputs: { pay: {} }, settings: {}, bindings: {}, toml: '', title: 'Orders', isSearched: true }
+    const listed = async (can: string) => (await server({ members: {}, roles: { anyone: { members: [], can: [can] } }, settings: {} } as never, { orders: spot }).fetch(new Request('https://spots.test/spots'), {} as never)).text()
+    expect(await listed('orders')).toContain('data.searched=true')
+    expect(await listed('orders.pay')).not.toContain('data.searched')
+  })
+
+  it('logs who searched a spot, but not for what, also when that fails', async () => {
+    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const worker = echo({ search: ({ 'openspot.query': query }) => { if (query === 'maria@example.com') return `item=${query}\n`; throw new Error(`No ${query}.`) } })
+    for (const query of ['maria@example.com', 'jonas@example.com']) await post(worker, '/spots/echo', `arg=search\ninput.openspot.query=${query}\n`)
+    expect(spy.mock.calls.map(([line]) => JSON.parse(line)).map(({ action, inputs, status, error }) => [action, inputs, status, error])).toEqual([['search', {}, 'done', undefined], ['search', {}, 'failed', undefined]])
+    expect(JSON.stringify(spy.mock.calls)).not.toContain('example.com')
+    spy.mockRestore()
+  })
+
   it('writes each sheet that an answer carries as one value, a whole frame', async () => {
     const worker = echo({ show: () => [{ frame: '', sheet: [[{ frame: 'week' }, { item: 'a', title: 'A\nB' }], [{ frame: 'month' }]] }, { item: 'now' }] })
     expect(await (await post(worker, '/spots/echo', 'arg=show\n')).text()).toBe('frame=\nsheet=frame=week\\n\\nitem=a\\ntitle=A\\\\nB\\n\nsheet=frame=month\\n\n\nitem=now\n')
@@ -182,7 +198,7 @@ describe('the list of spots', () => {
     const toml = await get(worker, '/spots/cities/spot.toml')
 
     expect(list.status).toBe(200)
-    expect(await list.text()).toBe('frame=\n\nitem=cities\ntitle=Cities\ndetail=The time around the world\nicon=globe\n')
+    expect(await list.text()).toBe('frame=\n\nitem=cities\ntitle=Cities\ndetail=The time around the world\nicon=globe\ndata.searched=true\n')
     expect(toml.status).toBe(200)
     expect(await toml.text()).toBe(readFileSync(join(citiesSpot, 'spot.toml'), 'utf8'))
     expect((await get(worker, '/spots/nope/spot.toml')).status).toBe(404)

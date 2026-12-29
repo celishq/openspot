@@ -35,9 +35,32 @@ When a message offers Undo, nothing has happened yet. Choose Undo before it goes
 
 In a form, press Ctrl and Return to save, or `⌘` Return on a Mac.
 
+## Find a customer or an order
+
+Type an email or an order number: the search is ready as soon as the board opens. A spot whose name matches shows its card, and
+each thing that a spot found has a card of its own.
+
+A ring marks the first result. Press Return to open it, or use the arrows to move the ring. Press Esc to come back to the results, and again for
+the board.
+
+A search asks only the spots that you can use. The server's log says that you searched a spot, but never what you typed.
+
+## Use the keyboard
+
+| Key                       | Does                                            |
+| ------------------------- | ----------------------------------------------- |
+| Any letter, or `/`        | Searches                                        |
+| The arrows, and Return    | Move the ring to a card, a row or a button, and press it |
+| `⌘K`, or Ctrl K           | Shows the actions of the card or the row        |
+| `1` to `9`                | Selects that button of the open spot            |
+| `⌘[` and `⌘]`, or Ctrl    | Go back or forward a page                       |
+| `⌘` Return, or Ctrl Return | Presses the main button, or saves a form       |
+| Esc                       | Goes back one step                              |
+| `?`                       | Shows the keys                                  |
+
 ## Arrange your board
 
-The board shows every spot that you can use. Choose Edit to change how you see it:
+The board shows every spot that you can use. Choose Edit, the pencil at the top, to change how you see it:
 
 - Drag a card to move it. On a phone, rest a finger on it first.
 - Drag the corner of a card to change its size.

@@ -1,0 +1,9 @@
+/* The page over a wallpaper: the glass of the site's own cards, with what lies behind it blurred. */
+body { background: var(--wall) center / cover fixed; }
+.w-app .f-surface:not(.f-solid), .w-leaving, .w-menu, .w-toast { backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); }
+:is(.w-app .f-surface:not(.f-solid), .w-leaving) { background: linear-gradient(rgb(255 255 255 / 0.06), transparent 6px, transparent calc(100% - 6px), rgb(255 255 255 / 0.06)), var(--wall-tint); }
+.w-menu, .w-toast { background: var(--wall-tint); }
+.w-bar b { color: #fff; text-shadow: 0 1px 4px rgb(0 0 0 / 0.6); }
+.w-ghost .f-card { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+:root { --wall-tint: rgb(24 24 28 / 0.45); }
+@media (prefers-color-scheme: light) { :root { --wall-tint: rgb(255 255 255 / 0.5); } }

@@ -29,7 +29,7 @@ export function waitingRow(jobs: JobRecord[]): Block[] {
 /** The sheet that lists the jobs that wait, then the `recent` ones. */
 export const listOf = (waiting: JobRecord[], recent: JobRecord[]): Block[] => [{ frame: '', title: `Waiting (${waiting.length})` }, ...[...waiting, ...recent].map(rowOf)]
 
-/** The sheet of one job: its facts, and while it waits, the answers that `approval` lets the person give. */
+/** The sheet of one job: its facts, and while it waits, the answers that `approval` lets the person give, the main one on the right. */
 export function sheetOf(job: JobRecord, approval: Approval): Block[] {
   const { shown, state, due, judge, reason, error, asker, started } = job
   const facts: [string, string | undefined][] = [
@@ -44,12 +44,12 @@ export function sheetOf(job: JobRecord, approval: Approval): Block[] {
   const rows = facts.filter(([, value]) => value !== undefined && value !== '').map(([title, detail], index) => ({ item: `fact-${index}`, parent: 'facts', title, detail, selectable: false }))
   const button = (says: Answer['says'], title: string, more: Block) => ({ button: says, parent: 'answers', title, action: job.approval, close: false, 'data.answer': says, 'data.round': job.round, ...more })
   const answers = approval.isTheirs
-    ? [button('approve', 'Approve', { class: 'grow bg-accent', shortcut: 'cmd+return' }), button('reject', 'Reject…', { class: 'grow', shortcut: 'backspace' })]
+    ? [button('reject', 'Reject…', { class: 'grow', shortcut: 'backspace' }), button('approve', 'Approve', { class: 'grow bg-accent', shortcut: 'cmd+return' })]
     : [button('withdraw', 'Withdraw', { class: 'grow' })]
   return [
     { frame: '', title: job.title, detail: STATES[state], class: 'gap-inner' },
     { box: 'facts', role: 'list', class: 'grow' }, ...rows,
-    ...(state === 'waiting' ? [{ box: 'answers', class: 'flex-row gap-inner px-2' }, ...answers] : []),
+    ...(state === 'waiting' ? [{ box: 'answers', class: 'flex-row gap-inner' }, ...answers] : []),
   ]
 }
 

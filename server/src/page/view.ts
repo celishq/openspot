@@ -1,23 +1,10 @@
-import { type Block, value } from '../frame/blocks.ts'
 import { icon } from '../frame/html/words.ts'
 import { escaped } from '../frame/html/escaped.ts'
-import { form, sheet } from '../frame/html/sheet.ts'
-import type { Frame } from '../frame/frame.ts'
 import { board, type BoardState, edit } from './board/board.ts'
-
-/** One sheet of the open spot: the route that `show` prints it for, or the form that an action asked with, and what the person typed there. */
-export interface Sheet {
-  id: number
-  route: string
-  title?: string
-  frame?: Frame
-  item?: Block
-  query: string
-  typed: Record<string, string[]>
-  error?: string
-  /** How many times it was asked for, so a late answer never takes the place of a newer one. */
-  asks: number
-}
+import { keys } from './keys.ts'
+import { results, type Results } from './search/results.ts'
+import { signIn, waiting } from './sign-in/door.ts'
+import { opened, type OpenState } from './spot/opened.ts'
 
 /** A press of the menu: what its line says, and the block or the action it runs. */
 export type Entry = { label: string; icon?: string; isBad: boolean }
@@ -33,12 +20,17 @@ export interface State {
   host: string
   screen: Screen
   board?: BoardState
-  /** The id, the title and the icon of the open spot. */
-  spot?: { id: string; title: string; icon: string }
-  sheets: Sheet[]
+  /** What a person typed in the search of the board, and what shows for it in place of the cards. */
+  query: string
+  results?: Results
+  isShowingKeys: boolean
+  spot?: OpenState
+  /** The key of the card or the result that the open spot came out of, and whether it goes back there now. */
+  origin?: string
+  isShutting: boolean
+  /** Whether the window is as narrow as a phone's. */
+  isPhone: boolean
   menu?: { entries: Entry[]; right: number; top: number }
-  hasActions: boolean
-  searches: boolean
   isBusy: boolean
   /** What the open spot says while its action runs. */
   waits?: string
@@ -49,55 +41,19 @@ export interface State {
   now: number
 }
 
-const button = (act: string, label: string, name: string, classes = 'w-tool') => `<button type="button" class="${classes}" data-act="${act}" aria-label="${escaped(label)}" title="${escaped(label)}">${icon(name)}</button>`
-
-/** The name that `[members]` of server.toml takes for `name`. */
-export const memberOf = (name: string) => name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'me'
-
-function signIn({ host, screen, isBusy, name, error }: State): string {
-  const why = error ? `<p class="w-error" role="alert">${escaped(error)}</p>` : ''
-  const off = isBusy ? ' disabled' : ''
-  const head = `<h1>${escaped(host)}</h1>`
-  if (screen === 'join') {
-    return `<main class="w-door" data-key="join">${head}<p class="f-secondary">Your passkey is how this server knows you. There is no password.</p><form class="w-form" data-act="join"><label class="w-field"><span class="w-label">Your name</span><input class="f-field w-text" data-name name="name" required autocomplete="name" value="${escaped(name)}"></label>${why}<button class="w-button f-strong" type="submit"${off}>Make a passkey</button></form><button type="button" class="w-link" data-act="have">I have a passkey</button></main>`
-  }
-  return `<main class="w-door" data-key="sign-in">${head}<p class="f-secondary">Sign in to use the spots of your team.</p>${why}<button type="button" class="w-button f-strong" data-act="sign-in"${off}>Sign in with a passkey</button><button type="button" class="w-link" data-act="new">I'm new here</button></main>`
-}
-
-function waiting({ host, npub = '', name }: State): string {
-  const line = `${memberOf(name)} = "${npub}"`
-  return `<main class="w-door" data-key="waiting"><h1>${escaped(host)}</h1><p>You're signed in, but no spot is open to you yet.</p><p class="f-secondary">Send this line to the person who runs the server. They add it under [members] of server.toml, and give your name a role.</p><pre class="w-code">${escaped(line)}</pre><button type="button" class="w-button f-strong" data-act="copy" data-copy="${escaped(line)}">Copy the line</button><button type="button" class="w-link" data-act="again">I've been added</button></main>`
-}
-
-/** The bar over the board: whose server it is, and the presses for the board and for the person. */
-function bar({ host, npub, board: shown }: State): string {
-  const press = (act: string, label: string) => `<button type="button" class="f-chip-button" data-act="${act}">${label}</button>`
-  return `<header class="w-bar"><b class="f-truncate">${escaped(host)}</b><span class="f-grow"></span>${shown?.isEditing ? '' : press('edit', 'Edit')}${npub ? press('sign-out', 'Sign out') : press('door', 'Sign in')}</header>`
-}
-
-/** The sheet of the open spot, over the board. */
-function open(state: State): string {
-  const { sheets, isBusy, waits, hasActions, searches, now, spot } = state
-  const shown = sheets.at(-1)
-  if (!shown || !spot) return ''
-  const frame = shown.frame?.at(now)
-  const head = frame?.tree.root
-  const isForm = frame?.isForm === true
-  const title = (head && value(head, 'title')) ?? shown.title ?? spot.title
-  const detail = head && value(head, 'detail')
-  const progress = Number(head && value(head, 'progress'))
-  const search = searches && !isForm ? `<input type="search" class="f-field w-text w-search" data-search aria-label="Search" placeholder="Search" value="${escaped(shown.query)}" autocomplete="off">` : ''
-  const body = frame === undefined ? (shown.error ? `<p class="w-error" role="alert">${escaped(shown.error)}</p>` : '<p class="w-empty">Loading…</p>')
-    : isForm ? form(frame, shown.typed, shown.error) : sheet(frame, shown.query)
-  const lead = sheets.length > 1 ? button('back', 'Back', 'chevron.left') : `<span class="w-tool">${icon((head && value(head, 'icon')) ?? spot.icon)}</span>`
-  return `<div class="w-over" data-key="over"><div class="w-shade" data-act="spots"></div><main class="f-surface w-sheet" data-key="sheet:${shown.id}" aria-label="${escaped(title)}"${isBusy ? ' aria-busy="true"' : ''}><header class="w-head">${lead}<span class="f-words"><h1 class="f-title f-truncate">${escaped(title)}</h1>${detail ? `<span class="f-detail f-truncate">${escaped(detail)}</span>` : ''}</span><span class="f-grow"></span>${waits ? `<span class="w-busy" data-key="busy" role="status">${escaped(waits)}</span>` : ''}${hasActions && !isForm ? button('actions', 'Actions', 'ellipsis') : ''}${button('spots', 'Close', 'xmark')}</header>${progress > 0 && progress <= 1 ? `<span class="f-bar w-progress"><i style="left:0;width:${progress * 100}%;background:var(--f-accent)"></i></span>` : ''}${search}<div class="w-body">${body}</div></main></div>`
+/** The bar over the board: whose server it is, and the search of every spot, and the presses for the board and for the person. */
+function bar({ host, npub, board: shown, query }: State): string {
+  const press = (act: string, label: string, name: string) => `<button type="button" class="f-surface w-square" data-act="${act}" aria-label="${label}" title="${label}">${icon(name)}</button>`
+  return `<header class="w-bar"><b class="f-truncate">${escaped(host)}</b><label class="f-surface w-seek"><span class="w-seek-icon">${icon('magnifyingglass')}</span><input type="search" class="w-find" data-find aria-label="Search every spot" placeholder="Search spots" value="${escaped(query)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label><span class="w-tools">${shown?.isEditing ? '' : press('edit', 'Edit', 'pencil')}${npub ? press('sign-out', 'Sign out', 'rectangle.portrait.and.arrow.right') : press('door', 'Sign in', 'person')}</span></header>`
 }
 
 /** The board under its bar, the list that edits it, and the open spot over both. */
 function spots(state: State): string {
-  const { board: shown, sheets } = state
+  const { board: shown, spot, results: found, isShowingKeys } = state
+  const isCovered = isShowingKeys || spot?.sheets.length
+  const open = spot?.sheets.length ? state.origin : undefined
   if (!shown) return ''
-  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${sheets.length ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${sheets.length ? ' inert' : ''}>${bar(state)}<div class="w-stage">${board(shown)}</div></div>${shown.isEditing ? edit(shown) : ''}${open(state)}</div>`
+  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${isCovered && !state.isShutting ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered ? ' inert' : ''}>${bar(state)}<div class="w-stage">${found ? results(found, open) : board(shown, open)}</div></div>${shown.isEditing ? edit(shown) : ''}${opened(state)}${isShowingKeys ? keys() : ''}</div>`
 }
 
 const toast = ({ id: key, words, isBad, link, waits }: Toast) =>

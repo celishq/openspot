@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { Arrangement } from '../../../src/page/board/arrangement.ts'
 import type { Spot } from '../../../src/page/board/spot.ts'
 
-const spot = (id: string, ...sizes: Spot['sizes']): Spot => ({ id, title: id, detail: '', icon: '', sizes: sizes.length ? sizes : ['small', 'wide'] })
+const spot = (id: string, ...sizes: Spot['sizes']): Spot => ({ id, title: id, detail: '', icon: '', isSearched: false, sizes: sizes.length ? sizes : ['small', 'wide'] })
 const spots = [spot('a'), spot('b'), spot('c')]
 const cells = (arrangement: Arrangement, of = spots, columns = 4) => arrangement.place(of, columns).map(({ id, size, row, column }) => `${id} ${size} ${row} ${column}`)
 

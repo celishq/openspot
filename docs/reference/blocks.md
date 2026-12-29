@@ -105,7 +105,7 @@ title=12 visits
 - An answer carries 16 sheets at most. A sheet with no route, or inside another carried sheet, is skipped.
 - In JavaScript, `sheet` takes an array of the sheets, each an array of blocks:
   `{ frame: "", sheet: [[{ frame: "week" }, { item: "visits", title: "70 visits" }]] }`.
-- An Openspot older than this key skips it, and the sheet waits for its `show`. So does the page of a spot server in a browser.
+- An Openspot older than this key skips it, and the sheet waits for its `show`.
 
 ## Selected blocks
 

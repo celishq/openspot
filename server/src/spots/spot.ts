@@ -21,6 +21,8 @@ export type SpotFacts = {
   detail?: string
   icon?: string
   sizes?: Size[]
+  /** Whether a search asks it. */
+  isSearched?: boolean
 }
 
 /** A spot as the build serves it: its facts, and what its program exports. */

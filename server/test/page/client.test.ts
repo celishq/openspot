@@ -3,10 +3,10 @@ import { hexKey, Key, npub } from '../../src/nostr/key.ts'
 import { answerOf } from '../../src/frame/answer.ts'
 import { commandOf, wordsOf } from '../../src/frame/command.ts'
 import { counted, left } from '../../src/frame/countdown.ts'
-import { actionsSheet } from '../../src/page/actions.ts'
+import { actionsSheet } from '../../src/page/spot/actions.ts'
 import { SpotToml } from '../../src/spots/spot-toml.ts'
 import { bodyOf } from '../../src/page/remote-spots.ts'
-import { FRESH, keyOf, Session } from '../../src/page/session.ts'
+import { FRESH, keyOf, Session } from '../../src/page/sign-in/session.ts'
 
 describe('an answer', () => {
   it('is what its first line says, and a list of blocks with no head is a frame', () => {

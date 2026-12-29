@@ -2,18 +2,20 @@ import { type Block, labelOf, value, values } from '../../frame/blocks.ts'
 import type { Answer } from '../../frame/answer.ts'
 import { commandOf } from '../../frame/command.ts'
 import { Frame } from '../../frame/frame.ts'
-import { SpotToml } from '../../spots/spot-toml.ts'
-import { actionsSheet, titled } from '../actions.ts'
+import type { SpotToml } from '../../spots/spot-toml.ts'
+import { actionsSheet, titled } from './actions.ts'
 import type { Spot } from '../board/spot.ts'
 import type { Inputs, RemoteSpots } from '../remote-spots.ts'
-import type { Sheet, State } from '../view.ts'
+import type { State } from '../view.ts'
+import type { OpenState, Sheet } from './opened.ts'
 import type { Fields } from './fields.ts'
-import { messageOf } from './message.ts'
+import { messageOf } from '../message.ts'
 import type { KeptSheets } from './kept-sheets.ts'
-import { shake, slide, unfold } from './motion.ts'
+import type { Motion, Turn } from '../drawing/motion.ts'
 import { entriesOf, inputsOf, itemInputs, type Press } from './press.ts'
+import { soon } from '../soon.ts'
 import { Stack } from './stack.ts'
-import type { Toasts } from './toasts.ts'
+import type { Toasts } from '../toasts.ts'
 
 /** How old a sheet is when it's asked for again, in milliseconds, and how many rows it shows before it can be searched. */
 const STALE = 5000
@@ -28,6 +30,7 @@ const EMPTY = new Frame('')
 /** The page around an open spot: where it is drawn, and what it shares with the rest. */
 export interface Surroundings {
   readonly root: HTMLElement
+  readonly motion: Motion
   readonly fields: Fields
   readonly toasts: Toasts
   readonly remote: RemoteSpots
@@ -40,9 +43,6 @@ export interface Surroundings {
   /** Hears that an action of the spot `id` was done. */
   acted: (id: string) => void
 }
-
-/** Waits for `work`, but no longer than `ms` milliseconds. */
-const soon = (work: Promise<unknown>, ms: number) => Promise.race([work, new Promise((resolve) => setTimeout(resolve, ms))])
 
 /** The spot that a person has open: its sheets, and what each press on them does. */
 export class OpenSpot {
@@ -66,15 +66,25 @@ export class OpenSpot {
 
   /** Reads what the spot says of itself, and shows its first sheet. */
   async open(): Promise<void> {
-    this.toml = this.page.kept.tomls.get(this.id)
+    this.start()
+    await this.enterSheet(this.stack.make({ route: '' }))
+  }
+
+  /** Opens by `press`, one that the board or a search offers: on the sheet that it leads to, or on the first one, where its action runs. */
+  async enter(press: Press): Promise<void> {
+    this.start()
+    if (commandOf(values(press.block, 'action')[0] ?? press.fallback).does === 'run') await this.enterSheet(this.stack.make({ route: '' }))
+    await this.press(press)
+  }
+
+  private start(): void {
+    this.toml = this.page.remote.tomls.get(this.id)
     this.reading = this.read()
     this.reading.catch(() => undefined)
-    await this.go(this.stack.make({ route: '' }))
   }
 
   private async read(): Promise<void> {
-    this.toml = new SpotToml(await this.page.remote.toml(this.id))
-    this.page.kept.tomls.set(this.id, this.toml)
+    this.toml = await this.page.remote.toml(this.id)
   }
 
   /** Leaves the spot, so nothing that still runs shows on it. */
@@ -83,8 +93,18 @@ export class OpenSpot {
     this.stack.clear()
   }
 
-  get sheets(): Sheet[] {
-    return this.stack.sheets
+  get isOpen(): boolean {
+    return this.sheet !== undefined
+  }
+
+  get state(): OpenState {
+    const { id, title, icon, searches } = this
+    return { id, title, icon, sheets: this.stack.sheets, at: this.stack.at, hasActions: this.entries().length > 0, searches }
+  }
+
+  /** Whether the shown sheet came out of another. */
+  get isDeep(): boolean {
+    return this.stack.at > 0
   }
 
   /** The frame of the shown sheet, or an empty one until it comes. */
@@ -98,7 +118,7 @@ export class OpenSpot {
   }
 
   /** Whether the shown sheet can be searched. */
-  get searches(): boolean {
+  private get searches(): boolean {
     return this.sheet !== undefined && (this.frame.tree.rows.length > LONG_LIST || this.sheet.query !== '' || this.hearsText || this.frame.searches)
   }
 
@@ -111,7 +131,7 @@ export class OpenSpot {
   }
 
   /** Shows `sheet` as it last was, or once its answer is there; one that takes longer shows with nothing on it first. */
-  private async go(sheet: Sheet, replaces = false): Promise<void> {
+  private async enterSheet(sheet: Sheet, replaces = false): Promise<void> {
     const move = ++this.moves
     sheet.frame = this.page.kept.of(this.id, sheet)
     const work = this.show(sheet)
@@ -122,17 +142,40 @@ export class OpenSpot {
   }
 
   private push(sheet: Sheet, replaces = false): void {
-    this.stack.push(sheet, replaces)
-    this.page.draw({ menu: undefined })
-    if (this.stack.sheets.length > 1) slide(this.page.root.querySelector('.w-sheet'), false)
-    else this.page.grows()
+    const isFirst = !this.sheet
+    const show = () => {
+      this.stack.push(sheet, replaces)
+      this.page.draw({ menu: undefined })
+    }
+    if (isFirst || replaces) show()
+    else this.page.motion.turn('push', show)
+    if (isFirst) this.page.grows()
   }
 
   private pop(toRoot = false): void {
+    this.move(() => this.stack.pop(toRoot), 'pop')
+  }
+
+  /** Goes `by` sheets forward, or back, and keeps the one it leaves. */
+  turn(by: number): void {
+    if (!this.page.isBusy && this.move(() => this.stack.turn(by), by < 0 ? 'back' : 'forward')) this.renew()
+  }
+
+  /** Changes the shown sheet by `step`; whether there was another. */
+  private move(step: () => boolean, turn: Turn): boolean {
+    const from = this.stack.shown
+    let isDone = false
     this.moves++
-    if (!this.stack.pop(toRoot)) return
-    this.page.draw({ menu: undefined })
-    slide(this.page.root.querySelector('.w-sheet'), true)
+    this.page.motion.turn(turn, () => {
+      isDone = step()
+      if (isDone) this.page.draw({ menu: undefined })
+    })
+    return isDone && this.stack.shown !== from
+  }
+
+  /** Asks for the shown sheet again, but not for a form, which a person may be filling in. */
+  private renew(): void {
+    if (!this.frame.isForm) void this.show()
   }
 
   /** Draws `sheet` again from what `show` says now. */
@@ -145,8 +188,6 @@ export class OpenSpot {
     ])
     if (ask !== sheet.asks) return
     this.shownAt = Date.now()
-    const waited = sheet.frame ? undefined : this.page.root.querySelector<HTMLElement>(`[data-key="sheet:${sheet.id}"]`)
-    const height = waited?.offsetHeight
     sheet.error = undefined
     if (fault) sheet.error = fault
     else if (answer.kind === 'error') {
@@ -155,9 +196,7 @@ export class OpenSpot {
     } else if (answer.kind === 'nothing') sheet.frame = !sheet.route && this.toml && titled(this.toml).length ? actionsSheet(this.toml) : new Frame('frame=\n')
     else sheet.frame = new Frame(answer.text)
     if (answer.kind !== 'error') this.page.kept.keep(this.id, sheet)
-    if (sheet !== this.sheet) return
-    this.page.draw()
-    if (waited && height) unfold(waited, height)
+    if (sheet === this.sheet) this.page.draw()
   }
 
   /** Runs each command of `press` in turn, until one fails or the person leaves the spot. */
@@ -165,13 +204,13 @@ export class OpenSpot {
     const { block, item, fallback } = press
     const commands = values(block, 'action')
     const given = inputsOf(press)
-    for (const text of commands.length ? commands : [fallback]) {
-      if (!this.sheet) return
+    for (const [index, text] of (commands.length ? commands : [fallback]).entries()) {
+      if (index && !this.sheet) return
       const command = commandOf(text)
       if (command.does === 'nothing') return this.page.toasts.show({ words: `${labelOf(block)} works only in the Mac app.`, isBad: true })
       if (command.does === 'back') this.pop(command.toRoot)
       else if (command.does === 'push') {
-        await this.go(this.stack.make({ route: command.route, title: command.title ?? labelOf(block), query: command.query ?? '' }), command.replaces)
+        await this.enterSheet(this.stack.make({ route: command.route, title: command.title ?? labelOf(block), query: command.query ?? '' }), command.replaces)
       } else if (!(await this.act(command.action, given, block, item))) return
     }
   }
@@ -212,7 +251,7 @@ export class OpenSpot {
       if (isForm) {
         from.error = answer.text
         this.page.draw()
-        shake(this.page.root.querySelector('.w-form'))
+        this.page.motion.shake()
       } else this.page.toasts.show({ words: answer.text, isBad: true, link: answer.link })
       return false
     }
@@ -244,7 +283,7 @@ export class OpenSpot {
     if (lacking) {
       sheet.error = `${lacking.getAttribute('aria-label')}: ${lacking.validationMessage}`
       this.page.draw()
-      shake(form)
+      this.page.motion.shake()
       return lacking.focus()
     }
     await this.act(action, { ...itemInputs(sheet.item), ...this.page.fields.inputsOf(form) }, this.frame.tree.root, sheet.item)
@@ -276,7 +315,16 @@ export class OpenSpot {
 
   back(): void {
     this.pop()
-    if (this.sheet?.frame === undefined) void this.show()
+    this.renew()
+  }
+
+  /** Remembers that a person is on the row or the button `name`. */
+  chose(name?: string): void {
+    if (this.sheet && name !== undefined) this.sheet.chosen = name
+  }
+
+  get chosen(): string | undefined {
+    return this.sheet?.chosen
   }
 
   /** Asks for the shown sheet again when it's old, but not for a form, which a person may be filling in. */
@@ -286,6 +334,7 @@ export class OpenSpot {
 
   /** Presses the row or the part `name`. */
   pressed(name: string): void {
+    this.chose(name)
     const block = this.frame.find(name)
     if (!block) return
     const isButton = block.fields[0].key === 'button'

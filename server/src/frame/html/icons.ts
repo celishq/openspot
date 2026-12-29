@@ -25,7 +25,7 @@ const SYMBOLS: Record<string, string> = {
   lifepreserver: 'life-buoy', creditcard: 'credit-card', person: 'user', 'person.2': 'users', 'person.3': 'users', 'person.crop.circle': 'circle-user',
   'arrow.up': 'arrow-up', 'arrow.down': 'arrow-down', 'arrow.left': 'arrow-left', 'arrow.right': 'arrow-right', 'arrow.down.circle': 'circle-arrow-down',
   'arrow.up.right': 'arrow-up-right', 'arrow.uturn.backward': 'undo-2', pause: 'pause', play: 'play', stop: 'square', backward: 'skip-back', forward: 'skip-forward',
-  xmark: 'x', minus: 'minus', magnifyingglass: 'search', bell: 'bell', tag: 'tag', cart: 'shopping-cart', bag: 'shopping-bag', 'dollarsign.circle': 'circle-dollar-sign',
+  'rectangle.portrait.and.arrow.right': 'log-out', xmark: 'x', minus: 'minus', magnifyingglass: 'search', bell: 'bell', tag: 'tag', cart: 'shopping-cart', bag: 'shopping-bag', 'dollarsign.circle': 'circle-dollar-sign',
   dollarsign: 'dollar-sign', eurosign: 'euro', envelope: 'mail', message: 'message-circle', 'bubble.left': 'message-square', phone: 'phone', link: 'link', lock: 'lock',
   key: 'key-round', star: 'star', heart: 'heart', flag: 'flag', bookmark: 'bookmark', pencil: 'pencil', 'square.and.pencil': 'square-pen', 'note.text': 'notebook-text',
   'doc.text': 'file-text', 'chart.bar': 'chart-column', 'chart.line.uptrend.xyaxis': 'chart-line', 'chart.pie': 'chart-pie', cloud: 'cloud', 'cloud.sun': 'cloud-sun',

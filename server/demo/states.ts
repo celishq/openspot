@@ -1,5 +1,5 @@
-/** One step toward a state: a press, words typed, or a wait until the page shows what is `at` the selector. */
-export type Step = { does: 'click' | 'type' | 'see'; at: string; words?: string }
+/** One step toward a state: a press, words typed, a key, or a wait until the page shows what is `at` the selector. */
+export type Step = { does: 'click' | 'type' | 'key' | 'see'; at: string; words?: string }
 
 /** A state of the page: how the stage names it, and the presses that lead there from the sign-in. */
 export interface PageState {
@@ -21,6 +21,10 @@ export const STATES: Record<string, PageState> = {
   waiting: { title: 'Joined, not added yet', steps: [click('[data-act="new"]'), type('[data-name]', 'Maria Silva'), click('[type="submit"]'), see('.w-code')] },
   board: { title: 'The board', steps: [IN, see('.w-board')] },
   edit: { title: 'Edit the board', steps: [IN, click('[data-act="edit"]'), click('.w-edit [data-hide="flags"]'), see('.w-edit [data-show]')] },
+  search: { title: 'A search', steps: [IN, see('.w-board'), type('[data-find]', 'maria'), see('[data-found="refunds"]')] },
+  'search-spot': { title: 'A search that finds a spot', steps: [IN, see('.w-board'), type('[data-find]', 'or'), see('.w-tall')] },
+  unfound: { title: 'A search that finds nothing', steps: [IN, see('.w-board'), type('[data-find]', 'nobody@example.com'), see('.w-results .w-empty')] },
+  keys: { title: 'The keys', steps: [IN, see('.w-board'), { does: 'key', at: 'body', words: '?' }, see('.w-keys')] },
   list: { title: 'A list', steps: [...open('refunds'), see('[data-press="new"]')] },
   long: { title: 'A long list', steps: [...open('orders'), see('[data-press="10482"]')] },
   detail: { title: 'A page of an item', steps: [...open('orders'), click('[data-press="10482"]'), see('[data-press="track"]')] },

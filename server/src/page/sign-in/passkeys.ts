@@ -1,4 +1,4 @@
-import { type Passkeys, SALT } from '../session.ts'
+import { type Passkeys, SALT } from './session.ts'
 
 const random = (size: number) => crypto.getRandomValues(new Uint8Array(size))
 const encoded = (bytes: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(bytes)))
