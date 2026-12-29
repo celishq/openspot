@@ -5,6 +5,8 @@ import type { Served } from '../../src/spots/spot.ts'
 import { Site } from './site.ts'
 
 type Box = { x: number; y: number; width: number; height: number }
+/** How a sheet and the face of its card lie at one moment: the sheet's box, how far apart their corners are, and how much both show. */
+type Moment = { sheet: Box; gap: number; both: number }
 type Seen = { boxes: Box[]; isOver: boolean }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -23,29 +25,35 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
   let browser: Browser
   let page: Page
   const boxOf = async (at: string) => (await page.locator(at).boundingBox()) as Box
-  /** Notes how far the corner of the sheet is from that of the card's face over it, in every frame that shows both. */
-  const apart = () => page.evaluate(() => {
-    const { document, requestAnimationFrame, window } = globalThis as unknown as { document: { querySelector: (at: string) => { getBoundingClientRect: () => Box } | null }; requestAnimationFrame: (run: () => void) => void; window: { gaps: number[] } }
-    window.gaps = []
-    const look = () => {
-      const [sheet, face] = ['.w-sheet', '.w-ghost'].map((at) => document.querySelector(at)?.getBoundingClientRect())
-      if (sheet && face) window.gaps.push(Math.max(Math.abs(sheet.x - face.x), Math.abs(sheet.y - face.y)))
-      requestAnimationFrame(look)
+  /** Steps each morph of a card and its sheet through 21 fixed moments as it begins, and notes how the two lie at each, however few frames this computer draws. */
+  const stepMorphs = () => page.evaluate(() => {
+    type Part = { getBoundingClientRect: () => Box }
+    type Motion = { effect: { target: { closest: (at: string) => unknown }; getComputedTiming: () => { endTime: number } }; currentTime: number; pause: () => void; play: () => void }
+    const { document, getComputedStyle, MutationObserver, window } = globalThis as unknown as {
+      document: { body: object; querySelector: (at: string) => Part | null; getAnimations: () => Motion[] }
+      getComputedStyle: (part: Part) => { opacity: string }
+      MutationObserver: new (run: (changes: { addedNodes: Iterable<{ className?: string }> }[]) => void) => { observe: (on: object, what: object) => void }
+      window: { morphs: Moment[][] }
     }
-    look()
+    window.morphs = []
+    const part = (at: string) => document.querySelector(at) as Part
+    new MutationObserver((changes) => {
+      if (!changes.some(({ addedNodes }) => [...addedNodes].some(({ className }) => className === 'w-ghost'))) return
+      const motions = document.getAnimations().filter(({ effect }) => effect.target.closest('.w-sheet, .w-ghost'))
+      const end = Math.max(...motions.map(({ effect }) => effect.getComputedTiming().endTime))
+      for (const motion of motions) motion.pause()
+      window.morphs.push(Array.from({ length: 21 }, (_, at) => {
+        for (const motion of motions) motion.currentTime = (end * at) / 20
+        const [{ x, y, width, height }, face] = [part('.w-sheet').getBoundingClientRect(), part('.w-ghost').getBoundingClientRect()]
+        const [words, card] = ['.w-sheet .w-head .f-words', '.w-ghost .f-card'].map((name) => Number(getComputedStyle(part(name)).opacity))
+        return { sheet: { x, y, width, height }, gap: Math.max(Math.abs(x - face.x), Math.abs(y - face.y)), both: Math.min(words, card) }
+      }))
+      for (const motion of motions) {
+        motion.currentTime = 0
+        motion.play()
+      }
+    }).observe(document.body, { childList: true })
   })
-  /** Notes the most that the words of the sheet and the face of its card show at once, in every frame. */
-  const doubled = () => page.evaluate(() => {
-    const { document, getComputedStyle, requestAnimationFrame, window } = globalThis as unknown as { document: { querySelector: (at: string) => object | null }; getComputedStyle: (part: object) => { opacity: string }; requestAnimationFrame: (run: () => void) => void; window: { both: number } }
-    window.both = 0
-    const look = () => {
-      const [words, face] = ['.w-sheet .w-head .f-words', '.w-ghost .f-card'].map((at) => document.querySelector(at))
-      if (words && face) window.both = Math.max(window.both, Math.min(Number(getComputedStyle(words).opacity), Number(getComputedStyle(face).opacity)))
-      requestAnimationFrame(look)
-    }
-    look()
-  })
-  const gaps = () => page.evaluate(() => (globalThis as unknown as { gaps: number[] }).gaps)
 
   /** Notes the box of what is `at` the selector in every frame until `stop`. */
   const record = (at: string) => page.evaluate((selector) => {
@@ -104,20 +112,20 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
 
   it.each(['a', 'c', 'e'])('keeps the sheet and the face of its card %s on one corner, and lands on the card', async (id) => {
     const card = await boxOf(`[data-card="${id}"]`)
-    await apart()
-    await doubled()
+    await stepMorphs()
     await page.locator(`[data-card="${id}"] .w-face`).click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
     await pause(400)
-    await record('.w-sheet')
+    const sheet = await boxOf('.w-sheet')
     await page.keyboard.press('Escape')
     await page.locator('.w-sheet').waitFor({ state: 'detached' })
-    const all = await gaps()
-    expect(all.length).toBeGreaterThan(4)
-    expect(Math.max(...all)).toBeLessThan(1.5)
-    expect(await page.evaluate(() => (globalThis as unknown as { both: number }).both)).toBeLessThan(0.1)
-    const last = (await stop()).at(-1) as Box
-    for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(last[side] - card[side])).toBeLessThan(6)
+    const morphs = await page.evaluate(() => (globalThis as unknown as { morphs: Moment[][] }).morphs)
+    expect(morphs.map(({ length }) => length)).toEqual([21, 21])
+    for (const { gap, both } of morphs.flat()) expect([gap < 1, both < 0.1]).toEqual([true, true])
+    const [opening, closing] = morphs
+    for (const [seen, place] of [[opening[0], card], [opening[20], sheet], [closing[0], sheet], [closing[20], card]] as const) {
+      for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(seen.sheet[side] - place[side])).toBeLessThan(1)
+    }
   })
 
   it('opens a list that came late in one way, with what it holds at its own size', async () => {
