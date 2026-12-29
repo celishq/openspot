@@ -2,9 +2,15 @@ import Foundation
 
 extension SpotRun {
     struct PageState {
-        let state: SpotState
+        let state: SpotState?
         var rows: ItemList
         let panel: SheetParts?
+        var isCarried = false
+    }
+
+    struct ReadySheet {
+        let sheet: CarriedSheet
+        let rows: ItemList.Rows
     }
 
     @discardableResult
@@ -26,7 +32,7 @@ extension SpotRun {
         sheetAgain = false
         if let search = running(Self.searchKey) { stop(search) }
         page = next
-        let kept = pageStates.first { $0.route == next.route }?.state
+        let kept = pageState(of: next.route)
         forget(route: next.route)
         let blank = PageState(
             state: next.title.map { SpotState(title: $0, isOnPanel: spot.isOnPanel) } ?? spot.headerState,
@@ -37,7 +43,7 @@ extension SpotRun {
             heldPage = blank
         } else {
             heldPage = nil
-            take(kept ?? blank, focusing: inPlace ? panel?.selected : nil)
+            take(kept ?? blank, titled: blank.state, focusing: inPlace ? panel?.selected : nil)
         }
         if let query = next.query { take(query: query) }
         dropAnswer()
@@ -49,12 +55,50 @@ extension SpotRun {
         return kept != nil
     }
 
-    private func take(_ page: PageState, focusing part: String? = nil) {
-        state = page.state
+    private func take(_ page: PageState, titled blank: SpotState? = nil, focusing part: String? = nil) {
+        if let next = page.state ?? blank { state = next }
         list = page.rows
         var next = page.panel
+        next?.show(in: runs.variants(of: spot.id))
         if let part { next?.focus(part) }
         panel = next
+    }
+
+    func ready(_ sheets: [CarriedSheet]) async -> [ReadySheet] {
+        let bases = sheets.map { sheet in (sheet: sheet, rows: rows(of: sheet.route), search: Self.search(of: sheet.frame, in: spot)) }
+        guard !bases.isEmpty else { return [] }
+        return await Task.detached(priority: .userInitiated) {
+            bases.map { ReadySheet(sheet: $0.sheet, rows: $0.rows.ready($0.sheet.frame.items, search: $0.search)) }
+        }.value
+    }
+
+    func carry(_ sheets: [ReadySheet]) {
+        for ready in sheets where ready.sheet.route != route {
+            let frame = ready.sheet.frame
+            var rows = rows(of: ready.sheet.route)
+            rows.take(shape(of: frame))
+            rows.take(prompt: frame.searchPrompt)
+            rows.take(new: spot.newAction, takesText: spot.makingAction != nil)
+            rows.replace(ready.rows)
+            var panel = SheetParts(output: frame, variants: runs.variants(of: spot.id))
+            if let part = pageState(of: ready.sheet.route)?.panel?.selected { panel.focus(part) }
+            forget(route: ready.sheet.route)
+            pageStates.append((ready.sheet.route, PageState(state: spot.showsState ? try? spot.state(of: frame) : nil, rows: rows, panel: panel, isCarried: true)))
+        }
+        let excess = pageStates.count(where: \.state.isCarried) - CarriedSheet.limit
+        pageStates.filter(\.state.isCarried).prefix(max(excess, 0)).forEach { forget(route: $0.route) }
+    }
+
+    func dropCarried() {
+        pageStates.removeAll(where: \.state.isCarried)
+    }
+
+    private func rows(of route: String) -> ItemList {
+        pageState(of: route)?.rows ?? ItemList(recent: rows.recent, search: rows.search, prompt: rows.prompt)
+    }
+
+    private func pageState(of route: String?) -> PageState? {
+        pageStates.first { $0.route == route }?.state
     }
 
     func dropHeldPage() {
@@ -74,7 +118,7 @@ extension SpotRun {
     }
 
     var cardState: SpotState {
-        page.route == nil ? state : pageStates.first { $0.route == nil }?.state.state ?? state
+        page.route == nil ? state : pageState(of: nil)?.state ?? state
     }
 
     func cardShape(besides lines: Frame) -> CardShape? {

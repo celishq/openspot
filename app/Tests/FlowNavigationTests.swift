@@ -435,6 +435,60 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertFalse(host.edgeChanges.dropFirst(steps).contains { $0.edges.isMoving })
     }
 
+    func testASheetThatTheAnswerCarriesShowsInThePressAndTakesTheNewerAnswer() async throws {
+        let gate = folder.appendingPathComponent("gate")
+        try script("ranges", toml: "title = 'Ranges'", carriedRanges(week: "while [ ! -e '\(gate.path)' ]; do sleep 0.02; done"))
+        try await openRanges()
+        let run = try XCTUnwrap(model.runsByID["ranges"])
+        run.focusPart("week")
+
+        model.push(FlowSheet(spot: "ranges", route: "week"), replace: true)
+
+        XCTAssertEqual(titles, ["Of week, carried"])
+        XCTAssertEqual(run.panel?.holdsParts, true)
+        XCTAssertEqual(run.selectedPart?.id, "week")
+        XCTAssertFalse(run.list.isLoading)
+        try Data().write(to: gate)
+        try await wait("the newer answer") { self.titles == ["Of week"] }
+        XCTAssertEqual(run.selectedPart?.id, "week")
+    }
+
+    func testASheetThatTheAnswerCarriesTakesTheTitleOfItsPush() async throws {
+        try script("ranges", toml: "title = 'Ranges'", carriedRanges(week: "sleep 20"))
+        try await openRanges()
+
+        model.push(FlowSheet(spot: "ranges", route: "week", title: "The week"), replace: true)
+
+        XCTAssertEqual(titles, ["Of week, carried"])
+        XCTAssertEqual(model.runsByID["ranges"]?.sheetState.title, "The week")
+    }
+
+    func testASheetThatTheAnswerCarriesStaysWhenItsNewerAnswerFails() async throws {
+        try script("ranges", toml: "title = 'Ranges'", carriedRanges(week: "exit 1"))
+        try await openRanges()
+
+        model.push(FlowSheet(spot: "ranges", route: "week"), replace: true)
+
+        try await wait("the failure") { self.model.runsByID["ranges"]?.list.hasFailed == true }
+        XCTAssertEqual(titles, ["Of week, carried"])
+    }
+
+    private func carriedRanges(week: String) -> String {
+        """
+        page=$(\(TestSpot.input("route")))
+        if [ "$page" = week ]; then \(week); fi
+        printf 'frame=\\n'
+        [ -n "$page" ] || printf '%s\\n' 'sheet=frame=week\\n\\nbutton=week\\ntitle=Week\\n\\nbox=opens\\nrole=list\\n\\nitem=a\\nparent=opens\\ntitle=Of week, carried'
+        printf '\\nbutton=week\\ntitle=Week\\naction=route push week --replace\\nclose=false\\n\\nbox=opens\\nrole=list\\n\\nitem=a\\nparent=opens\\ntitle=Of %s\\n' "${page:-today}"
+        """
+    }
+
+    private func openRanges() async throws {
+        await openPanel()
+        model.press("ranges")
+        try await wait("the first page") { self.model.transition.phase == .open && self.titles == ["Of today"] && !self.model.isStepping }
+    }
+
     func testAPageThatReplacesTheShownOneAndFailsLeavesNothingOfIt() async throws {
         try script("ranges", toml: "title = 'Ranges'", """
         page=$(\(TestSpot.input("route")))

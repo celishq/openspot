@@ -23,6 +23,7 @@ extension SpotRun {
 
     public func forgetAnswer() {
         dropAnswer()
+        dropCarried()
         panel = nil
         list = ItemList(recent: list.recent, search: list.search, prompt: list.prompt)
         list.beginLoading()
