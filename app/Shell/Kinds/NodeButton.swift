@@ -4,6 +4,7 @@ import SwiftUI
 struct NodeButton: View {
     let node: ViewNode
     let look: SpotPart.Look?
+    var style = Style()
     var label: AnyView?
     @Environment(\.spotNode) private var context
     @Environment(\.spotSurfaceEdge) private var surface
@@ -13,12 +14,13 @@ struct NodeButton: View {
             NodePartFrame(node: node, part: part, look: look, hasLabel: label != nil) { size in
                 if let label {
                     NodePressable(action: { context.host.press(part) }) {
+                        let shape = SpotRoundShape(style.pressEdge(on: surface))
                         if context.isCard {
-                            label
+                            label.contentShape(shape)
                         } else {
                             label
-                                .spotHover(in: SpotRoundShape(surface.inner()))
-                                .contentShape(SpotRoundShape(surface.inner()))
+                                .spotHover(in: shape)
+                                .contentShape(shape)
                         }
                     }
                 } else {

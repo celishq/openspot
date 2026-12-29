@@ -12,6 +12,10 @@ extension Style {
         }
     }
 
+    public func pressEdge(on surface: SurfaceEdge) -> SurfaceEdge {
+        corner == nil && !drawsShape ? surface.inner() : edge(on: surface)
+    }
+
     var drawsShape: Bool {
         fill.map { $0 != .transparent } == true || hasBorder
     }
