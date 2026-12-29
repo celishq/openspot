@@ -1,4 +1,4 @@
-import { glassBox, moveGlass } from './glass.ts'
+import { Glass } from './glass.ts'
 import { type Box, boxOf, faded, play } from './play.ts'
 import type { Runs } from './runs.ts'
 import { TIMES, type Timing } from './spring.ts'
@@ -30,9 +30,9 @@ export function turnPage(root: Element, runs: Runs, turn: Turn, change: () => vo
     change()
     return
   }
-  const last = runs.ghostOf(old)?.querySelector('.w-sheet')
-  const midway = last ? { key: (last as HTMLElement).dataset.was, box: glassBox(last), opacity: opacityOf(last) } : undefined
-  const [seen, shown] = [glassBox(old), opacityOf(old)]
+  const last = runs.ghostOf(old)?.querySelector<HTMLElement>('.w-sheet')
+  const midway = last ? { key: last.dataset.was, box: new Glass(last).box, opacity: opacityOf(last) } : undefined
+  const [seen, shown] = [new Glass(old).box, opacityOf(old)]
   const edges = new Map(barsOf(root).map((edge) => [edge.dataset.key, boxOf(edge)]))
   runs.halt()
   const from = boxOf(old)
@@ -89,5 +89,5 @@ function fitted(sheet: HTMLElement, own: Box, boxes: [Box, Box], time: Timing, o
     const transformOrigin = `${own.x + own.width / 2 - box.x}px ${own.y - box.y}px`
     return [play(child, boxes.map(({ height }) => ({ transformOrigin, transform: `scale(${Math.min(height / own.height, 1)})` })), time, true), play(child, shown, time, true)]
   })
-  return [...moveGlass(sheet, { boxes, own, opacity, isCentred: true }, time), ...inside]
+  return [...new Glass(sheet).move({ boxes, own, opacity, isCentred: true }, time), ...inside]
 }

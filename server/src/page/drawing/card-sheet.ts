@@ -1,4 +1,4 @@
-import { ringsOf } from './glass.ts'
+import { Glass } from './glass.ts'
 import { type Box, boxOf, faded, laidSize, play } from './play.ts'
 import type { Timing } from './spring.ts'
 
@@ -62,7 +62,7 @@ export function cross(sheet: HTMLElement, time: Timing, to: Box, { card, ghost, 
     ...left.map((part) => fade(part, faceOpacity)),
     ...others.map((part) => fade(part, part.matches('button') ? reached(part) : content)),
     ...rest.map((part) => fade(part, content)),
-    ...(isRinged ? ringsOf(sheet).map((edge) => play(edge, isOpening ? ring : [{ outlineColor: 'transparent' }, { outlineColor: 'transparent', offset: 1 - CARD_SHARE }, { outlineColor: accent }], time, true)) : []),
+    ...(isRinged ? new Glass(sheet).rings.map((edge) => play(edge, isOpening ? ring : [{ outlineColor: 'transparent' }, { outlineColor: 'transparent', offset: 1 - CARD_SHARE }, { outlineColor: accent }], time, true)) : []),
   ]
 }
 

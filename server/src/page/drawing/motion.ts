@@ -1,5 +1,5 @@
 import { type CardSheet, cross, ghostOf } from './card-sheet.ts'
-import { glassBox, moveGlass } from './glass.ts'
+import { Glass } from './glass.ts'
 import { barsOf, type Turn, turnPage } from './page-turn.ts'
 import { type Box, boxOf, isSame, isStill, play } from './play.ts'
 import { Runs } from './runs.ts'
@@ -13,7 +13,7 @@ const SHEET = '.w-sheet'
 const PARTS = `${SHEET}, ${SHEET} [data-key]:not(.w-busy), .w-card, .w-landing, .w-result`
 
 /** Where `part` is seen: a sheet as far as its glass goes. */
-const seen = (part: Element) => (part.matches(SHEET) ? glassBox(part) : boxOf(part))
+const seen = (part: Element) => (part.matches(SHEET) ? new Glass(part as HTMLElement).box : boxOf(part))
 
 /** The size that the page gives a card, which it may still be on its way to. */
 const sizeOf = (card: HTMLElement | null) => (card ? `${card.style.width} ${card.style.height}` : '')
@@ -103,7 +103,7 @@ export class Motion {
     if (!sheet || isStill()) return true
     if (this.runs.turn(sheet, true)) return this.runs.left(sheet)
     const time = card ? TIMES.shrink : TIMES['fade-out']
-    const from = glassBox(sheet)
+    const from = new Glass(sheet).box
     this.runs.halt()
     for (const edge of barsOf(this.root)) play(edge, [{ opacity: getComputedStyle(edge).opacity }, { opacity: 0 }], TIMES['fade-out'], true)
     const natural = boxOf(sheet)
@@ -132,7 +132,7 @@ export class Motion {
     const face = crosses?.ghost.querySelector('.f-card, .w-face')
     const ends = face && [getComputedStyle(face).borderRadius, getComputedStyle(sheet).borderRadius]
     const radii = ends ? ((crosses?.isOpening ? ends : ends.reverse()) as [string, string]) : undefined
-    this.runs.keep(sheet, [...moveGlass(sheet, { boxes, own, radii }, time), ...crossed], own, crosses?.isOpening === false, crosses?.ghost)
+    this.runs.keep(sheet, [...new Glass(sheet).move({ boxes, own, radii }, time), ...crossed], own, crosses?.isOpening === false, crosses?.ghost)
   }
 
   private parts(): Element[] {
