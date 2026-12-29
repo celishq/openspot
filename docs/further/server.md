@@ -1,6 +1,6 @@
-# Run your spot on a server
+# Write your own server
 
-A spot can run on a server, and Openspot draws what the server answers as it draws any spot. The spot on your Mac is one
+Any server can run a spot, and Openspot draws what it answers as it draws any spot. The spot on your Mac is one
 `spot.toml` whose `main` is the server's address, so no program starts on your Mac.
 
 Cities, in `examples/cities.spot`, shows the time in four cities. Its `cities.js` runs on your Mac and on a server

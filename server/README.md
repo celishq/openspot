@@ -1,0 +1,38 @@
+# openspot-server
+
+`openspot-server` runs the spots of a team on Cloudflare Workers. People use them on the panel of
+[Openspot](https://github.com/celishq/openspot), or in a browser. The app needs no server.
+
+- [Run a spot server for your team](../docs/server/start.md) goes from an empty folder to a first spot.
+- [server.toml](../docs/reference/server-toml.md) lists every key, the calls and the log.
+
+## The code
+
+This folder is an npm package with its own checks and its own version. It takes nothing from the rest of the repo, so it can leave it, and
+`test/package.test.ts` keeps it so.
+
+| In `src/` | Is |
+|---|---|
+| `server.ts` | the routes, over one `SpotServer`: its spots, who may run them and its log |
+| `access/` | who signed a call, their roles, and what those let them run |
+| `spots/` | a spot, and each call of it with its inputs and settings |
+| `jobs/` | the work that waits, and who approves it |
+| [`channels/`](src/channels/README.md) | the channels, which the server also serves under `/channels` |
+| `page/` | the page in a browser: its sign-in, its calls, and in `browser/` what runs there: `Page`, and the `OpenSpot` in it |
+| `frame/` | the language that the app and a spot speak, and in `html/` its drawing |
+| [`nostr/`](src/nostr/README.md) | events, keys, signed requests, gifts and a relay |
+| `build/` | the command that reads a server's folder and writes its Worker |
+| `testing/` | a person and their signed calls, for the tests of a server |
+
+## Work on it
+
+```sh
+npm ci
+npm run verify                    # types, lint, tests and the build
+npm run browser                   # the page in Chromium and WebKit
+node test/browser/frames.ts       # draws the sample frames of the app into .temp/
+npm run icons                     # writes the icons again from Lucide
+```
+
+`test/jobs` runs whole servers in Cloudflare's runtime and in `workerd` alone, and restarts them while a job waits. Some fixtures are copies of
+files of the app, so the server answers what the app answers. When one differs, `scripts/check-server.sh` of the repo says how to copy it again.

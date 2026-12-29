@@ -1,0 +1,61 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { build } from 'esbuild'
+import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare'
+import { writeWorker } from '../../src/build/worker.ts'
+import { type Person, request } from '../../src/testing/person.ts'
+
+/** A server folder in the runtime of Cloudflare on this computer, whose jobs and objects stay on disk when it restarts, with a Stripe of its own. */
+export class House {
+  readonly refunds: { body: string; key: string | null }[] = []
+  isStripeDown = false
+  private readonly folder: string
+  private readonly temp = mkdtempSync(join(tmpdir(), 'openspot-house-'))
+  private runtime?: Miniflare
+  private count = 0
+
+  constructor(folder: string) {
+    this.folder = folder
+  }
+
+  /** Starts the server, or starts it again, with `toml` over its `server.toml`, on `port` when one is given. */
+  async start(toml: string, port = 0): Promise<void> {
+    await this.runtime?.dispose()
+    const more = join(this.temp, 'more.toml')
+    writeFileSync(more, toml)
+    const out = join(this.temp, `worker-${this.count++}`)
+    writeWorker(this.folder, out, [more])
+    const { outputFiles } = await build({ entryPoints: [join(out, 'index.ts')], bundle: true, format: 'esm', target: 'es2022', external: ['cloudflare:*', 'node:*'], write: false })
+    this.runtime = new Miniflare({ ...convertV4MiniflareOptions({
+      name: 'house',
+      modules: true,
+      script: outputFiles[0].text,
+      compatibilityDate: '2026-06-01',
+      host: 'localhost',
+      port,
+      bindings: { STRIPE_KEY: 'key', LOG_TO: 'stdout', SERVER_URL: `http://localhost:${port || 8792}` },
+      durableObjects: { ACCOUNTS: { className: 'KnownAccount', useSQLite: true }, JOB_RECORDS: { className: 'JobRecords', useSQLite: true } },
+      workflows: { JOBS: { name: 'jobs', className: 'Job' } },
+      ratelimits: { LIMIT: { namespace_id: '1', simple: { limit: 5, period: 60 } } },
+      outboundService: async (asked: { url: string; headers: Headers; text: () => Promise<string> }) => {
+        if (!asked.url.endsWith('/refunds')) return Response.json({ amount: 8000 })
+        this.refunds.push({ body: await asked.text(), key: asked.headers.get('idempotency-key') })
+        return this.isStripeDown ? new Response('', { status: 503 }) : Response.json({ status: 'succeeded' })
+      },
+    } as never), resourcePersistencePath: join(this.temp, 'data') })
+    await this.runtime.ready
+  }
+
+  /** The status and the text that `who` gets for `lines` sent to `spot`. */
+  async run(spot: string, who: Person, ...lines: string[]): Promise<[number, string]> {
+    const signed = request('POST', `/spots/${spot}`, `${lines.join('\n')}\n`, who)
+    const answer = await this.runtime?.dispatchFetch(signed.url, { method: 'POST', headers: Object.fromEntries(signed.headers), body: await signed.text() })
+    return [answer?.status ?? 0, (await answer?.text()) ?? '']
+  }
+
+  async stop(): Promise<void> {
+    await this.runtime?.dispose()
+    rmSync(this.temp, { recursive: true, force: true })
+  }
+}

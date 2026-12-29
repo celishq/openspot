@@ -1,0 +1,65 @@
+frame=
+class=gap-inner
+
+text=file
+value=Demo.mov
+
+text=size
+class=font-detail text-secondary
+value=1.2 GB
+
+box=options
+class=flex-row justify-between gap-inner
+
+field=quality
+type=choice
+parent=options
+value=high
+
+option=high
+parent=quality
+title=High quality
+
+option=low
+parent=quality
+title=Low quality
+
+field=format
+type=choice
+parent=options
+value=mp4
+
+option=mp4
+parent=format
+title=MP4
+
+number=status
+class=h-20
+variant=bar
+title=Converting
+value=62
+max=100
+unit=%
+
+text=left
+class=font-detail text-secondary
+value=1:12 left
+
+box=output
+class=relative grow
+
+field=log
+parent=output
+class=absolute inset-0
+variant=multiline
+value=frame= 4120 fps= 96\nframe= 4216 fps= 97
+readonly=true
+
+box=corner
+parent=output
+class=absolute inset-0 justify-end items-end p-2
+
+button=stop
+parent=corner
+class=rounded-full
+title=Stop

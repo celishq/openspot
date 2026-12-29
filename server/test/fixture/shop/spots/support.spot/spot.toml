@@ -1,0 +1,13 @@
+main = "support.js"
+title = "Support"
+icon = "lifepreserver"
+
+[bindings]
+payments = { spot = "stripe" }
+
+[actions.refund]
+title = "Refund"
+inputs.order = "text"
+inputs.amount = "number"
+
+[actions.approve-refund]

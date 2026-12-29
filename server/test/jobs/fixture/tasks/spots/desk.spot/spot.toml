@@ -1,0 +1,7 @@
+main = "desk.js"
+title = "Desk"
+
+[bindings]
+tasks = { spot = "tasks" }
+
+[actions.once]

@@ -1,0 +1,59 @@
+import { type Block, blocks, grouped, id, PART_WORDS, patched, word } from './blocks.ts'
+import { counted, countsDown } from './countdown.ts'
+import { type Menu, menuOf } from './menu.ts'
+import { type Tree, treeOf } from './tree.ts'
+
+/** The words of a block that a page draws, or that draw nothing. */
+const DRAWN = new Set([...PART_WORDS, 'frame', 'form', 'error', 'out', 'option', 'part', 'peek', 'end', 'call', 'link'])
+
+/** A frame that a page shows, read once: its parts, its menus, and what it asks of the page. */
+export class Frame {
+  readonly tree: Tree
+  /** The tree with the views that only the Mac app draws, each in its place, as a sheet lays them out. */
+  readonly laid: Tree
+  readonly menu: Menu
+  /** Whether a part of it counts down. */
+  readonly countsDown: boolean
+  private readonly text: string
+  private readonly read: Block[]
+
+  constructor(text: string) {
+    this.text = text
+    this.read = blocks(text)
+    const whole = patched(grouped(this.read))
+    const views = this.read.map(word).filter((kind) => !DRAWN.has(kind) && !kind.startsWith('out.'))
+    this.tree = treeOf(whole, [])
+    this.laid = views.length ? treeOf(whole, views) : this.tree
+    this.menu = menuOf(whole, this.tree)
+    this.countsDown = countsDown(this.read)
+  }
+
+  /** Whether it's a form, which a person fills in and saves. */
+  get isForm(): boolean {
+    return this.tree.root?.fields[0].key === 'form'
+  }
+
+  /** Whether it has a search field, which the page draws as its own. */
+  get searches(): boolean {
+    return this.holds('variant', 'search')
+  }
+
+  /** Whether a button or a press of it runs `action`. */
+  offers(action: string): boolean {
+    return this.holds('action', action) || this.holds('button', action)
+  }
+
+  /** The row or the part `name`, if it has one. */
+  find(name: string): Block | undefined {
+    return this.tree.rows.find(({ block }) => id(block) === name)?.block ?? this.tree.nodes.get(name)?.block
+  }
+
+  /** The frame as it stands at `now`, in milliseconds, with the time left in each part that counts down. */
+  at(now: number): Frame {
+    return this.countsDown ? new Frame(counted(this.text, now)) : this
+  }
+
+  private holds(key: string, value: string): boolean {
+    return this.read.some(({ fields }) => fields.some((field) => field.key === key && field.value === value))
+  }
+}

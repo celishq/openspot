@@ -21,6 +21,16 @@ final class DocReferenceTests: XCTestCase {
         }
     }
 
+    func testNoPublishedPageLinksToADraft() throws {
+        let drafts = Set(try RepoDoc.drafts().map(\.path))
+        for doc in try RepoDoc.all() where !doc.isDraft {
+            for link in RepoDoc.matches(#"\]\(([^)#\s]+\.md)"#, in: doc.prose).map({ $0[1] }) where !link.contains("://") {
+                let path = doc.folder.appendingPathComponent(link).standardizedFileURL.path.replacingOccurrences(of: repo.standardizedFileURL.path + "/", with: "")
+                XCTAssertFalse(drafts.contains(path), "\(doc.path) links to the draft \(path)")
+            }
+        }
+    }
+
     func testEachProtocolCitationNamesAHeadingOfTheProtocol() throws {
         let headings = Set(try ([RepoDoc("SPOTS.md")] + RepoDoc.pages()).flatMap(\.headings))
         let kinds: Set<String> = ["swift", "sh", "js", "md", "py", "toml", "yml"]
