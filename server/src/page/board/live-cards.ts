@@ -39,6 +39,8 @@ export class LiveCards {
     const isNewest = asks[id].next()
     const face = await this.remote.drawn(id, 'show', { 'openspot.event': 'openspot.panel.open' })
     if (this.asks !== asks || !isNewest()) return
+    const was = this.faces[id]
+    if (was && was.error === face.error && (face.frame ? face.frame.equals(was.frame) : !was.frame)) return
     this.faces[id] = face
     this.draw()
   }

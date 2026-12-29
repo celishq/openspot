@@ -9,7 +9,7 @@ import { SpotJobs } from './jobs/spot-jobs.ts'
 import { SpotServer } from './spot-server.ts'
 import type { Served } from './spots/spot.ts'
 import { SEARCH } from './spots/spot-toml.ts'
-import { pageAt } from './page/files.ts'
+import { pageFor } from './page/files.ts'
 
 const BODY_LIMIT = 65_536
 
@@ -28,7 +28,7 @@ const authorizing = (host: string) => `\n[uses.network]\n${JSON.stringify(host)}
 export function server(config: Config, served: Record<string, Served>) {
   async function answer(request: Request, env: Env, wait: (work: Promise<unknown>) => void): Promise<Response> {
     const { pathname } = new URL(request.url)
-    const page = request.method === 'GET' ? pageAt(pathname) : undefined
+    const page = pageFor(request)
     if (page) return page
     const [, area, ...parts] = pathname.split('/')
     if (area === 'channels') return channels(request, env, parts.filter(Boolean))

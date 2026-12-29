@@ -32,9 +32,11 @@ export class Page implements Surroundings {
   readonly toasts = new Toasts((toast) => this.draw({ toast }))
   readonly remote = new RemoteSpots(location.origin)
   readonly kept = new KeptSheets()
-  readonly board = new Board(this.remote, () => this.draw())
-  readonly find = new Search(this.remote, this.board, () => this.draw())
+  readonly board = new Board(this.remote, () => this.draw(), () => this.drawSoon())
+  readonly find = new Search(this.remote, this.board, () => this.draw(), () => this.drawSoon())
   private readonly acts: Acts
+  /** Whether something waits to be drawn. */
+  private isDue = false
   spot?: OpenSpot
   readonly state: State = { host: location.host, screen: 'loading', query: '', isShowingKeys: false, isShutting: false, isPhone: false, isBusy: false, name: localStorage.getItem(NAME) ?? '', now: Date.now() }
 
@@ -75,6 +77,7 @@ export class Page implements Surroundings {
 
   draw(change: Partial<State> = {}): void {
     const { spot } = this
+    this.isDue = false
     Object.assign(this.state, change, { board: this.board.state(this.state.now), query: this.find.query, results: this.find.results(this.state.now), spot: spot?.state, isPhone: innerWidth <= PHONE })
     this.root.classList.toggle('w-phone', this.state.isPhone)
     const next = document.createElement('div')
@@ -84,6 +87,13 @@ export class Page implements Surroundings {
     this.motion.around(() => patch(this.root, next))
     this.focus()
     document.title = spot ? `${spot.title} · ${this.state.host}` : this.state.host
+  }
+
+  /** Draws once for all that asks for it before the next frame of the screen. */
+  private drawSoon(): void {
+    if (this.isDue) return
+    this.isDue = true
+    requestAnimationFrame(() => this.isDue && this.draw())
   }
 
   async load(): Promise<void> {
