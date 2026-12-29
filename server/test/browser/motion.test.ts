@@ -23,6 +23,30 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
   let browser: Browser
   let page: Page
   const boxOf = async (at: string) => (await page.locator(at).boundingBox()) as Box
+  /** Notes how far the corner of the sheet is from that of the card's face over it, in every frame that shows both. */
+  const apart = () => page.evaluate(() => {
+    const { document, requestAnimationFrame, window } = globalThis as unknown as { document: { querySelector: (at: string) => { getBoundingClientRect: () => Box } | null }; requestAnimationFrame: (run: () => void) => void; window: { gaps: number[] } }
+    window.gaps = []
+    const look = () => {
+      const [sheet, face] = ['.w-sheet', '.w-ghost'].map((at) => document.querySelector(at)?.getBoundingClientRect())
+      if (sheet && face) window.gaps.push(Math.max(Math.abs(sheet.x - face.x), Math.abs(sheet.y - face.y)))
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  /** Notes the most that the words of the sheet and the face of its card show at once, in every frame. */
+  const doubled = () => page.evaluate(() => {
+    const { document, getComputedStyle, requestAnimationFrame, window } = globalThis as unknown as { document: { querySelector: (at: string) => object | null }; getComputedStyle: (part: object) => { opacity: string }; requestAnimationFrame: (run: () => void) => void; window: { both: number } }
+    window.both = 0
+    const look = () => {
+      const [words, face] = ['.w-sheet .w-head .f-words', '.w-ghost .f-card'].map((at) => document.querySelector(at))
+      if (words && face) window.both = Math.max(window.both, Math.min(Number(getComputedStyle(words).opacity), Number(getComputedStyle(face).opacity)))
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  const gaps = () => page.evaluate(() => (globalThis as unknown as { gaps: number[] }).gaps)
+
   /** Notes the box of what is `at` the selector in every frame until `stop`. */
   const record = (at: string) => page.evaluate((selector) => {
     const { document, requestAnimationFrame, window } = globalThis as unknown as { document: { querySelector: (at: string) => { getBoundingClientRect: () => Box } | null }; requestAnimationFrame: (run: () => void) => void; window: { seen: Seen } }
@@ -76,6 +100,24 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     const closed = await stop()
     for (const side of ['x', 'y', 'width', 'height'] as const) expect([side, isOneWay(closed.map((box) => box[side]))]).toEqual([side, true])
     expect(await page.locator('.w-ghost').count()).toBe(0)
+  })
+
+  it.each(['a', 'c', 'e'])('keeps the sheet and the face of its card %s on one corner, and lands on the card', async (id) => {
+    const card = await boxOf(`[data-card="${id}"]`)
+    await apart()
+    await doubled()
+    await page.locator(`[data-card="${id}"] .w-face`).click()
+    await page.locator('.w-sheet').getByText('Row 5').waitFor()
+    await pause(400)
+    await record('.w-sheet')
+    await page.keyboard.press('Escape')
+    await page.locator('.w-sheet').waitFor({ state: 'detached' })
+    const all = await gaps()
+    expect(all.length).toBeGreaterThan(4)
+    expect(Math.max(...all)).toBeLessThan(1.5)
+    expect(await page.evaluate(() => (globalThis as unknown as { both: number }).both)).toBeLessThan(0.1)
+    const last = (await stop()).at(-1) as Box
+    for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(last[side] - card[side])).toBeLessThan(6)
   })
 
   it('opens a list that came late in one way, with what it holds at its own size', async () => {

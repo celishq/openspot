@@ -41,8 +41,8 @@ export interface State {
 
 /** The bar over the board: whose server it is, and the search of every spot, and the presses for the board and for the person. */
 function bar({ host, npub, board: shown, query }: State): string {
-  const press = (act: string, label: string) => `<button type="button" class="f-chip-button" data-act="${act}">${label}</button>`
-  return `<header class="w-bar"><b class="f-truncate">${escaped(host)}</b><input type="search" class="f-field w-text w-find" data-find aria-label="Search every spot" placeholder="Search" value="${escaped(query)}" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="w-tools">${shown?.isEditing ? '' : press('edit', 'Edit')}${npub ? press('sign-out', 'Sign out') : press('door', 'Sign in')}</span></header>`
+  const press = (act: string, label: string, name: string) => `<button type="button" class="f-surface w-square" data-act="${act}" aria-label="${label}" title="${label}">${icon(name)}</button>`
+  return `<header class="w-bar"><b class="f-truncate">${escaped(host)}</b><label class="f-surface w-seek"><span class="w-seek-icon">${icon('magnifyingglass')}</span><input type="search" class="w-find" data-find aria-label="Search every spot" placeholder="Search spots" value="${escaped(query)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label><span class="w-tools">${shown?.isEditing ? '' : press('edit', 'Edit', 'pencil')}${npub ? press('sign-out', 'Sign out', 'rectangle.portrait.and.arrow.right') : press('door', 'Sign in', 'person')}</span></header>`
 }
 
 /** The board under its bar, the list that edits it, and the open spot over both. */

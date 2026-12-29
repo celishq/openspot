@@ -7,9 +7,8 @@ const TURNS = [0, 6, -4.8, 3, -1.5, 0]
 /** How far a sheet comes from at the side when it is pushed, in points. */
 const PUSH = 24
 
-/** The part of the way in which a card's face leaves, the point at which the sheet's own words begin, and how soon they are clear. */
+/** The part of the way in which a card's face leaves, after which the sheet's own words come, so the two never show at once, and how soon those are clear. */
 const CARD_SHARE = 0.5
-const CONTENT_START = 0.2
 const CONTENT_SOFTNESS = 4
 const STEPS = 12
 
@@ -20,6 +19,9 @@ type Box = { x: number; y: number; width: number; height: number }
 
 /** A part in motion: its animations, and the place it goes to, as a box and as the page lays it out, so a drawing that leaves that place alone lets it go on. */
 type Run = { all: Animation[]; to: Box; laid: string; isLeaving: boolean }
+
+/** A card that becomes a sheet, or that a sheet goes back into, and the place of the card. */
+type Morph = { card: Element; from: Box; isOpening: boolean }
 
 /** A run that was stopped, and when each of its animations began. */
 type Resting = Run & { began: { start: Animation['startTime']; time: Animation['currentTime'] }[] }
@@ -43,7 +45,7 @@ const ease = (share: number) => {
   return at * at * (3 - 2 * at)
 }
 const faceOpacity = (progress: number) => 1 - ease(progress / CARD_SHARE)
-const wordsOpacity = (progress: number) => 1 - (1 - ease((progress - CONTENT_START) / (1 - CONTENT_START))) ** (1 / CONTENT_SOFTNESS)
+const wordsOpacity = (progress: number) => 1 - (1 - ease((progress - CARD_SHARE) / (1 - CARD_SHARE))) ** (1 / CONTENT_SOFTNESS)
 const faded = (opacity: (progress: number) => number): Keyframe[] => Array.from({ length: STEPS + 1 }, (_, at) => ({ opacity: opacity(at / STEPS) }))
 
 /** Plays `frames` on `part`, held at both ends until it is over, or until its owner stops it when `isOwned`: WebKit shows the first frame once more when the end is not held. */
@@ -109,7 +111,7 @@ export class Motion {
     }
     this.rest()
     const [from, to] = [boxOf(card), boxOf(sheet)]
-    this.start(sheet, [this.frame(sheet, from, to, card), this.frame(sheet, to, to)], TIMES.grow, to, faded(wordsOpacity))
+    this.start(sheet, [this.frame(sheet, from, to, card), this.frame(sheet, to, to)], TIMES.grow, to, { card, from, isOpening: true })
     this.face(card, from, [{ x: 0, y: 0 }, { x: to.x - from.x, y: to.y - from.y }], TIMES.grow, faded(faceOpacity))
   }
 
@@ -123,7 +125,7 @@ export class Motion {
     const natural = boxOf(sheet)
     if (card) {
       const to = boxOf(card)
-      this.start(sheet, [this.frame(sheet, seen, natural), this.frame(sheet, to, natural, card)], time, natural, [{ opacity: 1 }, { opacity: 0 }], true)
+      this.start(sheet, [this.frame(sheet, seen, natural), this.frame(sheet, to, natural, card)], time, natural, { card, from: to, isOpening: false })
       this.face(card, to, [{ x: seen.x - to.x, y: seen.y - to.y }, { x: 0, y: 0 }], time, faded((progress) => faceOpacity(1 - progress)))
     } else this.runs.set(sheet, { all: [play(sheet, [{ opacity: 1 }, { opacity: 0 }], time, true)], to: natural, laid: '', isLeaving: true })
     await new Promise((resolve) => setTimeout(resolve, time.duration))
@@ -141,21 +143,42 @@ export class Motion {
     this.keep(part, [play(part, [{ transform: `translate(${(from.x - to.x) / scale}px, ${(from.y - to.y) / scale}px)` }, { transform: 'none' }], TIMES.move, true)], to)
   }
 
-  /** The sheet `part` as it looks at `box` when it lies at `to`, with the corner of `card` when it has that one's shape. */
+  /** The sheet `part` as it looks at `box` when it lies at `to`, in a margin that keeps its room as wide, so the page does not centre it anew, and with the corner of `card` when it has that one's shape. */
   private frame(part: Element, box: Box, to: Box, card?: Element): Keyframe {
     const shape = card?.querySelector<HTMLElement>('.f-card')
     const radius = shape ? parseFloat(getComputedStyle(shape).borderRadius) * (box.width / shape.offsetWidth) : parseFloat(getComputedStyle(part).borderRadius)
-    return { transform: `translate(${box.x - to.x}px, ${box.y - to.y}px)`, width: `${box.width}px`, height: `${box.height}px`, borderRadius: `${radius}px` }
+    return { transform: `translate(${box.x - to.x}px, ${box.y - to.y}px)`, width: `${box.width}px`, height: `${box.height}px`, marginRight: `${to.width - box.width}px`, borderRadius: `${radius}px` }
   }
 
   /** Moves a sheet by `frames`. What it holds keeps its own size, so it is laid out once and only the edge of the glass passes over it. */
-  private start(sheet: HTMLElement, frames: Keyframe[], time: Timing, to: Box, words?: Keyframe[], isLeaving = false): void {
-    const inside = [...sheet.children].flatMap((child) => {
+  private start(sheet: HTMLElement, frames: Keyframe[], time: Timing, to: Box, morph?: Morph): void {
+    const inside = [...sheet.children].map((child) => {
       const { offsetWidth, offsetHeight } = child as HTMLElement
       const size = { width: `${offsetWidth}px`, height: `${offsetHeight}px`, flexShrink: 0, flexGrow: 0 }
-      return [play(child, [size, size], time, true), ...(words && !child.matches('.w-head') ? [play(child, words, time, true)] : [])]
+      return play(child, [size, size], time, true)
     })
-    this.keep(sheet, [play(sheet, frames, time, true), ...inside], to, isLeaving)
+    this.keep(sheet, [play(sheet, frames, time, true), ...inside, ...(morph ? this.cross(sheet, time, to, morph) : [])], to, morph?.isOpening === false)
+  }
+
+  /** Fades what the sheet holds while the face of its card gives way to it. A glyph that both have stays, and a button shows once the glass reaches it. */
+  private cross(sheet: HTMLElement, time: Timing, to: Box, { card, from, isOpening }: Morph): Animation[] {
+    const fade = (part: Element, opacity: (progress: number) => number) => play(part, faded((share) => opacity(isOpening ? share : 1 - share)), time, true)
+    const reached = (part: Element) => {
+      const { x, width } = boxOf(part)
+      return (progress: number) => Math.min(Math.max((from.width + (to.width - from.width) * progress - (x - to.x + width / 2)) / (width / 2), 0), 1)
+    }
+    const [head, ...rest] = sheet.children
+    const [lead, ...others] = head.children
+    const hasGlyph = card.querySelector('.f-undrawn > :is(.f-glyph, .w-glyph)') !== null
+    const accent = getComputedStyle(sheet).getPropertyValue('--f-accent')
+    const isRinged = card.matches('.w-chosen') && matchMedia('(hover: hover)').matches
+    const ring = [{ outlineColor: accent }, { outlineColor: 'transparent', offset: CARD_SHARE }, { outlineColor: 'transparent' }]
+    return [
+      ...(hasGlyph ? [] : [fade(lead, wordsOpacity)]),
+      ...others.map((part) => fade(part, part.matches('button') ? reached(part) : wordsOpacity)),
+      ...rest.map((part) => fade(part, wordsOpacity)),
+      ...(isRinged ? [play(sheet, isOpening ? ring : [{ outlineColor: 'transparent' }, { outlineColor: 'transparent', offset: 1 - CARD_SHARE }, { outlineColor: accent }], time, true)] : []),
+    ]
   }
 
   /** Shows the face of `card` over the sheet while one becomes the other. */

@@ -53,7 +53,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
   })
 
   it('keeps its field beside the name of the server and the buttons', async () => {
-    const boxes = await Promise.all(['.w-bar b', '.w-find', '.w-bar [data-act="edit"]'].map((at) => page.locator(at).boundingBox()))
+    const boxes = await Promise.all(['.w-bar b', '.w-seek', '.w-bar [data-act="edit"]'].map((at) => page.locator(at).boundingBox()))
     const [name, field, button] = boxes.map((box) => box ?? { x: 0, y: 0, width: 0, height: 0 })
     expect([name.width > 0, field.x >= name.x + name.width, button.x >= field.x + field.width, button.x + button.width <= 1280]).toEqual([true, true, true, true])
   })

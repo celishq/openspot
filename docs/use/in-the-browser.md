@@ -59,7 +59,7 @@ A search asks only the spots that you can use. The server's log says that you se
 
 ## Arrange your board
 
-The board shows every spot that you can use. Choose Edit to change how you see it:
+The board shows every spot that you can use. Choose Edit, the pencil at the top, to change how you see it:
 
 - Drag a card to move it. On a phone, rest a finger on it first.
 - Drag the corner of a card to change its size.
