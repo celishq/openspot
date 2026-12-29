@@ -452,6 +452,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
 
   it('slides a dropped card from where it was let go straight to its place', async () => {
     await page.getByRole('button', { name: 'Edit' }).click()
+    await pause(500)
     const from = await boxOf('[data-card="a"]')
     const middle = { x: from.x + from.width / 2, y: from.y + from.height / 2 }
     await page.mouse.move(middle.x, middle.y)

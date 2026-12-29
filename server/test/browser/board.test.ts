@@ -163,6 +163,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
 
   it('moves and resizes a card in Edit, keeps that for the next visit, and takes it back', async () => {
     await page.getByRole('button', { name: 'Edit' }).click()
+    await rest()
     const start = await cells()
     const { width } = await boxOf('d')
     const step = (width / 139) * 75
@@ -216,6 +217,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
 
   it('puts a held card back on Escape, and moves the chosen one with Shift and an arrow', async () => {
     await page.getByRole('button', { name: 'Edit' }).click()
+    await rest()
     const start = await cells()
     await drag(await middle('d'), 75, 76)
     await page.keyboard.press('Escape')
