@@ -237,24 +237,28 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     expect(curves.filter((curve) => curve.startsWith('linear('))).toEqual([])
   })
 
-  /** Presses `key` part of the way through a motion of the sheet, and gives how far what is seen of `from` before it is from what is seen of `to` right after, less what it may go in the time between, which WebKit's clock counts. */
-  const pressMidway = (key: string, from: string, to: string) => page.evaluate(async ([name, before, after]) => {
+  /** Presses `key` once a motion of the sheet is `least` of the way, and gives how far what is seen of `from` before it is from what is seen of `to` right after, less what it may go in the time between, which WebKit's clock counts. */
+  const pressMidway = (key: string, from: string, to: string, least = 0.5) => page.evaluate(async ([name, before, after, share]) => {
     type Motion = { effect: { target: { closest: (at: string) => unknown }; getComputedTiming: () => { progress: number | null } } }
     const { document, dispatchEvent, KeyboardEvent, requestAnimationFrame, window } = globalThis as unknown as { document: { getAnimations: () => Motion[] }; dispatchEvent: (event: object) => void; KeyboardEvent: new (type: string, init: object) => object; requestAnimationFrame: (run: () => void) => void; window: { glass: (at: string) => Box | undefined } }
     const progress = () => document.getAnimations().find(({ effect }) => effect.target.closest('.w-glass'))?.effect.getComputedTiming().progress ?? 0
-    while (progress() < 0.05 || progress() > 0.95 || !window.glass(before)) await new Promise<void>((resolve) => requestAnimationFrame(resolve))
+    const asked = performance.now()
+    while (progress() < share || progress() > 0.98 || !window.glass(before)) {
+      if (performance.now() - asked > 8000) throw new Error(`No motion to press ${name} into.`)
+      await new Promise<void>((resolve) => requestAnimationFrame(resolve))
+    }
     const start = performance.now()
     const seen = window.glass(before) as Box
     dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
     const now = window.glass(after) as Box
     const PER_MS = 4
     return Math.max(...(['x', 'y', 'width', 'height'] as const).map((side) => Math.abs(now[side] - seen[side]))) - PER_MS * (performance.now() - start)
-  }, [key, from, to] as const)
+  }, [key, from, to, least] as const)
   /** Makes the motions of the page slow enough to be pressed into on any computer. */
   const slow = () => page.evaluate(() => {
     const { Element } = globalThis as unknown as { Element: { prototype: { animate: (steps: object, time: { duration: number }) => object } } }
     const own = Element.prototype.animate
-    Element.prototype.animate = function (steps, time) { return own.call(this, steps, { ...time, duration: time.duration * 6 }) }
+    Element.prototype.animate = function (steps, time) { return own.call(this, steps, { ...time, duration: time.duration * 12 }) }
   })
 
   it('turns a sheet round where it is when a person presses Esc or Return on its way', async () => {
@@ -262,13 +266,13 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.locator('[data-card="a"].w-chosen').waitFor()
     await page.keyboard.press('Enter')
     expect(await pressMidway('Escape', '.w-sheet', '.w-sheet')).toBeLessThan(2)
-    expect(await pressMidway('Enter', '.w-sheet', '.w-sheet')).toBeLessThan(2)
+    expect(await pressMidway('Enter', '.w-sheet', '.w-sheet', 0.02)).toBeLessThan(2)
     await page.locator('.w-ghost').waitFor({ state: 'detached' })
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
     expect(await page.locator('.w-over[inert], .w-has-spot .w-behind:not([inert])').count()).toBe(0)
     await page.keyboard.press('Escape')
     expect(await pressMidway('Enter', '.w-sheet', '.w-sheet')).toBeLessThan(2)
-    expect(await pressMidway('Escape', '.w-sheet', '.w-sheet')).toBeLessThan(2)
+    expect(await pressMidway('Escape', '.w-sheet', '.w-sheet', 0.02)).toBeLessThan(2)
     await page.locator('.w-sheet').waitFor({ state: 'detached' })
     expect(await page.locator('.w-ghost, .w-out').count()).toBe(0)
   })
