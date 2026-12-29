@@ -27,12 +27,13 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a page tha
   let page: Page
   let count: number
   let takes: number
+  let carries: boolean
   const served = {
     a: spot('Alpha', {
       show: async ({ 'openspot.route': route }) => {
         const now = count
         await pause(takes)
-        return `frame=\ndetail=${now} kept\n\nitem=one\ntitle=${route ? `Inside ${now}` : `Count ${now}`}\naction=${route ? 'add' : 'route push one'}\n\nitem=add\ntitle=Add\naction=add\n`
+        return `frame=\ndetail=${now} kept\n${carries && !route ? 'sheet=frame=one\\n\\nitem=one\\ntitle=Carried\\n\\nitem=add\\ntitle=Add\\naction=add\n' : ''}\nitem=one\ntitle=${route ? `Inside ${now}` : `Count ${now}`}\naction=${route ? 'add' : 'route push one'}\n\nitem=add\ntitle=Add\naction=add\n`
       },
       add: async () => {
         await pause(takes)
@@ -47,7 +48,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a page tha
     browser = await engine.launch()
   })
   beforeEach(async () => {
-    ;[count, takes] = [1, 0]
+    ;[count, takes, carries] = [1, 0, false]
     await page?.close()
     page = await browser.newPage()
     page.setDefaultTimeout(5000)
@@ -100,6 +101,17 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a page tha
     await page.getByText('Count 2').click()
     await page.getByText('Inside 2').waitFor()
     expect((await seen(page)).join()).not.toContain('Inside 1')
+  })
+
+  it('opens a sheet that an answer carried at once, then on what is new', async () => {
+    carries = true
+    await page.locator('.w-face').click()
+    await page.getByText('Count 1').waitFor()
+    takes = 400
+    await watch(page, '.w-sheet .w-body')
+    await page.getByText('Count 1').click()
+    await page.getByText('Inside 1').waitFor()
+    expect((await seen(page)).slice(1)).toEqual(['CarriedAdd', 'Inside 1Add'])
   })
 
   it('says that it works only when that takes long', async () => {
