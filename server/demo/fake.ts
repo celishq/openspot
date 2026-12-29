@@ -2,14 +2,16 @@ import { errorOf, fieldsOf, frameOf } from '../src/frame/lines.ts'
 import { FRAME, FRAME_STEPS, STATES, type Step } from './states.ts'
 import { TEAM } from './team.ts'
 
+const search = new URLSearchParams(location.search)
+
 /** How long the made-up server takes, in milliseconds, and how long a step may wait for what it presses. */
-const TAKES = 120
+const TAKES = search.get('server') === 'slow' ? 1500 : 60
 const PATIENCE = 5000
 
 /** The least time that a message waits before it leaves; one that a step brings up stays. */
 const LEAVES = 4000
 
-const name = new URLSearchParams(location.search).get('state') ?? 'sign-in'
+const name = search.get('state') ?? 'sign-in'
 const isFrame = name.startsWith(FRAME)
 const real = window.fetch.bind(window)
 const later = window.setTimeout.bind(window)

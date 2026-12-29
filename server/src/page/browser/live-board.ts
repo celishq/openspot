@@ -47,6 +47,8 @@ export class LiveBoard {
   private held?: Held
   private laid: Placement[] = []
   private askedAt = 0
+  /** How many times each spot was asked for its card, so a late answer never takes the place of a newer one. */
+  private asks: Record<string, number> = {}
   private readonly remote: RemoteSpots
   private readonly draw: () => void
 
@@ -98,8 +100,10 @@ export class LiveBoard {
   /** Asks the spot `id` for its card, which keeps what it says until the answer. */
   async ask(id: string): Promise<void> {
     const { spots } = this
+    const ask = (this.asks[id] ?? 0) + 1
+    this.asks[id] = ask
     const answer = await this.remote.call(id, 'show', { 'openspot.event': 'openspot.panel.open' })
-    if (this.spots !== spots) return
+    if (this.spots !== spots || this.asks[id] !== ask) return
     this.faces[id] = answer.kind === 'error' ? { error: answer.text } : { frame: answer.kind === 'nothing' ? undefined : new Frame(answer.text) }
     this.draw()
   }

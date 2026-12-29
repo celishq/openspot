@@ -74,7 +74,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
     await expect.poll(() => stock).toBe(before - 1)
     await page.keyboard.press('Escape')
     await card('b').getByText(`${before - 1} left`).waitFor()
-    expect(await page.locator('[data-card="b"] :focus').count()).toBe(1)
+    await page.locator('[data-card="b"] :focus').waitFor()
     await page.keyboard.press('ArrowLeft')
     await page.keyboard.press('Enter')
     await page.getByRole('heading', { name: 'Alpha' }).waitFor()

@@ -68,3 +68,8 @@ export async function grow(sheet: Element | null, card: Element | null, isBack =
   const whole = { opacity: 1, transformOrigin: '0 0', transform: 'none' }
   await sheet.animate(isBack ? [whole, small] : [small, whole], { duration: isBack ? SHRINK : GROW, easing: CURVE, fill: isBack ? 'forwards' : 'none' }).finished.catch(() => undefined)
 }
+
+/** Opens a sheet that waited, from its `height` with nothing on it to the one it has now. */
+export function unfold(sheet: HTMLElement, height: number): void {
+  if (!isStill() && sheet.offsetHeight !== height) sheet.animate([{ height: `${height}px`, overflow: 'hidden' }, { height: `${sheet.offsetHeight}px`, overflow: 'hidden' }], { duration: MOVE, easing: CURVE })
+}

@@ -9,7 +9,8 @@ import type { Inputs, RemoteSpots } from '../remote-spots.ts'
 import type { Sheet, State } from '../view.ts'
 import type { Fields } from './fields.ts'
 import { messageOf } from './message.ts'
-import { shake, slide } from './motion.ts'
+import type { KeptSheets } from './kept-sheets.ts'
+import { shake, slide, unfold } from './motion.ts'
 import { entriesOf, inputsOf, itemInputs, type Press } from './press.ts'
 import { Stack } from './stack.ts'
 import type { Toasts } from './toasts.ts'
@@ -17,6 +18,9 @@ import type { Toasts } from './toasts.ts'
 /** How old a sheet is when it's asked for again, in milliseconds, and how many rows it shows before it can be searched. */
 const STALE = 5000
 const LONG_LIST = 7
+
+/** How long a press waits for the sheet it opens before that shows with nothing on it, in milliseconds. */
+const SOON = 150
 
 const TEXT_EVENT = 'openspot.sheet.text'
 const EMPTY = new Frame('')
@@ -27,10 +31,18 @@ export interface Surroundings {
   readonly fields: Fields
   readonly toasts: Toasts
   readonly remote: RemoteSpots
+  readonly kept: KeptSheets
   /** Whether something runs, so no press starts another. */
   readonly isBusy: boolean
   draw: (change?: Partial<State>) => void
+  /** Brings the first sheet of the open spot out of its card. */
+  grows: () => void
+  /** Hears that an action of the spot `id` was done. */
+  acted: (id: string) => void
 }
+
+/** Waits for `work`, but no longer than `ms` milliseconds. */
+const soon = (work: Promise<unknown>, ms: number) => Promise.race([work, new Promise((resolve) => setTimeout(resolve, ms))])
 
 /** The spot that a person has open: its sheets, and what each press on them does. */
 export class OpenSpot {
@@ -40,7 +52,10 @@ export class OpenSpot {
   private readonly page: Surroundings
   private readonly stack = new Stack()
   private toml?: SpotToml
+  private reading?: Promise<void>
   private shownAt = 0
+  /** Counts the moves of the person from sheet to sheet, so one that they left behind never shows. */
+  private moves = 0
 
   constructor(page: Surroundings, { id, title, icon }: Spot) {
     this.page = page
@@ -51,20 +66,20 @@ export class OpenSpot {
 
   /** Reads what the spot says of itself, and shows its first sheet. */
   async open(): Promise<void> {
-    const sheet = this.push({ route: '' })
-    try {
-      const toml = new SpotToml(await this.page.remote.toml(this.id))
-      if (this.sheet !== sheet) return
-      this.toml = toml
-      await this.show()
-    } catch (error) {
-      sheet.error = messageOf(error)
-      this.page.draw()
-    }
+    this.toml = this.page.kept.tomls.get(this.id)
+    this.reading = this.read()
+    this.reading.catch(() => undefined)
+    await this.go(this.stack.make({ route: '' }))
+  }
+
+  private async read(): Promise<void> {
+    this.toml = new SpotToml(await this.page.remote.toml(this.id))
+    this.page.kept.tomls.set(this.id, this.toml)
   }
 
   /** Leaves the spot, so nothing that still runs shows on it. */
   close(): void {
+    this.moves++
     this.stack.clear()
   }
 
@@ -95,32 +110,54 @@ export class OpenSpot {
     return this.stack.shown
   }
 
-  private push(given: Partial<Sheet> & { route: string }, replaces = false): Sheet {
-    const sheet = this.stack.push(given, replaces)
+  /** Shows `sheet` as it last was, or once its answer is there; one that takes longer shows with nothing on it first. */
+  private async go(sheet: Sheet, replaces = false): Promise<void> {
+    const move = ++this.moves
+    sheet.frame = this.page.kept.of(this.id, sheet)
+    const work = this.show(sheet)
+    if (!sheet.frame) await soon(work, SOON)
+    if (move !== this.moves) return
+    this.push(sheet, replaces)
+    await work
+  }
+
+  private push(sheet: Sheet, replaces = false): void {
+    this.stack.push(sheet, replaces)
     this.page.draw({ menu: undefined })
     if (this.stack.sheets.length > 1) slide(this.page.root.querySelector('.w-sheet'), false)
-    return sheet
+    else this.page.grows()
   }
 
   private pop(toRoot = false): void {
+    this.moves++
     if (!this.stack.pop(toRoot)) return
     this.page.draw({ menu: undefined })
     slide(this.page.root.querySelector('.w-sheet'), true)
   }
 
-  /** Draws the shown sheet again from what `show` says now. */
-  private async show(): Promise<void> {
-    const { sheet, toml } = this
-    if (!sheet || !toml) return
-    const answer = await this.page.remote.call(this.id, 'show', { 'openspot.event': 'openspot.sheet.open', 'openspot.route': sheet.route, ...(sheet.query ? { 'openspot.query': sheet.query } : {}) })
+  /** Draws `sheet` again from what `show` says now. */
+  private async show(sheet = this.sheet): Promise<void> {
+    if (!sheet) return
+    const ask = ++sheet.asks
+    const [answer, fault] = await Promise.all([
+      this.page.remote.call(this.id, 'show', { 'openspot.event': 'openspot.sheet.open', 'openspot.route': sheet.route, ...(sheet.query ? { 'openspot.query': sheet.query } : {}) }),
+      this.toml ? undefined : this.reading?.then(() => undefined, messageOf),
+    ])
+    if (ask !== sheet.asks) return
     this.shownAt = Date.now()
+    const waited = sheet.frame ? undefined : this.page.root.querySelector<HTMLElement>(`[data-key="sheet:${sheet.id}"]`)
+    const height = waited?.offsetHeight
     sheet.error = undefined
-    if (answer.kind === 'error') {
-      if (sheet.frame !== undefined) this.page.toasts.show({ words: answer.text, isBad: true, link: answer.link })
-      else sheet.error = answer.text
-    } else if (answer.kind === 'nothing') sheet.frame = !sheet.route && titled(toml).length ? actionsSheet(toml) : new Frame('frame=\n')
+    if (fault) sheet.error = fault
+    else if (answer.kind === 'error') {
+      if (sheet.frame === undefined) sheet.error = answer.text
+      else if (sheet === this.sheet) this.page.toasts.show({ words: answer.text, isBad: true, link: answer.link })
+    } else if (answer.kind === 'nothing') sheet.frame = !sheet.route && this.toml && titled(this.toml).length ? actionsSheet(this.toml) : new Frame('frame=\n')
     else sheet.frame = new Frame(answer.text)
+    if (answer.kind !== 'error') this.page.kept.keep(this.id, sheet)
+    if (sheet !== this.sheet) return
     this.page.draw()
+    if (waited && height) unfold(waited, height)
   }
 
   /** Runs each command of `press` in turn, until one fails or the person leaves the spot. */
@@ -134,8 +171,7 @@ export class OpenSpot {
       if (command.does === 'nothing') return this.page.toasts.show({ words: `${labelOf(block)} works only in the Mac app.`, isBad: true })
       if (command.does === 'back') this.pop(command.toRoot)
       else if (command.does === 'push') {
-        this.push({ route: command.route, title: command.title ?? labelOf(block), query: command.query ?? '' }, command.replaces)
-        await this.show()
+        await this.go(this.stack.make({ route: command.route, title: command.title ?? labelOf(block), query: command.query ?? '' }), command.replaces)
       } else if (!(await this.act(command.action, given, block, item))) return
     }
   }
@@ -147,12 +183,18 @@ export class OpenSpot {
     const declared = this.toml?.actions[action]
     const confirm = (block && value(block, 'confirm')) ?? declared?.confirm
     let isDone = false
-    this.page.draw({ isBusy: true, waits: (block && value(block, 'wait')) ?? undefined, menu: undefined })
+    const waits = (block && value(block, 'wait')) ?? 'Working…'
+    this.page.draw({ isBusy: true, waits: confirm ? undefined : waits, menu: undefined })
     try {
       if (confirm && !(await this.page.toasts.waits(confirm))) return false
+      if (confirm) this.page.draw({ waits })
       await this.page.remote.session?.confirm()
       const answer = await this.page.remote.call(this.id, action, { ...inputs, ...(from.route ? { 'openspot.route': from.route } : {}) })
       isDone = answer.kind !== 'error'
+      if (isDone) {
+        this.page.kept.forget()
+        this.page.acted(this.id)
+      }
       if (this.sheet !== from) return isDone
       return await this.take(answer, from, declared?.title ?? (block ? labelOf(block) : action), item)
     } catch (error) {
@@ -176,7 +218,7 @@ export class OpenSpot {
     }
     if (answer.kind === 'form') {
       if (isForm) Object.assign(from, { frame: new Frame(answer.text), typed: {}, error: undefined })
-      else this.push({ route: from.route, title, frame: new Frame(answer.text), item })
+      else this.push(this.stack.make({ route: from.route, title, frame: new Frame(answer.text), item }))
       this.page.draw()
       this.page.root.querySelector<HTMLElement>('.w-form [data-field]')?.focus()
       return true
@@ -184,7 +226,10 @@ export class OpenSpot {
     if (isForm) this.pop()
     if (answer.kind === 'frame') {
       const shown = this.sheet
-      if (shown) shown.frame = new Frame(answer.text)
+      if (shown) {
+        shown.asks++
+        shown.frame = new Frame(answer.text)
+      }
       this.page.draw()
     } else await this.show()
     if (isForm && answer.kind !== 'frame') this.page.toasts.show({ words: `${title}: done.` })

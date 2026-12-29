@@ -10,11 +10,14 @@ export class Stack {
     return this.sheets.at(-1)
   }
 
-  /** Puts a sheet over the others, or in place of the last when it `replaces` it. */
-  push(given: Partial<Sheet> & { route: string }, replaces = false): Sheet {
-    const sheet: Sheet = { id: ++Stack.count, query: '', typed: {}, ...given }
+  /** A new sheet, not on the stack yet. */
+  make(given: Partial<Sheet> & { route: string }): Sheet {
+    return { id: ++Stack.count, query: '', typed: {}, asks: 0, ...given }
+  }
+
+  /** Puts `sheet` over the others, or in place of the last when it `replaces` it. */
+  push(sheet: Sheet, replaces = false): void {
     this.sheets = [...(replaces ? this.sheets.slice(0, -1) : this.sheets), sheet]
-    return sheet
   }
 
   /** Takes the last sheet away, or every one over the first; whether there was one to take. */

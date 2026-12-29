@@ -5,6 +5,7 @@ import { Session } from '../session.ts'
 import { page, type State } from '../view.ts'
 import { Fields } from './fields.ts'
 import { Hand } from './hand.ts'
+import { KeptSheets } from './kept-sheets.ts'
 import { Keyboard } from './keyboard.ts'
 import { LiveBoard } from './live-board.ts'
 import { messageOf } from './message.ts'
@@ -27,6 +28,7 @@ class Page implements Surroundings {
   readonly fields: Fields
   readonly toasts = new Toasts((toast) => this.draw({ toast }))
   readonly remote = new RemoteSpots(location.origin)
+  readonly kept = new KeptSheets()
   private readonly board = new LiveBoard(this.remote, () => this.draw())
   private readonly hand: Hand
   private spot?: OpenSpot
@@ -86,6 +88,7 @@ class Page implements Surroundings {
       this.remote.session = await Session.open(passkeys, name)
       if (name !== undefined) localStorage.setItem(NAME, name)
       this.leave()
+      this.kept.clear()
       this.draw({ npub: npub(this.remote.session.key.pubkey), name: name ?? this.state.name })
       await this.load()
     } catch (error) {
@@ -101,9 +104,15 @@ class Page implements Surroundings {
     const spot = this.board.spots.find((each) => each.id === id)
     if (!spot) return
     this.spot = new OpenSpot(this, spot)
-    const opening = this.spot.open()
-    void grow(this.root.querySelector('.w-sheet'), this.cardOf(id))
-    await opening
+    await this.spot.open()
+  }
+
+  grows(): void {
+    if (this.spot) void grow(this.root.querySelector('.w-sheet'), this.cardOf(this.spot.id))
+  }
+
+  acted(id: string): void {
+    void this.board.ask(id)
   }
 
   private cardOf(id: string): HTMLElement | null {
