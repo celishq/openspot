@@ -1,4 +1,5 @@
 import { errorOf, fieldsOf, frameOf } from '../src/frame/lines.ts'
+import { MEMBER } from '../src/access/member-header.ts'
 import { FRAME, FRAME_STEPS, STATES, type Step } from './states.ts'
 import { TEAM } from './team.ts'
 
@@ -22,7 +23,7 @@ const credential = { rawId: secret, getClientExtensionResults: () => ({ prf: { e
 Object.defineProperty(navigator, 'credentials', { value: { get: async () => credential, create: async () => credential } })
 
 function listed(): string {
-  if (name === 'waiting') return ''
+  if (name === 'waiting' || name === 'no-role') return ''
   const team = Object.entries(TEAM).map(([item, { title, icon, detail, sizes, toml }]) => ({ item, title, icon, detail, 'data.sizes': sizes, 'data.searched': toml?.includes('search = true') || undefined }))
   return frameOf(isFrame ? [{ item: 'sample', title: name.slice(FRAME.length), icon: 'rectangle' }, ...team] : team)
 }
@@ -44,7 +45,7 @@ window.fetch = async (input, init) => {
   await pause(TAKES)
   const [, , id, file] = pathname.split('/')
   const isKnown = new Headers(init?.headers).has('authorization')
-  if (!id) return new Response(isKnown ? listed() : '')
+  if (!id) return new Response(isKnown ? listed() : '', { headers: isKnown && name !== 'waiting' && name !== 'stranger' ? { [MEMBER]: 'maria-silva' } : {} })
   if (name === 'loading') return new Promise(() => {})
   if (id === 'sample') return file ? new Response('title = "Sample"\n') : real(`/frame/${encodeURIComponent(name.slice(FRAME.length))}`)
   const { title, toml = '' } = TEAM[id]

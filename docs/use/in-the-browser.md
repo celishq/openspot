@@ -22,10 +22,19 @@ it, join again and send the new line.
 Open the address, choose Sign in with a passkey, and confirm. The page asks again when you change something
 more than 5 minutes later.
 
-To leave, choose Sign out, or close the tab.
+To leave, choose the button with your initial, then Sign out, or close the tab.
 
-If the page says that no spot is open to you yet, the person who runs the server hasn't added this passkey. Send them
-the line it shows.
+If the page shows a line to send, the server doesn't know this passkey. Choose Use another passkey if you have one, or send the
+line to the person who runs the server.
+
+## Check which key you use
+
+Each passkey makes one key, and the server knows you by it. To see yours, choose the button with your initial at the top right.
+It shows the name that the server knows you by, and the whole key.
+
+The key is public, so you can compare it with the one beside your name in `server.toml`, or with the one that your other
+device shows. If the two differ, you have two passkeys. Send the new key, so both go
+[beside your name](../server/people-and-roles.md#name-a-person).
 
 ## Use a spot
 

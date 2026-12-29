@@ -29,11 +29,14 @@ export class Search {
   private readonly board: Board
   private readonly selection = new Selection()
   private readonly draw: () => void
+  private readonly drawSoon: () => void
 
-  constructor(remote: RemoteSpots, board: Board, draw: () => void) {
+  /** `drawSoon` draws the answers of the spots, which come one by one. */
+  constructor(remote: RemoteSpots, board: Board, draw: () => void, drawSoon: () => void) {
     this.remote = remote
     this.board = board
     this.draw = draw
+    this.drawSoon = drawSoon
   }
 
   /** What shows in place of the board at `now`, or nothing until there is something to show. */
@@ -106,7 +109,7 @@ export class Search {
     const answers: Record<string, Drawn> = {}
     const work = this.asked.map(async ({ id }) => {
       answers[id] = await this.remote.drawn(id, SEARCH, { 'openspot.query': query.trim() })
-      if (this.answers === answers) this.draw()
+      if (this.answers === answers) this.drawSoon()
     })
     await soon(Promise.all(work), TOGETHER)
     if (!isNewest()) return

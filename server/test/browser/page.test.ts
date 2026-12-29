@@ -50,6 +50,12 @@ describe('a teammate with no Mac', () => {
     await picture('2-join')
   })
 
+  it('says so when they look again before anyone added them', async () => {
+    await page.getByRole('button', { name: "I've been added" }).click()
+    await page.getByText('Not added yet.').waitFor()
+    expect(await page.locator('pre').textContent()).toBe(line)
+  })
+
   it('refunds an order once they are a member', async () => {
     await shop.deploy(line)
     await page.getByRole('button', { name: "I've been added" }).click()
@@ -80,5 +86,17 @@ describe('a teammate with no Mac', () => {
     await page.getByRole('button', { name: 'Sign in with a passkey' }).click()
     await page.getByText('Hello maria-silva').waitFor()
     expect(faults).toEqual([])
+  })
+
+  it('sees the name that the server knows them by, and the whole key that is beside it in server.toml', async () => {
+    await page.goto('about:blank')
+    await page.goto(shop.origin)
+    await page.getByRole('button', { name: 'Sign in with a passkey' }).click()
+    await page.getByRole('button', { name: 'Signed in as maria-silva' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Who you are' })
+    expect(await sheet.getByRole('heading').textContent()).toBe('maria-silva')
+    expect(`maria-silva = "${await sheet.locator('pre').textContent()}"`).toBe(line)
+    await page.keyboard.press('Escape')
+    await sheet.waitFor({ state: 'detached' })
   })
 })

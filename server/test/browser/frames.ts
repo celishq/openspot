@@ -18,7 +18,7 @@ const drawn = names.map((name) => {
 const browser = await webkit.launch()
 for (const colorScheme of ['dark', 'light'] as const) {
   const page = await browser.newPage({ viewport: { width: 1420, height: 900 }, colorScheme })
-  await page.setContent(`<!doctype html><style>${CSS}</style><body class="f-stage"><div style="columns:4;column-gap:20px;padding:16px">${drawn.join('')}</div></body>`)
+  await page.setContent(`<!doctype html><style>${CSS.text}</style><body class="f-stage"><div style="columns:4;column-gap:20px;padding:16px">${drawn.join('')}</div></body>`)
   await page.screenshot({ path: `${out}frames-${colorScheme}.png`, fullPage: true })
 }
 await browser.close()

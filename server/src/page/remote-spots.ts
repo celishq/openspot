@@ -1,3 +1,4 @@
+import { MEMBER } from '../access/member-header.ts'
 import { type Answer, answerOf } from '../frame/answer.ts'
 import { Frame } from '../frame/frame.ts'
 import { linesOf } from '../frame/lines.ts'
@@ -21,6 +22,8 @@ export const bodyOf = (word: string, inputs: Inputs) =>
 /** The spots of the server that a page came from, called as the person of `session`, or as anyone when there is none. */
 export class RemoteSpots {
   session?: Session
+  /** The name that the server last knew the person by, if they are a member. */
+  member?: string
   /** What each spot last said of itself. */
   readonly tomls = new Map<string, SpotToml>()
   private readonly origin: string
@@ -31,7 +34,10 @@ export class RemoteSpots {
 
   /** The spots that the person may run. */
   async list(): Promise<RemoteSpot[]> {
-    return readFrame(await this.ask('GET', '/spots')).rows.map(({ block }) => spotOf(block))
+    const answer = await this.send('GET', '/spots')
+    const name = answer.headers.get(MEMBER)
+    this.member = name === null ? undefined : decodeURIComponent(name)
+    return readFrame(await answer.text()).rows.map(({ block }) => spotOf(block))
   }
 
   /** Calls as the person of `session` from now on, and forgets what the spots said to the one before. */
@@ -63,16 +69,20 @@ export class RemoteSpots {
   }
 
   private async ask(method: string, path: string, body?: string): Promise<string> {
+    return (await this.send(method, path, body)).text()
+  }
+
+  /** What the server answers, unless it refuses. */
+  private async send(method: string, path: string, body?: string): Promise<Response> {
     const url = `${this.origin}${path}`
     const headers: Record<string, string> = this.session ? { authorization: authorization(this.session.key, url, method, body ?? null) } : {}
     const answer = await fetch(url, { method, body, headers }).catch(() => {
       throw new Error("The server didn't answer. Check your connection, then try again.")
     })
-    const text = await answer.text()
-    if (answer.ok) return text
+    if (answer.ok) return answer
     let why: unknown
     try {
-      why = JSON.parse(text).error
+      why = ((await answer.json()) as { error?: unknown }).error
     } catch {}
     throw new Error(typeof why === 'string' ? why : `The server answered ${answer.status}.`)
   }

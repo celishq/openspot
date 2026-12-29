@@ -28,6 +28,11 @@ export class Frame {
     this.countsDown = countsDown(this.read)
   }
 
+  /** Whether it says the same as `other`. */
+  equals(other?: Frame): boolean {
+    return this.text === other?.text
+  }
+
   /** Whether it's a form, which a person fills in and saves. */
   get isForm(): boolean {
     return this.tree.root?.fields[0].key === 'form'

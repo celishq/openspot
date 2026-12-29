@@ -32,9 +32,10 @@ export class Board {
   private readonly remote: RemoteSpots
   private readonly draw: () => void
 
-  constructor(remote: RemoteSpots, draw: () => void) {
+  /** `drawSoon` draws the answers of the spots, which come one by one. */
+  constructor(remote: RemoteSpots, draw: () => void, drawSoon: () => void) {
     this.remote = remote
-    this.cards = new LiveCards(remote, draw)
+    this.cards = new LiveCards(remote, drawSoon)
     this.draw = draw
   }
 

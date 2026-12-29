@@ -1,4 +1,5 @@
 import { Refusal, refusalOf } from './refusal.ts'
+import { MEMBER } from './access/member-header.ts'
 import { signedCaller } from './access/signed-caller.ts'
 import { channels } from './channels/web-door.ts'
 import { Call } from './spots/call.ts'
@@ -9,7 +10,7 @@ import { SpotJobs } from './jobs/spot-jobs.ts'
 import { SpotServer } from './spot-server.ts'
 import type { Served } from './spots/spot.ts'
 import { SEARCH } from './spots/spot-toml.ts'
-import { pageAt } from './page/files.ts'
+import { pageFor } from './page/files.ts'
 
 const BODY_LIMIT = 65_536
 
@@ -20,7 +21,7 @@ const authorizing = (host: string) => `\n[uses.network]\n${JSON.stringify(host)}
 
 /**
  * A server of the spots of `served` by their ids, open as `config` says. `POST /spots/<id>` runs one word, with the call's lines as the body, at most
- * 64 KB, and the frame's lines as the answer. `GET /spots` lists the spots as items, and `GET /spots/<id>/spot.toml` gives the `spot.toml`
+ * 64 KB, and the frame's lines as the answer. `GET /spots` lists the spots as items, and names the member who signed in its header, and `GET /spots/<id>/spot.toml` gives the `spot.toml`
  * of one. A spot that no role of the caller names answers 404, as if it weren't there, and a word of one they see, 403. A signature that
  * doesn't hold answers 401, except for what is open to anyone. An error with a numeric `status` that a spot throws answers that status.
  * A call under `/channels` goes to the web door of the channels, and `GET /` gives the page that runs the spots in a browser.
@@ -28,11 +29,11 @@ const authorizing = (host: string) => `\n[uses.network]\n${JSON.stringify(host)}
 export function server(config: Config, served: Record<string, Served>) {
   async function answer(request: Request, env: Env, wait: (work: Promise<unknown>) => void): Promise<Response> {
     const { pathname } = new URL(request.url)
-    const page = request.method === 'GET' ? pageAt(pathname) : undefined
+    const page = pageFor(request)
     if (page) return page
     const [, area, ...parts] = pathname.split('/')
     if (area === 'channels') return channels(request, env, parts.filter(Boolean))
-    const text = (body: string) => new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8' } })
+    const text = (body: string, more?: Record<string, string>) => new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', ...more } })
     const [, id, file] = /^\/spots(?:\/([^/]+)(\/spot\.toml)?)?$/.exec(pathname) ?? []
     const isRead = request.method === 'GET' && (pathname === '/spots' || file !== undefined)
     const isCall = request.method === 'POST' && id !== undefined && file === undefined
@@ -42,7 +43,7 @@ export function server(config: Config, served: Record<string, Served>) {
     const { caller, signed, fault } = await signedCaller(request, at)
     if (id === undefined) {
       const listed = Object.values(spots).filter((spot) => access.sees(caller, spot.id))
-      return fault ? fault.answer() : text(frameOf([{ frame: '' }, ...listed.map(({ id: item, facts: { title, detail, icon, sizes, isSearched } }) => ({ item, title, detail, icon, 'data.sizes': sizes?.join(','), 'data.searched': (isSearched && access.allows(caller, item, { action: SEARCH })) || undefined }))]))
+      return fault ? fault.answer() : text(frameOf([{ frame: '' }, ...listed.map(({ id: item, facts: { title, detail, icon, sizes, isSearched } }) => ({ item, title, detail, icon, 'data.sizes': sizes?.join(','), 'data.searched': (isSearched && access.allows(caller, item, { action: SEARCH })) || undefined }))]), caller.name === undefined ? {} : { [MEMBER]: encodeURIComponent(caller.name) })
     }
     if (!Object.hasOwn(spots, id) || !access.sees(caller, id)) return (fault ?? new Refusal(`This server has no spot ${id}.`, 404)).answer()
     const spot = spots[id]
