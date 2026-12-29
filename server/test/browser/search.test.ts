@@ -63,7 +63,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
     await row('maria 1').click()
     await sheet('Order 1').waitFor()
     await pause(400)
-    expect(await middle('.w-sheet [data-act="spots"]')).toBe(more)
+    expect(await middle('.w-sheet [data-act="close-spot"]')).toBe(more)
   })
 
   it('keeps its field beside the name of the server and the buttons', async () => {

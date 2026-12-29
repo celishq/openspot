@@ -26,6 +26,10 @@ export function titled(block: Block, colour?: string, size?: string): string {
   return `<span class="f-words">${head}${foot}</span>`
 }
 
+/** What names a spot or an item: its picture, then its title over its detail, each cut where its room ends. The title is a `tag`. */
+export const header = ({ picture, title, detail, tag = 'span' }: { picture: string; title: string; detail?: string; tag?: 'span' | 'h1' }) =>
+  `${picture}<span class="f-words"><${tag} class="f-title f-truncate">${escaped(title)}</${tag}>${detail ? `<span class="f-detail f-truncate">${escaped(detail)}</span>` : ''}</span>`
+
 /** A line of a part: an icon, a title, a detail at the far side, and a control at the end. */
 export function line(block: Block, end = ''): string {
   const iconName = value(block, 'icon')

@@ -23,7 +23,7 @@ function attributes(from: Element, to: Element): void {
 }
 
 /** Changes the inside of `from` to that of `to`, and keeps each element that both have, so its focus, its scroll and its motion go on. */
-export function morph(from: Element, to: Element): void {
+export function patch(from: Element, to: Element): void {
   const keyed = new Map([...from.childNodes].flatMap((node) => (keyOf(node) === null ? [] : [[keyOf(node), node] as const])))
   const kept = new Set<Node>()
   let at = from.firstChild
@@ -38,7 +38,7 @@ export function morph(from: Element, to: Element): void {
         attributes(found, next)
         if (found instanceof HTMLTextAreaElement) {
           if (found.defaultValue !== next.textContent) found.value = found.defaultValue = next.textContent ?? ''
-        } else morph(found, next)
+        } else patch(found, next)
       } else if (found.nodeValue !== next.nodeValue) found.nodeValue = next.nodeValue
       keyed.delete(key)
       next.remove()

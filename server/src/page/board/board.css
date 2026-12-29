@@ -1,0 +1,39 @@
+.w-stage { flex: 1; min-height: 0; overflow: hidden auto; padding: var(--w-lead) 16px 32px; }
+.w-board { margin: 0 auto; }
+.w-cards { position: relative; transform-origin: 0 0; }
+.w-card { position: absolute; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.w-face { display: block; position: relative; border-radius: var(--w-radius); transition: transform var(--w-press); }
+.w-face .f-card { corner-shape: round !important; transition: width var(--w-move), height var(--w-move), opacity var(--w-fade-out); }
+.w-face:focus-visible { outline-offset: -2px; }
+@media (hover: hover) { .w-chosen .w-face::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--f-accent); border-radius: inherit; pointer-events: none; } .w-has-spot .w-chosen .w-face::after { content: none; } }
+/* A card that waits for its first answer says its name only when that takes long. */
+.w-quiet .f-card > * { animation: w-show var(--w-fade-in) 0.3s backwards; }
+.w-failed .f-detail { color: var(--f-bad); }
+.w-off, .w-grip { position: absolute; z-index: 1; animation: w-grow var(--w-fade-in); }
+.w-off { top: -6px; left: -6px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--f-ink); color: var(--w-ground); }
+.w-off svg { width: 12px; height: 12px; stroke-width: 3; }
+.w-off::before { content: ""; position: absolute; inset: -8px; }
+.w-grip { right: -4px; bottom: -4px; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; }
+/* The part of the card's own rim at its corner, as in the app. */
+.w-grip::after { content: ""; position: absolute; right: 1.5px; bottom: 1.5px; width: var(--w-radius); height: var(--w-radius); border: solid var(--f-ink); border-width: 0 5px 5px 0; border-bottom-right-radius: var(--w-radius); mask: conic-gradient(from 90deg at 0 0, transparent 12deg, #000 12deg 78deg, transparent 78deg); }
+.w-arranging .w-card { cursor: grab; }
+.w-arranging .w-face { cursor: inherit; }
+.w-held { z-index: 3; cursor: grabbing; }
+.w-held .w-face { transform: scale(1.05); }
+/* A card moves without its corner and its minus. One that is resized follows the pointer with its edge, and the corner on it. */
+.w-held:not(.w-pulled) :is(.w-grip, .w-off) { visibility: hidden; }
+.w-pulled .w-face { transform: none; width: 100%; height: 100%; }
+.w-pulled .f-card { width: 100% !important; height: 100% !important; transition: none; }
+.w-slot { position: absolute; z-index: 4; pointer-events: none; border: 1.5px dashed var(--f-secondary); }
+.w-edit { position: absolute; z-index: 1; top: calc(var(--w-bar) + var(--w-lead)); right: 16px; bottom: 16px; width: var(--w-panel); display: flex; flex-direction: column; gap: 12px; padding: 13px; border-radius: 26px; }
+.w-edit h2 { margin: 0; font-size: 13px; font-weight: 600; }
+.w-edit .f-rows { flex: 1; min-height: 0; overflow-y: auto; gap: 0; }
+.w-edit .f-row { flex: none; padding: 0 4px; background: none; }
+.w-edit .f-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-edit .f-section { padding: 12px 4px 4px; }
+.w-edit footer { display: flex; gap: 6px; }
+.w-help { font-size: 11px; }
+.w-editing .w-stage { padding-right: var(--w-edit-room); }
+.w-phone .w-editing .w-behind { height: 58%; }
+.w-phone .w-editing .w-stage { padding-right: 16px; }
+.w-phone .w-edit { top: 58%; left: 0; right: 0; bottom: 0; width: auto; border-radius: 26px 26px 0 0; }

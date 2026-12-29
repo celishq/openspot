@@ -2,16 +2,16 @@ import { type Block, id as idOf, value } from '../../frame/blocks.ts'
 import { SIZES, type Size } from '../../frame/html/card.ts'
 import { escaped } from '../../frame/html/escaped.ts'
 import { endOf } from '../../frame/html/list.ts'
-import { icon, toneColour } from '../../frame/html/words.ts'
-import { face } from '../board/board.ts'
-import type { Spot } from '../board/spot.ts'
+import { header, icon, toneColour } from '../../frame/html/words.ts'
+import { face } from '../board/view.ts'
+import type { RemoteSpot } from '../remote-spot.ts'
 import type { Drawn } from '../remote-spots.ts'
 
 /** What a search shows: the spots whose name holds the text, each as its card, and what each spot that looks found, once it has answered. */
 export interface Results {
   query: string
-  named: { spot: Spot; size: Size; face: Drawn }[]
-  asked: { spot: Spot; found?: Drawn; isWhole: boolean }[]
+  named: { spot: RemoteSpot; size: Size; face: Drawn }[]
+  asked: { spot: RemoteSpot; found?: Drawn; isWhole: boolean }[]
   /** The key of the result that Return opens. */
   chosen?: string
   now: number
@@ -34,11 +34,11 @@ const FEW = 5
 export const sizeOf = (size: Size): Size => (SIZES[size][1] > 1 ? 'large' : 'strip')
 
 const strip = (picture: string, title: string, detail: string, end = '') =>
-  `<div class="f-surface f-card f-undrawn f-undrawn-row">${picture}<span class="f-words"><span class="f-title f-truncate">${escaped(title)}</span>${detail ? `<span class="f-detail f-truncate">${escaped(detail)}</span>` : ''}</span>${end ? `<span class="f-grow"></span>${end}` : ''}</div>`
+  `<div class="f-surface f-card f-undrawn f-undrawn-row">${header({ picture, title, detail })}${end ? `<span class="f-grow"></span>${end}` : ''}</div>`
 
 const glyph = (name: string, tone?: string) => `<span class="w-glyph">${icon(name, 'f-glyph')}${tone ? `<i class="f-tone-dot" style="background:${tone}"></i>` : ''}</span>`
 
-function itemOf(spot: Spot, block: Block, hasActions: boolean): Result {
+function itemOf(spot: RemoteSpot, block: Block, hasActions: boolean): Result {
   const [name, title] = [idOf(block), value(block, 'title') ?? idOf(block)]
   const tone = toneColour(value(block, 'tone') ?? value(block, 'color'))
   return {

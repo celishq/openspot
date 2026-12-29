@@ -1,6 +1,6 @@
 import type { Size } from '../../frame/html/card.ts'
+import { isSize, type RemoteSpot } from '../remote-spot.ts'
 import { type Cell, Grid, type Placement } from './grid.ts'
-import { isSize, type Spot } from './spot.ts'
 
 type Places = Record<string, Record<string, Cell>>
 
@@ -67,7 +67,7 @@ export class Arrangement {
   }
 
   /** Where the shown ones of `spots` lie on a board of `columns`. */
-  place(spots: Spot[], columns: number): Placement[] {
+  place(spots: RemoteSpot[], columns: number): Placement[] {
     const cells = this.places[columns] ?? {}
     return new Grid(columns).place(spots.filter(({ id }) => !this.hides(id)).map(({ id, sizes }) => ({ id, cell: cells[id], size: sizes.includes(this.sizes[id]) ? this.sizes[id] : sizes[0] })))
   }

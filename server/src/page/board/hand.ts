@@ -1,4 +1,4 @@
-import type { LiveBoard } from './live-board.ts'
+import type { Board } from './board.ts'
 
 /** How far a pointer goes before it moves a card, in points, and how long a finger rests on a card before it takes it, in milliseconds. */
 const SLACK = 4
@@ -7,12 +7,12 @@ const REST = 200
 /** The hand of a person on the board: a pointer that takes a card or its corner, moves it and lets it go. */
 export class Hand {
   private readonly root: HTMLElement
-  private readonly board: LiveBoard
+  private readonly board: Board
   private readonly draw: () => void
   private down?: { id: string; pointer: number; x: number; y: number; isResize: boolean; resting?: ReturnType<typeof setTimeout> }
   private hasMoved = false
 
-  constructor(root: HTMLElement, board: LiveBoard, draw: () => void) {
+  constructor(root: HTMLElement, board: Board, draw: () => void) {
     this.root = root
     this.board = board
     this.draw = draw

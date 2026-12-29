@@ -1,21 +1,24 @@
-import { type Block, labelOf, value, values } from '../../frame/blocks.ts'
 import type { Answer } from '../../frame/answer.ts'
+import { type Block, labelOf, value, values } from '../../frame/blocks.ts'
 import { commandOf } from '../../frame/command.ts'
 import { Frame } from '../../frame/frame.ts'
 import type { SpotToml } from '../../spots/spot-toml.ts'
-import { actionsSheet, titled } from './actions.ts'
-import type { Spot } from '../board/spot.ts'
-import type { Inputs, RemoteSpots } from '../remote-spots.ts'
-import type { State } from '../view.ts'
-import type { OpenState, Sheet } from './opened.ts'
-import type { Fields } from './fields.ts'
+import type { Motion } from '../drawing/motion.ts'
+import type { Turn } from '../drawing/page-turn.ts'
+import { Latest } from '../latest.ts'
+import type { MenuLine } from '../menu.ts'
 import { messageOf } from '../message.ts'
-import type { KeptSheets } from './kept-sheets.ts'
-import type { Motion, Turn } from '../drawing/motion.ts'
-import { entriesOf, inputsOf, itemInputs, type Press } from './press.ts'
+import type { RemoteSpot } from '../remote-spot.ts'
+import type { Inputs, RemoteSpots } from '../remote-spots.ts'
 import { soon } from '../soon.ts'
-import { Stack } from './stack.ts'
 import type { Toasts } from '../toasts.ts'
+import type { State } from '../view.ts'
+import { actionsSheet, titled } from './actions.ts'
+import type { Fields } from './fields.ts'
+import type { KeptSheets } from './kept-sheets.ts'
+import type { OpenState, Sheet } from './opened.ts'
+import { inputsOf, itemInputs, menuOf, type Press } from './press.ts'
+import { Stack } from './stack.ts'
 
 /** How old a sheet is when it's asked for again, in milliseconds, and how many rows it shows before it can be searched. */
 const STALE = 5000
@@ -54,10 +57,10 @@ export class OpenSpot {
   private toml?: SpotToml
   private reading?: Promise<void>
   private shownAt = 0
-  /** Counts the moves of the person from sheet to sheet, so one that they left behind never shows. */
-  private moves = 0
+  /** The moves of the person from sheet to sheet, so one that they left behind never shows. */
+  private readonly moves = new Latest()
 
-  constructor(page: Surroundings, { id, title, icon }: Spot) {
+  constructor(page: Surroundings, { id, title, icon }: RemoteSpot) {
     this.page = page
     this.id = id
     this.title = title
@@ -89,7 +92,7 @@ export class OpenSpot {
 
   /** Leaves the spot, so nothing that still runs shows on it. */
   close(): void {
-    this.moves++
+    this.moves.next()
     this.stack.clear()
   }
 
@@ -99,7 +102,7 @@ export class OpenSpot {
 
   get state(): OpenState {
     const { id, title, icon, searches } = this
-    return { id, title, icon, sheets: this.stack.sheets, at: this.stack.at, hasActions: this.entries().length > 0, searches }
+    return { id, title, icon, sheets: this.stack.sheets, at: this.stack.at, hasActions: this.menu().length > 0, searches }
   }
 
   /** Whether the shown sheet came out of another. */
@@ -112,9 +115,9 @@ export class OpenSpot {
     return this.sheet?.frame ?? EMPTY
   }
 
-  /** The lines of the menu of `item`, or of the spot, each with its press. */
-  entries(item?: Block) {
-    return entriesOf(this.frame, this.toml, { item, isRoot: !this.sheet?.route })
+  /** The menu of `item`, or of the spot. */
+  menu(item?: Block): MenuLine[] {
+    return menuOf(this.frame, this.toml, (press) => void this.press(press), { item, isRoot: !this.sheet?.route })
   }
 
   /** Whether the shown sheet can be searched. */
@@ -132,11 +135,11 @@ export class OpenSpot {
 
   /** Shows `sheet` as it last was, or once its answer is there; one that takes longer shows with nothing on it first. */
   private async enterSheet(sheet: Sheet, replaces = false): Promise<void> {
-    const move = ++this.moves
+    const isWanted = this.moves.next()
     sheet.frame = this.page.kept.of(this.id, sheet)
     const work = this.show(sheet)
     if (!sheet.frame) await soon(work, SOON)
-    if (move !== this.moves) return
+    if (!isWanted()) return
     this.push(sheet, replaces)
     await work
   }
@@ -165,7 +168,7 @@ export class OpenSpot {
   private move(step: () => boolean, turn: Turn): boolean {
     const from = this.stack.shown
     let isDone = false
-    this.moves++
+    this.moves.next()
     this.page.motion.turn(turn, () => {
       isDone = step()
       if (isDone) this.page.draw({ menu: undefined })
@@ -181,12 +184,12 @@ export class OpenSpot {
   /** Draws `sheet` again from what `show` says now. */
   private async show(sheet = this.sheet): Promise<void> {
     if (!sheet) return
-    const ask = ++sheet.asks
+    const isNewest = sheet.asks.next()
     const [answer, fault] = await Promise.all([
       this.page.remote.call(this.id, 'show', { 'openspot.event': 'openspot.sheet.open', 'openspot.route': sheet.route, ...(sheet.query ? { 'openspot.query': sheet.query } : {}) }),
       this.toml ? undefined : this.reading?.then(() => undefined, messageOf),
     ])
-    if (ask !== sheet.asks) return
+    if (!isNewest()) return
     this.shownAt = Date.now()
     sheet.error = undefined
     if (fault) sheet.error = fault
@@ -266,7 +269,7 @@ export class OpenSpot {
     if (answer.kind === 'frame') {
       const shown = this.sheet
       if (shown) {
-        shown.asks++
+        shown.asks.next()
         shown.frame = new Frame(answer.text)
       }
       this.page.draw()
