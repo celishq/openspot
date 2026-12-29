@@ -4,7 +4,7 @@ import { widthOf } from './board/grid.ts'
 export const PHONE = 700
 
 /** The widths of an open sheet and of the list that edits the board, as columns of cards, and the room that the list takes from the board, in points. */
-const SHEET = widthOf(6)
+export const SHEET = widthOf(6)
 const PANEL = widthOf(4)
 export const EDIT = PANEL + 24
 

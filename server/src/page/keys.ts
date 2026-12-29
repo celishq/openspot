@@ -3,7 +3,7 @@ const KEYS: [keys: string, does: string][] = [
   ['Any letter or /', 'Search'],
   ['← ↑ → ↓', 'Step between cards, rows and buttons'],
   ['↩', 'Open'],
-  ['mod K', 'Actions of the card or the row'],
+  ['mod K or right-click', 'Actions of the card or the row'],
   ['mod ↩', 'Press the main button'],
   ['1 to 9', 'Select that button of a spot'],
   ['mod [ or mod ]', 'Go back or forward a page'],

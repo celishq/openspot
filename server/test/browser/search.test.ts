@@ -59,11 +59,6 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
     const left = async (at: string) => (await page.locator(at).first().boundingBox())?.x
     expect(await middle('.w-result .f-glyph')).toBe(await middle('.w-seek-icon'))
     expect(await left('.w-result .f-title')).toBe(await left('.w-find'))
-    const more = await middle('.w-result .w-more')
-    await row('maria 1').click()
-    await sheet('Order 1').waitFor()
-    await pause(400)
-    expect(await middle('.w-sheet [data-act="close-spot"]')).toBe(more)
   })
 
   it('keeps its field beside the name of the server and the buttons', async () => {

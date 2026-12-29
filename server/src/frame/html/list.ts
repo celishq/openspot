@@ -5,10 +5,9 @@ import { escaped } from './escaped.ts'
 import { reading, trend } from './number.ts'
 import { header, icon, toneColour } from './words.ts'
 
-/** A list that a person uses: what they search it for, the menu of each item, and its columns when it's a grid. */
+/** A list that a person uses: what they search it for, and its columns when it's a grid. */
 export interface LiveList {
   query: string
-  menuOf: (item: Block) => Block[]
   columns?: number
 }
 
@@ -30,8 +29,7 @@ function row({ block }: Row, live?: LiveList): string {
   const inside = `${header({ picture, title, detail })}<span class="f-grow"></span>${endOf(block)}`
   const key = live ? ` data-key="row:${escaped(id(block))}"` : ''
   if (!live || kind !== 'item' || value(block, 'selectable') === 'false') return `<div class="f-row"${key} role="listitem">${inside}</div>`
-  const more = live.menuOf(block).length ? `<button type="button" class="w-more" data-more="${escaped(id(block))}" aria-label="Actions of ${escaped(title)}">${icon('ellipsis')}</button>` : ''
-  return `<div class="f-row w-row"${key} role="listitem"><button type="button" class="w-press" data-press="${escaped(id(block))}">${inside}</button>${more}</div>`
+  return `<div class="f-row w-row"${key} role="listitem"><button type="button" class="w-press" data-press="${escaped(id(block))}">${inside}</button></div>`
 }
 
 /** Whether every word of `query` starts a word of the item, or is in its title. */

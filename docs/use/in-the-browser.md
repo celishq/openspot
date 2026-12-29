@@ -29,7 +29,7 @@ line to the person who runs the server.
 
 ## Check which key you use
 
-Each passkey makes one key, and the server knows you by it. To see yours, choose the button with your initial at the top right.
+Each passkey makes one key, and the server knows you by it. To see yours, choose the button with your initial at the top right, or at the bottom right on a phone.
 It shows the name that the server knows you by, and the whole key.
 
 The key is public, so you can compare it with the one beside your name in `server.toml`, or with the one that your other
@@ -60,7 +60,7 @@ A search asks only the spots that you can use. The server's log says that you se
 | ------------------------- | ----------------------------------------------- |
 | Any letter, or `/`        | Searches                                        |
 | The arrows, and Return    | Move the ring to a card, a row or a button, and press it |
-| `⌘K`, or Ctrl K           | Shows the actions of the card or the row        |
+| `⌘K`, or Ctrl K           | Shows the actions of the card or the row. A right click opens them too, and on a phone a finger that rests on it |
 | `1` to `9`                | Selects that button of the open spot            |
 | `⌘[` and `⌘]`, or Ctrl    | Go back or forward a page                       |
 | `⌘` Return, or Ctrl Return | Presses the main button, or saves a form       |

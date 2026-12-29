@@ -65,9 +65,9 @@ export class Page implements Surroundings {
     return this.state.isBusy
   }
 
-  /** Whether nothing lies over the board or its results. */
+  /** Whether nothing lies over the board or its results, but a spot that goes back into its card. */
   get isOnBoard(): boolean {
-    return this.state.screen === 'spots' && !this.spot && !this.state.menu && !this.state.over
+    return this.state.screen === 'spots' && (!this.spot || this.state.isShutting) && !this.state.menu && !this.state.over
   }
 
   /** Whether a sheet is in front, with nothing over it. */
@@ -146,8 +146,12 @@ export class Page implements Surroundings {
     return key === undefined ? null : this.root.querySelector(`[data-key="${CSS.escape(key)}"]`)
   }
 
-  /** Opens the spot `id` out of the part of the page with the key `origin`, on its first sheet or by `press`. */
+  /** Opens the spot `id` out of the part of the page with the key `origin`, on its first sheet or by `press`; one that is on its way back there turns round. */
   async open(id: string, origin = `card:${id}`, press?: Press): Promise<void> {
+    if (!press && this.state.isShutting && this.spot?.id === id && this.state.origin === origin && this.motion.regrow()) {
+      this.draw({ isShutting: false })
+      return
+    }
     history.replaceState(null, '', `#/${encodeURIComponent(id)}`)
     this.leave()
     const spot = this.board.spots.find((each) => each.id === id)
@@ -178,13 +182,13 @@ export class Page implements Surroundings {
     this.board.refresh()
   }
 
-  /** Puts the open spot back into its card, which then says what is new. */
+  /** Puts the open spot back into its card, which then says what is new, unless the person opens it again on the way. */
   async shut(): Promise<void> {
     const { spot } = this
     if (!spot || this.state.isShutting) return
+    ;(document.activeElement as HTMLElement | null)?.blur()
     this.draw({ isShutting: true })
-    await this.motion.shrink(this.partOf(this.state.origin))
-    if (this.spot !== spot) return
+    if (!(await this.motion.shrink(this.partOf(this.state.origin))) || this.spot !== spot) return
     this.close()
     void this.board.cards.ask(spot.id)
   }

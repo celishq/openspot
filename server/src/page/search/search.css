@@ -12,9 +12,7 @@
 .w-result.w-tall .f-card { height: 140px; }
 .w-result .w-glyph { position: relative; flex: none; }
 .w-result .f-tone-dot { right: 1px; bottom: 1px; width: 8px; height: 8px; }
-.w-result .w-more { position: absolute; right: 13px; top: 0; }
-.w-result:has(.w-more) .f-card { padding-right: 55px; }
 .w-says { animation: w-show var(--w-fade-in) 0.3s backwards; }
 .w-says .f-title { color: var(--f-secondary); }
-.w-phone .w-seek { order: 1; flex-basis: 100%; }
+.w-phone .w-seek { flex: 1; }
 .w-phone .w-find { font-size: 16px; }

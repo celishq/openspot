@@ -88,21 +88,77 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
     await page.getByRole('heading', { name: 'Alpha' }).waitFor({ state: 'detached' })
   })
 
-  it('stretches a card with its corner under the pointer while the key is held, and shows the size it will take', async () => {
+  it('takes a card from size to size on the grid as its corner is pulled while the key is held, with the corner on it', async () => {
     const box = await boxOf('a')
-    const slot = async () => (await page.locator('.w-slot').boundingBox())?.width
     await page.mouse.move(box.x + 20, box.y + 20)
     const key = (await page.evaluate(() => /Mac/.test(navigator.userAgent))) ? 'Meta' : 'Control'
     await page.keyboard.down(key)
     await page.locator('.w-arranging').waitFor()
+    const pulledTo = async (x: number) => {
+      await page.mouse.move(x, box.y + box.height - 4)
+      await rest()
+      const [{ x: left, width }, grip] = [await boxOf('a'), await page.locator('[data-card="a"] .w-grip').boundingBox()]
+      expect(Math.abs((grip?.x ?? 0) + (grip?.width ?? 0) - left - width - 4)).toBeLessThanOrEqual(1)
+      return Math.round(width)
+    }
     await drag({ x: box.x + box.width - 4, y: box.y + box.height - 4 }, -20, 0)
-    const grip = await page.locator('[data-card="a"] .w-grip').boundingBox()
-    expect([(await boxOf('a')).width, await slot()].map((each) => Math.round(each ?? 0))).toEqual([box.width - 20, box.width].map(Math.round))
-    expect(Math.abs((grip?.x ?? 0) + (grip?.width ?? 0) - box.x - box.width - (4 - 20))).toBeLessThanOrEqual(1)
-    await page.mouse.move(box.x - 300, box.y)
-    expect((await boxOf('a')).width).toBeCloseTo((await slot()) ?? 0, 0)
+    expect([await pulledTo(box.x + box.width - 24), await pulledTo(box.x + 70), await pulledTo(box.x + box.width - 10)]).toEqual([139, 64, 139])
+    expect(await page.locator('.w-landing').count()).toBe(0)
     await page.mouse.up()
     await page.keyboard.up(key)
+  })
+
+  it('shows the free cells and the place of a moved card under the cards', async () => {
+    await page.getByRole('button', { name: 'Edit' }).click()
+    const free = await page.locator('.w-free').count()
+    expect(free).toBeGreaterThan(0)
+    await drag(await middle('d'), 75, 76)
+    await rest()
+    const [landing, card] = await Promise.all([page.locator('.w-landing').boundingBox(), boxOf('d')])
+    expect(landing?.width).toBeLessThanOrEqual(card.width)
+    const isUnder = await page.locator('.w-cards').evaluate((cards) => {
+      const all = [...(cards as unknown as { children: { className: string }[] }).children].map(({ className }) => className)
+      return Math.max(all.lastIndexOf('w-free'), all.lastIndexOf('w-landing')) < all.findIndex((name) => name.startsWith('w-card'))
+    })
+    expect(isUnder).toBe(true)
+    await page.screenshot({ path: `${pictures}board-moving-${name}.png` })
+    await page.mouse.up()
+    await page.getByRole('button', { name: 'Done' }).click()
+    expect(await page.locator('.w-free, .w-landing').count()).toBe(0)
+  })
+
+  it('goes to a new size through the sizes between, with its corner on it, and never puts a card in the page again', async () => {
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await rest()
+    await page.evaluate(() => {
+      const { document, MutationObserver, window } = globalThis as unknown as { document: { querySelector: (at: string) => object }; MutationObserver: new (run: (changes: { addedNodes: Iterable<{ className?: string }> }[]) => void) => { observe: (on: object, what: object) => void }; window: { again: number } }
+      window.again = 0
+      new MutationObserver((changes) => { for (const { addedNodes } of changes) window.again += [...addedNodes].filter(({ className }) => className?.startsWith('w-card')).length }).observe(document.querySelector('.w-cards'), { childList: true })
+    })
+    const box = await boxOf('a')
+    await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4)
+    await page.mouse.down()
+    const widths = await page.evaluate(async ([x, y]) => {
+      type Part = { getBoundingClientRect: () => { width: number; right: number }; getAnimations: () => { currentTime: number; pause: () => void; play: () => void }[] }
+      const { document, dispatchEvent, PointerEvent } = globalThis as unknown as { document: { querySelector: (at: string) => Part }; dispatchEvent: (event: object) => void; PointerEvent: new (type: string, init: object) => object }
+      for (const by of [10, 70]) dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: x - by, clientY: y, bubbles: true }))
+      const [card, face] = [document.querySelector('[data-card="a"]'), document.querySelector('[data-card="a"] .f-card')]
+      const motions = [card, face].flatMap((part) => part.getAnimations())
+      for (const motion of motions) motion.pause()
+      return [0, 60, 120, 240].map((time) => {
+        for (const motion of motions) motion.currentTime = time
+        return [card, face].map((part) => Math.round(part.getBoundingClientRect().width))
+      })
+    }, [box.x + box.width - 4, box.y + box.height - 4] as const)
+    expect(widths.map(([card, face]) => Math.abs(card - face) <= 1)).toEqual([true, true, true, true])
+    expect(widths[0][0]).toBe(139)
+    expect(widths[1][0]).toBeGreaterThan(widths[2][0])
+    expect(widths[2][0]).toBeGreaterThan(widths[3][0])
+    await page.mouse.up()
+    await drag(await middle('d'), 75, 76)
+    await drag(await middle('d'), 150, 0)
+    await page.mouse.up()
+    expect(await page.evaluate(() => (globalThis as unknown as { again: number }).again)).toBe(0)
   })
 
   it('moves and resizes a card in Edit, keeps that for the next visit, and takes it back', async () => {
@@ -111,12 +167,13 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
     const { width } = await boxOf('d')
     const step = (width / 139) * 75
     await drag(await middle('d'), step, step)
-    await page.locator('.w-slot').waitFor()
+    await page.locator('.w-landing').waitFor()
     await page.mouse.up()
     expect(await cells()).toEqual({ ...start, d: '2 1' })
     const box = await boxOf('a')
     await drag({ x: box.x + box.width - 4, y: box.y + box.height - 4 }, -step, 0)
     await page.mouse.up()
+    await rest()
     expect(Math.round((await boxOf('a')).width / (width / 139))).toBe(64)
     const arranged = await cells()
     await page.reload()
@@ -202,6 +259,10 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
     expect(Object.values(await cells()).every((cell) => Number(cell.split(' ')[1]) < 4)).toBe(true)
     const { x, width } = await boxOf('b')
     expect([Math.round(x), Math.round(width)]).toEqual([16, 343])
+    const [seek, edit] = await Promise.all(['.w-seek', '[data-act="edit"]'].map((at) => page.locator(at).boundingBox()))
+    expect([seek?.y, (edit?.y ?? 0) > 600, (edit?.x ?? 0) > 187]).toEqual([12, true, true])
+    const heights = await page.locator('[data-card]').evaluateAll((all) => all.map((each) => (each as unknown as { offsetHeight: number }).offsetHeight))
+    expect(heights.filter((height) => ![64, 140].includes(height))).toEqual([])
     await page.getByRole('button', { name: 'Edit' }).click()
     await rest()
     await page.screenshot({ path: `${pictures}board-phone-${name}.png` })

@@ -1,4 +1,4 @@
-import { SIZES, type Size } from '../../frame/html/card.ts'
+import { cardSize, SIZES, type Size } from '../../frame/html/card.ts'
 import { CELL, lengthOf } from '../../frame/html/sizes.ts'
 
 export interface Cell {
@@ -23,16 +23,19 @@ const FILLED = 2
 /** The room at each side of a board, in points. */
 export const MARGIN = 16
 
-/** From one cell to the next, in points. */
-export const STEP = { x: CELL + lengthOf('column-gap'), y: CELL + lengthOf('row-gap') }
+const GAP = { x: lengthOf('column-gap'), y: lengthOf('row-gap') }
+
+/** From one row to the next, in points. */
+const ROW = CELL + GAP.y
 
 const area = (size: Size) => SIZES[size][0] * SIZES[size][1]
 
 /** The cells that cards of `sizes` cover. */
 export const cellsOf = (sizes: Size[]) => sizes.reduce((sum, size) => sum + area(size), 0)
 
-export const widthOf = (columns: number) => columns * STEP.x - lengthOf('column-gap')
-export const heightOf = (rows: number) => Math.max(rows * STEP.y - lengthOf('row-gap'), 0)
+/** How wide `columns` of cells are, in points, each `cell` wide. */
+export const widthOf = (columns: number, cell = CELL) => columns * (cell + GAP.x) - GAP.x
+export const heightOf = (rows: number) => Math.max(rows * ROW - GAP.y, 0)
 
 /** The columns of a board in a window `width` points wide, whose cards cover `cells`. */
 export function columnsFor(width: number, cells: number): number {
@@ -45,12 +48,38 @@ export const rowsOf = (placed: Placement[]) => Math.max(0, ...placed.map(({ row,
 
 const nameOf = (row: number, column: number) => `${row} ${column}`
 
-/** The places of cards on a number of columns, by the rules of the app's panel; its rows never end. */
+/** The places of cards on a number of columns, by the rules of the app's panel; its rows never end. A column may be wider than in the app, and a row never is. */
 export class Grid {
   readonly columns: number
+  private readonly cell: number
 
-  constructor(columns: number) {
+  constructor(columns: number, cell = CELL) {
     this.columns = columns
+    this.cell = cell
+  }
+
+  get width(): number {
+    return widthOf(this.columns, this.cell)
+  }
+
+  /** Whether its cards are wider than they draw themselves. */
+  get isStretched(): boolean {
+    return this.cell !== CELL
+  }
+
+  /** The width and height of a card of `size` here, in points. */
+  sizeOf(size: Size): { width: number; height: number } {
+    return { width: widthOf(SIZES[size][0], this.cell), height: cardSize(size).height }
+  }
+
+  /** Where the corner of a cell is, in points. */
+  cornerOf({ row, column }: Cell): { x: number; y: number } {
+    return { x: column * (this.cell + GAP.x), y: row * ROW }
+  }
+
+  /** The cell whose corner is nearest to a place, in points. */
+  cellAt({ x, y }: { x: number; y: number }): Cell {
+    return this.inside({ row: Math.round(y / ROW), column: Math.round(x / (this.cell + GAP.x)) }, 'small')
   }
 
   /** Where each of `cards` lies: the one named `first`, then those with a cell in reading order, then the rest. */
@@ -85,6 +114,12 @@ export class Grid {
       .sort((one, other) => area(other) - area(one) || SIZES[other][0] - SIZES[one][0])[0] ?? size
   }
 
+  /** The cells of the first `rows` that no card covers. */
+  freeCells(rows: number, placed: Placement[]): Cell[] {
+    const taken = new Set(placed.flatMap((one) => this.covered(one, one.size)))
+    return Array.from({ length: rows * this.columns }, (_, at) => this.cellOf(at)).filter(({ row, column }) => !taken.has(nameOf(row, column)))
+  }
+
   /** The card nearest to `id` in a direction, if there is one. */
   beside(id: string, dx: number, dy: number, placed: Placement[]): string | undefined {
     const here = placed.find((one) => one.id === id)
@@ -96,6 +131,10 @@ export class Grid {
     const isInRow = (one: Placement) => one.row < here.row + SIZES[here.size][1] && here.row < one.row + SIZES[one.size][1]
     const ahead = placed.filter((one) => one.id !== id && gap(one) >= 0 && (dy !== 0 || isInRow(one)))
     return ahead.sort((one, other) => gap(one) - gap(other) || Math.abs(middle(one) - middle(here)) - Math.abs(middle(other) - middle(here)))[0]?.id
+  }
+
+  private cellOf(at: number): Cell {
+    return { row: Math.floor(at / this.columns), column: at % this.columns }
   }
 
   private inside({ row, column }: Cell, size: Size): Cell {
@@ -113,7 +152,7 @@ export class Grid {
 
   private free(size: Size, from: number, taken: Set<string>): Cell {
     for (let at = from; ; at++) {
-      const cell = { row: Math.floor(at / this.columns), column: at % this.columns }
+      const cell = this.cellOf(at)
       if (this.fits(size, cell, taken)) return cell
     }
   }

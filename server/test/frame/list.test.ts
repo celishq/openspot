@@ -3,7 +3,7 @@ import { list } from '../../src/frame/html/list.ts'
 import { readFrame } from '../../src/frame/tree.ts'
 
 const rows = (text: string) => readFrame(`frame=\n\n${text}`).rows
-const live = { query: '', menuOf: () => [] }
+const live = { query: '' }
 
 describe('a list', () => {
   const cases: [string, string, string][] = [

@@ -2,6 +2,17 @@
 .w-shade { position: absolute; inset: 0; }
 /* The shown sheet with a bar beside it for each sheet behind and ahead, as in the app. */
 .w-flow { position: relative; width: min(var(--w-sheet), 100%); max-height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.w-glass, .w-pane { position: relative; display: flex; flex-direction: column; width: 100%; min-height: 0; border-radius: var(--f-card-radius); }
+/* The shadow, the light and the ring of the glass, which its sheet leaves to it, so they are the same at rest and as it moves. */
+.w-glass .w-sheet { box-shadow: none !important; }
+.w-cast, .w-light, .w-light i, .w-ring { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.w-cast { box-shadow: var(--w-shade); }
+.w-light { opacity: var(--w-light); }
+.w-line i { box-shadow: inset 0 0 0 0.5px #fff; }
+.w-top i { box-shadow: inset 0 1px 0 #fff; }
+/* A screen of one dot a point draws half a point as a half-clear dot, and four of those would add up. */
+@media (max-resolution: 1.4dppx) { .w-line { opacity: calc(var(--w-light) / 2); } .w-line i { box-shadow: inset 0 0 0 1px #fff; } }
+.w-ring { outline: 2px solid transparent; outline-offset: -2px; }
 .w-edge { position: absolute; top: calc(26px + var(--at) * 14px); height: max(100% - 52px - var(--at) * 28px, 8px); width: 13px; opacity: calc(1 - var(--at) * 0.28); }
 .w-edge i { display: block; width: 8px; height: 100%; border-radius: 4px; }
 .w-behind-edge { left: calc(-16px - var(--at) * 13px); padding-right: 5px; }
@@ -10,7 +21,7 @@
 .w-behind-edge::after { right: 0; }
 .w-ahead-edge::after { left: 0; }
 @media (hover: hover) { .w-edge:hover::after { opacity: 1; transition: opacity var(--w-fade-in) 0.25s; } }
-.w-sheet { width: 100%; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 13px; border-radius: var(--f-card-radius); --r: 0; outline: 2px solid transparent; outline-offset: -2px; }
+.w-sheet { width: 100%; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 13px; border-radius: var(--f-card-radius); --r: 0; }
 .w-head { display: flex; align-items: center; gap: 6px; min-height: 36px; flex: none; }
 .w-head h1 { font: inherit; }
 .w-tool { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--f-tile); flex: none; }
@@ -67,8 +78,7 @@ textarea.w-text { height: 120px; flex: 1 1 auto; padding: 11px var(--f-padding);
 .w-row { padding: 0; gap: 0; }
 .w-press { flex: 1 1 auto; min-width: 0; }
 .w-row > .w-press { display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 var(--f-padding); border-radius: inherit; }
-.w-more { display: grid; place-items: center; width: 36px; height: 100%; flex: none; border-radius: inherit; color: var(--f-secondary); }
-@media (hover: hover) { .w-row > .w-press:hover, .w-more:hover, .w-button:not(.f-strong, .w-toned):hover { background: var(--f-tile); } }
+@media (hover: hover) { .w-row > .w-press:hover, .w-button:not(.f-strong, .w-toned):hover { background: var(--f-tile); } }
 /* The ring of the arrows is on what Return presses, also after a click. */
 @media (hover: hover) { .w-body :is(.w-press, .w-button, .w-line, .w-round, .f-chip-button, .f-part):focus { outline: 2px solid var(--f-accent); outline-offset: 2px; } }
 .w-body .w-row > .w-press:focus { outline-offset: -2px; }

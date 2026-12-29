@@ -1,7 +1,8 @@
 import { Frame } from '../frame/frame.ts'
+import { ActionsPress } from './actions-press.ts'
 import { Hand } from './board/hand.ts'
 import { Keyboard, type Keys } from './keyboard.ts'
-import { type MenuLine, menuUnder } from './menu.ts'
+import { type MenuLine, menuOn, type Point } from './menu.ts'
 import type { Page } from './page.ts'
 import { menuOf } from './spot/press.ts'
 import { nameOf, Stops } from './spot/stops.ts'
@@ -10,7 +11,7 @@ import { nameOf, Stops } from './spot/stops.ts'
 const TYPING = 300
 
 /** The attributes that a press may have in place of a `data-act`: each is the name of an act, and holds what the act is given. */
-const GIVEN = ['entry', 'copy', 'turn', 'hide', 'show', 'whole', 'open', 'more', 'press']
+const GIVEN = ['entry', 'copy', 'turn', 'hide', 'show', 'whole', 'open', 'press']
 const PRESSED = ['[data-act]:not(form)', ...GIVEN.map((name) => `[data-${name}]`)].join()
 
 /** Everything that a person may do on the page, by name, and the presses, the keys and the controls that do it. */
@@ -46,9 +47,7 @@ export class Acts implements Keys {
     confirm: () => this.confirm(),
     undo: () => this.page.toasts.undo(),
 
-    more: (name, from) => (foundBy(from) === undefined ? this.openSpotMenu(from, name) : this.openFoundMenu(from, foundBy(from) ?? '', name)),
-    actions: (_, from) => this.openSpotMenu(from),
-    menu: () => this.openChosenMenu(),
+    menu: () => this.showActions(),
     entry: (at) => this.page.state.menu?.lines[Number(at)]?.run(),
 
     help: () => this.page.draw({ over: 'keys' }),
@@ -67,6 +66,7 @@ export class Acts implements Keys {
   listen(modifier: 'Meta' | 'Control'): void {
     const { root } = this.page
     this.hand.listen()
+    new ActionsPress(root, (target, at) => this.showActionsAt(target, at)).listen()
     new Keyboard(modifier, this).listen()
     root.addEventListener('click', ({ target }) => target instanceof Element && this.pressed(target))
     root.addEventListener('focusin', ({ target }) => (target as HTMLElement).closest('.w-sheet') && this.page.spot?.chose(nameOf(target as HTMLElement)))
@@ -137,9 +137,12 @@ export class Acts implements Keys {
     else if (control.type !== 'range') run()
   }
 
-  private openMenu(from: HTMLElement, lines: MenuLine[]): void {
-    this.page.draw({ menu: menuUnder(from, lines) })
+  /** Opens a menu of `lines` at a point, or under `from`; whether it has a line. */
+  private openMenu(from: Element, lines: MenuLine[], at?: Point): boolean {
+    if (!lines.length) return false
+    this.page.draw({ menu: menuOn(from, lines, at) })
     this.page.root.querySelector<HTMLElement>('.w-menu button')?.focus()
+    return true
   }
 
   /** Goes from one line of the menu to the next. */
@@ -151,36 +154,51 @@ export class Acts implements Keys {
     return next !== undefined
   }
 
-  /** Opens the menu of the open spot, or of its item `name`. */
-  private openSpotMenu(from: HTMLElement, name?: string): void {
-    const { spot } = this.page
-    if (spot) this.openMenu(from, spot.menu(name === undefined ? undefined : spot.frame.find(name)))
+  /** Shows the actions of what the arrows are on. */
+  private showActions(): void {
+    const { chosen, root } = this.page
+    const active = document.activeElement
+    const part = chosen ?? (active?.closest('.w-sheet') ? active : root.querySelector('.w-sheet'))
+    if (part) this.showActionsOf(part)
   }
 
-  /** Opens the menu of the item `name` that a search found in the spot `id`. */
-  private openFoundMenu(from: HTMLElement, id: string, name: string): void {
-    const found = this.page.find.found(id, name)
-    if (found) this.openMenu(from, menuOf(found.frame, this.page.remote.tomls.get(id), (press) => void this.page.open(id, `found:${id}:${name}`, press), { item: found.block, isRoot: false }))
+  /** Shows the actions of what a person pressed at a point; whether it has some. */
+  private showActionsAt(target: Element, at: Point): boolean {
+    if (target.closest('input, textarea, select, a, .w-menu') || this.page.board.isArranging) return false
+    if (this.page.state.menu) this.page.draw({ menu: undefined })
+    return this.showActionsOf(target, at)
   }
 
-  /** Opens the menu of the spot `id` from its card, `from`: Open, then its actions. */
-  private async openCardMenu(from: HTMLElement, id: string): Promise<void> {
+  /** Shows the actions of what `part` lies in: a row of the open spot, or else that spot; a result; or a card. */
+  private showActionsOf(part: Element, at?: Point): boolean {
+    const { isOnSheet, isOnBoard, spot, find, remote } = this.page
+    const sheet = part.closest('.w-sheet')
+    if (isOnSheet && spot && sheet) {
+      const row = part.closest('.w-row')
+      const item = row ? spot.frame.find(pressOf(row)) : undefined
+      return (item !== undefined && this.openMenu(row ?? sheet, spot.menu(item), at)) || (!spot.frame.isForm && this.openMenu(sheet.querySelector('.w-head') ?? sheet, spot.menu(), at))
+    }
+    const card = isOnBoard ? part.closest<HTMLElement>('.w-card, .w-result') : null
+    if (!card) return false
+    const { found: id } = card.dataset
+    if (id === undefined) return this.showCardActions(card, at)
+    const name = pressOf(card)
+    const found = find.found(id, name)
+    return found !== undefined && this.openMenu(card, menuOf(found.frame, remote.tomls.get(id), (press) => void this.page.open(id, `found:${id}:${name}`, press), { item: found.block, isRoot: false }), at)
+  }
+
+  /** Shows the actions of a spot on its `card`: Open, then its own, once the spot has said what they are. */
+  private showCardActions(card: HTMLElement, at?: Point): boolean {
     const { board, remote } = this.page
-    const origin = from.dataset.key
-    const toml = remote.tomls.get(id) ?? (await remote.toml(id).catch(() => undefined))
-    if (!this.page.isOnBoard) return
-    const actions = menuOf(board.cards.of(id).frame ?? new Frame(''), toml, (press) => void this.page.open(id, origin, press), { isRoot: true })
-    this.openMenu(from, [{ label: 'Open', run: () => void this.page.open(id, origin) }, ...actions])
-  }
-
-  /** Opens the menu of what is chosen: a card, a result, or a row of the open spot, else of that spot. */
-  private openChosenMenu(): void {
-    const { chosen, root, spot } = this.page
-    const row = spot ? document.activeElement?.closest('.w-row') : chosen
-    const more = row?.querySelector<HTMLElement>('.w-more') ?? (spot ? root.querySelector<HTMLElement>('.w-sheet [data-act="actions"]') : null)
-    const id = chosen?.querySelector<HTMLElement>('[data-open]')?.dataset.open
-    if (more) more.click()
-    else if (chosen && id) void this.openCardMenu(chosen, id)
+    const [id, origin] = [card.querySelector<HTMLElement>('[data-open]')?.dataset.open, card.dataset.key]
+    if (id === undefined) return false
+    const show = (toml = remote.tomls.get(id)) => {
+      const actions = menuOf(board.cards.of(id).frame ?? new Frame(''), toml, (press) => void this.page.open(id, origin, press), { isRoot: true })
+      this.openMenu(card, [{ label: 'Open', run: () => void this.page.open(id, origin) }, ...actions], at)
+    }
+    if (remote.tomls.get(id)) show()
+    else void remote.toml(id).catch(() => undefined).then((toml) => this.page.isOnBoard && show(toml))
+    return true
   }
 
   private openFound(id: string, name: string): void {
@@ -206,10 +224,10 @@ export class Acts implements Keys {
 
   /** Sends the form that is shown, or else presses the main button of the open spot. */
   private confirm(): void {
-    const { root, spot } = this.page
-    const form = root.querySelector<HTMLFormElement>('.w-form')
+    const { root, spot, isOnSheet, state } = this.page
+    const form = state.isShutting ? null : root.querySelector<HTMLFormElement>('.w-form')
     if (form) form.requestSubmit()
-    else if (spot) spot.confirm()
+    else if (isOnSheet && spot) spot.confirm()
     else this.openChosen()
   }
 
@@ -230,3 +248,6 @@ export class Acts implements Keys {
 
 /** The spot whose search found what `from` is on, if one did. */
 const foundBy = (from: HTMLElement) => from.closest<HTMLElement>('[data-found]')?.dataset.found
+
+/** The name of the item that a row or a result presses. */
+const pressOf = (part: Element) => part.querySelector<HTMLElement>('[data-press]')?.dataset.press ?? ''

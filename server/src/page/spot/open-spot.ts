@@ -102,7 +102,7 @@ export class OpenSpot {
 
   get state(): OpenState {
     const { id, title, icon, searches } = this
-    return { id, title, icon, sheets: this.stack.sheets, at: this.stack.at, hasActions: this.menu().length > 0, searches }
+    return { id, title, icon, sheets: this.stack.sheets, at: this.stack.at, searches }
   }
 
   /** Whether the shown sheet came out of another. */

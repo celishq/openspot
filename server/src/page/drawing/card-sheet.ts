@@ -1,3 +1,4 @@
+import { ringsOf } from './glass.ts'
 import { type Box, boxOf, faded, play } from './play.ts'
 import type { Timing } from './spring.ts'
 
@@ -36,23 +37,6 @@ export function ghostOf(card: HTMLElement, { x, y, width }: Box): HTMLElement {
   return ghost
 }
 
-/** The sheet `part` as it looks at `box` when it lies at `to`, in a margin that keeps its room as wide, so the page does not centre it anew, and with the corner of `card` when it has that one's shape. */
-export function glassAt(part: Element, box: Box, to: Box, card?: Element): Keyframe {
-  const shape = card?.querySelector<HTMLElement>('.f-card')
-  const radius = shape ? parseFloat(getComputedStyle(shape).borderRadius) * (box.width / shape.offsetWidth) : parseFloat(getComputedStyle(part).borderRadius)
-  return { transform: `translate(${box.x - to.x}px, ${box.y - to.y}px)`, width: `${box.width}px`, height: `${box.height}px`, marginRight: `${to.width - box.width}px`, borderRadius: `${radius}px` }
-}
-
-/** Moves the glass of a sheet by `frames`. What it holds keeps its own size, so it is laid out once and only the edge of the glass passes over it. */
-export function moveGlass(sheet: HTMLElement, frames: Keyframe[], time: Timing): Animation[] {
-  const inside = [...sheet.children].map((child) => {
-    const { offsetWidth, offsetHeight } = child as HTMLElement
-    const size = { width: `${offsetWidth}px`, height: `${offsetHeight}px`, flexShrink: 0, flexGrow: 0 }
-    return play(child, [size, size], time, true)
-  })
-  return [play(sheet, frames, time, true), ...inside]
-}
-
 /** Turns the face of a card into the sheet, or back. The icon and the words of a card with no drawing of its own travel to those of the sheet as one header; the rest fades, and a button shows once the glass reaches it and the face of the card has gone. */
 export function cross(sheet: HTMLElement, time: Timing, to: Box, { card, ghost, from, way, isOpening }: CardSheet): Animation[] {
   const fade = (part: Element, opacity: (progress: number) => number) => play(part, faded((share) => opacity(isOpening ? share : 1 - share)), time, true)
@@ -67,7 +51,7 @@ export function cross(sheet: HTMLElement, time: Timing, to: Box, { card, ghost, 
   const own = [lead, ...words.children] as HTMLElement[]
   const its = isHeader ? ['.f-glyph', '.f-title', '.f-detail'].map((at) => ghost.querySelector<HTMLElement>(at)) : []
   const pairs = own.map((part, at) => [part, its[at]] as const)
-  const left = isHeader ? [...ghost.querySelectorAll('.f-glyph, .f-title, .f-detail, .f-tone-dot, .f-undrawn > :not(.f-glyph, .w-glyph, .f-words), .w-more')].filter((part) => !pairs.some(([, other]) => other === part)) : [...ghost.children]
+  const left = isHeader ? [...ghost.querySelectorAll('.f-glyph, .f-title, .f-detail, .f-tone-dot, .f-undrawn > :not(.f-glyph, .w-glyph, .f-words)')].filter((part) => !pairs.some(([, other]) => other === part)) : [...ghost.children]
   const accent = getComputedStyle(sheet).getPropertyValue('--f-accent')
   const isRinged = card.matches('.w-chosen') && matchMedia('(hover: hover)').matches
   const ring = [{ outlineColor: accent }, { outlineColor: 'transparent', offset: CARD_SHARE }, { outlineColor: 'transparent' }]
@@ -78,7 +62,7 @@ export function cross(sheet: HTMLElement, time: Timing, to: Box, { card, ghost, 
     ...left.map((part) => fade(part, faceOpacity)),
     ...others.map((part) => fade(part, part.matches('button') ? reached(part) : content)),
     ...rest.map((part) => fade(part, content)),
-    ...(isRinged ? [play(sheet, isOpening ? ring : [{ outlineColor: 'transparent' }, { outlineColor: 'transparent', offset: 1 - CARD_SHARE }, { outlineColor: accent }], time, true)] : []),
+    ...(isRinged ? ringsOf(sheet).map((edge) => play(edge, isOpening ? ring : [{ outlineColor: 'transparent' }, { outlineColor: 'transparent', offset: 1 - CARD_SHARE }, { outlineColor: accent }], time, true)) : []),
   ]
 }
 

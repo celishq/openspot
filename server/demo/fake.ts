@@ -63,6 +63,10 @@ async function found({ does, at }: Step): Promise<HTMLElement> {
 async function take(step: Step): Promise<void> {
   const element = await found(step)
   if (step.does === 'click') element.click()
+  if (step.does === 'actions') {
+    const { right, bottom } = element.getBoundingClientRect()
+    element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: right - 180, clientY: bottom - 12 }))
+  }
   if (step.does === 'key') element.dispatchEvent(new KeyboardEvent('keydown', { key: step.words, bubbles: true }))
   if (step.does === 'type') {
     ;(element as HTMLInputElement).value = step.words ?? ''
