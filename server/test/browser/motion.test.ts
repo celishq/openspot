@@ -209,7 +209,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     }
   })
 
-  it('moves cards, sheets and pages by what the browser can draw without the page, on a curve that Safari takes', async () => {
+  it('moves cards, sheets and pages by what needs no new layout, on a curve that Safari takes', async () => {
     await page.evaluate(() => {
       type Steps = Record<string, unknown>[]
       const { Element, window } = globalThis as unknown as { Element: { prototype: { animate: (steps: Steps, time: { easing: string }) => object } }; window: { moved: string[]; curves: string[] } }
@@ -232,8 +232,8 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.keyboard.press('Escape')
     await page.locator('.w-sheet').waitFor({ state: 'detached' })
     const { moved, curves } = await page.evaluate(() => { const { moved, curves } = globalThis as unknown as { moved: string[]; curves: string[] }; return { moved, curves } })
-    const COLOURS = ['backgroundColor', 'outlineColor']
-    expect([...new Set(moved)].filter((name) => !COLOURS.includes(name)).sort()).toEqual(['opacity', 'transform', 'translate'])
+    const PAINTED = ['backgroundColor', 'outlineColor', 'borderRadius']
+    expect([...new Set(moved)].filter((name) => !PAINTED.includes(name)).sort()).toEqual(['opacity', 'transform', 'translate'])
     expect(curves.filter((curve) => curve.startsWith('linear('))).toEqual([])
   })
 
@@ -283,6 +283,99 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     expect(await pressMidway('Escape', '.w-leaving .w-sheet', '#page .w-sheet')).toBeLessThan(2)
     await page.locator('.w-leaving').waitFor({ state: 'detached' })
     expect([await boxOf('.w-sheet'), await page.locator('.w-edge').count()]).toEqual([first, 0])
+  })
+
+  it('keeps both pages until the end of a turn, also when an answer comes on the way, with no word cut', async () => {
+    await page.setViewportSize({ width: 900, height: 260 })
+    await page.locator('[data-card="a"] .w-face').click()
+    await page.locator('.w-sheet').getByText('Row 5').waitFor()
+    await pause(500)
+    const height = (await boxOf('.w-sheet')).height
+    await page.locator('.w-sheet [data-press="0"]').click()
+    await page.getByRole('heading', { name: 'Page' }).waitFor()
+    await pause(500)
+    takes = 60
+    await slow()
+    const answer = page.waitForResponse((response) => response.request().method() === 'POST')
+    await page.keyboard.press('Escape')
+    await answer
+    await pause(100)
+    const cut = await page.evaluate(() => {
+      const { document, window } = globalThis as unknown as { document: { querySelector: (at: string) => { getBoundingClientRect: () => Box } | null }; window: { glass: (at: string) => Box } }
+      return [['#page .w-sheet', '#page .w-sheet .w-head'], ['.w-leaving .w-sheet', '.w-leaving .w-head']].map(([sheet, head]) => {
+        const words = document.querySelector(head)?.getBoundingClientRect()
+        const glass = words && window.glass(sheet)
+        return words && glass ? words.x >= glass.x - 1 && words.x + words.width <= glass.x + glass.width + 1 : undefined
+      })
+    })
+    expect(cut).toEqual([true, true])
+    await page.locator('.w-leaving').waitFor({ state: 'detached' })
+    expect((await boxOf('.w-sheet')).height).toBe(height)
+  })
+
+  it('leaves the words of a card where they are when the sheet has gone back into it', async () => {
+    await page.locator('.w-find').fill('Gamma')
+    await page.locator('[data-key="spot:c"]').waitFor()
+    await pause(300)
+    await page.locator('[data-key="spot:c"] .w-face').click()
+    await page.locator('.w-sheet').getByText('Row 5').waitFor()
+    await pause(500)
+    await slow()
+    await page.keyboard.press('Escape')
+    await page.locator('.w-ghost').waitFor()
+    const apart = await page.evaluate(() => {
+      type Motion = { effect: { target: { closest: (at: string) => unknown }; getComputedTiming: () => { endTime: number } }; currentTime: number; pause: () => void; play: () => void }
+      const { document } = globalThis as unknown as { document: { getAnimations: () => Motion[]; querySelector: (at: string) => { getBoundingClientRect: () => Box } } }
+      const motions = document.getAnimations().filter(({ effect }) => effect.target.closest('.w-glass, .w-ghost'))
+      for (const motion of motions) { motion.pause(); motion.currentTime = motion.effect.getComputedTiming().endTime - 0.001 }
+      const boxes = ['.f-title', '.f-glyph'].flatMap((part) => {
+        const [one, other] = [`#page .w-sheet .w-head ${part}`, `[data-key="spot:c"] ${part}`].map((at) => document.querySelector(at).getBoundingClientRect())
+        return (['x', 'y', 'height'] as const).map((side) => Math.abs(one[side] - other[side]))
+      })
+      for (const motion of motions) motion.play()
+      return Math.max(...boxes)
+    })
+    expect(apart).toBeLessThan(0.05)
+  })
+
+  it('is as round as a small card, with a shadow of its size, when it has gone back into it', async () => {
+    const small = page.locator('.w-card').filter({ has: page.locator('.w-face') })
+    const radii = await small.evaluateAll((cards) => cards.map((card) => (globalThis as unknown as { getComputedStyle: (part: unknown) => { borderRadius: string } }).getComputedStyle((card as unknown as { querySelector: (at: string) => unknown }).querySelector('.w-face')).borderRadius))
+    const at = radii.findIndex((radius) => radius !== '26px')
+    expect(at).toBeGreaterThan(-1)
+    const box = await small.nth(at).boundingBox()
+    await small.nth(at).locator('.w-face').click()
+    await page.locator('.w-sheet').waitFor()
+    await pause(500)
+    await slow()
+    await page.keyboard.press('Escape')
+    await page.locator('.w-ghost').waitFor()
+    const [rounds, shadow] = await page.evaluate(() => {
+      type Motion = { effect: { target: { closest: (at: string) => unknown }; getComputedTiming: () => { endTime: number } }; currentTime: number; pause: () => void; play: () => void }
+      type Part = { getBoundingClientRect: () => Box }
+      const { document, getComputedStyle } = globalThis as unknown as { document: { getAnimations: () => Motion[]; querySelectorAll: (at: string) => Iterable<Part> }; getComputedStyle: (part: Part) => { borderRadius: string; opacity: string } }
+      const motions = document.getAnimations().filter(({ effect }) => effect.target.closest('.w-glass, .w-ghost'))
+      for (const motion of motions) { motion.pause(); motion.currentTime = motion.effect.getComputedTiming().endTime - 0.001 }
+      const rounds = [...document.querySelectorAll('.w-glass .w-pane, .w-glass .w-sheet')].map((part) => Math.round(Number.parseFloat(getComputedStyle(part).borderRadius)))
+      const cast = [...document.querySelectorAll('.w-cast i')].find((part) => Number(getComputedStyle(part).opacity) > 0.99) as Part
+      const { x, y, width, height } = cast.getBoundingClientRect()
+      for (const motion of motions) motion.play()
+      return [rounds, { x, y, width, height, radius: Math.round(Number.parseFloat(getComputedStyle(cast).borderRadius)) }] as const
+    })
+    expect(new Set(rounds)).toEqual(new Set([Math.round(Number.parseFloat(radii[at]))]))
+    expect(shadow.radius).toBe(rounds[0])
+    for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(shadow[side] - (box as Box)[side])).toBeLessThan(0.5)
+  })
+
+  it('rounds its light like its glass', async () => {
+    await page.locator('[data-card="a"] .w-face').click()
+    await page.locator('.w-sheet').getByText('Row 5').waitFor()
+    await pause(400)
+    const radii = await page.locator('.w-glass').first().evaluate((glass) => {
+      const { getComputedStyle } = globalThis as unknown as { getComputedStyle: (part: unknown) => { borderRadius: string } }
+      return [...(glass as unknown as { querySelectorAll: (at: string) => Iterable<unknown> }).querySelectorAll('.w-sheet, .w-pane, .w-cast, .w-blur, .w-light, .w-light i, .w-ring')].map((part) => getComputedStyle(part).borderRadius)
+    })
+    expect(new Set(radii)).toEqual(new Set(['26px']))
   })
 
   it('has one light on its edge, as strong on the way as at rest', async () => {

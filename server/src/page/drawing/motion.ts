@@ -129,7 +129,10 @@ export class Motion {
   /** Moves a sheet between `boxes`, out of a card or back into it when it `crosses` one. */
   private start(sheet: HTMLElement, boxes: [Box, Box], time: Timing, own: Box, crosses?: CardSheet): void {
     const crossed = crosses ? cross(sheet, time, own, crosses) : []
-    this.runs.keep(sheet, [...moveGlass(sheet, { boxes, own }, time), ...crossed], own, crosses?.isOpening === false, crosses?.ghost)
+    const face = crosses?.ghost.querySelector('.f-card, .w-face')
+    const ends = face && [getComputedStyle(face).borderRadius, getComputedStyle(sheet).borderRadius]
+    const radii = ends ? ((crosses?.isOpening ? ends : ends.reverse()) as [string, string]) : undefined
+    this.runs.keep(sheet, [...moveGlass(sheet, { boxes, own, radii }, time), ...crossed], own, crosses?.isOpening === false, crosses?.ghost)
   }
 
   private parts(): Element[] {
