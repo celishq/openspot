@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, watch } from 'node:fs'
 import { createServer, type ServerResponse } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import { STYLES } from '../scripts/styles.ts'
 
 /** Serves the demo of the page to this computer alone: a stage, and in it the real page on a made-up team. */
 const PORT = Number(process.env.PORT ?? 8799)
@@ -23,7 +24,6 @@ const styles = (theme: string, ...paths: string[]) =>
   paths.map(read).join('\n').replaceAll('(prefers-color-scheme: light)', theme === 'light' ? 'all' : 'not all').replace('color-scheme: dark light', `color-scheme: ${theme}`)
 
 const STILL_BAR = '.w-wait { animation-play-state: paused; animation-delay: -1.5s; }'
-const PAGE = ['src/frame/html/frame.css', 'src/page/page.css']
 
 /** A picture of the app stands for a frame when both have its name. */
 const pictured = () => readdirSync(images).filter((name) => name.endsWith('.frame') && existsSync(new URL(name.replace('.frame', '.png'), images))).map((name) => name.replace('.frame', ''))
@@ -39,7 +39,7 @@ const ROUTES: Record<string, (search: URLSearchParams) => string | Promise<strin
   '/fake.js': () => script('demo/fake.ts', 'iife'),
   '/page.js': () => script('src/page/page.ts'),
   '/frames': () => JSON.stringify(pictured()),
-  '/page': (search) => read('src/page/page.html').replace('<link rel="stylesheet" href="/page.css">', `<style>${styles(themed(search), ...PAGE)}${search.get('state') === 'undo' ? STILL_BAR : ''}${walled(search)}</style>`).replace('<script type="module"', '<script src="/fake.js"></script>\n<script type="module"'),
+  '/page': (search) => read('src/page/page.html').replace('<link rel="stylesheet" href="/page.css">', `<style>${styles(themed(search), ...STYLES.map((path) => `src/${path}`))}${search.get('state') === 'undo' ? STILL_BAR : ''}${walled(search)}</style>`).replace('<script type="module"', '<script src="/fake.js"></script>\n<script type="module"'),
 }
 
 const typeOf = (path: string) => (path.endsWith('.js') ? 'text/javascript' : path === '/frames' ? 'application/json' : 'text/html')

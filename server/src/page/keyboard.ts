@@ -1,36 +1,28 @@
-/** What the keys of the page do. A step says the direction of its arrow, and whether Shift is down too; it answers whether it was taken. */
+/** What the keys do. */
 export interface Keys {
-  confirm: () => void
-  leave: () => void
+  /** Does the act `name`, as a press of it on the page would; whether it could. */
+  run: (name: string, given?: string) => boolean
+  /** Goes one step in the direction of an arrow, or moves a card there while `isMove`; whether the arrow was taken. */
   step: (dx: number, dy: number, isMove: boolean) => boolean
-  /** Opens what the arrows are on; whether there was one. */
-  open: () => boolean
+  /** Arranges the board while its key is down. */
   arrange: (isOn: boolean) => void
-  undo: () => void
-  /** Brings the person to the search of the board; whether it could. */
-  find: () => boolean
-  actions: () => void
-  /** Goes `by` pages of the open spot forward, or back. */
-  turn: (by: number) => void
-  /** Selects the button that is the `at`th on the open sheet. */
-  choose: (at: number) => void
-  help: () => void
 }
 
 const ARROWS: Record<string, [dx: number, dy: number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
+/** The act of each key that is pressed with ⌘ or Ctrl, and what it is given. */
+const SHORTCUTS: Record<string, [name: string, given?: string]> = { Enter: ['confirm'], z: ['undo-board'], k: ['menu'], '[': ['turn', '-1'], ']': ['turn', '1'] }
+
 /** How long the key that arranges is down before the cards show it, in milliseconds, so a shortcut of the browser doesn't. */
 const HOLD = 200
 
-/** The keyboard: ⌘↩ or Ctrl ↩ confirms, Escape leaves, the arrows step through the cards or the rows, a letter searches, and `modifier` held down arranges the cards. */
+/** The keyboard: which act each key does, by where the focus is, and `modifier` held down, which arranges the cards. */
 export class Keyboard {
-  private readonly root: HTMLElement
   private readonly modifier: string
   private readonly keys: Keys
   private holding?: ReturnType<typeof setTimeout>
 
-  constructor(root: HTMLElement, modifier: 'Meta' | 'Control', keys: Keys) {
-    this.root = root
+  constructor(modifier: 'Meta' | 'Control', keys: Keys) {
     this.modifier = modifier
     this.keys = keys
   }
@@ -51,42 +43,27 @@ export class Keyboard {
       return
     }
     this.release()
-    if (key === 'Enter' && (metaKey || ctrlKey)) this.keys.confirm()
-    else if (key === 'Enter' && (isFinding || active === document.body)) this.keys.open() && event.preventDefault()
-    else if (key === 'Escape') this.keys.leave()
-    else if (key.toLowerCase() === 'z' && (metaKey || ctrlKey) && !shiftKey && !isTyping) this.keys.undo()
-    else if (key.toLowerCase() === 'k' && (metaKey || ctrlKey) && !shiftKey) {
+    const isCommand = metaKey || ctrlKey
+    const shortcut = isCommand && (!shiftKey || key === 'Enter') && !(key === 'z' && isTyping) ? SHORTCUTS[key.length === 1 ? key.toLowerCase() : key] : undefined
+    if (shortcut) {
       event.preventDefault()
-      this.keys.actions()
-    } else if ((key === '[' || key === ']') && (metaKey || ctrlKey) && !shiftKey) {
-      event.preventDefault()
-      this.keys.turn(key === '[' ? -1 : 1)
-    } else if (!isTyping && !metaKey && !ctrlKey && !altKey && key.length === 1 && key !== ' ') this.type(event)
-    else if (ARROWS[key] && !metaKey && !ctrlKey && (!isTyping || (isFinding && ARROWS[key][1]) || (active?.closest('.w-sheet') && !shiftKey)) && this.keys.step(...ARROWS[key], shiftKey)) event.preventDefault()
-    else if (key === 'ArrowDown' || key === 'ArrowUp') this.walk(event)
+      this.keys.run(...shortcut)
+    } else if (key === 'Enter' && (isFinding || active === document.body)) this.keys.run('open-chosen') && event.preventDefault()
+    else if (key === 'Escape') this.keys.run('leave')
+    else if (!isTyping && !isCommand && !altKey && key.length === 1 && key !== ' ') this.type(event)
+    else if (ARROWS[key] && !isCommand && (!isTyping || (isFinding && ARROWS[key][1]) || (active?.closest('.w-sheet') && !shiftKey)) && this.keys.step(...ARROWS[key], shiftKey)) event.preventDefault()
   }
 
   /** A letter or a digit starts a search with itself in it, and a slash one with nothing in it; on an open sheet, a digit selects a button. */
   private type(event: KeyboardEvent): void {
-    if (event.key === '?') this.keys.help()
-    else if (this.keys.find()) {
+    if (event.key === '?') this.keys.run('help')
+    else if (this.keys.run('find')) {
       if (event.key === '/') event.preventDefault()
-    } else if (/^[1-9]$/.test(event.key) && !event.repeat) this.keys.choose(Number(event.key))
+    } else if (/^[1-9]$/.test(event.key) && !event.repeat) this.keys.run('select', event.key)
   }
 
   private release(): void {
     clearTimeout(this.holding)
     this.keys.arrange(false)
-  }
-
-  /** Goes from one line of the menu to the next. */
-  private walk(event: KeyboardEvent): void {
-    const active = document.activeElement
-    const all = [...this.root.querySelectorAll<HTMLElement>('.w-menu button')]
-    const at = all.indexOf(active as HTMLElement)
-    const next = at < 0 ? all[0] : all[at + (event.key === 'ArrowDown' ? 1 : -1)]
-    if (!next) return
-    event.preventDefault()
-    next.focus()
   }
 }

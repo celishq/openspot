@@ -1,0 +1,5 @@
+.w-out { visibility: hidden; }
+.w-ghost { position: fixed; z-index: 4; transform-origin: 0 0; pointer-events: none; }
+.w-ghost, .w-ghost * { animation: none !important; }
+.w-ghost .f-card { background: none; box-shadow: none; overflow: visible; }
+.w-leaving { position: fixed; z-index: 3; margin: 0; max-height: none !important; pointer-events: none; }

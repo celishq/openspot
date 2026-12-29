@@ -4,6 +4,7 @@ import { Arrangement } from './arrangement.ts'
 import { type BoardState, type Held, pulled } from './board.ts'
 import { cellsOf, columnsFor, Grid, MARGIN, type Placement, STEP, widthOf } from './grid.ts'
 import { type Spot, spotOf } from './spot.ts'
+import { EDIT, PHONE } from '../sizes.ts'
 import { Latest } from '../latest.ts'
 import { Selection } from '../selection.ts'
 import type { Drawn, RemoteSpots } from '../remote-spots.ts'
@@ -11,10 +12,8 @@ import type { Drawn, RemoteSpots } from '../remote-spots.ts'
 /** How old the cards are when they're asked for again, in milliseconds. */
 const STALE = 30_000
 
-/** The width of a window that is a phone's, the most its board is enlarged, and the room of the list that edits the board, in points. */
-export const PHONE = 700
+/** The most that the board of a phone is enlarged. */
 const LARGEST = 1.3
-const EDIT = 313
 
 const KEPT = 'openspot.board'
 
