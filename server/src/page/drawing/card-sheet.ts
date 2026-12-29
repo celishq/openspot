@@ -1,5 +1,5 @@
 import { ringsOf } from './glass.ts'
-import { type Box, boxOf, faded, play } from './play.ts'
+import { type Box, boxOf, faded, laidSize, play } from './play.ts'
 import type { Timing } from './spring.ts'
 
 /** The part of the way in which a card's face leaves, where what the sheet holds begins to come, also under a face that the card draws itself, and how soon that is clear. */
@@ -31,7 +31,7 @@ export function ghostOf(card: HTMLElement, { x, y, width }: Box): HTMLElement {
   ghost.classList.add('w-ghost')
   for (const name of ['data-key', 'data-card', 'data-found', 'role']) ghost.removeAttribute(name)
   ghost.inert = true
-  const own = card.offsetWidth || width
+  const own = laidSize(card).width || width
   Object.assign(ghost.style, { left: `${x}px`, top: `${y}px`, width: `${own}px`, scale: `${width / own}` })
   document.body.append(ghost)
   return ghost
@@ -69,7 +69,7 @@ export function cross(sheet: HTMLElement, time: Timing, to: Box, { card, ghost, 
 /** Moves `part` of the sheet and the card's `other` between their two places as one. What both say stays, and what differs gives way to the other. */
 function carry(part: HTMLElement, other: HTMLElement, time: Timing, to: Box, from: Box, isOpening: boolean): Animation[] {
   const [on, off] = [boxOf(part), boxOf(other)]
-  const zoom = off.height / other.offsetHeight
+  const zoom = off.height / laidSize(other).height
   const [x, y] = [on.x - to.x - (off.x - from.x), on.y + on.height / 2 - to.y - (off.y + off.height / 2 - from.y)]
   const isSame = saysSame(part, other)
   const fill = part.matches('.f-glyph') && isSame ? getComputedStyle(other).backgroundColor : undefined

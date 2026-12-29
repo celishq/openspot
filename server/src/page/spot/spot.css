@@ -2,16 +2,17 @@
 .w-shade { position: absolute; inset: 0; }
 /* The shown sheet with a bar beside it for each sheet behind and ahead, as in the app. */
 .w-flow { position: relative; width: min(var(--w-sheet), 100%); max-height: 100%; min-height: 0; display: flex; flex-direction: column; }
-.w-glass, .w-pane { position: relative; display: flex; flex-direction: column; width: 100%; min-height: 0; border-radius: var(--f-card-radius); }
+.w-glass, .w-pane { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); width: 100%; min-height: 0; border-radius: var(--f-card-radius); }
 /* The shadow, the light and the ring of the glass, which its sheet leaves to it, so they are the same at rest and as it moves. */
 .w-glass .w-sheet { box-shadow: none !important; }
-.w-cast, .w-light, .w-light i, .w-ring { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
-.w-cast { box-shadow: var(--w-shade); }
+.w-cast, .w-cast i, .w-blur, .w-light, .w-light i, .w-ring { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.w-cast i { box-shadow: var(--w-shade); }
+.w-cast i + i { opacity: 0; }
 .w-light { opacity: var(--w-light); }
-.w-line i { box-shadow: inset 0 0 0 0.5px #fff; }
-.w-top i { box-shadow: inset 0 1px 0 #fff; }
+.w-hair i { box-shadow: inset 0 0 0 0.5px #fff; }
+.w-crest i { box-shadow: inset 0 1px 0 #fff; }
 /* A screen of one dot a point draws half a point as a half-clear dot, and four of those would add up. */
-@media (max-resolution: 1.4dppx) { .w-line { opacity: calc(var(--w-light) / 2); } .w-line i { box-shadow: inset 0 0 0 1px #fff; } }
+@media (max-resolution: 1.4dppx) { .w-hair { opacity: calc(var(--w-light) / 2); } .w-hair i { box-shadow: inset 0 0 0 1px #fff; } }
 .w-ring { outline: 2px solid transparent; outline-offset: -2px; }
 .w-edge { position: absolute; top: calc(26px + var(--at) * 14px); height: max(100% - 52px - var(--at) * 28px, 8px); width: 13px; opacity: calc(1 - var(--at) * 0.28); }
 .w-edge i { display: block; width: 8px; height: 100%; border-radius: 4px; }
