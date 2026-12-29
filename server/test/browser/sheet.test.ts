@@ -152,12 +152,24 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
   })
 
   it('waits before an action that confirms, and Undo stops it', async () => {
-    await page.getByRole('button', { name: 'Actions of Task 3' }).click()
+    await page.getByRole('button', { name: 'Task 3', exact: true }).click({ button: 'right' })
     await page.getByRole('menuitem', { name: 'Trash' }).click()
     await page.getByText('Trashing the task.').waitFor()
     await page.getByRole('button', { name: 'Undo' }).click()
     await page.getByText('Trashing the task.').waitFor({ state: 'detached' })
     expect(ran).toEqual([])
+  })
+
+  it('shows the actions of a row when a finger rests on it, and does not press the row', async () => {
+    const row = page.getByRole('button', { name: 'Task 3', exact: true })
+    const { x, y } = (await row.boundingBox()) as { x: number; y: number }
+    const at = { pointerType: 'touch', isPrimary: true, clientX: x + 30, clientY: y + 20, bubbles: true }
+    await row.dispatchEvent('pointerdown', at)
+    await page.getByRole('menuitem', { name: 'Trash' }).waitFor()
+    await row.dispatchEvent('pointerup', at)
+    await row.dispatchEvent('click')
+    expect(await page.getByRole('menuitem', { name: 'Trash' }).count()).toBe(1)
+    expect(await page.locator('.w-sheet h1').textContent()).not.toBe('Task 3')
   })
 
   it('gives a switch back its value when the change is refused, and keeps what is typed in a field', async () => {
@@ -171,7 +183,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
   })
 
   it('ignores a second press while an action runs', async () => {
-    await page.getByRole('button', { name: 'Actions', exact: true }).click()
+    await page.locator('.w-head').click({ button: 'right' })
     await page.getByRole('menuitem', { name: 'Slow' }).click()
     await page.getByRole('status').getByText('Working…').waitFor()
     await page.getByRole('button', { name: 'Task 2', exact: true }).click()

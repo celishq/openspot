@@ -9,10 +9,9 @@ const form = (text: string, typed?: Record<string, string[]>, error?: string) =>
 const LIST = 'frame=\n\nitem=a\ntitle=Alpha\nkeywords=first\n\nitem=b\ntitle=Beta\ndetail=Second one\nhides=trash\n\nitem=note\ntitle=A note\nselectable=false\n\nbutton=trash\ntitle=Trash\n\nbutton=refresh\ntitle=Refresh\nscope=spot\n'
 
 describe('a sheet of a page', () => {
-  it('draws each item as a button, with a menu where a button acts on it', () => {
+  it('draws each item as a button', () => {
     const drawn = sheet(LIST)
     expect([...drawn.matchAll(/data-press="([^"]+)"/g)].map(([, press]) => press)).toEqual(['a', 'b'])
-    expect([...drawn.matchAll(/data-more="([^"]+)"/g)].map(([, more]) => more)).toEqual(['a'])
     expect(drawn).toContain('A note')
   })
 

@@ -1,4 +1,4 @@
-import { rimsOf } from './glass.ts'
+import { ringsOf } from './glass.ts'
 import { type Box, boxOf, faded, play } from './play.ts'
 import type { Timing } from './spring.ts'
 
@@ -51,7 +51,7 @@ export function cross(sheet: HTMLElement, time: Timing, to: Box, { card, ghost, 
   const own = [lead, ...words.children] as HTMLElement[]
   const its = isHeader ? ['.f-glyph', '.f-title', '.f-detail'].map((at) => ghost.querySelector<HTMLElement>(at)) : []
   const pairs = own.map((part, at) => [part, its[at]] as const)
-  const left = isHeader ? [...ghost.querySelectorAll('.f-glyph, .f-title, .f-detail, .f-tone-dot, .f-undrawn > :not(.f-glyph, .w-glyph, .f-words), .w-more')].filter((part) => !pairs.some(([, other]) => other === part)) : [...ghost.children]
+  const left = isHeader ? [...ghost.querySelectorAll('.f-glyph, .f-title, .f-detail, .f-tone-dot, .f-undrawn > :not(.f-glyph, .w-glyph, .f-words)')].filter((part) => !pairs.some(([, other]) => other === part)) : [...ghost.children]
   const accent = getComputedStyle(sheet).getPropertyValue('--f-accent')
   const isRinged = card.matches('.w-chosen') && matchMedia('(hover: hover)').matches
   const ring = [{ outlineColor: accent }, { outlineColor: 'transparent', offset: CARD_SHARE }, { outlineColor: 'transparent' }]
@@ -62,7 +62,7 @@ export function cross(sheet: HTMLElement, time: Timing, to: Box, { card, ghost, 
     ...left.map((part) => fade(part, faceOpacity)),
     ...others.map((part) => fade(part, part.matches('button') ? reached(part) : content)),
     ...rest.map((part) => fade(part, content)),
-    ...(isRinged ? rimsOf(sheet).map((rim) => play(rim, isOpening ? ring : [{ outlineColor: 'transparent' }, { outlineColor: 'transparent', offset: 1 - CARD_SHARE }, { outlineColor: accent }], time, true)) : []),
+    ...(isRinged ? ringsOf(sheet).map((edge) => play(edge, isOpening ? ring : [{ outlineColor: 'transparent' }, { outlineColor: 'transparent', offset: 1 - CARD_SHARE }, { outlineColor: accent }], time, true)) : []),
   ]
 }
 

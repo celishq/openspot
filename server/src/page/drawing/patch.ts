@@ -22,14 +22,16 @@ function attributes(from: Element, to: Element): void {
   }
 }
 
-/** Changes the inside of `from` to that of `to`, and keeps each element that both have, so its focus, its scroll and its motion go on. */
+/** Changes the inside of `from` to that of `to`, and keeps each element that both have, so its focus, its scroll and its motion go on. One that both have in the same order is never put in again, which would start its motion over. */
 export function patch(from: Element, to: Element): void {
   const keyed = new Map([...from.childNodes].flatMap((node) => (keyOf(node) === null ? [] : [[keyOf(node), node] as const])))
+  const nextKeys = new Set([...to.childNodes].map(keyOf))
+  const isGoing = (node: Node) => keyOf(node) !== null && !nextKeys.has(keyOf(node))
   const kept = new Set<Node>()
   let at = from.firstChild
   for (const next of [...to.childNodes]) {
     const key = keyOf(next)
-    while (at && key === null && keyOf(at) !== null) at = at.nextSibling
+    while (at && (isGoing(at) || (key === null && keyOf(at) !== null))) at = at.nextSibling
     const found = key === null ? at : keyed.get(key)
     if (found && found.nodeName === next.nodeName) {
       if (found === at) at = at.nextSibling

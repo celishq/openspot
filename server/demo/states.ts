@@ -1,5 +1,5 @@
-/** One step toward a state: a press, words typed, a key, or a wait until the page shows what is `at` the selector. */
-export type Step = { does: 'click' | 'type' | 'key' | 'see'; at: string; words?: string }
+/** One step toward a state: a press, a right click, words typed, a key, or a wait until the page shows what is `at` the selector. */
+export type Step = { does: 'click' | 'actions' | 'type' | 'key' | 'see'; at: string; words?: string }
 
 /** A state of the page: how the stage names it, and the presses that lead there from the sign-in. */
 export interface PageState {
@@ -8,6 +8,7 @@ export interface PageState {
 }
 
 const click = (at: string): Step => ({ does: 'click', at })
+const actions = (at: string): Step => ({ does: 'actions', at })
 const see = (at: string): Step => ({ does: 'see', at })
 const type = (at: string, words: string): Step => ({ does: 'type', at, words })
 
@@ -34,8 +35,8 @@ export const STATES: Record<string, PageState> = {
   form: { title: 'A form', steps: [...open('refunds'), click('[data-press="new"]'), see('[data-field="order"]')] },
   refused: { title: 'A refused form', steps: [...open('refunds'), click('[data-press="new"]'), type('[data-field="order"]', '10482'), type('[data-field="amount"]', '150'), click('[type="submit"]'), see('.w-form .w-error')] },
   approval: { title: 'An approval', steps: [...open('refunds'), click('[data-press="jobs"]'), see('[data-press="approve"]')] },
-  undo: { title: 'An action to undo', steps: [...open('deploys'), click('[data-more="web"]'), click('.w-menu [data-entry="0"]'), see('.w-toast')] },
-  menu: { title: 'The menu', steps: [...open('deploys'), click('[data-more="web"]'), see('.w-menu')] },
+  undo: { title: 'An action to undo', steps: [...open('deploys'), actions('[data-press="web"]'), click('.w-menu [data-entry="0"]'), see('.w-toast')] },
+  menu: { title: 'The menu', steps: [...open('deploys'), actions('[data-press="web"]'), see('.w-menu')] },
   empty: { title: 'Nothing here', steps: [...open('invoices'), see('.w-sheet .w-empty')] },
   loading: { title: 'Loading', steps: open('orders') },
   failed: { title: 'A spot that fails', steps: [...open('status'), see('.w-sheet .w-error')] },

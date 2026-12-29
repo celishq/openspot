@@ -6,10 +6,11 @@ const PANES = [[0, 0], [1, 0], [0, 1], [1, 1]] as const
 
 /**
  * The glass around `sheet`. As it moves, each pane only slides, with one corner of its own on a corner of the glass, and the glass is
- * where all four lie over each other. The innermost holds the light on the edge of each, so it shows only on the glass. So its corners stay round, nothing is laid out again, and the browser can move it without the page.
+ * where all four lie over each other. So its corners stay round, nothing is laid out again, and the browser can move it without the page.
+ * The innermost holds the light and the ring on the edge of each pane; the light is that of a card, its line and its top, each one layer, so edges that lie over each other are no brighter.
  */
 export const glass = (sheet: string) =>
-  `<div class="w-glass"><i class="w-cast"></i>${PANES.reduce((inside) => `<div class="w-pane">${inside}</div>`, sheet + '<i class="w-rim"></i>'.repeat(PANES.length))}</div>`
+  `<div class="w-glass"><i class="w-cast"></i>${PANES.reduce((inside) => `<div class="w-pane">${inside}</div>`, `${sheet}${['line', 'top'].map((part) => `<div class="w-light w-${part}">${'<i></i>'.repeat(PANES.length)}</div>`).join('')}${'<i class="w-ring"></i>'.repeat(PANES.length)}`)}</div>`
 
 const panesOf = (sheet: Element) => [...(sheet.closest('.w-glass')?.querySelectorAll<HTMLElement>('.w-pane') ?? [])]
 
@@ -32,7 +33,7 @@ export interface Way {
 const moved = (x: number, y: number) => `translate(${x}px, ${y}px)`
 
 /** Moves the glass of `sheet` its `way`. The sheet keeps one size, as large as the glass ever is, and what it holds keeps its own. */
-export function moveGlass(sheet: HTMLElement, { boxes, own, opacity = [{ opacity: 1 }, { opacity: 1 }], isCentred = false }: Way, time: Timing): Animation[] {
+export function moveGlass(sheet: HTMLElement, { boxes, own, opacity, isCentred = false }: Way, time: Timing): Animation[] {
   const [width, height] = [Math.max(own.width, ...boxes.map((box) => box.width)), Math.max(own.height, ...boxes.map((box) => box.height))]
   const held = (part: Element, look: Keyframe) => play(part, [look, look], time, true)
   const size = { width: `${width}px`, height: `${height}px`, flexShrink: 0, flexGrow: 0 }
@@ -49,18 +50,26 @@ export function moveGlass(sheet: HTMLElement, { boxes, own, opacity = [{ opacity
   }))
   const panes = panesOf(sheet)
   const innermost = at[PANES.length - 1]
-  const cast = sheet.closest('.w-glass')?.querySelector('.w-cast')
+  const wrap = sheet.closest('.w-glass')
+  const cast = wrap?.querySelector('.w-cast')
+  const lights = [...(wrap?.querySelectorAll('.w-light') ?? [])]
+  const edges = [...lights.map((light) => [...light.children]), ringsOf(sheet)]
   return [
     play(sheet, slides[PANES.length], time, true),
     held(sheet, size),
     ...children.map(([child, look]) => held(child, look)),
     ...panes.flatMap((pane, index) => [play(pane, slides[index], time, true), held(pane, { ...size, ...(index ? {} : room), overflow: 'clip' })]),
-    ...[cast, ...rimsOf(sheet)].flatMap((part) => (part ? [play(part, opacity, time, true)] : [])),
-    ...rimsOf(sheet).map((rim, index) => play(rim, at[index].map((place, step) => ({ transform: moved(place.x - innermost[step].x, place.y - innermost[step].y) })), time, true)),
+    ...edges.flatMap((four) => four.map((edge, index) => play(edge, at[index].map((place, step) => ({ transform: moved(place.x - innermost[step].x, place.y - innermost[step].y) })), time, true))),
     ...(cast ? [play(cast, boxes.map((box) => ({ transformOrigin: '0 0', transform: `${moved(box.x - own.x, box.y - own.y)} scale(${box.width / own.width}, ${box.height / own.height})` })), time, true)] : []),
-    ...(opacity.some((step) => step.opacity !== 1) ? [play(sheet, opacity, time, true)] : []),
+    ...(opacity ? [sheet, cast, ...lights].flatMap((part) => (part ? [play(part, dimmed(opacity, part), time, true)] : [])) : []),
   ]
 }
 
-/** The light on the edge of each pane of `sheet`. */
-export const rimsOf = (sheet: Element) => [...(sheet.parentElement?.querySelectorAll<HTMLElement>(':scope > .w-rim') ?? [])]
+/** The steps of `opacity` for a part that rests at an opacity of its own. */
+function dimmed(opacity: Keyframe[], part: Element): Keyframe[] {
+  const own = Number(getComputedStyle(part).opacity)
+  return opacity.map((step) => ({ ...step, opacity: Number(step.opacity) * own }))
+}
+
+/** The ring on the edge of each pane of `sheet`, for a card that was chosen. */
+export const ringsOf = (sheet: Element) => [...(sheet.parentElement?.querySelectorAll<HTMLElement>(':scope > .w-ring') ?? [])]

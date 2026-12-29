@@ -23,16 +23,19 @@ const barAt = ({ x, y, width, height }: Box, isLeft: boolean): Box => ({ x: isLe
 /** The bars beside the sheet of `root`. */
 export const barsOf = (root: Element) => [...root.querySelectorAll<HTMLElement>('.w-edge')]
 
-/** Makes `change`, which shows another sheet: the one before it shrinks to a bar on the side it goes to, and the new one grows out of a bar on the other. */
+/** Makes `change`, which shows another sheet: the one before it shrinks to a bar on the side it goes to, and the new one grows out of a bar on the other. When that one is still on its way out, both go on from where they are seen. */
 export function turnPage(root: Element, runs: Runs, turn: Turn, change: () => void): void {
   const old = root.querySelector<HTMLElement>('.w-sheet')
   if (!old) {
     change()
     return
   }
-  runs.halt()
-  const from = glassBox(old)
+  const last = runs.ghostOf(old)?.querySelector('.w-sheet')
+  const midway = last ? { key: (last as HTMLElement).dataset.was, box: glassBox(last), opacity: opacityOf(last) } : undefined
+  const [seen, shown] = [glassBox(old), opacityOf(old)]
   const edges = new Map(barsOf(root).map((edge) => [edge.dataset.key, boxOf(edge)]))
+  runs.halt()
+  const from = boxOf(old)
   const scrolls = [...old.children].map(({ scrollTop }) => scrollTop)
   const leaving = old.closest('.w-glass')?.cloneNode(true) as HTMLElement
   const gone = leaving.querySelector('.w-sheet') as HTMLElement
@@ -44,6 +47,7 @@ export function turnPage(root: Element, runs: Runs, turn: Turn, change: () => vo
   const isLeft = turn === 'push' || turn === 'forward'
   const time = TIMES.grow
   leaving.classList.add('w-leaving')
+  gone.dataset.was = old.dataset.key
   gone.removeAttribute('data-key')
   leaving.inert = true
   leaving.ariaHidden = 'true'
@@ -51,6 +55,8 @@ export function turnPage(root: Element, runs: Runs, turn: Turn, change: () => vo
   document.body.append(leaving)
   for (const [at, child] of [...gone.children].entries()) child.scrollTop = scrolls[at]
   const bar = barAt(to, isLeft)
+  const back = midway?.key === sheet.dataset.key ? midway : undefined
+  const comes = back ? [{ opacity: back.opacity }, { opacity: 1 }] : turn === 'push' ? [{ opacity: 0 }, { opacity: 1 }] : undefined
   const end = turn === 'pop' ? { ...bar, x: bar.x + BAR / 2, width: 0 } : bar
   const moved = barsOf(root).map((edge) => {
     const was = edges.get(edge.dataset.key)
@@ -63,11 +69,13 @@ export function turnPage(root: Element, runs: Runs, turn: Turn, change: () => vo
     return play(edge, [{ transformOrigin: '0 0', transform: `translate(${was.x - now.x}px, ${was.y - now.y}px) scale(1, ${was.height / now.height})` }, { transformOrigin: '0 0', transform: 'translate(0px, 0px) scale(1, 1)' }], time, true)
   })
   runs.keep(sheet, [
-    ...fitted(sheet, to, [barAt(from, !isLeft), to], time, turn === 'push' ? [{ opacity: 0 }, { opacity: 1 }] : undefined),
-    ...fitted(gone, from, [from, end], time, turn === 'pop' ? [{ opacity: 1 }, { opacity: 0 }] : handover((share) => 1 - share)),
+    ...fitted(sheet, to, [back?.box ?? barAt(from, !isLeft), to], time, comes),
+    ...fitted(gone, from, [seen, end], time, turn === 'pop' || shown < 1 ? [{ opacity: shown }, { opacity: 0 }] : handover((share) => 1 - share)),
     ...moved,
   ], to, false, leaving)
 }
+
+const opacityOf = (part: Element) => Number(getComputedStyle(part).opacity)
 
 /** The steps of an opacity that `of` gives for how far the handover is. */
 const handover = (of: (share: number) => number) => faded((progress) => of(Math.max((progress - 1 + HANDOVER) / HANDOVER, 0)))

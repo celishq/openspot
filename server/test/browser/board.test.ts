@@ -127,6 +127,40 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
     expect(await page.locator('.w-free, .w-landing').count()).toBe(0)
   })
 
+  it('goes to a new size through the sizes between, with its corner on it, and never puts a card in the page again', async () => {
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await rest()
+    await page.evaluate(() => {
+      const { document, MutationObserver, window } = globalThis as unknown as { document: { querySelector: (at: string) => object }; MutationObserver: new (run: (changes: { addedNodes: Iterable<{ className?: string }> }[]) => void) => { observe: (on: object, what: object) => void }; window: { again: number } }
+      window.again = 0
+      new MutationObserver((changes) => { for (const { addedNodes } of changes) window.again += [...addedNodes].filter(({ className }) => className?.startsWith('w-card')).length }).observe(document.querySelector('.w-cards'), { childList: true })
+    })
+    const box = await boxOf('a')
+    await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4)
+    await page.mouse.down()
+    const widths = await page.evaluate(async ([x, y]) => {
+      type Part = { getBoundingClientRect: () => { width: number; right: number }; getAnimations: () => { currentTime: number; pause: () => void; play: () => void }[] }
+      const { document, dispatchEvent, PointerEvent } = globalThis as unknown as { document: { querySelector: (at: string) => Part }; dispatchEvent: (event: object) => void; PointerEvent: new (type: string, init: object) => object }
+      for (const by of [10, 70]) dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: x - by, clientY: y, bubbles: true }))
+      const [card, face] = [document.querySelector('[data-card="a"]'), document.querySelector('[data-card="a"] .f-card')]
+      const motions = [card, face].flatMap((part) => part.getAnimations())
+      for (const motion of motions) motion.pause()
+      return [0, 60, 120, 240].map((time) => {
+        for (const motion of motions) motion.currentTime = time
+        return [card, face].map((part) => Math.round(part.getBoundingClientRect().width))
+      })
+    }, [box.x + box.width - 4, box.y + box.height - 4] as const)
+    expect(widths.map(([card, face]) => Math.abs(card - face) <= 1)).toEqual([true, true, true, true])
+    expect(widths[0][0]).toBe(139)
+    expect(widths[1][0]).toBeGreaterThan(widths[2][0])
+    expect(widths[2][0]).toBeGreaterThan(widths[3][0])
+    await page.mouse.up()
+    await drag(await middle('d'), 75, 76)
+    await drag(await middle('d'), 150, 0)
+    await page.mouse.up()
+    expect(await page.evaluate(() => (globalThis as unknown as { again: number }).again)).toBe(0)
+  })
+
   it('moves and resizes a card in Edit, keeps that for the next visit, and takes it back', async () => {
     await page.getByRole('button', { name: 'Edit' }).click()
     const start = await cells()

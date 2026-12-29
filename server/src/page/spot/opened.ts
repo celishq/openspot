@@ -22,14 +22,13 @@ export interface Sheet {
   asks: Latest
 }
 
-/** What the page shows of the open spot: its sheets, the place of the shown one, whether its menu has a line, and whether that sheet can be searched. */
+/** What the page shows of the open spot: its sheets, the place of the shown one, and whether that sheet can be searched. */
 export interface OpenState {
   id: string
   title: string
   icon: string
   sheets: Sheet[]
   at: number
-  hasActions: boolean
   searches: boolean
 }
 
@@ -50,10 +49,10 @@ function bars(spot: OpenState): string {
 }
 
 /** The sheet of the open spot, over the board, with a bar for each sheet beside it. */
-export function opened({ spot, isBusy, waits, now, isPhone }: State): string {
+export function opened({ spot, isBusy, waits, now, isPhone, isShutting }: State): string {
   const shown = spot?.sheets[spot.at]
   if (!spot || !shown) return ''
-  const { sheets, at, hasActions, searches } = spot
+  const { sheets, at, searches } = spot
   const frame = shown.frame?.at(now)
   const head = frame?.tree.root
   const isForm = frame?.isForm === true
@@ -64,5 +63,5 @@ export function opened({ spot, isBusy, waits, now, isPhone }: State): string {
   const body = frame === undefined ? (shown.error ? `<p class="w-error" role="alert">${escaped(shown.error)}</p>` : '<p class="w-empty">Loading…</p>')
     : isForm ? form(frame, shown.typed, shown.error) : sheet(frame, shown.query)
   const lead = isPhone && at > 0 ? `<button type="button" class="w-tool" data-turn="-1" aria-label="${escaped(`Back to ${titleOf(sheets[at - 1], spot)}`)}">${icon('chevron.left')}</button>` : icon((head && value(head, 'icon')) ?? spot.icon, 'f-glyph')
-  return `<div class="w-over" data-key="over"><div class="w-shade" data-act="close-spot"></div><div class="w-flow" data-key="flow">${glass(`<main class="f-surface w-sheet" data-key="sheet:${shown.id}" aria-label="${escaped(title)}"${isBusy ? ' aria-busy="true"' : ''}><header class="w-head">${header({ picture: lead, title, detail, tag: 'h1' })}<span class="f-grow"></span>${waits ? `<span class="w-busy" data-key="busy" role="status">${escaped(waits)}</span>` : ''}${hasActions && !isForm ? button('actions', 'Actions', 'ellipsis') : ''}${button('close-spot', 'Close', 'xmark')}</header>${progress > 0 && progress <= 1 ? `<span class="f-bar w-progress"><i style="left:0;width:${progress * 100}%;background:var(--f-accent)"></i></span>` : ''}${search}<div class="w-body">${body}</div></main>`)}${isPhone ? '' : bars(spot)}</div></div>`
+  return `<div class="w-over" data-key="over"${isShutting ? ' inert' : ''}><div class="w-shade" data-act="close-spot"></div><div class="w-flow" data-key="flow">${glass(`<main class="f-surface w-sheet" data-key="sheet:${shown.id}" aria-label="${escaped(title)}"${isBusy ? ' aria-busy="true"' : ''}><header class="w-head">${header({ picture: lead, title, detail, tag: 'h1' })}<span class="f-grow"></span>${waits ? `<span class="w-busy" data-key="busy" role="status">${escaped(waits)}</span>` : ''}${button('close-spot', 'Close', 'xmark')}</header>${progress > 0 && progress <= 1 ? `<span class="f-bar w-progress"><i style="left:0;width:${progress * 100}%;background:var(--f-accent)"></i></span>` : ''}${search}<div class="w-body">${body}</div></main>`)}${isPhone ? '' : bars(spot)}</div></div>`
 }

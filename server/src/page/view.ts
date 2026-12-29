@@ -30,7 +30,8 @@ export interface State {
   isShutting: boolean
   /** Whether the window is as narrow as a phone's. */
   isPhone: boolean
-  menu?: { lines: MenuLine[]; right: number; top: number }
+  /** The lines of the menu, and where it opens, as CSS. */
+  menu?: { lines: MenuLine[]; place: string }
   isBusy: boolean
   /** What the open spot says while its action runs. */
   waits?: string
@@ -68,14 +69,14 @@ function spots(state: State): string {
   const isCovered = over || spot?.sheets.length
   const open = spot?.sheets.length ? state.origin : undefined
   if (!shown) return ''
-  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${isCovered && !state.isShutting ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered ? ' inert' : ''}>${bar(state)}<div class="w-stage">${found ? results(found, open) : board(shown, open)}</div>${foot(state)}</div>${shown.isEditing ? edit(shown) : ''}${opened(state)}${over === 'keys' ? keys() : ''}${over === 'person' ? person(state) : ''}</div>`
+  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${isCovered && !state.isShutting ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered && !state.isShutting ? ' inert' : ''}>${bar(state)}<div class="w-stage">${found ? results(found, open) : board(shown, open)}</div>${foot(state)}</div>${shown.isEditing ? edit(shown) : ''}${opened(state)}${over === 'keys' ? keys() : ''}${over === 'person' ? person(state) : ''}</div>`
 }
 
 const toast = ({ id: key, words, isBad, link, waits }: Toast) =>
   `<div class="w-toast${isBad ? ' w-bad' : ''}" data-key="toast:${key}" role="${isBad ? 'alert' : 'status'}"><span>${escaped(words)}</span>${link && /^https?:/.test(link) ? `<a href="${escaped(link)}" target="_blank" rel="noreferrer">Open</a>` : ''}${waits ? `<button type="button" class="w-link" data-act="undo">Undo</button><i class="w-wait" style="animation-duration:${waits}ms"></i>` : ''}</div>`
 
-const menu = ({ lines, right, top }: NonNullable<State['menu']>) =>
-  `<div class="w-menu" role="menu" data-key="menu" style="right:${right}px;top:${top}px">${lines.map((line, index) => `<button type="button" role="menuitem" data-entry="${index}"${line.isBad ? ' class="w-bad"' : ''}>${icon(line.icon)}<span>${escaped(line.label)}</span></button>`).join('')}</div>`
+const menu = ({ lines, place }: NonNullable<State['menu']>) =>
+  `<div class="w-menu" role="menu" data-key="menu" style="${place}">${lines.map((line, index) => `<button type="button" role="menuitem" data-entry="${index}"${line.isBad ? ' class="w-bad"' : ''}>${icon(line.icon)}<span>${escaped(line.label)}</span></button>`).join('')}</div>`
 
 const SCREENS: Record<Screen, (state: State) => string> = {
   loading: () => '<main class="w-door" data-key="loading"></main>',

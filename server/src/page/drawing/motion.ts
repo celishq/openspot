@@ -15,6 +15,17 @@ const PARTS = `${SHEET}, ${SHEET} [data-key]:not(.w-busy), .w-card, .w-landing, 
 /** Where `part` is seen: a sheet as far as its glass goes. */
 const seen = (part: Element) => (part.matches(SHEET) ? glassBox(part) : boxOf(part))
 
+/** The size that the page gives a card, which it may still be on its way to. */
+const sizeOf = (card: HTMLElement | null) => (card ? `${card.style.width} ${card.style.height}` : '')
+
+/** Lets what a card showed in its last size, `old`, give way to what it shows now, while the card itself goes to its new size. */
+function reface(card: HTMLElement, old: HTMLElement): void {
+  for (const part of card.querySelectorAll('.f-card > *')) play(part, [{ opacity: 0 }, { opacity: 1 }], TIMES['fade-in'])
+  old.classList.add('w-was')
+  card.querySelector('.w-face')?.append(old)
+  play(old, [{ opacity: 1 }, { opacity: 0 }], TIMES['fade-out']).addEventListener('finish', () => old.remove())
+}
+
 /** All that moves on a page. Each part goes from where it is seen to where it is drawn next, a group as one, at the times of the app. */
 export class Motion {
   private readonly root: Element
@@ -32,8 +43,11 @@ export class Motion {
     }
     const before = new Map(this.parts().map((part) => [this.nameOf(part), { box: seen(part), group: part.className.split(' ')[0] }]))
     const sheet = this.root.querySelector(SHEET)?.getAttribute('data-key')
+    const pulled = this.root.querySelector<HTMLElement>('.w-pulled')
+    const [size, face] = [sizeOf(pulled), pulled?.querySelector('.f-card')?.cloneNode(true) as HTMLElement | undefined]
     const groups = new Set([...before.values()].map(({ group }) => group))
     change()
+    if (pulled && face && pulled.matches('.w-pulled') && sizeOf(pulled) !== size) reface(pulled, face)
     const resting = this.runs.rest()
     const isTurning = [...resting.values()].some(({ ghost }) => ghost?.matches('.w-leaving'))
     const parts = this.parts().filter((part) => !isTurning || part.matches(SHEET) || !part.closest(SHEET))
@@ -77,10 +91,17 @@ export class Motion {
     this.start(sheet, [from, to], TIMES.grow, to, { card, ghost: ghostOf(card as HTMLElement, from), from, way: [{ x: 0, y: 0 }, { x: to.x - from.x, y: to.y - from.y }], isOpening: true })
   }
 
-  /** Shrinks the sheet back into `card`, or fades it when there is none; done when the time of that is over. */
-  async shrink(card: Element | null): Promise<void> {
+  /** Brings a sheet that goes back into its card out again, from where it is; whether one was on its way. */
+  regrow(): boolean {
+    const sheet = this.root.querySelector(SHEET)
+    return sheet !== null && this.runs.turn(sheet, false)
+  }
+
+  /** Shrinks the sheet back into `card`, from where it is, or fades it when there is none; whether it got there, and was not brought out again. */
+  async shrink(card: Element | null): Promise<boolean> {
     const sheet = this.root.querySelector<HTMLElement>(SHEET)
-    if (!sheet || isStill()) return
+    if (!sheet || isStill()) return true
+    if (this.runs.turn(sheet, true)) return this.runs.left(sheet)
     const time = card ? TIMES.shrink : TIMES['fade-out']
     const from = glassBox(sheet)
     this.runs.halt()
@@ -90,7 +111,7 @@ export class Motion {
       const to = boxOf(card)
       this.start(sheet, [from, to], time, natural, { card, ghost: ghostOf(card as HTMLElement, to), from: to, way: [{ x: from.x - to.x, y: from.y - to.y }, { x: 0, y: 0 }], isOpening: false })
     } else this.runs.keep(sheet, [play(sheet, [{ opacity: 1 }, { opacity: 0 }], time, true)], natural, true)
-    await new Promise((resolve) => setTimeout(resolve, time.duration))
+    return this.runs.left(sheet)
   }
 
   private move(part: Element, from: Box, to: Box): void {
