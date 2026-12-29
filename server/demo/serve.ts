@@ -28,6 +28,9 @@ const PAGE = ['src/frame/html/frame.css', 'src/page/page.css']
 /** A picture of the app stands for a frame when both have its name. */
 const pictured = () => readdirSync(images).filter((name) => name.endsWith('.frame') && existsSync(new URL(name.replace('.frame', '.png'), images))).map((name) => name.replace('.frame', ''))
 
+/** The styles that put the page over the wallpaper that `search` names, if it names one. */
+const walled = (search: URLSearchParams) => (/^[1-4]$/.test(search.get('wall') ?? '') ? `:root { --wall: url(/wall/${search.get('wall')}); }\n${styles(themed(search), 'demo/wall.css')}` : '')
+
 const themed = (search: URLSearchParams) => (search.get('theme') === 'light' ? 'light' : 'dark')
 
 const ROUTES: Record<string, (search: URLSearchParams) => string | Promise<string>> = {
@@ -36,7 +39,7 @@ const ROUTES: Record<string, (search: URLSearchParams) => string | Promise<strin
   '/fake.js': () => script('demo/fake.ts', 'iife'),
   '/page.js': () => script('src/page/page.ts'),
   '/frames': () => JSON.stringify(pictured()),
-  '/page': (search) => read('src/page/page.html').replace('<link rel="stylesheet" href="/page.css">', `<style>${styles(themed(search), ...PAGE)}${search.get('state') === 'undo' ? STILL_BAR : ''}</style>`).replace('<script type="module"', '<script src="/fake.js"></script>\n<script type="module"'),
+  '/page': (search) => read('src/page/page.html').replace('<link rel="stylesheet" href="/page.css">', `<style>${styles(themed(search), ...PAGE)}${search.get('state') === 'undo' ? STILL_BAR : ''}${walled(search)}</style>`).replace('<script type="module"', '<script src="/fake.js"></script>\n<script type="module"'),
 }
 
 const typeOf = (path: string) => (path.endsWith('.js') ? 'text/javascript' : path === '/frames' ? 'application/json' : 'text/html')
@@ -61,6 +64,7 @@ createServer(async (request, response) => {
   try {
     const [, kind, given = ''] = pathname.split('/')
     const name = pictured().find((each) => each === decodeURIComponent(given))
+    if (kind === 'wall' && /^[1-4]$/.test(given)) return void response.writeHead(200, { 'content-type': 'image/webp' }).end(readFileSync(new URL(`wallpapers/${given}.webp`, images)))
     if (name && kind === 'picture') return void response.writeHead(200, { 'content-type': 'image/png' }).end(readFileSync(new URL(`${name}.png`, images)))
     if (name && kind === 'frame') return void response.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }).end(readFileSync(new URL(`${name}.frame`, images)))
     if (!Object.hasOwn(ROUTES, pathname)) return void response.writeHead(404).end()
