@@ -44,16 +44,16 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     const part = (at: string) => document.querySelector(at) as Part
     const shown = (of: Part | null): number => (of ? Number(getComputedStyle(of).opacity) * shown(of.parentElement) : 1)
     new MutationObserver((changes) => {
-      if (!changes.some(({ addedNodes }) => [...addedNodes].some(({ className }) => className?.includes('w-ghost')))) return
-      window.morphs.push(window.film('.w-glass, .w-ghost', moments, () => {
-        const [{ x, y, width, height }, face] = [window.glass('.w-sheet') as Box, part('.w-ghost').getBoundingClientRect()]
-        const pairs = [['.w-sheet .w-head > .f-glyph', '.w-ghost .f-glyph'], ['.w-sheet h1', '.w-ghost .f-title']].flatMap(([one, other]) => {
+      if (!changes.some(({ addedNodes }) => [...addedNodes].some(({ className }) => className?.includes('w-card-copy')))) return
+      window.morphs.push(window.film('.w-glass, .w-card-copy', moments, () => {
+        const [{ x, y, width, height }, face] = [window.glass('.w-sheet') as Box, part('.w-card-copy').getBoundingClientRect()]
+        const pairs = [['.w-sheet .w-head > .f-glyph', '.w-card-copy .f-glyph'], ['.w-sheet h1', '.w-card-copy .f-title']].flatMap(([one, other]) => {
           const [own, its] = [part(one), part(other)]
           if (!own || !its) return []
           const [a, b] = [own.getBoundingClientRect(), its.getBoundingClientRect()]
           return [{ sheet: shown(own), card: shown(its), apart: Math.max(Math.abs(a.x - b.x), Math.abs(a.y + a.height / 2 - b.y - b.height / 2)) }]
         })
-        return { sheet: { x, y, width, height }, gap: Math.max(Math.abs(x - face.x), Math.abs(y - face.y)), pairs, close: shown(part('.w-sheet [data-act="close-spot"]')), body: shown(part('.w-sheet .w-body')), drawn: part('.w-ghost .f-undrawn') ? 0 : shown(part('.w-ghost .f-card')) }
+        return { sheet: { x, y, width, height }, gap: Math.max(Math.abs(x - face.x), Math.abs(y - face.y)), pairs, close: shown(part('.w-sheet [data-act="close-spot"]')), body: shown(part('.w-sheet .w-body')), drawn: part('.w-card-copy .f-undrawn') ? 0 : shown(part('.w-card-copy .f-card')) }
       }))
     }).observe(document.body, { childList: true })
   }, MOMENTS)
@@ -134,7 +134,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     for (const [seen, place] of [[opening[0], card], [opening[20], sheet], [closing[0], sheet], [closing[20], card]] as const) {
       for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(seen.sheet[side] - place[side])).toBeLessThan(1)
     }
-    expect(await page.locator('.w-ghost').count()).toBe(0)
+    expect(await page.locator('.w-card-copy').count()).toBe(0)
   })
 
   it('opens a list that came late in one way, with what it holds at its own size', async () => {
@@ -157,16 +157,16 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
       await page.evaluate((moments) => {
         const { document, MutationObserver, window } = globalThis as unknown as { document: { body: object; querySelector: (at: string) => object | null }; MutationObserver: new (run: () => void) => { observe: (on: object, what: object) => void; disconnect: () => void }; window: { turn?: [Box, Box][] } & Film }
         const watch = new MutationObserver(() => {
-          if (!document.querySelector('.w-leaving')) return
+          if (!document.querySelector('.w-sheet-copy')) return
           watch.disconnect()
-          window.turn = window.film('.w-flow, .w-leaving', moments, () => ['#page .w-sheet', '.w-leaving'].map(window.glass) as [Box, Box])
+          window.turn = window.film('.w-flow, .w-sheet-copy', moments, () => ['#page .w-sheet', '.w-sheet-copy'].map(window.glass) as [Box, Box])
         })
         delete window.turn
         watch.observe(document.body, { childList: true })
       }, MOMENTS)
       await press()
       await page.waitForFunction(() => (globalThis as unknown as { turn?: unknown }).turn)
-      await page.locator('.w-leaving').waitFor({ state: 'detached' })
+      await page.locator('.w-sheet-copy').waitFor({ state: 'detached' })
       return page.evaluate(() => (globalThis as unknown as { turn: [Box, Box][] }).turn)
     }
     const near = (one: Box, other: Box) => { for (const side of ['x', 'y', 'width', 'height'] as const) expect([side, Math.abs(one[side] - other[side]) < 1]).toEqual([side, true]) }
@@ -245,14 +245,14 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.keyboard.press('Enter')
     expect(await pressMidway('Escape', '.w-sheet', '.w-sheet')).toBeLessThan(2)
     expect(await pressMidway('Enter', '.w-sheet', '.w-sheet', 0.02)).toBeLessThan(2)
-    await page.locator('.w-ghost').waitFor({ state: 'detached' })
+    await page.locator('.w-card-copy').waitFor({ state: 'detached' })
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
     expect(await page.locator('.w-over[inert], .w-has-spot .w-behind:not([inert])').count()).toBe(0)
     await page.keyboard.press('Escape')
     expect(await pressMidway('Enter', '.w-sheet', '.w-sheet')).toBeLessThan(2)
     expect(await pressMidway('Escape', '.w-sheet', '.w-sheet', 0.02)).toBeLessThan(2)
     await page.locator('.w-sheet').waitFor({ state: 'detached' })
-    expect(await page.locator('.w-ghost, .w-out').count()).toBe(0)
+    expect(await page.locator('.w-card-copy, .w-out').count()).toBe(0)
   })
 
   it('turns a page back from where it is when a person presses Esc on its way', async () => {
@@ -262,8 +262,8 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     const first = await boxOf('.w-sheet')
     await slow()
     await page.locator('.w-sheet [data-press="0"]').click()
-    expect(await pressMidway('Escape', '.w-leaving .w-sheet', '#page .w-sheet')).toBeLessThan(2)
-    await page.locator('.w-leaving').waitFor({ state: 'detached' })
+    expect(await pressMidway('Escape', '.w-sheet-copy .w-sheet', '#page .w-sheet')).toBeLessThan(2)
+    await page.locator('.w-sheet-copy').waitFor({ state: 'detached' })
     expect([await boxOf('.w-sheet'), await page.locator('.w-edge').count()]).toEqual([first, 0])
   })
 
@@ -282,8 +282,8 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.keyboard.press('Escape')
     await answer
     await pause(100)
-    expect(await page.locator('.w-leaving').count()).toBe(1)
-    await page.locator('.w-leaving').waitFor({ state: 'detached' })
+    expect(await page.locator('.w-sheet-copy').count()).toBe(1)
+    await page.locator('.w-sheet-copy').waitFor({ state: 'detached' })
     expect((await boxOf('.w-sheet')).height).toBe(height)
   })
 
@@ -295,7 +295,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     const look = () => page.evaluate(() => {
       type Part = { getBoundingClientRect: () => Box; offsetWidth: number; offsetHeight: number }
       const { document, getComputedStyle, window } = globalThis as unknown as { document: { querySelector: (at: string) => Part }; getComputedStyle: (part: Part) => { opacity: string }; window: Film }
-      return window.film('.w-glass, .w-flow', [0.05, 0.12, 0.2, 0.3, 0.5], () => ['#page', '.w-leaving'].map((page) => {
+      return window.film('.w-glass, .w-flow', [0.05, 0.12, 0.2, 0.3, 0.5], () => ['#page', '.w-sheet-copy'].map((page) => {
         const [glass, sheet, head] = [window.glass(`${page} .w-sheet`) as Box, document.querySelector(`${page} .w-sheet`), document.querySelector(`${page} .w-sheet .w-head`)]
         return { width: glass.width, height: glass.height, zoom: head.getBoundingClientRect().height / head.offsetHeight, shown: Number(getComputedStyle(head).opacity), whole: Number(getComputedStyle(sheet).opacity) }
       }))
@@ -312,7 +312,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     }
     const list = (await boxOf('.w-sheet')).height
     await page.locator('.w-sheet [data-press="0"]').click()
-    await page.locator('.w-leaving').waitFor()
+    await page.locator('.w-sheet-copy').waitFor()
     const natural = async (): Promise<number> => page.evaluate(() => Math.max(...[...(globalThis as unknown as { document: { querySelectorAll: (at: string) => Iterable<{ offsetHeight: number }> } }).document.querySelectorAll('#page .w-flow')].map(({ offsetHeight }) => offsetHeight)))
     const pushed = await checked(async () => [await natural(), list])
     expect(pushed.map(([, leaving]) => leaving.whole)).toEqual([1, 1, 1, 1, 1].map((_, at) => (at < 4 ? 1 : expect.any(Number))))
@@ -327,10 +327,10 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await pause(500)
     await slow()
     await page.keyboard.press('Escape')
-    await page.locator('.w-ghost').waitFor()
+    await page.locator('.w-card-copy').waitFor()
     const apart = await page.evaluate(() => {
       const { document, window } = globalThis as unknown as { document: { querySelector: (at: string) => { getBoundingClientRect: () => Box } }; window: Film }
-      return Math.max(...window.film('.w-glass, .w-ghost', [1], () => ['.f-title', '.f-glyph'].flatMap((part) => {
+      return Math.max(...window.film('.w-glass, .w-card-copy', [1], () => ['.f-title', '.f-glyph'].flatMap((part) => {
         const [one, other] = [`#page .w-sheet .w-head ${part}`, `[data-key="spot:c"] ${part}`].map((at) => document.querySelector(at).getBoundingClientRect())
         return (['x', 'y', 'height'] as const).map((side) => Math.abs(one[side] - other[side]))
       }))[0])
@@ -349,11 +349,11 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await pause(500)
     await slow()
     await page.keyboard.press('Escape')
-    await page.locator('.w-ghost').waitFor()
+    await page.locator('.w-card-copy').waitFor()
     const [rounds, shadow] = await page.evaluate(() => {
       type Part = { getBoundingClientRect: () => Box }
       const { document, getComputedStyle, window } = globalThis as unknown as { document: { querySelectorAll: (at: string) => Iterable<Part> }; getComputedStyle: (part: Part) => { borderRadius: string; opacity: string }; window: Film }
-      return window.film('.w-glass, .w-ghost', [1], () => {
+      return window.film('.w-glass, .w-card-copy', [1], () => {
         const rounds = [...document.querySelectorAll('.w-glass .w-pane, .w-glass .w-sheet')].map((part) => Math.round(Number.parseFloat(getComputedStyle(part).borderRadius)))
         const cast = [...document.querySelectorAll('.w-cast i')].find((part) => Number(getComputedStyle(part).opacity) > 0.99) as Part
         const { x, y, width, height } = cast.getBoundingClientRect()
@@ -386,9 +386,9 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     })
     await slow()
     await page.locator('[data-card="a"] .w-face').click()
-    await page.locator('.w-ghost').waitFor()
+    await page.locator('.w-card-copy').waitFor()
     const onTheWay = await light()
-    await page.locator('.w-ghost').waitFor({ state: 'detached' })
+    await page.locator('.w-card-copy').waitFor({ state: 'detached' })
     expect(onTheWay).toEqual(await light())
     expect(onTheWay[1]).toBe(0)
   })

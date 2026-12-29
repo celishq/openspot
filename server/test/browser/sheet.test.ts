@@ -90,7 +90,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
     if (!root || !sheet || !bar) throw new Error('Nothing is drawn.')
     expect([sheet.x, sheet.y, sheet.width]).toEqual([root.x, root.y, root.width])
     expect([sheet.x - bar.x - bar.width, bar.width, bar.y - sheet.y, sheet.height - bar.height]).toEqual([8, 8, 26, 52])
-    expect(await page.locator('.w-leaving').count()).toBe(0)
+    expect(await page.locator('.w-sheet-copy').count()).toBe(0)
     await page.getByRole('button', { name: 'Back to Tasks' }).click()
     await heading('Tasks')
     await page.getByRole('button', { name: 'Forward to Task one' }).click()

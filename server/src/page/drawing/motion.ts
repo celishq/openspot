@@ -1,4 +1,4 @@
-import { type CardSheet, cross, ghostOf } from './card-sheet.ts'
+import { type CardSheet, copyOf, cross, radiiOf } from './card-sheet.ts'
 import { Glass } from './glass.ts'
 import { barsOf, type Turn, turnPage } from './page-turn.ts'
 import { type Box, boxOf, isSame, isStill, play } from './play.ts'
@@ -49,7 +49,7 @@ export class Motion {
     change()
     if (pulled && face && pulled.matches('.w-pulled') && sizeOf(pulled) !== size) reface(pulled, face)
     const resting = this.runs.rest()
-    const isTurning = [...resting.values()].some(({ ghost }) => ghost?.matches('.w-leaving'))
+    const isTurning = [...resting.values()].some(({ copy }) => copy?.of === 'sheet')
     const parts = this.parts().filter((part) => !isTurning || part.matches(SHEET) || !part.closest(SHEET))
     const now = new Map(parts.map((part) => [part, seen(part)]))
     for (const part of parts) {
@@ -60,7 +60,7 @@ export class Motion {
       const run = resting.get(part)
       const to = { ...box, x: box.x - (nowHolder?.x ?? 0), y: box.y - (nowHolder?.y ?? 0) }
       if (run && isSame(run.to, to)) this.runs.resume(part, run)
-      else run?.ghost?.remove()
+      else run?.copy?.remove()
       if (this.runs.has(part)) continue
       if (old && (!holder || oldHolder)) this.move(part, { ...old, x: old.x - (oldHolder?.x ?? 0), y: old.y - (oldHolder?.y ?? 0) }, to)
       else if (!old && (holder ? oldHolder && holder.closest(SHEET)?.getAttribute('data-key') === sheet : groups.has(part.className.split(' ')[0]))) play(part, [{ opacity: 0 }, { opacity: 1 }], TIMES['fade-in'])
@@ -88,20 +88,20 @@ export class Motion {
     }
     this.runs.halt()
     const [from, to] = [boxOf(card), boxOf(sheet)]
-    this.start(sheet, [from, to], TIMES.grow, to, { card, ghost: ghostOf(card as HTMLElement, from), from, way: [{ x: 0, y: 0 }, { x: to.x - from.x, y: to.y - from.y }], isOpening: true })
+    this.start(sheet, [from, to], TIMES.grow, to, { card, copy: copyOf(card as HTMLElement, from), from, way: [{ x: 0, y: 0 }, { x: to.x - from.x, y: to.y - from.y }], end: 'shown' })
   }
 
   /** Brings a sheet that goes back into its card out again, from where it is; whether one was on its way. */
   regrow(): boolean {
     const sheet = this.root.querySelector(SHEET)
-    return sheet !== null && this.runs.turn(sheet, false)
+    return sheet !== null && this.runs.turn(sheet, 'shown')
   }
 
   /** Shrinks the sheet back into `card`, from where it is, or fades it when there is none; whether it got there, and was not brought out again. */
   async shrink(card: Element | null): Promise<boolean> {
     const sheet = this.root.querySelector<HTMLElement>(SHEET)
     if (!sheet || isStill()) return true
-    if (this.runs.turn(sheet, true)) return this.runs.left(sheet)
+    if (this.runs.turn(sheet, 'gone')) return this.runs.left(sheet)
     const time = card ? TIMES.shrink : TIMES['fade-out']
     const from = new Glass(sheet).box
     this.runs.halt()
@@ -109,8 +109,8 @@ export class Motion {
     const natural = boxOf(sheet)
     if (card) {
       const to = boxOf(card)
-      this.start(sheet, [from, to], time, natural, { card, ghost: ghostOf(card as HTMLElement, to), from: to, way: [{ x: from.x - to.x, y: from.y - to.y }, { x: 0, y: 0 }], isOpening: false })
-    } else this.runs.keep(sheet, [play(sheet, [{ opacity: 1 }, { opacity: 0 }], time, true)], natural, true)
+      this.start(sheet, [from, to], time, natural, { card, copy: copyOf(card as HTMLElement, to), from: to, way: [{ x: from.x - to.x, y: from.y - to.y }, { x: 0, y: 0 }], end: 'gone' })
+    } else this.runs.keep(sheet, [play(sheet, [{ opacity: 1 }, { opacity: 0 }], time, true)], natural, 'gone')
     return this.runs.left(sheet)
   }
 
@@ -129,10 +129,8 @@ export class Motion {
   /** Moves a sheet between `boxes`, out of a card or back into it when it `crosses` one. */
   private start(sheet: HTMLElement, boxes: [Box, Box], time: Timing, own: Box, crosses?: CardSheet): void {
     const crossed = crosses ? cross(sheet, time, own, crosses) : []
-    const face = crosses?.ghost.querySelector('.f-card, .w-face')
-    const ends = face && [getComputedStyle(face).borderRadius, getComputedStyle(sheet).borderRadius]
-    const radii = ends ? ((crosses?.isOpening ? ends : ends.reverse()) as [string, string]) : undefined
-    this.runs.keep(sheet, [...new Glass(sheet).move({ boxes, own, radii }, time), ...crossed], own, crosses?.isOpening === false, crosses?.ghost)
+    const radii = crosses && radiiOf(sheet, crosses)
+    this.runs.keep(sheet, [...new Glass(sheet).move({ boxes, own, radii }, time), ...crossed], own, crosses?.end, crosses?.copy)
   }
 
   private parts(): Element[] {

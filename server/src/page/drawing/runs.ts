@@ -1,7 +1,11 @@
+import type { Copy } from './copy.ts'
 import type { Box } from './play.ts'
 
-/** A part in motion: its animations, the place it goes to, as a box and as the page lays it out, so a drawing that leaves that place alone lets it go on, and the face of a card that goes with it. */
-type Run = { all: Animation[]; to: Box; laid: string; isLeaving: boolean; ghost?: HTMLElement }
+/** How a part is when its motion is over: on the page, or gone from it. */
+export type End = 'shown' | 'gone'
+
+/** A part in motion: its animations, the place it goes to, as a box and as the page lays it out, so a drawing that leaves that place alone lets it go on, how it ends, and the copy that goes with it. */
+type Run = { all: Animation[]; to: Box; laid: string; end: End; copy?: Copy }
 
 /** A run that was stopped, and when each of its animations began. */
 type Resting = Run & { began: { start: Animation['startTime']; time: Animation['currentTime'] }[] }
@@ -23,25 +27,25 @@ export class Runs {
     return this.all.has(part)
   }
 
-  keep(part: Element, all: Animation[], to: Box, isLeaving = false, ghost?: HTMLElement): void {
-    this.all.set(part, { all, to, laid: laidAt(part), isLeaving, ghost })
+  keep(part: Element, all: Animation[], to: Box, end: End = 'shown', copy?: Copy): void {
+    this.all.set(part, { all, to, laid: laidAt(part), end, copy })
     all[0].addEventListener('finish', () => {
       const run = this.all.get(part)
-      if (run?.all !== all || run.isLeaving) return
+      if (run?.all !== all || run.end === 'gone') return
       this.all.delete(part)
       for (const each of all) each.cancel()
-      ghost?.remove()
+      copy?.remove()
     })
   }
 
-  /** Turns the way between a card and its sheet, `part`, round where it is, so the sheet leaves or comes back; whether it was still far enough from its end. */
-  turn(part: Element, isLeaving: boolean): boolean {
+  /** Turns the way between a card and its sheet, `part`, round where it is, to its other `end`; whether it was still far enough from its end. */
+  turn(part: Element, end: End): boolean {
     const run = this.all.get(part)
     const progress = run?.all[0].effect?.getComputedTiming().progress
-    if (!run?.ghost?.matches('.w-ghost') || run.isLeaving === isLeaving || typeof progress !== 'number') return false
+    if (run?.copy?.of !== 'card' || run.end === end || typeof progress !== 'number') return false
     if ((run.all[0].playbackRate > 0 ? 1 - progress : progress) < REST) return false
     for (const each of run.all) each.playbackRate *= -1
-    run.isLeaving = isLeaving
+    run.end = end
     return true
   }
 
@@ -52,22 +56,22 @@ export class Runs {
     } catch {
       return false
     }
-    return this.all.get(part)?.isLeaving === true
+    return this.all.get(part)?.end === 'gone'
   }
 
   /** The copy that goes with the motion of `part`. */
-  ghostOf(part: Element): HTMLElement | undefined {
-    return this.all.get(part)?.ghost
+  copyOf(part: Element): Copy | undefined {
+    return this.all.get(part)?.copy
   }
 
   /** Stops each motion whose place is new, and that of a sheet, whose size it changes, so they can be measured where they are drawn; gives those of the sheet that may go on. */
   rest(): Map<Element, Resting> {
     const resting = new Map<Element, Resting>()
     for (const [part, run] of this.all) {
-      if (part.isConnected && (run.isLeaving || (!part.matches('.w-sheet') && !part.matches('.w-held') && run.laid === laidAt(part)))) continue
+      if (part.isConnected && (run.end === 'gone' || (!part.matches('.w-sheet') && !part.matches('.w-held') && run.laid === laidAt(part)))) continue
       if (part.isConnected && part.matches('.w-sheet')) resting.set(part, { ...run, began: run.all.map(({ startTime, currentTime }) => ({ start: startTime, time: currentTime })) })
       for (const each of run.all) each.cancel()
-      if (!resting.has(part)) run.ghost?.remove()
+      if (!resting.has(part)) run.copy?.remove()
       this.all.delete(part)
     }
     return resting
@@ -75,7 +79,7 @@ export class Runs {
 
   /** Stops what `rest` stops, for good. */
   halt(): void {
-    for (const { ghost } of this.rest().values()) ghost?.remove()
+    for (const { copy } of this.rest().values()) copy?.remove()
   }
 
   resume(part: Element, { began, ...run }: Resting): void {
