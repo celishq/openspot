@@ -4,8 +4,14 @@ import { TIMES, type Timing } from './spring.ts'
 const SHAKE = 250
 const TURNS = [0, 6, -4.8, 3, -1.5, 0]
 
-/** How far a sheet comes from at the side when it is pushed, in points. */
-const PUSH = 24
+/** The bar that a sheet leaves beside the one pushed over it, how far it is from that one, how much of its height goes at each end, and the padding of a sheet, in points, as in the app. */
+const BAR = 8
+const GAP = 8
+const ENDS = 26
+const PADDING = 13
+
+/** The part of its width under which a sheet that turns into a bar shows nothing. */
+const FADE_WIDTH = 0.3
 
 /** The part of the way in which a card's face leaves, where what the sheet holds begins to come, also under a face that the card draws itself, and how soon that is clear. */
 const CARD_SHARE = 0.5
@@ -16,6 +22,9 @@ const STEPS = 12
 
 const SHEET = '.w-sheet'
 const PARTS = `${SHEET}, ${SHEET} [data-key]:not(.w-busy), .w-card, .w-result`
+
+/** How a person goes from one sheet to another: to a new one, back or forward to one they were on, or back with the one they leave dropped. */
+export type Turn = 'push' | 'back' | 'forward' | 'pop'
 
 type Box = { x: number; y: number; width: number; height: number }
 
@@ -53,6 +62,9 @@ const leaving = (progress: number) => progress
 const overDrawn = (progress: number) => Math.max((progress - DRAWN_START) / (1 - DRAWN_START), 0)
 const faded = (opacity: (progress: number) => number): Keyframe[] => Array.from({ length: STEPS + 1 }, (_, at) => ({ opacity: opacity(at / STEPS) }))
 
+/** The bar on the left or on the right of a sheet at `box`. */
+const barAt = ({ x, y, width, height }: Box, isLeft: boolean): Box => ({ x: isLeft ? x - GAP - BAR : x + width + GAP, y: y + ENDS, width: BAR, height: Math.max(height - 2 * ENDS, BAR) })
+
 /** Whether `one` says just what `other` says, with no word of it cut. */
 const saysSame = (one: HTMLElement, other: HTMLElement) => one.innerHTML === other.innerHTML && other.scrollWidth <= other.clientWidth
 
@@ -85,7 +97,7 @@ export class Motion {
     this.root = root
   }
 
-  /** Makes `change` to the page, and moves what it put elsewhere. */
+  /** Makes `change` to the page, and moves what it put elsewhere; what a turning sheet holds only goes with it. */
   around(change: () => void): void {
     if (isStill()) {
       change()
@@ -96,7 +108,8 @@ export class Motion {
     const groups = new Set([...before.values()].map(({ group }) => group))
     change()
     const resting = this.rest()
-    const parts = this.parts()
+    const isTurning = [...resting.values()].some(({ ghost }) => ghost?.matches('.w-leaving'))
+    const parts = this.parts().filter((part) => !isTurning || part.matches(SHEET) || !part.closest(SHEET))
     const now = new Map(parts.map((part) => [part, boxOf(part)]))
     for (const part of parts) {
       const box = now.get(part) as Box
@@ -113,10 +126,73 @@ export class Motion {
     }
   }
 
-  /** Slides the inside of a new sheet in: from the right when it is pushed, from the left when the one over it left. */
-  slide(isBack: boolean): void {
-    if (isStill()) return
-    for (const part of this.root.querySelector(SHEET)?.children ?? []) play(part, [{ opacity: 0, transform: `translateX(${isBack ? -PUSH : PUSH}px)` }, { opacity: 1, transform: 'none' }], TIMES.move)
+  /** Makes `change`, which shows another sheet: the one before it shrinks to a bar on the side it goes to, and the new one grows out of a bar on the other. */
+  turn(turn: Turn, change: () => void): void {
+    const old = this.root.querySelector<HTMLElement>(SHEET)
+    if (!old || isStill()) {
+      change()
+      return
+    }
+    this.halt()
+    const from = boxOf(old)
+    const edges = new Map(this.edges().map((edge) => [edge.dataset.key, boxOf(edge)]))
+    const scrolls = [...old.children].map(({ scrollTop }) => scrollTop)
+    const leaving = old.cloneNode(true) as HTMLElement
+    change()
+    const sheet = this.root.querySelector<HTMLElement>(SHEET)
+    if (!sheet || sheet === old) return
+    this.halt()
+    const to = boxOf(sheet)
+    const isLeft = turn === 'push' || turn === 'forward'
+    const time = TIMES.grow
+    leaving.classList.add('w-leaving')
+    leaving.removeAttribute('data-key')
+    leaving.inert = true
+    leaving.ariaHidden = 'true'
+    Object.assign(leaving.style, { left: `${from.x}px`, top: `${from.y}px`, width: `${from.width}px`, height: `${from.height}px` })
+    document.body.append(leaving)
+    for (const [at, child] of [...leaving.children].entries()) child.scrollTop = scrolls[at]
+    const bar = barAt(to, isLeft)
+    const end = turn === 'pop' ? { ...bar, x: bar.x + BAR / 2, width: 0 } : bar
+    const moved = this.edges().map((edge) => {
+      const was = edges.get(edge.dataset.key)
+      const now = boxOf(edge)
+      if (edge.dataset.key === `edge:${old.dataset.key?.replace('sheet:', '')}`) return play(edge, [{ opacity: 0 }, { opacity: 0 }], time, true)
+      if (!was) return play(edge, [{ opacity: 0 }, { opacity: getComputedStyle(edge).opacity }], time, true)
+      return play(edge, [{ transform: `translate(${was.x - now.x}px, ${was.y - now.y}px)`, height: `${was.height}px` }, { transform: 'none', height: `${now.height}px` }], time, true)
+    })
+    this.keep(sheet, [
+      ...this.fitted(sheet, to, [barAt(from, !isLeft), to], time),
+      ...this.fitted(leaving, from, [from, end], time),
+      ...(turn === 'push' ? [play(sheet, [{ opacity: 0 }, { opacity: 1 }], time, true)] : []),
+      ...(turn === 'pop' ? [play(leaving, [{ opacity: 1 }, { opacity: 0 }], time, true)] : []),
+      ...moved,
+    ], to, false, leaving)
+  }
+
+  /** Moves `sheet`, which lies at `own`, from one of `boxes` to the other. What it holds shrinks with its height, stays in its middle, and shows only where there is room for it. */
+  private fitted(sheet: HTMLElement, own: Box, boxes: [Box, Box], time: Timing): Animation[] {
+    const paddings = boxes.map(({ width, height }) => ({ x: Math.min(PADDING, width / 2), y: Math.min(PADDING, height / 2) }))
+    const frames = boxes.map((box, at) => ({ transform: `translate(${box.x - own.x}px, ${box.y - own.y}px)`, width: `${box.width}px`, height: `${box.height}px`, padding: `${paddings[at].y}px ${paddings[at].x}px`, marginRight: `${own.width - box.width}px` }))
+    const shares = boxes.map(({ width }) => width / own.width)
+    const shown = faded((progress) => Math.min(Math.max((shares[0] + (shares[1] - shares[0]) * progress - FADE_WIDTH) / (1 - FADE_WIDTH), 0), 1))
+    const inside = [...sheet.children].flatMap((child) => {
+      const { offsetWidth, offsetHeight } = child as HTMLElement
+      const box = boxOf(child)
+      const [left, top] = [box.x - own.x, box.y - own.y]
+      const steps = boxes.map(({ width, height }, at) => {
+        const scale = Math.min(height / own.height, 1)
+        const [x, y] = [scale * (left - own.width / 2) + width / 2 - (left - PADDING + paddings[at].x), scale * top - (top - PADDING + paddings[at].y)]
+        return { transformOrigin: '0 0', transform: `translate(${x}px, ${y}px) scale(${scale})`, width: `${offsetWidth}px`, height: `${offsetHeight}px`, flexShrink: 0, flexGrow: 0 }
+      })
+      return [play(child, steps, time, true), play(child, shown, time, true)]
+    })
+    return [play(sheet, frames, time, true), ...inside]
+  }
+
+  /** The bars beside the sheet. */
+  private edges(): HTMLElement[] {
+    return [...this.root.querySelectorAll<HTMLElement>('.w-edge')]
   }
 
   /** Shakes a form whose save was refused. */
@@ -144,6 +220,7 @@ export class Motion {
     const time = card ? TIMES.shrink : TIMES['fade-out']
     const seen = boxOf(sheet)
     this.halt()
+    for (const edge of this.edges()) play(edge, [{ opacity: getComputedStyle(edge).opacity }, { opacity: 0 }], TIMES['fade-out'], true)
     const natural = boxOf(sheet)
     if (card) {
       const to = boxOf(card)
@@ -230,10 +307,9 @@ export class Motion {
   }
 
   private keep(part: Element, all: Animation[], to: Box, isLeaving = false, ghost?: HTMLElement): void {
-    const run = { all, to, laid: laidAt(part), isLeaving, ghost }
-    this.runs.set(part, run)
+    this.runs.set(part, { all, to, laid: laidAt(part), isLeaving, ghost })
     all[0].addEventListener('finish', () => {
-      if (isLeaving || this.runs.get(part) !== run) return
+      if (isLeaving || this.runs.get(part)?.all !== all) return
       this.runs.delete(part)
       for (const each of all) each.cancel()
       ghost?.remove()

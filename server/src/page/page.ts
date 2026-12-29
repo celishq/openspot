@@ -8,7 +8,7 @@ import { Fields } from './spot/fields.ts'
 import { Hand } from './board/hand.ts'
 import { KeptSheets } from './spot/kept-sheets.ts'
 import { Keyboard } from './keyboard.ts'
-import { LiveBoard } from './board/live-board.ts'
+import { LiveBoard, PHONE } from './board/live-board.ts'
 import { LiveSearch } from './search/live-search.ts'
 import { messageOf } from './message.ts'
 import { morph } from './drawing/morph.ts'
@@ -17,6 +17,7 @@ import { setTimes } from './drawing/spring.ts'
 import { OpenSpot, type Surroundings } from './spot/open-spot.ts'
 import { passkeys } from './sign-in/passkeys.ts'
 import { entriesOf, type Press } from './spot/press.ts'
+import { nameOf, Stops } from './spot/stops.ts'
 import { Toasts } from './toasts.ts'
 
 /** How long a person stops typing before the page runs it, in milliseconds. */
@@ -41,9 +42,10 @@ class Page implements Surroundings {
   private readonly find = new LiveSearch(this.remote, this.board, () => this.draw())
   private readonly hand: Hand
   private readonly menu: Menu
+  private readonly stops: Stops
   private spot?: OpenSpot
   private typing?: ReturnType<typeof setTimeout>
-  private readonly state: State = { host: location.host, screen: 'loading', query: '', isShowingKeys: false, isShutting: false, isBusy: false, name: localStorage.getItem(NAME) ?? '', now: Date.now() }
+  private readonly state: State = { host: location.host, screen: 'loading', query: '', isShowingKeys: false, isShutting: false, isPhone: false, isBusy: false, name: localStorage.getItem(NAME) ?? '', now: Date.now() }
 
   /** What each press of the page's own buttons does, by its `data-act`. */
   private readonly acts: Record<string, (from: HTMLElement) => void> = {
@@ -55,7 +57,7 @@ class Page implements Surroundings {
     again: () => void this.load(),
     copy: (from) => void navigator.clipboard.writeText(from.dataset.copy ?? '').then(() => this.toasts.show({ words: 'Copied.' }), () => this.toasts.show({ words: 'Select the line and copy it.', isBad: true })),
     undo: () => this.toasts.undo(),
-    back: () => this.spot?.back(),
+    turn: (from) => this.spot?.turn(Number(from.dataset.by)),
     spots: () => void this.shut(),
     edit: () => this.edit(),
     'undo-board': () => this.board.undo(),
@@ -68,6 +70,7 @@ class Page implements Surroundings {
     this.root = root
     this.motion = new Motion(root)
     this.fields = new Fields(root)
+    this.stops = new Stops(root)
     this.hand = new Hand(root, this.board, () => this.draw())
     this.menu = new Menu(root, (change) => this.draw(change))
   }
@@ -92,9 +95,14 @@ class Page implements Surroundings {
     return this.state.screen === 'spots' && !this.spot && !this.state.menu && !this.state.isShowingKeys
   }
 
+  /** Whether a sheet is in front, with nothing over it. */
+  private get isOnSheet(): boolean {
+    return this.spot?.isOpen === true && !this.state.menu && !this.state.isShowingKeys && !this.state.isShutting
+  }
+
   draw(change: Partial<State> = {}): void {
     const { spot } = this
-    Object.assign(this.state, change, { board: this.board.state(this.state.now), query: this.find.query, results: this.find.results(this.state.now), spot: spot?.state })
+    Object.assign(this.state, change, { board: this.board.state(this.state.now), query: this.find.query, results: this.find.results(this.state.now), spot: spot?.state, isPhone: innerWidth <= PHONE })
     const next = document.createElement('div')
     next.innerHTML = page(this.state)
     if (!IS_MAC) for (const key of next.querySelectorAll('.w-key')) key.textContent = 'Ctrl ↩'
@@ -135,10 +143,12 @@ class Page implements Surroundings {
     }
   }
 
-  /** Keeps the focus in the search while nothing lies over the board, so a person can type and step at any time. */
+  /** Keeps the focus in the search while nothing lies over the board, and else on a row or a button of the open spot, so a person can type and step at any time. */
   private focus(): void {
     const active = document.activeElement
-    if (HAS_MOUSE && this.isOnBoard && (active === document.body || !active?.isConnected)) this.search?.focus({ preventScroll: true })
+    if (!HAS_MOUSE || (active !== document.body && active?.isConnected)) return
+    if (this.isOnBoard) this.search?.focus({ preventScroll: true })
+    else if (this.isOnSheet) this.stops.rest(this.spot?.chosen)
   }
 
   private get search(): HTMLInputElement | null {
@@ -242,10 +252,11 @@ class Page implements Surroundings {
     return true
   }
 
+  /** Brings the person to the search of the board, or of the sheet in front; whether it has one. */
   private toSearch(): boolean {
-    if (!this.isOnBoard) return false
-    this.search?.focus()
-    return true
+    const search = this.isOnBoard ? this.search : this.isOnSheet ? this.root.querySelector<HTMLElement>('.w-search') : null
+    search?.focus()
+    return search !== null
   }
 
   private close(screen = this.state.screen): void {
@@ -273,8 +284,9 @@ class Page implements Surroundings {
     else if (this.board.isEditing) this.edit()
   }
 
-  /** Steps from the chosen card or result to the next, or moves the card there while `isMove`. */
+  /** Steps from the chosen card, result, row or button to the next, or moves the card there while `isMove`. */
   private step(dx: number, dy: number, isMove: boolean): boolean {
+    if (this.isOnSheet) return this.stops.step(dx, dy)
     if (!this.isOnBoard) return false
     if (!this.state.results) this.board.step(dx, dy, isMove)
     else if (dy) this.find.step(dy)
@@ -297,9 +309,9 @@ class Page implements Surroundings {
     else this.openChosen()
   }
 
-  /** Presses the `at`th button of the open spot, but not under a menu. */
+  /** Selects the `at`th button of the open spot, but not under a menu. */
   private choose(at: number): void {
-    if (!this.state.menu && !this.state.isShowingKeys) this.root.querySelectorAll<HTMLElement>('.w-sheet .w-button')[at - 1]?.click()
+    if (this.isOnSheet) this.stops.select(at)
   }
 
   private listen(): void {
@@ -321,6 +333,7 @@ class Page implements Surroundings {
       else if (press && found !== undefined) this.openFound(found, press.dataset.press ?? '')
       else if (press) this.spot?.pressed(press.dataset.press ?? '')
     })
+    this.root.addEventListener('focusin', ({ target }) => (target as HTMLElement).closest('.w-sheet') && this.spot?.chose(nameOf(target as HTMLElement)))
     this.root.addEventListener('submit', (event) => {
       event.preventDefault()
       const form = event.target as HTMLFormElement
@@ -346,7 +359,7 @@ class Page implements Surroundings {
       const control = event.target as HTMLInputElement
       if (control.type === 'range' && !control.closest('form')) this.spot?.changed(control)
     })
-    new Keyboard(this.root, IS_MAC ? 'Meta' : 'Control', { confirm: () => this.confirm(), leave: () => this.escape(), step: (dx, dy, isMove) => this.step(dx, dy, isMove), open: () => this.openChosen(), arrange: (isOn) => this.arrange(isOn), undo: () => !this.spot && this.board.undo(), find: () => this.toSearch(), actions: () => this.actions(), choose: (at) => this.choose(at), help: () => this.draw({ isShowingKeys: true }) }).listen()
+    new Keyboard(this.root, IS_MAC ? 'Meta' : 'Control', { confirm: () => this.confirm(), leave: () => this.escape(), step: (dx, dy, isMove) => this.step(dx, dy, isMove), open: () => this.openChosen(), arrange: (isOn) => this.arrange(isOn), undo: () => !this.spot && this.board.undo(), find: () => this.toSearch(), actions: () => this.actions(), choose: (at) => this.choose(at), turn: (by) => this.isOnSheet && this.spot?.turn(by), help: () => this.draw({ isShowingKeys: true }) }).listen()
     addEventListener('resize', () => this.draw())
     addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'visible' || this.state.screen !== 'spots') return

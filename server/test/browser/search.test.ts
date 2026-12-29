@@ -161,7 +161,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
     await expect.poll(() => cancelled).toEqual(['1', undefined])
   })
 
-  it('presses a button of the open sheet by its number, but never while a person types', async () => {
+  it('selects a button of the open sheet by its number for Return to press, but never while a person types', async () => {
     await page.keyboard.type('maria 2')
     await row('maria 2 1').waitFor()
     await page.keyboard.press('Enter')
@@ -169,8 +169,12 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
     await sheet('Order 1').waitFor()
     expect(await page.getByLabel('Search every spot').inputValue()).toBe('maria 2')
     await page.keyboard.press('1')
+    await page.keyboard.press('Enter')
     await sheet('Order 7').waitFor()
     await page.keyboard.press('2')
+    await pause(100)
+    expect(cancelled).toEqual([])
+    await page.keyboard.press('Enter')
     await expect.poll(() => cancelled).toHaveLength(1)
     await expect.poll(() => asked).toEqual(['maria 2', 'maria 2'])
   })

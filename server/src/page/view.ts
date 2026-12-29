@@ -28,6 +28,8 @@ export interface State {
   /** The key of the card or the result that the open spot came out of, and whether it goes back there now. */
   origin?: string
   isShutting: boolean
+  /** Whether the window is as narrow as a phone's. */
+  isPhone: boolean
   menu?: { entries: Entry[]; right: number; top: number }
   isBusy: boolean
   /** What the open spot says while its action runs. */

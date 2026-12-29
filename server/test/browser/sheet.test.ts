@@ -15,9 +15,11 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
   let release: (() => void) | undefined
 
   const handlers: Handlers = {
-    show: ({ 'openspot.route': route }) => route
+    show: ({ 'openspot.route': route }) => route === 'ask'
+      ? [{ frame: '', title: 'Ask', class: 'gap-inner' }, { text: 'why', value: 'Why' }, { box: 'answers', class: 'flex-row gap-inner' }, { button: 'no', parent: 'answers', title: 'No', class: 'grow', action: 'finish' }, { button: 'maybe', parent: 'answers', title: 'Maybe', class: 'grow', action: 'finish' }, { button: 'yes', parent: 'answers', title: 'Yes', class: 'grow bg-accent', action: 'finish' }, { button: 'later', title: 'Later', class: 'grow', action: 'route push task/1 --title "Task one"' }]
+      : route
       ? ['frame=', 'class=gap-inner', '', 'field=loud', 'type=bool', 'title=Loud', 'value=false', '', 'field=name', 'title=Name', 'value=First', ''].join('\n')
-      : [{ frame: '', title: 'Tasks' }, ...tasks.map((task) => ({ item: task, title: `Task ${task}`, action: task === '1' ? 'route push task/1 --title "Task one"' : 'finish' })), { button: 'trash', title: 'Trash' }],
+      : [{ frame: '', title: 'Tasks' }, ...tasks.map((task) => ({ item: task, title: `Task ${task}`, action: task === '1' ? 'route push task/1 --title "Task one"' : 'finish' })), { item: 'ask', title: 'Ask', action: 'route push ask --title "Ask"' }, { button: 'trash', title: 'Trash' }],
     finish: ({ 'openspot.item': item }) => {
       ran.push(`finish ${item}`)
       tasks = tasks.filter((task) => task !== item)
@@ -75,11 +77,78 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
     expect(await page.locator('.w-sheet').getByRole('searchbox').inputValue()).toBe('task 4')
   })
 
-  it('pushes a sheet and goes back', async () => {
+  const chosen = () => page.evaluate(() => (globalThis as unknown as { document: { activeElement: { textContent: string } } }).document.activeElement.textContent)
+  const heading = (name: string) => page.getByRole('heading', { name, exact: true }).waitFor()
+
+  it('pushes a page, leaves a bar for the one before it, and goes back and forward by the bars and the keys', async () => {
+    await page.waitForTimeout(500)
+    const root = await page.locator('.w-sheet').boundingBox()
     await page.getByRole('button', { name: 'Task 1', exact: true }).click()
-    await page.getByRole('heading', { name: 'Task one' }).waitFor()
-    await page.getByRole('button', { name: 'Back' }).click()
-    await page.getByText('Task 9').waitFor()
+    await heading('Task one')
+    await page.waitForTimeout(500)
+    const [sheet, bar] = [await page.locator('.w-sheet').boundingBox(), await page.locator('.w-edge i').boundingBox()]
+    if (!root || !sheet || !bar) throw new Error('Nothing is drawn.')
+    expect([sheet.x, sheet.y, sheet.width]).toEqual([root.x, root.y, root.width])
+    expect([sheet.x - bar.x - bar.width, bar.width, bar.y - sheet.y, sheet.height - bar.height]).toEqual([8, 8, 26, 52])
+    expect(await page.locator('.w-leaving').count()).toBe(0)
+    await page.getByRole('button', { name: 'Back to Tasks' }).click()
+    await heading('Tasks')
+    await page.getByRole('button', { name: 'Forward to Task one' }).click()
+    await heading('Task one')
+    await page.keyboard.press('ControlOrMeta+[')
+    await heading('Tasks')
+    await page.keyboard.press('ControlOrMeta+]')
+    await heading('Task one')
+    await page.keyboard.press('Escape')
+    await heading('Tasks')
+    expect(await page.locator('.w-edge').count()).toBe(0)
+  })
+
+  it('goes back by a button of its header on a phone', async () => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.getByRole('button', { name: 'Task 1', exact: true }).click()
+    await heading('Task one')
+    expect(await page.locator('.w-edge').count()).toBe(0)
+    await page.getByRole('button', { name: 'Back to Tasks' }).click()
+    await heading('Tasks')
+  })
+
+  it('selects a button with the arrows as it lies, and presses none until Return', async () => {
+    await page.getByRole('button', { name: 'Ask', exact: true }).click()
+    await heading('Ask')
+    await expect.poll(chosen).toBe('No')
+    for (const [key, is] of [['ArrowRight', 'Maybe'], ['ArrowRight', 'Yes'], ['ArrowRight', 'Yes'], ['ArrowLeft', 'Maybe'], ['ArrowDown', 'Later'], ['ArrowUp', 'No'], ['3', 'Yes']]) {
+      await page.keyboard.press(key)
+      expect([key, await chosen()]).toEqual([key, is])
+    }
+    expect(ran).toEqual([])
+    await page.keyboard.press('Enter')
+    await expect.poll(() => ran.length).toBe(1)
+  })
+
+  it('selects the first row of a list, and the row that a person comes back to', async () => {
+    await expect.poll(chosen).toContain('Task 1')
+    for (const _ of tasks) await page.keyboard.press('ArrowDown')
+    expect(await chosen()).toContain('Ask')
+    await page.keyboard.press('Enter')
+    await heading('Ask')
+    await page.keyboard.press('Escape')
+    await heading('Tasks')
+    await expect.poll(chosen).toContain('Ask')
+  })
+
+  it('searches the list when a person types over it', async () => {
+    await page.keyboard.type('task 4')
+    await page.getByText('Task 3').waitFor({ state: 'detached' })
+    expect(await page.locator('.w-sheet').getByRole('searchbox').inputValue()).toBe('task 4')
+  })
+
+  it('never scrolls sideways', async () => {
+    await page.getByRole('button', { name: 'Ask', exact: true }).click()
+    await heading('Ask')
+    await page.waitForTimeout(500)
+    const wide = () => page.locator('.w-body').evaluate((body) => { const { scrollWidth, clientWidth } = body as unknown as { scrollWidth: number; clientWidth: number }; return scrollWidth - clientWidth })
+    expect(await wide()).toBe(0)
   })
 
   it('waits before an action that confirms, and Undo stops it', async () => {

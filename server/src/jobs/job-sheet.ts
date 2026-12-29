@@ -49,7 +49,7 @@ export function sheetOf(job: JobRecord, approval: Approval): Block[] {
   return [
     { frame: '', title: job.title, detail: STATES[state], class: 'gap-inner' },
     { box: 'facts', role: 'list', class: 'grow' }, ...rows,
-    ...(state === 'waiting' ? [{ box: 'answers', class: 'flex-row gap-inner px-2' }, ...answers] : []),
+    ...(state === 'waiting' ? [{ box: 'answers', class: 'flex-row gap-inner' }, ...answers] : []),
   ]
 }
 

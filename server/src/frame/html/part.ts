@@ -38,7 +38,7 @@ function reach(tree: Tree, node: Node, place: Place): number {
     const child = tree.nodes.get(key)!
     return isFilled(child, resolved(child.style, new Set(['card'])))
   })
-  return bars && !place.active.has('small') ? GLYPH_INSET : 0
+  return bars && place.active.has('card') && !place.active.has('small') ? GLYPH_INSET : 0
 }
 
 /** The natural height of a part whose content fills the room it gets, such as a number or a picture. */

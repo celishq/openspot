@@ -1,0 +1,60 @@
+const STOPS = '.w-search, :is(.w-press, .w-button, .w-line, .w-round, .f-chip-button, .f-part)[data-press], .w-form .w-button, [data-field]'
+
+const isText = (part: Element) => part.matches('textarea, input:not([type=checkbox], [type=radio], [type=range])')
+
+/** What the arrows stop at on the shown sheet, by the lines it lies in: its search, its rows, its buttons and its fields. */
+export class Stops {
+  private readonly root: HTMLElement
+
+  constructor(root: HTMLElement) {
+    this.root = root
+  }
+
+  /** Goes along a line, or from one line to another; whether it took the arrow, which a field that needs it keeps. */
+  step(dx: number, dy: number): boolean {
+    const { lines } = this
+    const active = document.activeElement
+    const line = lines.find((each) => each.some((stop) => stop === active))
+    if (!line || !active) return this.rest()
+    if (active.matches('textarea, [type=radio]') || (dx && (isText(active) || active.matches('[type=range]')))) return false
+    const at = line.indexOf(active as HTMLElement)
+    const to = dy ? lines[lines.indexOf(line) + dy] : line
+    to?.[Math.min(Math.max(at + dx, 0), to.length - 1)]?.focus()
+    return true
+  }
+
+  /** Selects the `at`th button; whether there is one. */
+  select(at: number): boolean {
+    const button = this.all.filter((stop) => stop.matches('.w-button'))[at - 1]
+    button?.focus()
+    return button !== undefined
+  }
+
+  /** Selects the stop called `name`, or else the first: a field when the sheet has no rows, as in the app. */
+  rest(name?: string): boolean {
+    const all = this.all.filter((stop) => !stop.matches('.w-search'))
+    const field = all.some((stop) => stop.matches('.w-press')) ? undefined : all.find(isText)
+    const to = all.find((stop) => name !== undefined && nameOf(stop) === name) ?? field ?? all[0]
+    to?.focus({ preventScroll: name === undefined })
+    return to !== undefined
+  }
+
+  private get all(): HTMLElement[] {
+    const all = [...this.root.querySelectorAll<HTMLElement>('.w-sheet')].flatMap((sheet) => [...sheet.querySelectorAll<HTMLElement>(STOPS)])
+    return all.filter((stop) => !stop.matches(':disabled, [type=radio]:not(:checked)') && stop.getClientRects().length > 0)
+  }
+
+  private get lines(): HTMLElement[][] {
+    const lines: { bottom: number; stops: HTMLElement[] }[] = []
+    for (const stop of this.all) {
+      const { top, bottom } = stop.getBoundingClientRect()
+      const last = lines.at(-1)
+      if (last && top < last.bottom && bottom > (last.stops[0].getBoundingClientRect().top)) last.stops.push(stop)
+      else lines.push({ bottom, stops: [stop] })
+    }
+    return lines.map(({ stops }) => stops)
+  }
+}
+
+/** The name of the block that `stop` presses or fills in. */
+export const nameOf = (stop: HTMLElement): string | undefined => stop.dataset.press ?? stop.dataset.field

@@ -50,9 +50,10 @@ A search asks only the spots that you can use. The server's log says that you se
 | Key                       | Does                                            |
 | ------------------------- | ----------------------------------------------- |
 | Any letter, or `/`        | Searches                                        |
-| The arrows, and Return    | Move the ring to a card or a row, and open it   |
+| The arrows, and Return    | Move the ring to a card, a row or a button, and press it |
 | `⌘K`, or Ctrl K           | Shows the actions of the card or the row        |
-| `1` to `9`                | Presses that button of the open spot            |
+| `1` to `9`                | Selects that button of the open spot            |
+| `⌘[` and `⌘]`, or Ctrl    | Go back or forward a page                       |
 | `⌘` Return, or Ctrl Return | Presses the main button, or saves a form       |
 | Esc                       | Goes back one step                              |
 | `?`                       | Shows the keys                                  |

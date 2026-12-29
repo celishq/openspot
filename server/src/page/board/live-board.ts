@@ -10,7 +10,7 @@ import type { Drawn, RemoteSpots } from '../remote-spots.ts'
 const STALE = 30_000
 
 /** The width of a window that is a phone's, the most its board is enlarged, and the room of the list that edits the board, in points. */
-const PHONE = 700
+export const PHONE = 700
 const LARGEST = 1.3
 const EDIT = 313
 

@@ -12,10 +12,10 @@ type Moment = { sheet: Box; gap: number; pairs: Pair[]; close: number; body: num
 type Seen = { boxes: Box[]; isOver: boolean }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-const rows = Array.from({ length: 6 }, (_, at) => `item=${at}\ntitle=Row ${at}\n`).join('\n')
+const rows = Array.from({ length: 6 }, (_, at) => `item=${at}\ntitle=Row ${at}\naction=route push row\n`).join('\n')
 let takes = 0
 const chart = 'frame=\ntitle=Drawn\n\nnumber=n\nclass=card:flex\nvalue=12\n\n'
-const spot = (title: string, size: 'small' | 'wide' | 'large' = 'wide', face = 'frame=\n\n'): Served => ({ title, handlers: { show: async ({ 'openspot.event': event }) => { if (event === 'openspot.sheet.open') await pause(takes); return `${face}${event === 'openspot.sheet.open' || face !== chart ? rows : ''}` } }, inputs: {}, settings: {}, bindings: {}, toml: `title = "${title}"\n`, sizes: [size] })
+const spot = (title: string, size: 'small' | 'wide' | 'large' = 'wide', face = 'frame=\n\n'): Served => ({ title, handlers: { show: async ({ 'openspot.event': event, 'openspot.route': route }) => { if (route) return 'frame=\ntitle=Page\n\nitem=one\ntitle=One\n'; if (event === 'openspot.sheet.open') await pause(takes); return `${face}${event === 'openspot.sheet.open' || face !== chart ? rows : ''}` } }, inputs: {}, settings: {}, bindings: {}, toml: `title = "${title}"\n`, sizes: [size] })
 
 /** Whether `numbers` only ever go one way, but for a rounding. */
 const isOneWay = (numbers: number[]) => {
@@ -151,6 +151,73 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     const seen = await stop()
     expect(isOneWay(seen.map(({ height }) => height))).toBe(true)
     expect((await boxOf('.w-sheet [data-key="row:0"]')).width).toBe(439 - 26)
+  })
+
+  it('turns a page into a bar beside the next one, and the bar back into the page', async () => {
+    await page.locator('[data-card="a"] .w-face').click()
+    await page.locator('.w-sheet').getByText('Row 5').waitFor()
+    await pause(500)
+    const first = await boxOf('.w-sheet')
+    const turned = async (press: () => Promise<void>) => {
+      await page.evaluate(() => {
+        type Motion = { effect: { target: { closest: (at: string) => unknown }; getComputedTiming: () => { endTime: number } }; currentTime: number; pause: () => void; play: () => void }
+        const { document, MutationObserver, window } = globalThis as unknown as { document: { body: object; querySelector: (at: string) => { getBoundingClientRect: () => Box }; getAnimations: () => Motion[] }; MutationObserver: new (run: () => void) => { observe: (on: object, what: object) => void; disconnect: () => void }; window: { turn: [Box, Box][] } }
+        const watch = new MutationObserver(() => {
+          if (!document.querySelector('.w-leaving')) return
+          watch.disconnect()
+          const motions = document.getAnimations().filter(({ effect }) => effect.target.closest('.w-flow, .w-leaving'))
+          const end = Math.max(...motions.map(({ effect }) => effect.getComputedTiming().endTime))
+          for (const motion of motions) motion.pause()
+          window.turn = Array.from({ length: 21 }, (_, at) => {
+            for (const motion of motions) motion.currentTime = (end * at) / 20
+            return ['#page .w-sheet', '.w-leaving'].map((each) => { const { x, y, width, height } = document.querySelector(each).getBoundingClientRect(); return { x, y, width, height } }) as [Box, Box]
+          })
+          for (const motion of motions) { motion.currentTime = 0; motion.play() }
+        })
+        delete (window as { turn?: unknown }).turn
+        watch.observe(document.body, { childList: true })
+      })
+      await press()
+      await page.waitForFunction(() => (globalThis as unknown as { turn?: unknown }).turn)
+      await page.locator('.w-leaving').waitFor({ state: 'detached' })
+      return page.evaluate(() => (globalThis as unknown as { turn: [Box, Box][] }).turn)
+    }
+    const near = (one: Box, other: Box) => { for (const side of ['x', 'y', 'width', 'height'] as const) expect([side, Math.abs(one[side] - other[side]) < 1]).toEqual([side, true]) }
+    const onward = await turned(() => page.locator('.w-sheet [data-press="0"]').click())
+    await pause(400)
+    const [next, bar] = [await boxOf('.w-sheet'), await boxOf('.w-edge i')]
+    near(onward[0][0], { x: first.x + first.width + 8, y: first.y + 26, width: 8, height: first.height - 52 })
+    near(onward[0][1], first)
+    near(onward[20][0], next)
+    near(onward[20][1], bar)
+    const back = await turned(() => page.locator('.w-edge').click())
+    await pause(400)
+    near(back[0][0], bar)
+    near(back[20][0], first)
+    near(back[20][1], await boxOf('.w-edge i'))
+    for (const moments of [onward, back]) {
+      for (const part of [0, 1]) for (const side of ['x', 'width', 'height'] as const) expect([side, isOneWay(moments.map((each) => each[part][side]))]).toEqual([side, true])
+    }
+  })
+
+  it('keeps the rows of a page in their places while it turns, also when a new answer comes', async () => {
+    await page.locator('[data-card="a"] .w-face').click()
+    await page.locator('.w-sheet').getByText('Row 5').waitFor()
+    await page.locator('.w-sheet [data-press="0"]').click()
+    await page.getByRole('heading', { name: 'Page' }).waitFor()
+    await pause(500)
+    takes = 60
+    const answer = page.waitForResponse((response) => response.request().method() === 'POST')
+    await page.evaluate(() => {
+      const { document, requestAnimationFrame, window } = globalThis as unknown as { document: { getAnimations: () => { effect: { target: { matches: (at: string) => boolean } } }[] }; requestAnimationFrame: (run: () => void) => void; window: { loose: number } }
+      window.loose = 0
+      const look = () => { window.loose += document.getAnimations().filter(({ effect }) => effect.target.matches('.w-sheet .f-row')).length; requestAnimationFrame(look) }
+      look()
+    })
+    await page.locator('.w-edge').click()
+    await answer
+    await pause(500)
+    expect(await page.evaluate(() => (globalThis as unknown as { loose: number }).loose)).toBe(0)
   })
 
   it('slides a dropped card from where it was let go straight to its place', async () => {
