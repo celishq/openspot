@@ -19,7 +19,7 @@ struct NodeRing: ViewModifier {
     private var ring: FocusRing? {
         if node.kind == .button, !node.children.isEmpty {
             guard context.host.part(of: node)?.isFocusable == true else { return nil }
-            return FocusRing(style: style, surface: surface) ?? FocusRing(around: surface.inner())
+            return FocusRing(around: style.pressEdge(on: surface))
         }
         guard isLive, [.text, .item, .picture].contains(node.kind), let part = node.part, part.isSelectable else { return nil }
         return FocusRing(style: style, surface: surface) ?? FocusRing(part: part, look: nil, surface: surface)

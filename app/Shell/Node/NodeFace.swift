@@ -16,9 +16,8 @@ struct NodeFace: View {
         let style = node.style.resolved(for: given)
         let colour = tree.color(of: node.id)?.colour
         if style.isHidden != true {
-            touched(content(style, colour: colour)
+            touched(looked(style, colour: colour)
                 .environment(\.spotNode.variants, node.kind == .button ? given : variants)
-                .modifier(NodeLook(style: style, drawsFill: !takesLook, colour: colour))
                 .modifier(NodeRing(node: node, style: style, isLive: touch != nil)))
                 .padding(.horizontal, -tree.cardReach(of: node, in: variants))
                 .geometryGroup()
@@ -39,8 +38,17 @@ struct NodeFace: View {
         context.variants.contains(.card)
     }
 
-    private var takesLook: Bool {
-        BlockKind.controls.contains(node.kind) && (node.kind != .button || node.children.isEmpty)
+    private var isLaidOutButton: Bool {
+        node.kind == .button && !node.children.isEmpty
+    }
+
+    @ViewBuilder
+    private func looked(_ style: Style, colour: SpotColor?) -> some View {
+        if isLaidOutButton {
+            NodeButton(node: node, look: nil, style: style, label: AnyView(NodeBox(children: node.children, style: style, tree: tree).modifier(NodeLook(style: style, colour: colour))))
+        } else {
+            content(style, colour: colour).modifier(NodeLook(style: style, drawsFill: !BlockKind.controls.contains(node.kind), colour: colour))
+        }
     }
 
     @ViewBuilder
@@ -67,7 +75,6 @@ struct NodeFace: View {
             NodeIcon(icon: node.icon, side: node.naturalSize.width, pulses: style.pulses, fits: fits)
                 .frame(minWidth: isOnCard || fits ? nil : SpotTokens.partSymbolWidth, maxWidth: .infinity, maxHeight: .infinity)
         case .picture: NodePicture(icon: node.icon, size: node.naturalSize, ink: style.ink.map(NodeLook.colour(of:)))
-        case .button where !node.children.isEmpty: NodeButton(node: node, look: nil, label: AnyView(NodeBox(children: node.children, style: style, tree: tree)))
         case .toggle: NodeSwitch(node: node, look: SpotPart.Look(style: style), colour: colour)
         case .choice: NodeChoice(node: node, look: SpotPart.Look(style: style))
         case .field, .slider, .hotkey: NodeField(node: node, look: SpotPart.Look(style: style))
