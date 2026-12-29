@@ -10,7 +10,7 @@ const SHAKE = 250
 const TURNS = [0, 6, -4.8, 3, -1.5, 0]
 
 const SHEET = '.w-sheet'
-const PARTS = `${SHEET}, ${SHEET} [data-key]:not(.w-busy), .w-card, .w-result`
+const PARTS = `${SHEET}, ${SHEET} [data-key]:not(.w-busy), .w-card, .w-landing, .w-result`
 
 /** Where `part` is seen: a sheet as far as its glass goes. */
 const seen = (part: Element) => (part.matches(SHEET) ? glassBox(part) : boxOf(part))
@@ -42,7 +42,7 @@ export class Motion {
       const box = now.get(part) as Box
       const holder = part.parentElement?.closest(PARTS)
       const [old, oldHolder, nowHolder] = [before.get(this.nameOf(part))?.box, holder && before.get(this.nameOf(holder))?.box, holder && now.get(holder)]
-      if (part.matches('.w-held') || this.runs.has(part)) continue
+      if (part.matches('.w-held:not(.w-pulled)') || this.runs.has(part)) continue
       const run = resting.get(part)
       const to = { ...box, x: box.x - (nowHolder?.x ?? 0), y: box.y - (nowHolder?.y ?? 0) }
       if (run && isSame(run.to, to)) this.runs.resume(part, run)

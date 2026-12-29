@@ -5,17 +5,8 @@ import type { Grid, Placement } from './grid.ts'
 /** The card of a `spot` that a person holds: where it lay when they took it, how far they moved it, and whether they have it by its corner. */
 export type Held = { id: string; spot: RemoteSpot; from: Placement; by: { x: number; y: number }; isResize: boolean }
 
-/** How a held card looks between two places: moved by the pointer, or stretched to it, from the smallest to the largest of its sizes. */
-export function pulled({ from, by, spot, isResize }: Held, grid: Grid): Record<string, string> {
-  if (!isResize) return { transform: `translate(${px(by.x)},${px(by.y)})` }
-  const choices = spot.sizes.map((size) => grid.sizeOf(size))
-  const own = grid.sizeOf(from.size)
-  const side = (name: 'width' | 'height', far: number) => {
-    const all = choices.map((each) => each[name])
-    return px(Math.min(Math.max(own[name] + far, Math.min(...all)), Math.max(...all)))
-  }
-  return { width: side('width', by.x), height: side('height', by.y) }
-}
+/** How a held card follows the pointer: a moved one goes with it, and one that is resized stays on the grid. */
+export const pulled = ({ by, isResize }: Held): Record<string, string> => (isResize ? {} : { transform: `translate(${px(by.x)},${px(by.y)})` })
 
 /** The places while a held card is moved over `base`. */
 function moved({ id, from, by, spot }: Held, grid: Grid, base: Placement[]): Placement[] {

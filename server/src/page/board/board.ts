@@ -1,11 +1,11 @@
-import type { Size } from '../../frame/html/card.ts'
+import { SIZES, type Size } from '../../frame/html/card.ts'
 import { kept } from '../kept.ts'
 import type { RemoteSpot } from '../remote-spot.ts'
 import type { RemoteSpots } from '../remote-spots.ts'
 import { Selection } from '../selection.ts'
 import { EDIT, PHONE, SHEET } from '../sizes.ts'
 import { Arrangement } from './arrangement.ts'
-import { cellsOf, columnsFor, Grid, MARGIN, type Placement, widthOf } from './grid.ts'
+import { cellsOf, columnsFor, Grid, MARGIN, type Placement, rowsOf, widthOf } from './grid.ts'
 import { type Held, laidBy, pulled } from './held.ts'
 import { LiveCards } from './live-cards.ts'
 import type { BoardState } from './view.ts'
@@ -69,7 +69,7 @@ export class Board {
 
   state(now: number): BoardState {
     const { spots, cards: { faces }, grid, zoom, placed, held, isArranging, isEditing, chosen } = this
-    return { spots, faces, grid, zoom, placed, held, chosen, isArranging, isEditing, canUndo: this.before.length > 0, isChanged: !this.arrangement.isEmpty, now }
+    return { spots, faces, grid, zoom, rows: this.rows, placed, held, chosen, isArranging, isEditing, canUndo: this.before.length > 0, isChanged: !this.arrangement.isEmpty, now }
   }
 
   /** The spots that are not hidden. */
@@ -129,7 +129,7 @@ export class Board {
 
   /** How the held card looks under the pointer. */
   get pulled(): Record<string, string> {
-    return this.held ? pulled(this.held, this.grid) : {}
+    return this.held ? pulled(this.held) : {}
   }
 
   /** Lets go of the held card: where it is, or where it was when `isUndone`. */
@@ -155,6 +155,13 @@ export class Board {
     if (!at || at.row + dy < 0) return
     const laid = this.grid.moved(chosen, { row: at.row + dy, column: at.column + dx }, at.size, placed)
     if (JSON.stringify(laid) !== JSON.stringify(placed)) this.lay(chosen, laid)
+  }
+
+  /** The rows that show: while the person arranges, with room under the last for the card they move, which stays as it is until they let go. */
+  private get rows(): number {
+    const { held, placed, base, isArranging } = this
+    if (!isArranging) return rowsOf(placed)
+    return Math.max(rowsOf(base) + (held && !held.isResize ? SIZES[held.from.size][1] : 1), rowsOf(placed))
   }
 
   private get columns(): number {

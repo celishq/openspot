@@ -16,5 +16,5 @@
 .w-result:has(.w-more) .f-card { padding-right: 55px; }
 .w-says { animation: w-show var(--w-fade-in) 0.3s backwards; }
 .w-says .f-title { color: var(--f-secondary); }
-.w-phone .w-seek { order: 1; flex-basis: 100%; }
+.w-phone .w-seek { flex: 1; }
 .w-phone .w-find { font-size: 16px; }

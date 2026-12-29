@@ -44,12 +44,23 @@ export interface State {
   now: number
 }
 
-/** The bar over the board: whose server it is, and the search of every spot, and the presses for the board and for the person. */
-function bar({ host, npub, member, board: shown, query }: State): string {
+/** The search of every spot. */
+const search = (query: string) => `<label class="f-surface w-seek"><span class="w-seek-icon">${icon('magnifyingglass')}</span><input type="search" class="w-find" data-find aria-label="Search every spot" placeholder="Search spots" value="${escaped(query)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`
+
+const nameOf = (host: string) => `<b class="f-truncate">${escaped(host)}</b>`
+
+/** The presses for the board and for the person. */
+function tools({ npub, member, board: shown }: State): string {
   const press = (act: string, label: string, inside: string) => `<button type="button" class="f-surface w-square" data-act="${act}" aria-label="${label}" title="${label}">${inside}</button>`
   const who = member === undefined ? press('person', 'Not a member yet', icon('person')) : press('person', `Signed in as ${escaped(member)}`, `<span class="w-initial">${escaped([...member][0])}</span>`)
-  return `<header class="w-bar"><b class="f-truncate">${escaped(host)}</b><label class="f-surface w-seek"><span class="w-seek-icon">${icon('magnifyingglass')}</span><input type="search" class="w-find" data-find aria-label="Search every spot" placeholder="Search spots" value="${escaped(query)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label><span class="w-tools">${shown?.isEditing ? '' : press('edit', 'Edit', icon('pencil'))}${npub ? who : press('door', 'Sign in', icon('person'))}</span></header>`
+  return `<span class="w-tools">${shown?.isEditing ? '' : press('edit', 'Edit', icon('pencil'))}${npub ? who : press('door', 'Sign in', icon('person'))}</span>`
 }
+
+/** The bar over the board; on a phone it has the search alone. */
+const bar = (state: State) => `<header class="w-bar" data-key="bar">${state.isPhone ? search(state.query) : nameOf(state.host) + search(state.query) + tools(state)}</header>`
+
+/** The rest of the bar on a phone, at the foot, where the thumb is; the list that edits the board takes its place. */
+const foot = (state: State) => (state.isPhone && !state.board?.isEditing ? `<footer class="w-foot" data-key="foot">${nameOf(state.host)}${tools(state)}</footer>` : '')
 
 /** The board under its bar, the list that edits it, and the open spot over both. */
 function spots(state: State): string {
@@ -57,7 +68,7 @@ function spots(state: State): string {
   const isCovered = over || spot?.sheets.length
   const open = spot?.sheets.length ? state.origin : undefined
   if (!shown) return ''
-  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${isCovered && !state.isShutting ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered ? ' inert' : ''}>${bar(state)}<div class="w-stage">${found ? results(found, open) : board(shown, open)}</div></div>${shown.isEditing ? edit(shown) : ''}${opened(state)}${over === 'keys' ? keys() : ''}${over === 'person' ? person(state) : ''}</div>`
+  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${isCovered && !state.isShutting ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered ? ' inert' : ''}>${bar(state)}<div class="w-stage">${found ? results(found, open) : board(shown, open)}</div>${foot(state)}</div>${shown.isEditing ? edit(shown) : ''}${opened(state)}${over === 'keys' ? keys() : ''}${over === 'person' ? person(state) : ''}</div>`
 }
 
 const toast = ({ id: key, words, isBad, link, waits }: Toast) =>

@@ -13,6 +13,10 @@ describe('a grid', () => {
     expect(at(grid.place([card('a', 'small', 2, 3)]))).toEqual(['a 2 3'])
   })
 
+  it('has free cells where no card lies', () => {
+    expect(grid.freeCells(2, grid.place([card('a', 'strip', 0), card('b', 'wide', 1, 1)]))).toEqual([{ row: 1, column: 0 }, { row: 1, column: 3 }])
+  })
+
   it('moves a card whose cell is taken, or that would hang over the edge, to the next free cell', () => {
     expect(at(grid.place([card('a', 'square', 0), card('b', 'small', 1, 1)]))).toEqual(['a 0 0', 'b 1 2'])
     expect(at(grid.place([card('a', 'wide', 0, 3)]))).toEqual(['a 1 0'])

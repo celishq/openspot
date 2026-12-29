@@ -29,7 +29,7 @@ line to the person who runs the server.
 
 ## Check which key you use
 
-Each passkey makes one key, and the server knows you by it. To see yours, choose the button with your initial at the top right.
+Each passkey makes one key, and the server knows you by it. To see yours, choose the button with your initial at the top right, or at the bottom right on a phone.
 It shows the name that the server knows you by, and the whole key.
 
 The key is public, so you can compare it with the one beside your name in `server.toml`, or with the one that your other

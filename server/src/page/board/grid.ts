@@ -114,6 +114,12 @@ export class Grid {
       .sort((one, other) => area(other) - area(one) || SIZES[other][0] - SIZES[one][0])[0] ?? size
   }
 
+  /** The cells of the first `rows` that no card covers. */
+  freeCells(rows: number, placed: Placement[]): Cell[] {
+    const taken = new Set(placed.flatMap((one) => this.covered(one, one.size)))
+    return Array.from({ length: rows * this.columns }, (_, at) => this.cellOf(at)).filter(({ row, column }) => !taken.has(nameOf(row, column)))
+  }
+
   /** The card nearest to `id` in a direction, if there is one. */
   beside(id: string, dx: number, dy: number, placed: Placement[]): string | undefined {
     const here = placed.find((one) => one.id === id)
@@ -125,6 +131,10 @@ export class Grid {
     const isInRow = (one: Placement) => one.row < here.row + SIZES[here.size][1] && here.row < one.row + SIZES[one.size][1]
     const ahead = placed.filter((one) => one.id !== id && gap(one) >= 0 && (dy !== 0 || isInRow(one)))
     return ahead.sort((one, other) => gap(one) - gap(other) || Math.abs(middle(one) - middle(here)) - Math.abs(middle(other) - middle(here)))[0]?.id
+  }
+
+  private cellOf(at: number): Cell {
+    return { row: Math.floor(at / this.columns), column: at % this.columns }
   }
 
   private inside({ row, column }: Cell, size: Size): Cell {
@@ -142,7 +152,7 @@ export class Grid {
 
   private free(size: Size, from: number, taken: Set<string>): Cell {
     for (let at = from; ; at++) {
-      const cell = { row: Math.floor(at / this.columns), column: at % this.columns }
+      const cell = this.cellOf(at)
       if (this.fits(size, cell, taken)) return cell
     }
   }

@@ -1,7 +1,7 @@
 :root { color-scheme: dark light; --ink: #fff; --accent: #0a84ff; --green: #30d158; --orange: #ff9f0a; --w-ground: #1c1c1e; --w-raised: #2c2c2e; --w-line: rgb(255 255 255 / 0.1); --w-card: #2b2b2e; --w-rim: rgb(255 255 255 / 0.16); --w-shade: 0 12px 40px rgb(0 0 0 / 0.35); }
 @media (prefers-color-scheme: light) { :root { --ink: #1c1c1c; --accent: #007aff; --green: #248a3d; --orange: #c93400; --w-ground: #f5f5f7; --w-raised: #fff; --w-line: rgb(0 0 0 / 0.1); --w-card: #fcfcfd; --w-rim: #fff; --w-shade: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 8px 28px rgb(0 0 0 / 0.08); } }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
+html, body { height: 100%; height: 100dvh; margin: 0; }
 body { background: var(--w-ground); color: var(--f-ink); font: 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { appearance: none; border: 0; background: none; padding: 0; text-align: inherit; cursor: pointer; }
@@ -17,11 +17,14 @@ h1 { font-size: 15px; font-weight: 600; }
 .w-app { --w-bar: 76px; --w-lead: 12px; height: 100%; position: relative; }
 .w-behind { height: 100%; display: flex; flex-direction: column; }
 /* Each part dims by itself, since a parent that is see-through would hide the wallpaper from the glass inside it. */
-.w-behind :is(.w-bar b, .f-surface, .w-more) { transition: opacity var(--w-fade-out); }
-.w-has-spot .w-behind :is(.w-bar b, .f-surface, .w-more) { opacity: 0.25; transition: opacity var(--w-fade-in); }
+.w-behind :is(.w-bar b, .w-foot b, .f-surface, .w-more) { transition: opacity var(--w-fade-out); }
+.w-has-spot .w-behind :is(.w-bar b, .w-foot b, .f-surface, .w-more) { opacity: 0.25; transition: opacity var(--w-fade-in); }
 #page:not(.w-phone) .w-has-spot .w-behind .w-bar .w-seek { opacity: 0; }
 .w-bar { flex: none; display: flex; align-items: center; gap: 11px; padding: 12px 16px 0; height: var(--w-bar); }
-.w-bar b { flex: 1 1 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-foot { flex: none; display: flex; justify-content: flex-end; align-items: center; gap: 11px; padding: 12px 16px; }
+.w-foot .w-tools { flex: none; }
+.w-bar b { flex: 1 1 0; }
+.w-bar b, .w-foot b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-tools { flex: 1 1 0; display: flex; justify-content: flex-end; gap: 11px; }
 .w-square { width: 64px; height: 64px; flex: none; display: grid; place-items: center; border-radius: 50%; }
 .w-square svg { width: 18px; height: 18px; stroke-width: 2.2; }
@@ -46,6 +49,5 @@ h1 { font-size: 15px; font-weight: 600; }
 .w-wait { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--f-accent); transform-origin: left; animation: w-empty linear forwards; }
 @keyframes w-empty { to { transform: scaleX(0); } }
 .w-phone .w-hold { display: none; }
-.w-phone .w-app { --w-bar: 152px; }
-.w-phone .w-bar { flex-wrap: wrap; row-gap: 12px; }
+.w-phone .w-toast { bottom: 100px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } .w-menu, .w-toast { animation: none; } }
