@@ -754,6 +754,123 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertTrue(try places("reader").lock.entries().isEmpty)
     }
 
+    func testTheFilesOfASpotAreFetchedEightAtOnce() async throws {
+        for index in 0..<16 {
+            try Data("picture \(index)".utf8).write(to: spots(of: "author").appendingPathComponent("cups.spot/\(index).png"))
+        }
+        _ = try await approved()
+        _ = try await listed(on: "reader")
+        let places = places("reader")
+        let held = server.holdBlobs()
+        defer { held.finish() }
+
+        let download = Task { try await places.getStoreSpot("cups") }
+        try await wait("eight files are asked for at once") { self.server.mostReadsAtOnce == 8 }
+        held.finish()
+        try await download.value
+
+        XCTAssertEqual(server.mostReadsAtOnce, 8)
+        XCTAssertFalse(RelayStore.isCard(places.defaultStore(in: Config()).folder.appendingPathComponent("cups.spot")))
+    }
+
+    func testAStorePageShowsWhileTheFilesOfAnEarlierVersionAreStillFetched() async throws {
+        let earlier = try scriptHash(of: try await approved(), "cups.sh")
+        try change("cups", to: "Cups 2")
+        _ = try await approve(publish())
+        _ = try await listed(on: "reader")
+        let held = server.holdBlobs(only: earlier)
+        defer { held.finish() }
+        let store = Store(places: places("reader"))
+        await store.read()
+        let blob = places("reader").defaultStore(in: Config()).folder.appendingPathComponent("cups.spot/\(SpotProof.folder)/\(SpotProof.blobsName)/\(earlier)")
+
+        _ = await store.show("cups", search: nil)
+
+        try await wait("the page shows the newest version") { store.page?.isCard == false && !store.isFetchingPage }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: blob.path))
+        held.finish()
+        try await wait("the earlier version's file follows") { FileManager.default.fileExists(atPath: blob.path) }
+        XCTAssertEqual(store.page?.isCard, false)
+    }
+
+    func testAReleaseThatLandsWhileAnEarlierVersionIsFetchedIsFetchedToo() async throws {
+        let earlier = try scriptHash(of: try await approved(), "cups.sh")
+        try change("cups", to: "Cups 2")
+        _ = try await approve(publish())
+        _ = try await listed(on: "reader")
+        let store = Store(places: places("reader"))
+        await store.read()
+        let held = server.holdBlobs(only: earlier)
+        defer { held.finish() }
+        _ = await store.show("cups", search: nil)
+        try await wait("the page shows version 2") { store.page?.isCard == false }
+        try change("cups", to: "Cups 3")
+        _ = try await approve(publish())
+        _ = try await listed(on: "reader")
+        await store.read()
+
+        try await wait("the page shows version 3") { store.page?.isCard == false && store.page?.history.releases.count == 3 }
+    }
+
+    func testAGetWhoseSpotANewerReleaseReplacesWhileAnEarlierVersionIsFetchedFails() async throws {
+        let earlier = try scriptHash(of: try await approved(), "cups.sh")
+        try change("cups", to: "Cups 2")
+        _ = try await approve(publish())
+        _ = try await listed(on: "reader")
+        let places = places("reader")
+        let copy = places.defaultStore(in: Config())
+        let network = try XCTUnwrap(places.network)
+        let held = server.holdBlobs(only: earlier)
+        defer { held.finish() }
+        let download = Task { try await copy.get("cups.spot", network: network) }
+        try await wait("the earlier version's file is asked for") { self.server.fetched.contains(earlier) }
+        try change("cups", to: "Cups 3")
+        _ = try await approve(publish())
+        _ = try await listed(on: "reader")
+        held.finish()
+
+        do {
+            try await download.value
+            XCTFail("the get passed on a spot it did not fetch")
+        } catch {
+            XCTAssertEqual(ServerFault(error).errorDescription, "The Store changed its release of Cups, so Openspot took nothing. Try again.")
+        }
+    }
+
+    func testAnInstallAsksOnceForAnEarlierFileThatTheServerLacks() async throws {
+        let earlier = try scriptHash(of: try await approved(), "cups.sh")
+        try change("cups", to: "Cups 2")
+        _ = try await approve(publish())
+        _ = try await listed(on: "reader")
+        server.drop(earlier)
+
+        let answer = try await call(["store", "get", "cups", "--yes"], on: "reader")
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertEqual(server.fetched.filter { $0 == earlier }.count, 1)
+    }
+
+    func testAnInstallWhileAnEarlierVersionIsFetchedKeepsItsFilesAndAsksForEachOnce() async throws {
+        let earlier = try scriptHash(of: try await approved(), "cups.sh")
+        try change("cups", to: "Cups 2")
+        _ = try await approve(publish())
+        _ = try await listed(on: "reader")
+        let store = Store(places: places("reader"))
+        await store.read()
+        let held = server.holdBlobs(only: earlier)
+        defer { held.finish() }
+        store.fetch("cups")
+        try await wait("the earlier version's file is asked for") { self.server.fetched.contains(earlier) }
+
+        let install = Task { await store.install("cups", at: PanelCell(row: 0, column: 0)) }
+        held.finish()
+        _ = await install.value
+
+        XCTAssertEqual(try places("reader").lock.entries().count, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots(of: "reader").appendingPathComponent("cups.spot/\(SpotProof.folder)/\(SpotProof.blobsName)/\(earlier)").path))
+        XCTAssertEqual(server.fetched.filter { $0 == earlier }.count, 1)
+    }
+
     func testADroppedCardFetchesItsFilesThenInstallsWithNoPageOpen() async throws {
         _ = try await approved()
         _ = try await listed(on: "reader")

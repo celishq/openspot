@@ -6,6 +6,12 @@ public struct Blossom: BlobServer {
     static let tries = 3
     static let brokenInTransit: [URLError.Code] = [.cannotParseResponse, .badServerResponse, .networkConnectionLost]
 
+    private static let session: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        return URLSession(configuration: configuration)
+    }()
+
     public let url: URL
     let wait: TimeInterval
     let pause: TimeInterval
@@ -97,7 +103,7 @@ public struct Blossom: BlobServer {
     }
 
     private func answer(to request: URLRequest) async throws -> (Data, URLResponse) {
-        try await URLSessionConfiguration.ephemeral.withSession { try await $0.data(for: request) }
+        try await Self.session.data(for: request)
     }
 
     private func unreachable(_ error: any Error) -> ServerFault {

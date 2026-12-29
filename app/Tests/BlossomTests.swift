@@ -59,4 +59,19 @@ final class BlossomTests: XCTestCase {
         }
         XCTAssertEqual(server.calls, 1)
     }
+
+    func testFilesReadOneAfterAnotherShareOneConnection() async throws {
+        let server = try LocalBlobServer(answers: [LocalBlobServer.answer("200 OK", "file", closes: false)])
+        defer { server.stop() }
+        try await wait("the server listens", until: { server.url != nil })
+        let url = try XCTUnwrap(server.url)
+
+        for name in ["one", "two", "three"] {
+            let data = try await Blossom(url: url, wait: 60, pause: 0).blob(name)
+            XCTAssertEqual(data, Data("file".utf8))
+        }
+
+        XCTAssertEqual(server.calls, 3)
+        XCTAssertEqual(server.connections, 1)
+    }
 }

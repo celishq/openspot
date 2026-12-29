@@ -8,6 +8,7 @@ final class LocalBlobServer: Sendable {
     private let listener: NWListener
     private let answers: [String]
     private let count = Mutex(0)
+    private let taken = Mutex(0)
 
     init(answers: [String]) throws {
         self.answers = answers
@@ -18,8 +19,8 @@ final class LocalBlobServer: Sendable {
         listener.start(queue: .global())
     }
 
-    static func answer(_ status: String, _ body: String) -> String {
-        "HTTP/1.1 \(status)\r\nContent-Type: application/json\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
+    static func answer(_ status: String, _ body: String, closes: Bool = true) -> String {
+        "HTTP/1.1 \(status)\r\nContent-Type: application/json\r\nContent-Length: \(body.utf8.count)\r\n\(closes ? "Connection: close\r\n" : "")\r\n\(body)"
     }
 
     var url: URL? {
@@ -30,11 +31,16 @@ final class LocalBlobServer: Sendable {
         count.withLock { $0 }
     }
 
+    var connections: Int {
+        taken.withLock { $0 }
+    }
+
     func stop() {
         listener.cancel()
     }
 
     private func take(_ connection: NWConnection) {
+        taken.withLock { $0 += 1 }
         connection.start(queue: .global())
         read(connection, after: Data())
     }
@@ -49,6 +55,10 @@ final class LocalBlobServer: Sendable {
                 return count
             }
             let answer = answers[min(call, answers.count - 1)]
+            guard answer == Self.broken || answer.contains("Connection: close") else {
+                connection.send(content: Data(answer.utf8), completion: .contentProcessed { [weak self] _ in self?.read(connection, after: Data()) })
+                return
+            }
             connection.send(content: Data(answer.utf8), isComplete: true, completion: .contentProcessed { _ in connection.cancel() })
         }
     }

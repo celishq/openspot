@@ -193,7 +193,7 @@ public enum SpotSource: Equatable, Sendable {
             if case .relay(let event, _) = self {
                 guard let relay, let listing = relay.listing(event: event) else { throw Self.unlisted }
                 guard let network else { throw ServerFault.noNetwork }
-                try await relay.get(listing.folder, network: network)
+                if try await relay.getNewest(listing.folder, network: network) { try await relay.getEarlier(listing.folder, network: network) }
             }
             guard let url = local(in: relay) else { return (nil, []) }
             if case .github(let found, _) = self, !FileManager.default.fileExists(atPath: url.path) {
