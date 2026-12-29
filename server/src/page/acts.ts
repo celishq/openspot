@@ -42,7 +42,7 @@ export class Acts implements Keys {
     'open-chosen': () => this.openChosen(),
 
     press: (name, from) => (foundBy(from) === undefined ? this.page.spot?.pressed(name) : this.openFound(foundBy(from) ?? '', name)),
-    turn: (by) => this.page.isOnSheet && this.page.spot?.turn(Number(by)),
+    turn: (by) => this.page.isOnSheet && this.page.spot?.sheets.turn(Number(by)),
     select: (at) => this.page.isOnSheet && this.stops.select(Number(at)),
     confirm: () => this.confirm(),
     undo: () => this.page.toasts.undo(),
@@ -132,7 +132,7 @@ export class Acts implements Keys {
       return
     }
     clearTimeout(this.typing)
-    const run = () => (isSearch ? void this.page.spot?.search(control.value) : this.page.spot?.changed(control))
+    const run = () => (isSearch ? void this.page.spot?.sheets.search(control.value) : this.page.spot?.changed(control))
     if (control.matches('.w-text')) this.typing = setTimeout(run, isSearch ? 0 : TYPING)
     else if (control.type !== 'range') run()
   }
@@ -239,7 +239,7 @@ export class Acts implements Keys {
       ;(document.activeElement as HTMLElement | null)?.blur()
       page.draw({ menu: undefined })
     } else if (page.state.over) page.draw({ over: undefined })
-    else if (page.spot?.isDeep) page.spot.back()
+    else if (page.spot?.isDeep) page.spot.sheets.back()
     else if (page.spot) void page.shut()
     else if (page.find.query) page.find.type('')
     else if (page.board.isEditing) page.edit()

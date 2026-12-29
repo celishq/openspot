@@ -179,7 +179,7 @@ export class Page implements Surroundings {
   /** Asks for what the page shows again when a person comes back to it. */
   private refresh(): void {
     if (document.visibilityState !== 'visible' || this.state.screen !== 'spots') return
-    this.spot?.refresh()
+    this.spot?.sheets.refresh()
     this.board.refresh()
   }
 
