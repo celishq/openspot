@@ -5,6 +5,7 @@ import { keys } from './keys.ts'
 import type { MenuLine } from './menu.ts'
 import { type Results, results } from './search/results.ts'
 import { signIn, waiting } from './sign-in/door.ts'
+import { person } from './sign-in/person.ts'
 import { type OpenState, opened } from './spot/opened.ts'
 
 /** What the page says at its foot: why something failed, what was done, or what is about to be, which can be undone. */
@@ -21,7 +22,8 @@ export interface State {
   /** What a person typed in the search of the board, and what shows for it in place of the cards. */
   query: string
   results?: Results
-  isShowingKeys: boolean
+  /** What lies over the board: the list of the keys, or who the person is. */
+  over?: 'keys' | 'person'
   spot?: OpenState
   /** The key of the card or the result that the open spot came out of, and whether it goes back there now. */
   origin?: string
@@ -33,25 +35,29 @@ export interface State {
   /** What the open spot says while its action runs. */
   waits?: string
   toast?: Toast
+  /** The key of the person who is signed in, and the name that the server knows it by. */
   npub?: string
+  member?: string
+  /** The name that the person joined with in this browser. */
   name: string
   error?: string
   now: number
 }
 
 /** The bar over the board: whose server it is, and the search of every spot, and the presses for the board and for the person. */
-function bar({ host, npub, board: shown, query }: State): string {
-  const press = (act: string, label: string, name: string) => `<button type="button" class="f-surface w-square" data-act="${act}" aria-label="${label}" title="${label}">${icon(name)}</button>`
-  return `<header class="w-bar"><b class="f-truncate">${escaped(host)}</b><label class="f-surface w-seek"><span class="w-seek-icon">${icon('magnifyingglass')}</span><input type="search" class="w-find" data-find aria-label="Search every spot" placeholder="Search spots" value="${escaped(query)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label><span class="w-tools">${shown?.isEditing ? '' : press('edit', 'Edit', 'pencil')}${npub ? press('sign-out', 'Sign out', 'rectangle.portrait.and.arrow.right') : press('door', 'Sign in', 'person')}</span></header>`
+function bar({ host, npub, member, board: shown, query }: State): string {
+  const press = (act: string, label: string, inside: string) => `<button type="button" class="f-surface w-square" data-act="${act}" aria-label="${label}" title="${label}">${inside}</button>`
+  const who = member === undefined ? press('person', 'Not a member yet', icon('person')) : press('person', `Signed in as ${escaped(member)}`, `<span class="w-initial">${escaped([...member][0])}</span>`)
+  return `<header class="w-bar"><b class="f-truncate">${escaped(host)}</b><label class="f-surface w-seek"><span class="w-seek-icon">${icon('magnifyingglass')}</span><input type="search" class="w-find" data-find aria-label="Search every spot" placeholder="Search spots" value="${escaped(query)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label><span class="w-tools">${shown?.isEditing ? '' : press('edit', 'Edit', icon('pencil'))}${npub ? who : press('door', 'Sign in', icon('person'))}</span></header>`
 }
 
 /** The board under its bar, the list that edits it, and the open spot over both. */
 function spots(state: State): string {
-  const { board: shown, spot, results: found, isShowingKeys } = state
-  const isCovered = isShowingKeys || spot?.sheets.length
+  const { board: shown, spot, results: found, over } = state
+  const isCovered = over || spot?.sheets.length
   const open = spot?.sheets.length ? state.origin : undefined
   if (!shown) return ''
-  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${isCovered && !state.isShutting ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered ? ' inert' : ''}>${bar(state)}<div class="w-stage">${found ? results(found, open) : board(shown, open)}</div></div>${shown.isEditing ? edit(shown) : ''}${opened(state)}${isShowingKeys ? keys() : ''}</div>`
+  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${isCovered && !state.isShutting ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered ? ' inert' : ''}>${bar(state)}<div class="w-stage">${found ? results(found, open) : board(shown, open)}</div></div>${shown.isEditing ? edit(shown) : ''}${opened(state)}${over === 'keys' ? keys() : ''}${over === 'person' ? person(state) : ''}</div>`
 }
 
 const toast = ({ id: key, words, isBad, link, waits }: Toast) =>

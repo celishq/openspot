@@ -38,7 +38,7 @@ export class Page implements Surroundings {
   /** Whether something waits to be drawn. */
   private isDue = false
   spot?: OpenSpot
-  readonly state: State = { host: location.host, screen: 'loading', query: '', isShowingKeys: false, isShutting: false, isPhone: false, isBusy: false, name: localStorage.getItem(NAME) ?? '', now: Date.now() }
+  readonly state: State = { host: location.host, screen: 'loading', query: '', isShutting: false, isPhone: false, isBusy: false, name: localStorage.getItem(NAME) ?? '', now: Date.now() }
 
   constructor(root: HTMLElement) {
     this.root = root
@@ -67,18 +67,18 @@ export class Page implements Surroundings {
 
   /** Whether nothing lies over the board or its results. */
   get isOnBoard(): boolean {
-    return this.state.screen === 'spots' && !this.spot && !this.state.menu && !this.state.isShowingKeys
+    return this.state.screen === 'spots' && !this.spot && !this.state.menu && !this.state.over
   }
 
   /** Whether a sheet is in front, with nothing over it. */
   get isOnSheet(): boolean {
-    return this.spot?.isOpen === true && !this.state.menu && !this.state.isShowingKeys && !this.state.isShutting
+    return this.spot?.isOpen === true && !this.state.menu && !this.state.over && !this.state.isShutting
   }
 
   draw(change: Partial<State> = {}): void {
     const { spot } = this
     this.isDue = false
-    Object.assign(this.state, change, { board: this.board.state(this.state.now), query: this.find.query, results: this.find.results(this.state.now), spot: spot?.state, isPhone: innerWidth <= PHONE })
+    Object.assign(this.state, change, { board: this.board.state(this.state.now), query: this.find.query, member: this.remote.member, results: this.find.results(this.state.now), spot: spot?.state, isPhone: innerWidth <= PHONE })
     this.root.classList.toggle('w-phone', this.state.isPhone)
     const next = document.createElement('div')
     next.innerHTML = page(this.state)
@@ -108,6 +108,12 @@ export class Page implements Surroundings {
     }
   }
 
+  /** Looks again whether the person was added, and says when they weren't. */
+  async again(): Promise<void> {
+    await this.load()
+    if (this.state.screen === 'waiting' && !this.state.error) this.toasts.show({ words: 'Not added yet.' })
+  }
+
   async signIn(name?: string): Promise<void> {
     if (this.state.isBusy) return
     this.draw({ isBusy: true, error: undefined })
@@ -129,6 +135,7 @@ export class Page implements Surroundings {
 
   /** Keeps the focus in the search while nothing lies over the board, and else on a row or a button of the open spot, so a person can type and step at any time. */
   private focus(): void {
+    if (this.state.screen === 'join' && document.activeElement === document.body) this.root.querySelector<HTMLElement>('[data-name]')?.focus()
     const active = document.activeElement
     if (!HAS_MOUSE || (active !== document.body && active?.isConnected)) return
     if (this.isOnBoard) this.root.querySelector<HTMLElement>('.w-find')?.focus({ preventScroll: true })

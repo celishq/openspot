@@ -26,7 +26,7 @@ export class Acts implements Keys {
     new: () => this.page.draw({ screen: 'join', error: undefined }),
     door: () => this.page.close('sign-in'),
     'sign-out': () => location.replace(location.pathname),
-    again: () => void this.page.load(),
+    again: () => void this.page.again(),
     copy: (line) => void navigator.clipboard.writeText(line).then(() => this.page.toasts.show({ words: 'Copied.' }), () => this.page.toasts.show({ words: 'Select the line and copy it.', isBad: true })),
 
     edit: () => this.page.edit(),
@@ -51,8 +51,9 @@ export class Acts implements Keys {
     menu: () => this.openChosenMenu(),
     entry: (at) => this.page.state.menu?.lines[Number(at)]?.run(),
 
-    help: () => this.page.draw({ isShowingKeys: true }),
-    'close-help': () => this.page.draw({ isShowingKeys: false }),
+    help: () => this.page.draw({ over: 'keys' }),
+    person: () => this.page.draw({ over: 'person' }),
+    'close-over': () => this.page.draw({ over: undefined }),
     'close-spot': () => void this.page.shut(),
     leave: () => this.leave(),
   }
@@ -219,7 +220,7 @@ export class Acts implements Keys {
     if (page.state.menu) {
       ;(document.activeElement as HTMLElement | null)?.blur()
       page.draw({ menu: undefined })
-    } else if (page.state.isShowingKeys) page.draw({ isShowingKeys: false })
+    } else if (page.state.over) page.draw({ over: undefined })
     else if (page.spot?.isDeep) page.spot.back()
     else if (page.spot) void page.shut()
     else if (page.find.query) page.find.type('')

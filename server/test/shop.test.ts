@@ -46,6 +46,14 @@ describe('a server of Support, which binds Stripe', () => {
   afterEach(() => vi.unstubAllGlobals())
   afterAll(() => rmSync(temp, { recursive: true, force: true }))
 
+  it('names the member who signed the list of the spots, and no one else', async () => {
+    const named = async (who?: Person) => (await worker.fetch(request('GET', '/spots', null, who), env)).headers.get('openspot-member')
+    expect([await named(alice), await named(stranger), await named()]).toEqual(['alice', null, null])
+    const altered = request('GET', '/spots', null, alice)
+    altered.headers.set('authorization', altered.headers.get('authorization')?.replace(/.{8}$/, 'AAAAAAAA') ?? '')
+    expect((await worker.fetch(altered, env)).headers.get('openspot-member')).toBeNull()
+  })
+
   it('refunds through Stripe as Alice, with the key that only Stripe reads', async () => {
     expect(await run('support', 'arg=refund\ninput.order=ch_1\n', alice)).toEqual([200, 'item=ch_1\ntitle=Refund of $40\ndetail=succeeded\n'])
     expect(asked).toEqual([
