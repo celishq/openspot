@@ -88,6 +88,23 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
     await page.getByRole('heading', { name: 'Alpha' }).waitFor({ state: 'detached' })
   })
 
+  it('stretches a card with its corner under the pointer while the key is held, and shows the size it will take', async () => {
+    const box = await boxOf('a')
+    const slot = async () => (await page.locator('.w-slot').boundingBox())?.width
+    await page.mouse.move(box.x + 20, box.y + 20)
+    const key = (await page.evaluate(() => /Mac/.test(navigator.userAgent))) ? 'Meta' : 'Control'
+    await page.keyboard.down(key)
+    await page.locator('.w-arranging').waitFor()
+    await drag({ x: box.x + box.width - 4, y: box.y + box.height - 4 }, -20, 0)
+    const grip = await page.locator('[data-card="a"] .w-grip').boundingBox()
+    expect([(await boxOf('a')).width, await slot()].map((each) => Math.round(each ?? 0))).toEqual([box.width - 20, box.width].map(Math.round))
+    expect(Math.abs((grip?.x ?? 0) + (grip?.width ?? 0) - box.x - box.width - (4 - 20))).toBeLessThanOrEqual(1)
+    await page.mouse.move(box.x - 300, box.y)
+    expect((await boxOf('a')).width).toBeCloseTo((await slot()) ?? 0, 0)
+    await page.mouse.up()
+    await page.keyboard.up(key)
+  })
+
   it('moves and resizes a card in Edit, keeps that for the next visit, and takes it back', async () => {
     await page.getByRole('button', { name: 'Edit' }).click()
     const start = await cells()

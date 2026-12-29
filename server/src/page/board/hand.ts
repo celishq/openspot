@@ -70,7 +70,7 @@ export class Hand {
       this.take()
     }
     if (board.drag(x, y)) this.draw()
-    else this.root.querySelector<HTMLElement>('.w-held')?.style.setProperty('transform', board.offset ?? 'none')
+    else Object.assign(this.root.querySelector<HTMLElement>('.w-held')?.style ?? {}, board.pulled)
   }
 
   private release(isUndone = false): void {

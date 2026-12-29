@@ -1,7 +1,7 @@
 import { cardSize, type Size } from '../../frame/html/card.ts'
 import { readFrame } from '../../frame/tree.ts'
 import { Arrangement } from './arrangement.ts'
-import type { BoardState, Held } from './board.ts'
+import { type BoardState, type Held, pulled } from './board.ts'
 import { cellsOf, columnsFor, Grid, MARGIN, type Placement, STEP, widthOf } from './grid.ts'
 import { type Spot, spotOf } from './spot.ts'
 import type { Drawn, RemoteSpots } from '../remote-spots.ts'
@@ -158,7 +158,7 @@ export class LiveBoard {
     const from = placed.find((one) => one.id === id)
     if (!from) return
     this.laid = placed
-    this.held = { id, from, by: { x: 0, y: 0 }, isResize }
+    this.held = { id, from, by: { x: 0, y: 0 }, sizes: isResize ? this.spots.find((spot) => spot.id === id)?.sizes : undefined }
     this.draw()
   }
 
@@ -167,13 +167,13 @@ export class LiveBoard {
     const { held, laid } = this
     if (!held) return false
     held.by = { x: x / this.zoom, y: y / this.zoom }
-    this.laid = held.isResize ? this.resized(held) : this.moved(held)
+    this.laid = held.sizes ? this.resized(held) : this.moved(held)
     return JSON.stringify(laid) !== JSON.stringify(this.laid)
   }
 
-  /** How far the held card is from its place, as a style says it. */
-  get offset(): string | undefined {
-    return this.held && !this.held.isResize ? `translate(${this.held.by.x}px, ${this.held.by.y}px)` : undefined
+  /** How the held card looks under the pointer. */
+  get pulled(): Record<string, string> {
+    return this.held ? pulled(this.held) : {}
   }
 
   /** Lets go of the held card: where it is, or where it was when `isUndone`. */
@@ -228,11 +228,10 @@ export class LiveBoard {
   }
 
   /** The places in the size whose corner is nearest to the one the person holds. */
-  private resized({ id, from, by }: Held): Placement[] {
+  private resized({ id, from, by, sizes = [] }: Held): Placement[] {
     const { base, grid } = this
     const corner = ({ row, column, size }: Placement) => ({ x: column * STEP.x + cardSize(size).width, y: row * STEP.y + cardSize(size).height })
     const start = corner(from)
-    const sizes = this.spots.find((spot) => spot.id === id)?.sizes ?? []
     const choices = sizes.map((size) => (size === from.size ? base : grid.moved(id, from, size, base))).map((laid) => {
       const at = corner(laid.find((one) => one.id === id) ?? from)
       return { laid, far: Math.hypot(at.x - start.x - by.x, at.y - start.y - by.y) }

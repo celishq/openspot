@@ -101,8 +101,8 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     site.close()
   })
 
-  it.each([['wide', '[data-card="a"]'], ['small', '[data-card="b"]'], ['large', '[data-card="d"]'], ['last', '[data-card="e"]'], ['drawn', '[data-card="f"]'], ['found', '[data-key="spot:c"]']])('grows a sheet out of a %s card to the first row and back, with one icon and one title all the way', async (kind, at) => {
-    const first = await boxOf('[data-card="a"]')
+  it.each([['wide', '[data-card="a"]'], ['small', '[data-card="b"]'], ['large', '[data-card="d"]'], ['last', '[data-card="e"]'], ['drawn', '[data-card="f"]'], ['found', '[data-key="spot:c"]']])('grows a sheet out of a %s card to the place of the search and back, with one icon and one title all the way', async (kind, at) => {
+    const seek = await boxOf('.w-seek')
     if (kind === 'found') await page.locator('.w-find').fill('Gamma')
     await page.locator(at).waitFor()
     await pause(300)
@@ -118,7 +118,8 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
     await pause(400)
     const sheet = await boxOf('.w-sheet')
-    expect([sheet.y, sheet.width]).toEqual([first.y, 439])
+    expect([sheet.x, sheet.y, sheet.width]).toEqual([seek.x, seek.y, seek.width])
+    expect(await page.locator('.w-seek').evaluate((each) => (globalThis as unknown as { getComputedStyle: (part: unknown) => { opacity: string } }).getComputedStyle(each).opacity)).toBe('0')
     if (title) expect([await look('.w-sheet h1'), await look('.w-sheet .w-head > .f-glyph')]).toEqual([title, glyph])
     await page.keyboard.press('Escape')
     await page.locator('.w-sheet').waitFor({ state: 'detached' })
