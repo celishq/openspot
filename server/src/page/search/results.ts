@@ -1,17 +1,14 @@
-import type { Frame } from '../../frame/frame.ts'
 import { escaped } from '../../frame/html/escaped.ts'
 import { list } from '../../frame/html/list.ts'
 import { icon } from '../../frame/html/words.ts'
 import type { Spot } from '../board/spot.ts'
-
-/** What one spot found: its rows, or why it could not look. */
-export type Found = { frame?: Frame; error?: string }
+import type { Drawn } from '../remote-spots.ts'
 
 /** What a search shows: the spots whose name holds the text, and what each spot that looks found, once it has answered. */
 export interface Results {
   query: string
   named: Spot[]
-  asked: { spot: Spot; found?: Found; isWhole: boolean }[]
+  asked: { spot: Spot; found?: Drawn; isWhole: boolean }[]
 }
 
 /** How many rows of a spot show before a person asks for all. */

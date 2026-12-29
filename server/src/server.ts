@@ -7,7 +7,8 @@ import { errorOf, fieldsOf, frameOf } from './frame/lines.ts'
 import type { Env } from './env.ts'
 import { SpotJobs } from './jobs/spot-jobs.ts'
 import { SpotServer } from './spot-server.ts'
-import { SEARCH, type Served } from './spots/spot.ts'
+import type { Served } from './spots/spot.ts'
+import { SEARCH } from './spots/spot-toml.ts'
 import { pageAt } from './page/files.ts'
 
 const BODY_LIMIT = 65_536

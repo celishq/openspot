@@ -1,4 +1,4 @@
-import type { Toast } from '../view.ts'
+import type { Toast } from './view.ts'
 
 /** How long a press that can be undone waits, and how long a toast stays, in milliseconds. */
 const UNDO = 5000

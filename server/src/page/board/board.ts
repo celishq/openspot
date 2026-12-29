@@ -1,14 +1,11 @@
 import { value } from '../../frame/blocks.ts'
-import type { Frame } from '../../frame/frame.ts'
 import { card, cardRadius, cardSize, glyphCard, type Size } from '../../frame/html/card.ts'
 import { escaped } from '../../frame/html/escaped.ts'
 import { icon } from '../../frame/html/words.ts'
 import { drawsOn } from '../../frame/tree.ts'
 import { heightOf, type Placement, rowsOf, STEP, widthOf } from './grid.ts'
+import type { Drawn } from '../remote-spots.ts'
 import type { Spot } from './spot.ts'
-
-/** What a card says now: the frame that its spot printed for it, or why there is none. */
-export type Face = { frame?: Frame; error?: string }
 
 /** The card that a person holds: where it lay when they took it, and how far they moved it, or that they resize it. */
 export type Held = { id: string; from: Placement; by: { x: number; y: number }; isResize: boolean }
@@ -16,7 +13,7 @@ export type Held = { id: string; from: Placement; by: { x: number; y: number }; 
 /** All that the board shows. */
 export interface BoardState {
   spots: Spot[]
-  faces: Record<string, Face>
+  faces: Record<string, Drawn>
   columns: number
   /** How much bigger than its own size the board is drawn. */
   zoom: number
@@ -32,7 +29,7 @@ export interface BoardState {
 const px = (points: number) => `${Math.round(points * 100) / 100}px`
 
 /** A card of `size`, as its spot draws it there, else its icon, its title and its detail. */
-function face(spot: Spot, size: Size, { frame, error }: Face): string {
+function face(spot: Spot, size: Size, { frame, error }: Drawn): string {
   const head = frame?.tree.root
   const say = (key: string) => (head && value(head, key)) ?? undefined
   const isActive = say('active') === 'true'

@@ -1,4 +1,4 @@
-import type { Sheet } from '../view.ts'
+import type { Sheet } from './opened.ts'
 
 /** The sheets of the open spot, one over another; the last is the one shown. */
 export class Stack {

@@ -4,7 +4,8 @@ import type { Field } from '../frame/lines.ts'
 import type { Entry } from '../log.ts'
 import { Refusal, refusalOf } from '../refusal.ts'
 import type { SpotServer } from '../spot-server.ts'
-import { SEARCH, type Spot } from './spot.ts'
+import type { Spot } from './spot.ts'
+import { SEARCH } from './spot-toml.ts'
 import { spotEnv } from './spot-env.ts'
 
 /** One person's call to a server, which each spot it reaches runs as the same person. */

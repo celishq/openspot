@@ -5,7 +5,7 @@ import { build } from 'esbuild'
 const src = new URL('../src/', import.meta.url)
 const read = (path: string) => readFileSync(new URL(path, src), 'utf8')
 
-const { outputFiles } = await build({ entryPoints: [fileURLToPath(new URL('page/browser/page.ts', src))], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false })
+const { outputFiles } = await build({ entryPoints: [fileURLToPath(new URL('page/page.ts', src))], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false })
 
 writeFileSync(new URL('page/assets.ts', src), [
   '/** The files of the page, as the server serves them. `npm run page` writes this file. */',

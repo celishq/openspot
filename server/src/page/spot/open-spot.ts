@@ -2,19 +2,20 @@ import { type Block, labelOf, value, values } from '../../frame/blocks.ts'
 import type { Answer } from '../../frame/answer.ts'
 import { commandOf } from '../../frame/command.ts'
 import { Frame } from '../../frame/frame.ts'
-import { SpotToml } from '../../spots/spot-toml.ts'
-import { actionsSheet, titled } from '../actions.ts'
+import type { SpotToml } from '../../spots/spot-toml.ts'
+import { actionsSheet, titled } from './actions.ts'
 import type { Spot } from '../board/spot.ts'
 import type { Inputs, RemoteSpots } from '../remote-spots.ts'
-import type { Sheet, State } from '../view.ts'
+import type { State } from '../view.ts'
+import type { OpenState, Sheet } from './opened.ts'
 import type { Fields } from './fields.ts'
-import { messageOf } from './message.ts'
+import { messageOf } from '../message.ts'
 import type { KeptSheets } from './kept-sheets.ts'
-import { shake, slide, unfold } from './motion.ts'
+import { shake, slide, unfold } from '../drawing/motion.ts'
 import { entriesOf, inputsOf, itemInputs, type Press } from './press.ts'
-import { soon } from './soon.ts'
+import { soon } from '../soon.ts'
 import { Stack } from './stack.ts'
-import type { Toasts } from './toasts.ts'
+import type { Toasts } from '../toasts.ts'
 
 /** How old a sheet is when it's asked for again, in milliseconds, and how many rows it shows before it can be searched. */
 const STALE = 5000
@@ -76,14 +77,13 @@ export class OpenSpot {
   }
 
   private start(): void {
-    this.toml = this.page.kept.tomls.get(this.id)
+    this.toml = this.page.remote.tomls.get(this.id)
     this.reading = this.read()
     this.reading.catch(() => undefined)
   }
 
   private async read(): Promise<void> {
-    this.toml = new SpotToml(await this.page.remote.toml(this.id))
-    this.page.kept.tomls.set(this.id, this.toml)
+    this.toml = await this.page.remote.toml(this.id)
   }
 
   /** Leaves the spot, so nothing that still runs shows on it. */
@@ -92,8 +92,18 @@ export class OpenSpot {
     this.stack.clear()
   }
 
-  get sheets(): Sheet[] {
-    return this.stack.sheets
+  get isOpen(): boolean {
+    return this.sheet !== undefined
+  }
+
+  get state(): OpenState {
+    const { id, title, icon, searches } = this
+    return { id, title, icon, sheets: this.stack.sheets, hasActions: this.entries().length > 0, searches }
+  }
+
+  /** Whether a sheet lies under the shown one. */
+  get isDeep(): boolean {
+    return this.stack.sheets.length > 1
   }
 
   /** The frame of the shown sheet, or an empty one until it comes. */
@@ -107,7 +117,7 @@ export class OpenSpot {
   }
 
   /** Whether the shown sheet can be searched. */
-  get searches(): boolean {
+  private get searches(): boolean {
     return this.sheet !== undefined && (this.frame.tree.rows.length > LONG_LIST || this.sheet.query !== '' || this.hearsText || this.frame.searches)
   }
 
@@ -133,7 +143,7 @@ export class OpenSpot {
   private push(sheet: Sheet, replaces = false): void {
     this.stack.push(sheet, replaces)
     this.page.draw({ menu: undefined })
-    if (this.stack.sheets.length > 1) slide(this.page.root.querySelector('.w-sheet'), false)
+    if (this.isDeep) slide(this.page.root.querySelector('.w-sheet'), false)
     else this.page.grows()
   }
 

@@ -1,6 +1,6 @@
-import { Frame } from '../frame/frame.ts'
-import { frameOf } from '../frame/lines.ts'
-import type { Action, SpotToml } from '../spots/spot-toml.ts'
+import { Frame } from '../../frame/frame.ts'
+import { frameOf } from '../../frame/lines.ts'
+import type { Action, SpotToml } from '../../spots/spot-toml.ts'
 
 const needsInput = ({ inputs }: Action) => Object.values(inputs).some((input) => input.required && input.default === undefined)
 

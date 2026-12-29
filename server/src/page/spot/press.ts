@@ -1,7 +1,7 @@
 import { type Block, id, labelOf, value } from '../../frame/blocks.ts'
 import type { Frame } from '../../frame/frame.ts'
 import type { SpotToml } from '../../spots/spot-toml.ts'
-import { titled } from '../actions.ts'
+import { titled } from './actions.ts'
 import type { Inputs } from '../remote-spots.ts'
 import type { Entry } from '../view.ts'
 

@@ -1,9 +1,10 @@
 import type { Block } from '../../frame/blocks.ts'
-import { Frame } from '../../frame/frame.ts'
+import type { Frame } from '../../frame/frame.ts'
+import { SEARCH } from '../../spots/spot-toml.ts'
 import type { Spot } from '../board/spot.ts'
-import type { RemoteSpots } from '../remote-spots.ts'
-import type { Found, Results } from '../search/results.ts'
-import { soon } from './soon.ts'
+import type { Drawn, RemoteSpots } from '../remote-spots.ts'
+import type { Results } from './results.ts'
+import { soon } from '../soon.ts'
 
 /** How long a person stops typing before the spots are asked, and how long the first of them may take to show together, in milliseconds. */
 const PAUSE = 150
@@ -15,7 +16,7 @@ const LEAST = 2
 /** The search of the board: what a person typed, and what each spot finds for it. */
 export class LiveSearch {
   query = ''
-  private answers?: Record<string, Found>
+  private answers?: Record<string, Drawn>
   /** The text that `answers` are for. */
   private answered = ''
   private readonly whole = new Set<string>()
@@ -83,10 +84,9 @@ export class LiveSearch {
   private async ask(): Promise<void> {
     const turn = ++this.turn
     const { query } = this
-    const answers: Record<string, Found> = {}
+    const answers: Record<string, Drawn> = {}
     const work = this.asked.map(async ({ id }) => {
-      const answer = await this.remote.call(id, 'search', { 'openspot.query': query.trim() })
-      answers[id] = answer.kind === 'error' ? { error: answer.text } : { frame: answer.kind === 'nothing' ? undefined : new Frame(answer.text) }
+      answers[id] = await this.remote.drawn(id, SEARCH, { 'openspot.query': query.trim() })
       if (this.answers === answers) this.draw()
     })
     await soon(Promise.all(work), TOGETHER)

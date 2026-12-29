@@ -1,11 +1,11 @@
 import { cardSize } from '../../frame/html/card.ts'
-import { Frame } from '../../frame/frame.ts'
+import type { Frame } from '../../frame/frame.ts'
 import { readFrame } from '../../frame/tree.ts'
-import { Arrangement } from '../board/arrangement.ts'
-import type { BoardState, Face, Held } from '../board/board.ts'
-import { cellsOf, columnsFor, Grid, MARGIN, type Placement, STEP, widthOf } from '../board/grid.ts'
-import { type Spot, spotOf } from '../board/spot.ts'
-import type { RemoteSpots } from '../remote-spots.ts'
+import { Arrangement } from './arrangement.ts'
+import type { BoardState, Held } from './board.ts'
+import { cellsOf, columnsFor, Grid, MARGIN, type Placement, STEP, widthOf } from './grid.ts'
+import { type Spot, spotOf } from './spot.ts'
+import type { Drawn, RemoteSpots } from '../remote-spots.ts'
 
 /** How old the cards are when they're asked for again, in milliseconds. */
 const STALE = 30_000
@@ -40,7 +40,7 @@ export class LiveBoard {
   /** Whether the key that arranges is down. */
   isKeyDown = false
   spots: Spot[] = []
-  private faces: Record<string, Face> = {}
+  private faces: Record<string, Drawn> = {}
   private arrangement = new Arrangement()
   private before: Arrangement[] = []
   private name = KEPT
@@ -102,9 +102,9 @@ export class LiveBoard {
     const { spots } = this
     const ask = (this.asks[id] ?? 0) + 1
     this.asks[id] = ask
-    const answer = await this.remote.call(id, 'show', { 'openspot.event': 'openspot.panel.open' })
+    const face = await this.remote.drawn(id, 'show', { 'openspot.event': 'openspot.panel.open' })
     if (this.spots !== spots || this.asks[id] !== ask) return
-    this.faces[id] = answer.kind === 'error' ? { error: answer.text } : { frame: answer.kind === 'nothing' ? undefined : new Frame(answer.text) }
+    this.faces[id] = face
     this.draw()
   }
 

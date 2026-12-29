@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { SEARCH, type SpotFacts } from '../spots/spot.ts'
+import type { SpotFacts } from '../spots/spot.ts'
 import { RESERVED } from '../spots/spot-env.ts'
-import { SpotToml } from '../spots/spot-toml.ts'
+import { SEARCH, SpotToml } from '../spots/spot-toml.ts'
 import type { Types } from '../spots/values.ts'
 import { servedToml } from './served-toml.ts'
 

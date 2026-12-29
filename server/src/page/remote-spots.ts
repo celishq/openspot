@@ -1,10 +1,15 @@
 import { linesOf } from '../frame/lines.ts'
 import { authorization } from '../nostr/http.ts'
 import { type Answer, answerOf } from '../frame/answer.ts'
-import type { Session } from './session.ts'
+import { Frame } from '../frame/frame.ts'
+import { SpotToml } from '../spots/spot-toml.ts'
+import type { Session } from './sign-in/session.ts'
 
 /** The inputs of a call, by name; a list gives each of its values. */
 export type Inputs = Record<string, string | string[]>
+
+/** What a spot answered to be drawn: its frame, if it printed one, or why it failed. */
+export type Drawn = { frame?: Frame; error?: string }
 
 /** The body that calls `word` with `inputs`. */
 export const bodyOf = (word: string, inputs: Inputs) =>
@@ -13,6 +18,8 @@ export const bodyOf = (word: string, inputs: Inputs) =>
 /** The spots of the server that a page came from, called as the person of `session`, or as anyone when there is none. */
 export class RemoteSpots {
   session?: Session
+  /** What each spot last said of itself. */
+  readonly tomls = new Map<string, SpotToml>()
   private readonly origin: string
 
   constructor(origin: string) {
@@ -24,9 +31,23 @@ export class RemoteSpots {
     return this.ask('GET', '/spots')
   }
 
-  /** The `spot.toml` of the spot `id`. */
-  toml(id: string): Promise<string> {
-    return this.ask('GET', `/spots/${encodeURIComponent(id)}/spot.toml`)
+  /** Calls as the person of `session` from now on, and forgets what the spots said to the one before. */
+  signIn(session: Session): void {
+    this.session = session
+    this.tomls.clear()
+  }
+
+  /** What the spot `id` says of itself now. */
+  async toml(id: string): Promise<SpotToml> {
+    const toml = new SpotToml(await this.ask('GET', `/spots/${encodeURIComponent(id)}/spot.toml`))
+    this.tomls.set(id, toml)
+    return toml
+  }
+
+  /** What `word` of the spot `id` draws for `inputs`. */
+  async drawn(id: string, word: string, inputs: Inputs): Promise<Drawn> {
+    const { kind, text } = await this.call(id, word, inputs)
+    return kind === 'error' ? { error: text } : { frame: kind === 'nothing' ? undefined : new Frame(text) }
   }
 
   /** What `word` of the spot `id` answers to `inputs`. */

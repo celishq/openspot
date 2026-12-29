@@ -34,7 +34,7 @@ const ROUTES: Record<string, (search: URLSearchParams) => string | Promise<strin
   '/': () => read('demo/stage.html'),
   '/stage.js': () => script('demo/stage.ts'),
   '/fake.js': () => script('demo/fake.ts', 'iife'),
-  '/page.js': () => script('src/page/browser/page.ts'),
+  '/page.js': () => script('src/page/page.ts'),
   '/frames': () => JSON.stringify(pictured()),
   '/page': (search) => read('src/page/page.html').replace('<link rel="stylesheet" href="/page.css">', `<style>${styles(themed(search), ...PAGE)}${search.get('state') === 'undo' ? STILL_BAR : ''}</style>`).replace('<script type="module"', '<script src="/fake.js"></script>\n<script type="module"'),
 }
