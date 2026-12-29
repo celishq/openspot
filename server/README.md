@@ -30,6 +30,7 @@ This folder is an npm package with its own checks and its own version. It takes 
 npm ci
 npm run verify                    # types, lint, tests and the build
 npm run browser                   # the page in Chromium and WebKit
+npm run demo                      # the page in each of its states on a made-up team, at http://localhost:8799
 node test/browser/frames.ts       # draws the sample frames of the app into .temp/
 npm run icons                     # writes the icons again from Lucide
 ```

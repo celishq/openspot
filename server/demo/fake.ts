@@ -1,0 +1,80 @@
+import { errorOf, fieldsOf, frameOf } from '../src/frame/lines.ts'
+import { FRAME, FRAME_STEPS, STATES, type Step } from './states.ts'
+import { TEAM } from './team.ts'
+
+/** How long the made-up server takes, in milliseconds, and how long a step may wait for what it presses. */
+const TAKES = 120
+const PATIENCE = 5000
+
+/** The least time that a message waits before it leaves; one that a step brings up stays. */
+const LEAVES = 4000
+
+const name = new URLSearchParams(location.search).get('state') ?? 'sign-in'
+const isFrame = name.startsWith(FRAME)
+const real = window.fetch.bind(window)
+const later = window.setTimeout.bind(window)
+const pause = (ms: number) => new Promise<void>((resolve) => later(resolve, ms))
+
+const secret = new Uint8Array(32).fill(7).buffer
+const credential = { rawId: secret, getClientExtensionResults: () => ({ prf: { enabled: true, results: { first: secret } } }) }
+Object.defineProperty(navigator, 'credentials', { value: { get: async () => credential, create: async () => credential } })
+
+function listed(): string {
+  if (name === 'waiting') return ''
+  const team = Object.entries(TEAM).map(([item, { title, icon, detail }]) => ({ item, title, icon, detail }))
+  return frameOf(isFrame ? [{ item: 'sample', title: name.slice(FRAME.length), icon: 'rectangle' }, ...team] : team)
+}
+
+function answered(id: string, body: string): string {
+  const fields = fieldsOf(body)
+  const inputs = Object.fromEntries(fields.filter(({ key }) => key.startsWith('input.')).map(({ key, value }) => [key.slice('input.'.length), value]))
+  const word = fields.find(({ key }) => key === 'arg')?.value ?? 'show'
+  const answer = TEAM[id]?.answer({ word, route: inputs['openspot.route'] ?? '', inputs })
+  return answer instanceof Error ? errorOf(answer) : frameOf(answer)
+}
+
+/** Answers the page as the server of a made-up team, and lets every other request through. */
+window.fetch = async (input, init) => {
+  const { pathname } = new URL(String(input), location.href)
+  if (!pathname.startsWith('/spots')) return real(input, init)
+  await pause(TAKES)
+  const [, , id, file] = pathname.split('/')
+  const isKnown = new Headers(init?.headers).has('authorization')
+  if (!id) return new Response(isKnown ? listed() : '')
+  if (name === 'loading') return new Promise(() => {})
+  if (id === 'sample') return file ? new Response('title = "Sample"\n') : real(`/frame/${encodeURIComponent(name.slice(FRAME.length))}`)
+  const { title, toml = '' } = TEAM[id]
+  return new Response(file ? `title = ${JSON.stringify(title)}\n${toml}` : answered(id, String(init?.body)))
+}
+
+async function found({ does, at }: Step): Promise<HTMLElement> {
+  for (const end = Date.now() + PATIENCE; Date.now() < end; await pause(15)) {
+    const element = document.querySelector<HTMLElement>(at)
+    if (element && (does === 'see' || !element.matches(':disabled'))) return element
+  }
+  throw new Error(`The state ${name} never showed ${at}.`)
+}
+
+async function take(step: Step): Promise<void> {
+  const element = await found(step)
+  if (step.does === 'click') element.click()
+  if (step.does === 'type') {
+    ;(element as HTMLInputElement).value = step.words ?? ''
+    element.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+}
+
+/** Leads the page to its state, then tells the stage. */
+async function lead(): Promise<void> {
+  window.setTimeout = ((run: () => void, ms?: number) => (Number(ms) >= LEAVES ? 0 : later(run, ms))) as typeof window.setTimeout
+  try {
+    for (const each of isFrame ? FRAME_STEPS : STATES[name].steps) await take(each)
+    document.documentElement.dataset.demo = 'ready'
+  } catch (error) {
+    document.documentElement.dataset.demo = 'failed'
+    console.error(error)
+  }
+  window.setTimeout = later as typeof window.setTimeout
+}
+
+void lead()

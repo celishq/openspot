@@ -1,0 +1,62 @@
+/* The surface of a card, as the site draws it on its own flat ground. */
+body.f-stage { background: var(--w-ground); overflow-y: auto; }
+.f-stage { --l-panel: 289px; --l-rim: rgb(255 255 255 / 0.16); --l-body: #2b2b2e; --l-shade: 0 12px 40px rgb(0 0 0 / 0.35); }
+@media (prefers-color-scheme: light) { .f-stage { --l-rim: #fff; --l-body: #fcfcfd; --l-shade: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 8px 28px rgb(0 0 0 / 0.08); } }
+.l-cards .f-surface, .l-search, .l-sheet, .l-hints { background: var(--l-body); box-shadow: inset 0 1px 0 var(--l-rim), inset 0 0 0 0.5px var(--l-rim), var(--l-shade); }
+
+.l-cards { display: grid; grid-template-columns: repeat(auto-fill, 64px); grid-auto-rows: 64px; gap: 12px 11px; grid-auto-flow: dense; }
+.l-cards .f-card { corner-shape: round !important; }
+.l-panel { display: flex; flex-direction: column; gap: 12px; width: var(--l-panel); flex: none; }
+.l-search { display: flex; align-items: center; gap: 20px; height: 64px; padding: 0 24px; border-radius: 26px; font-size: 15px; }
+.l-search svg { width: 17px; height: 17px; }
+.l-on { outline: 2px solid var(--f-accent); outline-offset: -2px; }
+
+.l-front > * { flex: none; }
+.l-front { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+.l-sheet { width: var(--l-panel); padding: 13px; border-radius: 26px; }
+.l-sheet > .f-root, .l-sheet > .w-form { padding: 0 !important; height: auto !important; }
+.l-head { display: flex; align-items: center; gap: 6px; height: 36px; margin-bottom: 12px; }
+.l-head b { font-weight: 600; }
+.l-disc { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--f-tile); flex: none; }
+.l-disc svg { width: 17px; height: 17px; stroke-width: 2.2; }
+.l-hints { display: flex; gap: 12px; height: 22px; align-items: center; padding: 0 10px 0 3px; border-radius: 11px; font-size: 11px; }
+.l-hints span { display: flex; align-items: center; gap: 4px; }
+.l-hints kbd { font: inherit; display: grid; place-items: center; height: 16px; min-width: 16px; padding: 0 5px; border-radius: 8px; background: var(--f-chip); }
+
+/* The selection is the app's ring. A row that only says a fact is a plain line. */
+.l-list .f-row:has([data-press="jobs"]), .l-form [data-field="order"], .l-approval .w-button.f-strong { outline: 2px solid var(--f-accent); outline-offset: -2px; }
+.l-approval .w-button.f-strong { outline-offset: 2px; }
+.l-approval .f-row { background: none; height: 28px; padding: 0 4px; }
+.l-approval .f-row .f-words { flex: 1; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; }
+.l-approval .f-row .f-title { color: var(--f-secondary); font-size: 13px; flex: none; }
+.l-approval .f-row .f-detail { color: var(--f-ink); font-size: 13px; }
+.l-approval .f-row > .f-grow { display: none; }
+.l-approval .f-rows { gap: 0; margin-bottom: 12px; }
+
+.l-a { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(24px, 10vh) 16px 24px; }
+
+.l-b { --l-sheet: 434px; display: flex; justify-content: center; align-items: flex-start; gap: 24px; padding: max(24px, 10vh) 24px 24px; }
+.l-b .l-sheet { width: var(--l-sheet); }
+.l-b .l-front { width: var(--l-sheet); }
+.l-b:not(.l-open) .l-front { display: none; }
+
+.l-c { max-width: 1100px; margin: 0 auto; padding: 16px 24px 24px; }
+.l-bar { display: grid; grid-template-columns: 1fr 289px 1fr; align-items: center; gap: 12px; margin-bottom: 24px; font-size: 15px; }
+.l-bar .l-search { height: 40px; border-radius: 20px; padding: 0 13px; gap: 8px; font-size: 13px; }
+.l-me { justify-self: end; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--f-tile); font-size: 13px; }
+.l-c .l-cards { justify-content: center; }
+.l-c.l-open > .l-cards, .l-c.l-open > .l-bar { opacity: 0.25; }
+.l-c > .l-front { position: fixed; inset: 0; padding: 10vh 16px 16px; overflow-y: auto; }
+.l-c .l-sheet { width: min(434px, 100%); }
+
+@media (max-width: 700px) {
+  .l-hints { display: none; }
+  .l-a .l-panel, .l-a .l-sheet, .l-b .l-front, .l-b .l-sheet { width: min(100%, 358px); }
+  .l-a, .l-b { padding-top: 16px; }
+  .l-a .l-panel, .l-b .l-panel { width: 289px; }
+  .l-b.l-open .l-panel { display: none; }
+  .l-bar { grid-template-columns: auto 1fr auto; }
+  .l-c { padding: 16px; }
+  .l-c .l-cards { width: 289px; margin: 0 auto; }
+  .l-c > .l-front { justify-content: flex-end; padding: 16px; }
+}
