@@ -1,8 +1,8 @@
-import { type Block, id, labelOf, value } from '../../frame/blocks.ts'
-import { type Size, SIZES } from '../../frame/html/card.ts'
+import { type Block, id, labelOf, value } from '../frame/blocks.ts'
+import { SIZES, type Size } from '../frame/html/card.ts'
 
 /** A spot that the person may run, as the list of the server says it. */
-export interface Spot {
+export interface RemoteSpot {
   id: string
   title: string
   detail: string
@@ -16,7 +16,7 @@ export interface Spot {
 export const isSize = (text: unknown): text is Size => typeof text === 'string' && Object.hasOwn(SIZES, text)
 
 /** The spot that a `block` of the list says. */
-export function spotOf(block: Block): Spot {
+export function spotOf(block: Block): RemoteSpot {
   const sizes = (value(block, 'data.sizes') ?? '').split(',').filter(isSize)
   return { id: id(block), title: labelOf(block), detail: value(block, 'detail') ?? '', icon: value(block, 'icon') ?? 'circle', sizes: sizes.length ? sizes : ['wide', 'small', 'square', 'strip', 'large'], isSearched: value(block, 'data.searched') === 'true' }
 }

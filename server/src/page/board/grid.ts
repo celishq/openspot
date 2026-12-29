@@ -1,4 +1,4 @@
-import { type Size, SIZES } from '../../frame/html/card.ts'
+import { SIZES, type Size } from '../../frame/html/card.ts'
 import { CELL, lengthOf } from '../../frame/html/sizes.ts'
 
 export interface Cell {

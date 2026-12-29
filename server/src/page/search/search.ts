@@ -1,13 +1,13 @@
 import type { Block } from '../../frame/blocks.ts'
 import type { Frame } from '../../frame/frame.ts'
 import { SEARCH } from '../../spots/spot-toml.ts'
-import type { LiveBoard } from '../board/live-board.ts'
-import type { Spot } from '../board/spot.ts'
+import type { Board } from '../board/board.ts'
 import { Latest } from '../latest.ts'
-import { Selection } from '../selection.ts'
+import type { RemoteSpot } from '../remote-spot.ts'
 import type { Drawn, RemoteSpots } from '../remote-spots.ts'
-import { keysOf, type Results, sizeOf } from './results.ts'
+import { Selection } from '../selection.ts'
 import { soon } from '../soon.ts'
+import { keysOf, type Results, sizeOf } from './results.ts'
 
 /** How long a person stops typing before the spots are asked, and how long the first of them may take to show together, in milliseconds. */
 const PAUSE = 150
@@ -17,7 +17,7 @@ const TOGETHER = 150
 const LEAST = 2
 
 /** The search of the board: what a person typed, and what each spot finds for it. */
-export class LiveSearch {
+export class Search {
   query = ''
   private answers?: Record<string, Drawn>
   /** The text that `answers` are for. */
@@ -26,11 +26,11 @@ export class LiveSearch {
   private readonly asks = new Latest()
   private typing?: ReturnType<typeof setTimeout>
   private readonly remote: RemoteSpots
-  private readonly board: LiveBoard
+  private readonly board: Board
   private readonly selection = new Selection()
   private readonly draw: () => void
 
-  constructor(remote: RemoteSpots, board: LiveBoard, draw: () => void) {
+  constructor(remote: RemoteSpots, board: Board, draw: () => void) {
     this.remote = remote
     this.board = board
     this.draw = draw
@@ -40,7 +40,7 @@ export class LiveSearch {
   results(now: number): Results | undefined {
     const query = this.query.trim()
     if (!query) return undefined
-    const named = this.board.spots.filter(({ title }) => title.toLowerCase().includes(query.toLowerCase())).map((spot) => ({ spot, size: sizeOf(this.board.sizeOf(spot.id)), face: this.board.faceOf(spot.id) }))
+    const named = this.board.spots.filter(({ title }) => title.toLowerCase().includes(query.toLowerCase())).map((spot) => ({ spot, size: sizeOf(this.board.sizeOf(spot.id)), face: this.board.cards.of(spot.id) }))
     if (!this.answers && !named.length) return undefined
     const { answers } = this
     const shown: Results = { query, named, now, asked: answers ? this.asked.map((spot) => ({ spot, found: answers[spot.id], isWhole: this.whole.has(spot.id) })) : [] }
@@ -65,7 +65,7 @@ export class LiveSearch {
     return this.query.trim().length < LEAST || this.query === this.answered
   }
 
-  private get asked(): Spot[] {
+  private get asked(): RemoteSpot[] {
     return this.board.spots.filter(({ isSearched }) => isSearched)
   }
 

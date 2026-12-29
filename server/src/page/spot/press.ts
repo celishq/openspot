@@ -1,9 +1,9 @@
 import { type Block, id, labelOf, value } from '../../frame/blocks.ts'
 import type { Frame } from '../../frame/frame.ts'
 import type { SpotToml } from '../../spots/spot-toml.ts'
-import { titled } from './actions.ts'
-import type { Inputs } from '../remote-spots.ts'
 import type { MenuLine } from '../menu.ts'
+import type { Inputs } from '../remote-spots.ts'
+import { titled } from './actions.ts'
 
 /** What a press runs: the block pressed, the item it acts on, and the action it runs when its block names none. */
 export interface Press {

@@ -1,11 +1,11 @@
-import { icon } from '../frame/html/words.ts'
 import { escaped } from '../frame/html/escaped.ts'
-import { board, type BoardState, edit } from './board/board.ts'
+import { icon } from '../frame/html/words.ts'
+import { type BoardState, board, edit } from './board/view.ts'
 import { keys } from './keys.ts'
 import type { MenuLine } from './menu.ts'
-import { results, type Results } from './search/results.ts'
+import { type Results, results } from './search/results.ts'
 import { signIn, waiting } from './sign-in/door.ts'
-import { opened, type OpenState } from './spot/opened.ts'
+import { type OpenState, opened } from './spot/opened.ts'
 
 /** What the page says at its foot: why something failed, what was done, or what is about to be, which can be undone. */
 export type Toast = { id: number; words: string; isBad?: boolean; link?: string; waits?: number }

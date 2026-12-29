@@ -1,21 +1,21 @@
 import { npub } from '../nostr/key.ts'
 import { Acts } from './acts.ts'
+import { Board } from './board/board.ts'
+import { Motion } from './drawing/motion.ts'
+import { patch } from './drawing/patch.ts'
+import { setTimes } from './drawing/spring.ts'
+import { messageOf } from './message.ts'
 import { RemoteSpots } from './remote-spots.ts'
+import { Search } from './search/search.ts'
+import { passkeys } from './sign-in/passkeys.ts'
 import { Session } from './sign-in/session.ts'
-import { page, type State } from './view.ts'
+import { PHONE, setSizes } from './sizes.ts'
 import { Fields } from './spot/fields.ts'
 import { KeptSheets } from './spot/kept-sheets.ts'
-import { LiveBoard } from './board/live-board.ts'
-import { LiveSearch } from './search/live-search.ts'
-import { messageOf } from './message.ts'
-import { morph } from './drawing/morph.ts'
-import { Motion } from './drawing/motion.ts'
-import { PHONE, setSizes } from './sizes.ts'
-import { setTimes } from './drawing/spring.ts'
 import { OpenSpot, type Surroundings } from './spot/open-spot.ts'
-import { passkeys } from './sign-in/passkeys.ts'
 import type { Press } from './spot/press.ts'
 import { Toasts } from './toasts.ts'
+import { page, type State } from './view.ts'
 
 /** Whether a person points here with a mouse, so a field in focus brings up no keyboard over the page. */
 const HAS_MOUSE = matchMedia('(hover: hover)').matches
@@ -32,8 +32,8 @@ export class Page implements Surroundings {
   readonly toasts = new Toasts((toast) => this.draw({ toast }))
   readonly remote = new RemoteSpots(location.origin)
   readonly kept = new KeptSheets()
-  readonly board = new LiveBoard(this.remote, () => this.draw())
-  readonly find = new LiveSearch(this.remote, this.board, () => this.draw())
+  readonly board = new Board(this.remote, () => this.draw())
+  readonly find = new Search(this.remote, this.board, () => this.draw())
   private readonly acts: Acts
   spot?: OpenSpot
   readonly state: State = { host: location.host, screen: 'loading', query: '', isShowingKeys: false, isShutting: false, isPhone: false, isBusy: false, name: localStorage.getItem(NAME) ?? '', now: Date.now() }
@@ -53,7 +53,7 @@ export class Page implements Surroundings {
     addEventListener('visibilitychange', () => this.refresh())
     await this.load()
     setInterval(() => {
-      if (!this.spot?.frame.countsDown && !this.board.countsDown) return
+      if (!this.spot?.frame.countsDown && !this.board.cards.countsDown) return
       this.state.now = Date.now()
       this.draw()
     }, 1000)
@@ -81,7 +81,7 @@ export class Page implements Surroundings {
     next.innerHTML = page(this.state)
     if (!IS_MAC) for (const key of next.querySelectorAll('.w-key')) key.textContent = 'Ctrl ↩'
     if (!IS_MAC) for (const key of next.querySelectorAll('.w-mod')) key.textContent = 'Ctrl'
-    this.motion.around(() => morph(this.root, next))
+    this.motion.around(() => patch(this.root, next))
     this.focus()
     document.title = spot ? `${spot.title} · ${this.state.host}` : this.state.host
   }
@@ -151,7 +151,7 @@ export class Page implements Surroundings {
 
   acted(id: string): void {
     this.find.refresh()
-    void this.board.ask(id)
+    void this.board.cards.ask(id)
   }
 
   /** Asks for what the page shows again when a person comes back to it. */
@@ -169,7 +169,7 @@ export class Page implements Surroundings {
     await this.motion.shrink(this.partOf(this.state.origin))
     if (this.spot !== spot) return
     this.close()
-    void this.board.ask(spot.id)
+    void this.board.cards.ask(spot.id)
   }
 
   private leave(): void {

@@ -1,9 +1,11 @@
-import { linesOf } from '../frame/lines.ts'
-import { authorization } from '../nostr/http.ts'
 import { type Answer, answerOf } from '../frame/answer.ts'
 import { Frame } from '../frame/frame.ts'
+import { linesOf } from '../frame/lines.ts'
+import { readFrame } from '../frame/tree.ts'
+import { authorization } from '../nostr/http.ts'
 import { SpotToml } from '../spots/spot-toml.ts'
 import { messageOf } from './message.ts'
+import { type RemoteSpot, spotOf } from './remote-spot.ts'
 import type { Session } from './sign-in/session.ts'
 
 /** The inputs of a call, by name; a list gives each of its values. */
@@ -27,9 +29,9 @@ export class RemoteSpots {
     this.origin = origin
   }
 
-  /** The spots that the person may run, as the lines of a frame. */
-  list(): Promise<string> {
-    return this.ask('GET', '/spots')
+  /** The spots that the person may run. */
+  async list(): Promise<RemoteSpot[]> {
+    return readFrame(await this.ask('GET', '/spots')).rows.map(({ block }) => spotOf(block))
   }
 
   /** Calls as the person of `session` from now on, and forgets what the spots said to the one before. */

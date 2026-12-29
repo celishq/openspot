@@ -1,23 +1,24 @@
-import { type Block, labelOf, value, values } from '../../frame/blocks.ts'
 import type { Answer } from '../../frame/answer.ts'
+import { type Block, labelOf, value, values } from '../../frame/blocks.ts'
 import { commandOf } from '../../frame/command.ts'
 import { Frame } from '../../frame/frame.ts'
 import type { SpotToml } from '../../spots/spot-toml.ts'
-import { actionsSheet, titled } from './actions.ts'
-import type { Spot } from '../board/spot.ts'
+import type { Motion } from '../drawing/motion.ts'
+import type { Turn } from '../drawing/page-turn.ts'
 import { Latest } from '../latest.ts'
-import type { Inputs, RemoteSpots } from '../remote-spots.ts'
 import type { MenuLine } from '../menu.ts'
-import type { State } from '../view.ts'
-import type { OpenState, Sheet } from './opened.ts'
-import type { Fields } from './fields.ts'
 import { messageOf } from '../message.ts'
-import type { KeptSheets } from './kept-sheets.ts'
-import type { Motion, Turn } from '../drawing/motion.ts'
-import { inputsOf, itemInputs, menuOf, type Press } from './press.ts'
+import type { RemoteSpot } from '../remote-spot.ts'
+import type { Inputs, RemoteSpots } from '../remote-spots.ts'
 import { soon } from '../soon.ts'
-import { Stack } from './stack.ts'
 import type { Toasts } from '../toasts.ts'
+import type { State } from '../view.ts'
+import { actionsSheet, titled } from './actions.ts'
+import type { Fields } from './fields.ts'
+import type { KeptSheets } from './kept-sheets.ts'
+import type { OpenState, Sheet } from './opened.ts'
+import { inputsOf, itemInputs, menuOf, type Press } from './press.ts'
+import { Stack } from './stack.ts'
 
 /** How old a sheet is when it's asked for again, in milliseconds, and how many rows it shows before it can be searched. */
 const STALE = 5000
@@ -59,7 +60,7 @@ export class OpenSpot {
   /** The moves of the person from sheet to sheet, so one that they left behind never shows. */
   private readonly moves = new Latest()
 
-  constructor(page: Surroundings, { id, title, icon }: Spot) {
+  constructor(page: Surroundings, { id, title, icon }: RemoteSpot) {
     this.page = page
     this.id = id
     this.title = title

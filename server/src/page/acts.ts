@@ -168,7 +168,7 @@ export class Acts implements Keys {
     const origin = from.dataset.key
     const toml = remote.tomls.get(id) ?? (await remote.toml(id).catch(() => undefined))
     if (!this.page.isOnBoard) return
-    const actions = menuOf(board.faceOf(id).frame ?? new Frame(''), toml, (press) => void this.page.open(id, origin, press), { isRoot: true })
+    const actions = menuOf(board.cards.of(id).frame ?? new Frame(''), toml, (press) => void this.page.open(id, origin, press), { isRoot: true })
     this.openMenu(from, [{ label: 'Open', run: () => void this.page.open(id, origin) }, ...actions])
   }
 
