@@ -99,4 +99,12 @@ describe('a teammate with no Mac', () => {
     await page.keyboard.press('Escape')
     await sheet.waitFor({ state: 'detached' })
   })
+
+  it('opens in a browser that keeps nothing', async () => {
+    const closed = await browser.newPage()
+    await closed.addInitScript(() => Object.defineProperty(globalThis, 'localStorage', { get: () => { throw new Error('No storage.') } }))
+    await closed.goto(shop.origin)
+    await closed.getByRole('button', { name: 'Sign in with a passkey' }).waitFor({ timeout: 3000 })
+    await closed.close()
+  })
 })
