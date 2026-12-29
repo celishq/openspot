@@ -432,6 +432,9 @@
             "pattern" : {
               "type" : "string"
             },
+            "private" : {
+              "type" : "boolean"
+            },
             "required" : {
               "type" : "boolean"
             },
@@ -486,6 +489,9 @@
             },
             "pattern" : {
               "type" : "string"
+            },
+            "private" : {
+              "type" : "boolean"
             },
             "required" : {
               "type" : "boolean"
@@ -1107,6 +1113,9 @@
             "pattern" : {
               "type" : "string"
             },
+            "private" : {
+              "type" : "boolean"
+            },
             "required" : {
               "type" : "boolean"
             },
@@ -1160,6 +1169,9 @@
             },
             "pattern" : {
               "type" : "string"
+            },
+            "private" : {
+              "type" : "boolean"
             },
             "required" : {
               "type" : "boolean"
