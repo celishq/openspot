@@ -15,6 +15,8 @@ export interface Sheet {
   query: string
   typed: Record<string, string[]>
   error?: string
+  /** How many times it was asked for, so a late answer never takes the place of a newer one. */
+  asks: number
 }
 
 /** A press of the menu: what its line says, and the block or the action it runs. */
@@ -38,6 +40,7 @@ export interface State {
   hasActions: boolean
   searches: boolean
   isBusy: boolean
+  /** What the open spot says while its action runs. */
   waits?: string
   toast?: Toast
   npub?: string
@@ -87,7 +90,7 @@ function open(state: State): string {
   const body = frame === undefined ? (shown.error ? `<p class="w-error" role="alert">${escaped(shown.error)}</p>` : '<p class="w-empty">Loading…</p>')
     : isForm ? form(frame, shown.typed, shown.error) : sheet(frame, shown.query)
   const lead = sheets.length > 1 ? button('back', 'Back', 'chevron.left') : `<span class="w-tool">${icon((head && value(head, 'icon')) ?? spot.icon)}</span>`
-  return `<div class="w-over" data-key="over"><div class="w-shade" data-act="spots"></div><main class="f-surface w-sheet" data-key="sheet:${shown.id}" aria-label="${escaped(title)}"${isBusy ? ' aria-busy="true"' : ''}><header class="w-head">${lead}<span class="f-words"><h1 class="f-title f-truncate">${escaped(title)}</h1>${detail ? `<span class="f-detail f-truncate">${escaped(detail)}</span>` : ''}</span><span class="f-grow"></span>${isBusy ? `<span class="w-busy" role="status">${escaped(waits ?? 'Working…')}</span>` : ''}${hasActions && !isForm ? button('actions', 'Actions', 'ellipsis') : ''}${button('spots', 'Close', 'xmark')}</header>${progress > 0 && progress <= 1 ? `<span class="f-bar w-progress"><i style="left:0;width:${progress * 100}%;background:var(--f-accent)"></i></span>` : ''}${search}<div class="w-body">${body}</div></main></div>`
+  return `<div class="w-over" data-key="over"><div class="w-shade" data-act="spots"></div><main class="f-surface w-sheet" data-key="sheet:${shown.id}" aria-label="${escaped(title)}"${isBusy ? ' aria-busy="true"' : ''}><header class="w-head">${lead}<span class="f-words"><h1 class="f-title f-truncate">${escaped(title)}</h1>${detail ? `<span class="f-detail f-truncate">${escaped(detail)}</span>` : ''}</span><span class="f-grow"></span>${waits ? `<span class="w-busy" data-key="busy" role="status">${escaped(waits)}</span>` : ''}${hasActions && !isForm ? button('actions', 'Actions', 'ellipsis') : ''}${button('spots', 'Close', 'xmark')}</header>${progress > 0 && progress <= 1 ? `<span class="f-bar w-progress"><i style="left:0;width:${progress * 100}%;background:var(--f-accent)"></i></span>` : ''}${search}<div class="w-body">${body}</div></main></div>`
 }
 
 /** The board under its bar, the list that edits it, and the open spot over both. */

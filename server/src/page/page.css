@@ -33,6 +33,9 @@ h1 { font-size: 15px; font-weight: 600; }
 .w-face { display: block; border-radius: var(--w-radius); transition: transform 0.2s; }
 .w-face .f-card { corner-shape: round !important; transition: width 0.25s var(--w-curve), height 0.25s var(--w-curve); }
 .w-face:focus-visible { outline-offset: -2px; }
+/* A card that waits for its first answer says its name only when that takes long. */
+.w-quiet .f-card > * { animation: w-show 0.15s 0.3s backwards; }
+@keyframes w-show { from { opacity: 0; } }
 .w-failed .f-detail { color: var(--f-bad); }
 .w-off, .w-grip { position: absolute; z-index: 1; animation: w-grow 0.15s; }
 .w-off { top: -6px; left: -6px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--f-ink); color: var(--w-ground); }
@@ -65,7 +68,7 @@ h1 { font-size: 15px; font-weight: 600; }
 .w-body { min-height: 0; overflow-y: auto; margin: -4px; padding: 4px; }
 .w-body > .f-root, .w-body > .w-form { padding: 0 !important; }
 .w-body > .f-root { height: auto !important; }
-.w-busy { color: var(--f-secondary); font-size: 11px; animation: w-breathe 0.8s ease-in-out infinite alternate; }
+.w-busy { color: var(--f-secondary); font-size: 11px; animation: w-show 0.1s 0.3s backwards, w-breathe 0.8s 0.4s ease-in-out infinite alternate; }
 @keyframes w-breathe { to { opacity: 0.4; } }
 .w-progress { flex: none; overflow: hidden; }
 
@@ -156,4 +159,4 @@ textarea.w-text { height: 120px; flex: 1 1 auto; padding: 11px var(--f-padding);
   .w-hold { display: none; }
   .w-text, .w-select { font-size: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } .w-menu, .w-toast, .w-busy { animation: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } .w-menu, .w-toast { animation: none; } .w-busy { animation: w-show 0s 0.3s backwards; } }

@@ -49,7 +49,7 @@ function cardOf(state: BoardState, spot: Spot, placement: Placement): string {
   const words = [spot.title, own.error ?? (own.frame?.tree.root && value(own.frame.tree.root, 'detail')) ?? spot.detail].filter(Boolean).join(', ')
   const moved = isHeld && !held.isResize ? `;transform:translate(${px(held.by.x)},${px(held.by.y)})` : ''
   const tools = isArranging ? `<button type="button" class="w-off" data-hide="${escaped(spot.id)}" aria-label="Hide ${escaped(spot.title)}">${icon('minus')}</button>${spot.sizes.length > 1 ? `<i class="w-grip" data-grip></i>` : ''}` : ''
-  return `<div class="w-card${isHeld ? ' w-held' : ''}${own.error ? ' w-failed' : ''}" data-key="card:${escaped(spot.id)}" data-card="${escaped(spot.id)}" style="left:${px(at.column * STEP.x)};top:${px(at.row * STEP.y)};width:${px(width)};height:${px(height)};--w-radius:${px(cardRadius(placement.size))}${moved}"><button type="button" class="w-face" data-open="${escaped(spot.id)}" aria-label="${escaped(words)}" title="${escaped(own.error ?? spot.title)}">${face(spot, placement.size, own)}</button>${tools}</div>`
+  return `<div class="w-card${isHeld ? ' w-held' : ''}${own.error ? ' w-failed' : ''}${faces[spot.id] ? '' : ' w-quiet'}" data-key="card:${escaped(spot.id)}" data-card="${escaped(spot.id)}" style="left:${px(at.column * STEP.x)};top:${px(at.row * STEP.y)};width:${px(width)};height:${px(height)};--w-radius:${px(cardRadius(placement.size))}${moved}"><button type="button" class="w-face" data-open="${escaped(spot.id)}" aria-label="${escaped(words)}" title="${escaped(own.error ?? spot.title)}">${face(spot, placement.size, own)}</button>${tools}</div>`
 }
 
 /** The place that the held card takes when the person lets go. */
