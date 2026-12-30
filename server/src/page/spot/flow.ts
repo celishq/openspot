@@ -1,21 +1,13 @@
-import { Latest } from '../latest.ts'
-import type { Sheet } from './opened.ts'
+import type { Sheet } from './sheet.ts'
 
 /** The sheets of the open spot, in the order a person went through them: those behind the shown one, and those ahead that they came back from. */
-export class Stack {
+export class Flow {
   sheets: Sheet[] = []
   /** The place of the shown sheet among them. */
   at = -1
-  /** Counts the sheets of every stack, so a sheet of one spot never passes for one of another. */
-  private static count = 0
 
   get shown(): Sheet | undefined {
     return this.sheets[this.at]
-  }
-
-  /** A new sheet, not on the stack yet. */
-  make(given: Partial<Sheet> & { route: string }): Sheet {
-    return { id: ++Stack.count, query: '', typed: {}, asks: new Latest(), ...given }
   }
 
   /** Puts `sheet` after the shown one, or in its place when it `replaces` it, and drops those ahead. */

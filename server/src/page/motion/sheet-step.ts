@@ -16,7 +16,7 @@ const FADE_WIDTH = 0.3
 const HANDOVER = 0.03
 
 /** How a person goes from one sheet to another: to a new one, back or forward to one they were on, or back with the one they leave dropped. */
-export type Turn = 'push' | 'back' | 'forward' | 'pop'
+export type SheetStep = 'push' | 'back' | 'forward' | 'pop'
 
 /** The side of a sheet on which a bar lies: that of the sheets behind it, or of those ahead. */
 type Side = 'behind' | 'ahead'
@@ -28,7 +28,7 @@ const barAt = ({ x, y, width, height }: Box, side: Side): Box => ({ x: side === 
 export const barsOf = (root: Element) => [...root.querySelectorAll<HTMLElement>('.w-edge')]
 
 /** Makes `change`, which shows another sheet: the one before it shrinks to a bar on the side it goes to, and the new one grows out of a bar on the other. When that one is still on its way out, both go on from where they are seen. */
-export function turnSheet(root: Element, runs: Runs, turn: Turn, change: () => void): void {
+export function stepSheet(root: Element, runs: Runs, step: SheetStep, change: () => void): void {
   const old = root.querySelector<HTMLElement>('.w-sheet')
   if (!old) {
     change()
@@ -46,13 +46,13 @@ export function turnSheet(root: Element, runs: Runs, turn: Turn, change: () => v
   if (!sheet || sheet === old) return
   runs.halt()
   const to = boxOf(sheet)
-  const [side, other]: Side[] = turn === 'push' || turn === 'forward' ? ['behind', 'ahead'] : ['ahead', 'behind']
+  const [side, other]: Side[] = step === 'push' || step === 'forward' ? ['behind', 'ahead'] : ['ahead', 'behind']
   const time = TIMES.grow
   const gone = copy.lay({ left: `${from.x}px`, top: `${from.y}px`, width: `${from.width}px`, height: `${from.height}px` }).sheet as HTMLElement
   const bar = barAt(to, side)
   const back = midway?.key === sheet.dataset.key ? midway : undefined
-  const comes = back ? between(back.opacity, 1) : turn === 'push' ? between(0, 1) : undefined
-  const end = turn === 'pop' ? { ...bar, x: bar.x + BAR / 2, width: 0 } : bar
+  const comes = back ? between(back.opacity, 1) : step === 'push' ? between(0, 1) : undefined
+  const end = step === 'pop' ? { ...bar, x: bar.x + BAR / 2, width: 0 } : bar
   const moved = barsOf(root).map((edge) => {
     const was = edges.get(edge.dataset.key)
     const now = boxOf(edge)
@@ -65,7 +65,7 @@ export function turnSheet(root: Element, runs: Runs, turn: Turn, change: () => v
   })
   runs.keep(sheet, [
     ...fitted(sheet, to, [back?.box ?? barAt(from, other), to], time, comes),
-    ...fitted(gone, from, [seen, end], time, turn === 'pop' ? between(shown, 0) : handover(shown, 0)),
+    ...fitted(gone, from, [seen, end], time, step === 'pop' ? between(shown, 0) : handover(shown, 0)),
     ...moved,
   ], to, 'shown', copy)
 }

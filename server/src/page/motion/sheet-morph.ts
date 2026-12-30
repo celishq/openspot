@@ -11,7 +11,7 @@ const DRAWN_START = 0.3
 const CONTENT_SOFTNESS = 4
 
 /** A card that becomes a sheet, or that a sheet goes back into, with its place and a copy of its face, which goes from one corner of the sheet to the next. */
-export type CardSheet = { card: Element; copy: Copy; from: Box; way: { x: number; y: number }[]; end: End }
+export type SheetMorph = { card: Element; copy: Copy; from: Box; way: { x: number; y: number }[]; end: End }
 
 /** What is so at the card and what is so at the sheet, in the order of the way to `end`. */
 const ordered = <Each>(end: End, atCard: Each, atSheet: Each): [Each, Each] => (end === 'shown' ? [atCard, atSheet] : [atSheet, atCard])
@@ -39,7 +39,7 @@ export function copyOf(card: HTMLElement, { x, y, width }: Box): Copy {
 }
 
 /** Turns the face of a card into the sheet, or back. The icon and the words of a card with no drawing of its own travel to those of the sheet as one header; the rest fades, and a button shows once the glass reaches it and the face of the card has gone. */
-export function cross(sheet: HTMLElement, time: Timing, to: Box, { card, copy, from, way, end }: CardSheet): Animation[] {
+export function cross(sheet: HTMLElement, time: Timing, to: Box, { card, copy, from, way, end }: SheetMorph): Animation[] {
   const reached = (part: Element) => {
     const { x, width } = boxOf(part)
     return (progress: number) => Math.min(1 - faceOpacity(progress), Math.max((from.width + (to.width - from.width) * progress - (x - to.x + width / 2)) / (width / 2), 0))
@@ -81,7 +81,7 @@ function carry(part: HTMLElement, other: HTMLElement, time: Timing, to: Box, fro
 }
 
 /** How round the face of the card and `sheet` are, from the start of the way to its end. */
-export function radiiOf(sheet: Element, { copy, end }: CardSheet): [from: string, to: string] | undefined {
+export function radiiOf(sheet: Element, { copy, end }: SheetMorph): [from: string, to: string] | undefined {
   const face = copy.part.querySelector('.f-card, .w-face')
   return face ? ordered(end, getComputedStyle(face).borderRadius, getComputedStyle(sheet).borderRadius) : undefined
 }

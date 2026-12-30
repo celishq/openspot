@@ -1,6 +1,6 @@
 import { value, values } from '../../frame/blocks.ts'
 import { Frame } from '../../frame/frame.ts'
-import type { Sheet } from './opened.ts'
+import type { Sheet } from './sheet.ts'
 
 const nameOf = (spot: string, route: string) => `${spot}\n${route}`
 

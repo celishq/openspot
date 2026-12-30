@@ -1,8 +1,8 @@
-import { type CardSheet, copyOf, cross, radiiOf } from './card-sheet.ts'
+import { type SheetMorph, copyOf, cross, radiiOf } from './sheet-morph.ts'
 import { Glass } from './glass.ts'
 import { type Box, between, boxOf, fade, isSame, isStill, once, play } from './play.ts'
 import { Runs } from './runs.ts'
-import { barsOf, type Turn, turnSheet } from './sheet-turn.ts'
+import { barsOf, type SheetStep, stepSheet } from './sheet-step.ts'
 import { TIMES, type Timing } from './spring.ts'
 
 /** The shake of a refused form, in milliseconds and in points at each of its turns. */
@@ -67,10 +67,10 @@ export class Motion {
     }
   }
 
-  /** Makes `change`, which shows another sheet, and turns to it. */
-  turn(turn: Turn, change: () => void): void {
+  /** Makes `change`, which shows another sheet, and steps to it. */
+  step(step: SheetStep, change: () => void): void {
     if (isStill()) change()
-    else turnSheet(this.root, this.runs, turn, change)
+    else stepSheet(this.root, this.runs, step, change)
   }
 
   /** Waits until the sheet has come to its place, so what it shows next stops nothing on its way. */
@@ -133,7 +133,7 @@ export class Motion {
   }
 
   /** Moves a sheet between `boxes`, out of a card or back into it when it `crosses` one. */
-  private start(sheet: HTMLElement, boxes: [Box, Box], time: Timing, own: Box, crosses?: CardSheet): void {
+  private start(sheet: HTMLElement, boxes: [Box, Box], time: Timing, own: Box, crosses?: SheetMorph): void {
     const crossed = crosses ? cross(sheet, time, own, crosses) : []
     const radii = crosses && radiiOf(sheet, crosses)
     this.runs.keep(sheet, [...new Glass(sheet).move({ boxes, own, radii }, time), ...crossed], own, crosses?.end, crosses?.copy)
