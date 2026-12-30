@@ -35,5 +35,6 @@ node test/browser/frames.ts       # draws the sample frames of the app into .tem
 npm run icons                     # writes the icons again from Lucide
 ```
 
-`test/jobs` runs whole servers in Cloudflare's runtime and in `workerd` alone, and restarts them while a job waits. Some fixtures are copies of
+`test/jobs` runs whole servers in Cloudflare's runtime and in `workerd` alone, and restarts them while a job waits. `test/sql` lets a spot
+in `workerd` alone use the Postgres that `POSTGRES_URL` names, and is skipped without one. Some fixtures are copies of
 files of the app, so the server answers what the app answers. When one differs, `scripts/check-server.sh` of the repo says how to copy it again.
