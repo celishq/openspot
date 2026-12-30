@@ -2,6 +2,7 @@ import { value } from '../../frame/blocks.ts'
 import { escaped } from '../../frame/html/escaped.ts'
 import { form, sheet } from '../../frame/html/sheet.ts'
 import { header, icon } from '../../frame/html/words.ts'
+import type { Table } from '../../frame/html/table.ts'
 import { Glass } from '../motion/glass.ts'
 import type { State } from '../view.ts'
 import type { LongList } from './long-list.ts'
@@ -16,6 +17,8 @@ export interface OpenState {
   at: number
   searches: boolean
   findsRows: boolean
+  /** The columns of the shown sheet's list, when they fit. */
+  table?: Table
 }
 
 const button = (act: string, label: string, name: string, classes = 'w-tool') => `<button type="button" class="${classes}" data-act="${act}" aria-label="${escaped(label)}" title="${escaped(label)}">${icon(name)}</button>`
@@ -53,7 +56,7 @@ export function opened({ spot, isBusy, waits, now, isPhone, isShutting }: State)
   const progress = Number(head && value(head, 'progress'))
   const search = searches && !isForm ? `<input type="search" class="f-field w-text w-search" data-search aria-label="Search" placeholder="Search" value="${escaped(shown.query)}" autocomplete="off">` : ''
   const body = frame === undefined ? (shown.error ? `<p class="w-error" role="alert">${escaped(shown.error)}</p>` : '<p class="w-empty">Loading…</p>')
-    : isForm ? form(frame, shown.typed, shown.error) : (shown.list?.isOutdated && shown.list.error ? '' : sheet(frame, shown.query, spot.findsRows)) + after(shown.list)
+    : isForm ? form(frame, shown.typed, shown.error) : (shown.list?.isOutdated && shown.list.error ? '' : sheet(frame, { query: shown.query, findsRows: spot.findsRows, table: spot.table })) + after(shown.list)
   const lead = isPhone && at > 0 ? `<button type="button" class="w-tool" data-turn="-1" aria-label="${escaped(`Back to ${titleOf(sheets[at - 1], spot)}`)}">${icon('chevron.left')}</button>` : icon((head && value(head, 'icon')) ?? spot.icon, 'f-glyph')
-  return `<div class="w-over" data-key="over"${isShutting ? ' inert' : ''}><div class="w-shade" data-act="close-spot"></div><div class="w-flow" data-key="flow">${Glass.around(`<main class="f-surface w-sheet" data-key="sheet:${shown.id}" aria-label="${escaped(title)}"${isBusy ? ' aria-busy="true"' : ''}><header class="w-head">${header({ picture: lead, title, detail, tag: 'h1' })}<span class="f-grow"></span>${waits ? `<span class="w-busy" data-key="busy" role="status">${escaped(waits)}</span>` : ''}${button('close-spot', 'Close', 'xmark')}</header>${progress > 0 && progress <= 1 ? `<span class="f-bar w-progress"><i style="left:0;width:${progress * 100}%;background:var(--f-accent)"></i></span>` : ''}${search}<div class="w-body">${body}</div></main>`)}${isPhone ? '' : bars(spot)}</div></div>`
+  return `<div class="w-over" data-key="over"${isShutting ? ' inert' : ''}><div class="w-shade" data-act="close-spot"></div><div class="w-flow${spot.table ? ' w-wide' : ''}" data-key="flow">${Glass.around(`<main class="f-surface w-sheet" data-key="sheet:${shown.id}" aria-label="${escaped(title)}"${isBusy ? ' aria-busy="true"' : ''}><header class="w-head">${header({ picture: lead, title, detail, tag: 'h1' })}<span class="f-grow"></span>${waits ? `<span class="w-busy" data-key="busy" role="status">${escaped(waits)}</span>` : ''}${button('close-spot', 'Close', 'xmark')}</header>${progress > 0 && progress <= 1 ? `<span class="f-bar w-progress"><i style="left:0;width:${progress * 100}%;background:var(--f-accent)"></i></span>` : ''}${search}<div class="w-body">${body}</div></main>`)}${isPhone ? '' : bars(spot)}</div></div>`
 }

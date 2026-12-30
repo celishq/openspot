@@ -17,10 +17,10 @@ export class KeptSheets {
   }
 
   /** Keeps what `sheet` shows, and each sheet that its answer carries for another route. */
-  keep(spot: string, { frame, query, route }: Pick<Sheet, 'frame' | 'query' | 'route'>): void {
+  keep(spot: string, { frame, query, route, sort }: Pick<Sheet, 'frame' | 'query' | 'route' | 'sort'>): void {
     const head = frame?.tree.root
     if (!frame || !head) return
-    if (!query) this.set(spot, route, frame)
+    if (!query && !sort) this.set(spot, route, frame)
     for (const text of values(head, 'sheet').slice(0, CARRIED)) {
       const carried = new Frame(text)
       const to = carried.tree.root && value(carried.tree.root, 'frame')

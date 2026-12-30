@@ -1,8 +1,10 @@
 import type { Answer } from '../../frame/answer.ts'
 import { Frame } from '../../frame/frame.ts'
+import type { Sort } from '../../frame/sort.ts'
 import { MORE_EVENT, type SpotToml, TEXT_EVENT } from '../../spots/spot-toml.ts'
 import type { SheetStep } from '../motion/sheet-step.ts'
 import { Latest } from '../latest.ts'
+import type { Inputs } from '../remote-spots.ts'
 import { messageOf } from '../message.ts'
 import { soon } from '../soon.ts'
 import { actionsSheet, titled } from './actions.ts'
@@ -22,6 +24,9 @@ const SOON = 150
 const TYPING = 150
 
 const EMPTY = new Frame('')
+
+/** The input that says how a person sorted a list. */
+const sortOf = (sort?: Sort): Inputs => (sort ? { 'openspot.sort': sort.text } : {})
 
 /** Why a spot had nothing to show. */
 type Fault = Extract<Answer, { kind: 'error' }>
@@ -127,15 +132,15 @@ export class Sheets {
   }
 
   /** What the spot answers for the rows that `sheet` starts with: what it finds for the text of its search, or what `show` prints. */
-  private async first({ query, route }: Sheet): Promise<Answer> {
+  private async first({ query, route, sort }: Sheet): Promise<Answer> {
     if (query && !this.toml) await this.reading.catch(() => undefined)
-    if (query && this.findsRows) return this.page.remote.call(this.id, TEXT_EVENT, { 'openspot.value': query, 'openspot.route': route })
-    return this.page.remote.call(this.id, 'show', { 'openspot.event': 'openspot.sheet.open', 'openspot.route': route, ...(query ? { 'openspot.query': query } : {}) })
+    if (query && this.findsRows) return this.page.remote.call(this.id, TEXT_EVENT, { 'openspot.value': query, 'openspot.route': route, ...sortOf(sort) })
+    return this.page.remote.call(this.id, 'show', { 'openspot.event': 'openspot.sheet.open', 'openspot.route': route, ...(query ? { 'openspot.query': query } : {}), ...sortOf(sort) })
   }
 
-  /** What asks for the next rows of `sheet`, as it is searched now. */
-  private next({ query, route }: Sheet): NextRows {
-    return (after) => this.page.remote.call(this.id, MORE_EVENT, { 'openspot.after': after, 'openspot.route': route, ...(query ? { 'openspot.value': query } : {}) })
+  /** What asks for the next rows of `sheet`, as it is searched and sorted now. */
+  private next({ query, route, sort }: Sheet): NextRows {
+    return (after) => this.page.remote.call(this.id, MORE_EVENT, { 'openspot.after': after, 'openspot.route': route, ...(query ? { 'openspot.value': query } : {}), ...sortOf(sort) })
   }
 
   /** The list that `sheet` starts with now, or the answer that says why there is none. Nothing when it can't be drawn, or a newer ask took over. */
@@ -151,7 +156,7 @@ export class Sheets {
     if (answer.kind === 'error') return answer
     const isEmpty = answer.kind === 'nothing'
     const frame = isEmpty && !sheet.query && !sheet.route && this.toml && titled(this.toml).length ? actionsSheet(this.toml) : new Frame(isEmpty ? 'frame=\n' : answer.text)
-    this.page.kept.keep(this.id, { frame, query: sheet.query, route: sheet.route })
+    this.page.kept.keep(this.id, { frame, query: sheet.query, route: sheet.route, sort: sheet.sort })
     return new LongList(frame)
   }
 
@@ -168,8 +173,8 @@ export class Sheets {
     if (isNewest() && sheet === this.flow.shown) this.page.draw()
   }
 
-  /** Shows what the spot finds for the text of `sheet`, from the first row and with no motion, or why it couldn't look. */
-  private async showFound(sheet: Sheet): Promise<void> {
+  /** Shows the rows of `sheet` for the text and the order that a person asked for, from the first one and with no motion, or why there are none. */
+  private async restart(sheet: Sheet): Promise<void> {
     const isNewest = sheet.asks.next()
     const read = await this.started(sheet, isNewest)
     if (!isNewest()) return
@@ -199,7 +204,7 @@ export class Sheets {
   async retry(): Promise<void> {
     const { shown: sheet } = this.flow
     if (!sheet?.list?.error) return
-    if (sheet.list.isOutdated) return this.showFound(sheet)
+    if (sheet.list.isOutdated) return this.restart(sheet)
     sheet.list.error = undefined
     return this.more()
   }
@@ -223,6 +228,18 @@ export class Sheets {
     const isLast = sheet.asks.next()
     sheet.list = sheet.list?.outdated()
     await new Promise((resolve) => setTimeout(resolve, TYPING))
-    if (isLast() && sheet === this.flow.shown) await this.showFound(sheet)
+    if (isLast() && sheet === this.flow.shown) await this.restart(sheet)
+  }
+
+  /** Sorts the shown list by the column `key`, or the other way when it's sorted by that; its rows stay until the spot answers. */
+  async sortBy(key: string): Promise<void> {
+    const { shown: sheet } = this.flow
+    const { columns } = this.frame
+    if (!sheet || !columns?.sort) return
+    sheet.sort = columns.sorted(key)
+    sheet.list = sheet.list?.outdated()
+    const work = this.restart(sheet)
+    this.page.draw()
+    await work
   }
 }

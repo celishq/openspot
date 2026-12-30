@@ -1,4 +1,5 @@
 import { type Block, blocks, grouped, id, PART_WORDS, patched, values, word } from './blocks.ts'
+import { Columns } from './columns.ts'
 import { counted, countsDown } from './countdown.ts'
 import { linesOf } from './lines.ts'
 import { type Menu, menuOf } from './menu.ts'
@@ -13,6 +14,8 @@ export class Frame {
   /** The tree with the views that only the Mac app draws, each in its place, as a sheet lays them out. */
   readonly laid: Tree
   readonly menu: Menu
+  /** The columns of its list, when that names some and isn't a part of a wider layout. */
+  readonly columns?: Columns
   /** Whether a part of it counts down. */
   readonly countsDown: boolean
   private readonly text: string
@@ -26,6 +29,9 @@ export class Frame {
     this.tree = treeOf(whole, [])
     this.laid = views.length ? treeOf(whole, views) : this.tree
     this.menu = menuOf(whole, this.tree)
+    const list = [...this.tree.nodes.values()].find(({ kind }) => kind === 'items')
+    const columns = list && list.parent === undefined ? new Columns(list.block) : undefined
+    this.columns = columns?.all.length ? columns : undefined
     this.countsDown = countsDown(this.read)
   }
 
