@@ -54,13 +54,13 @@ export class ServerFolder {
     writeFileSync(join(out, 'index.ts'), [
       `import { build } from ${JSON.stringify('./worker.ts')}`,
       `import { jobOf } from ${JSON.stringify(job)}`,
-      `import { automaticRunsOf } from ${JSON.stringify(runs)}`,
+      `import { automaticRunsClass } from ${JSON.stringify(runs)}`,
       `export { default } from ${JSON.stringify('./worker.ts')}`,
       `export { Inbox } from ${JSON.stringify(inbox)}`,
       `export { KnownAccount } from ${JSON.stringify(account)}`,
       `export { JobRecords } from ${JSON.stringify(records)}`,
       'export const Job = jobOf(build)',
-      'export const AutomaticRuns = automaticRunsOf(build)',
+      'export const AutomaticRuns = automaticRunsClass(build)',
       '',
     ].join('\n'))
     return worker

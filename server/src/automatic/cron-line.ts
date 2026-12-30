@@ -1,4 +1,4 @@
-import type { TimeZone } from './time-zone.ts'
+import type { TimeZone } from '../time-zone.ts'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE

@@ -5,6 +5,7 @@ import type { Env } from './env.ts'
 import { Log } from './log.ts'
 import type { ServerBuild } from './server-build.ts'
 import { Spot } from './spots/spot.ts'
+import { TimeZone } from './time-zone.ts'
 
 /** A server of spots at work: its spots, who may run them, the Worker's env, and its log. */
 export class SpotServer {
@@ -23,6 +24,11 @@ export class SpotServer {
     this.env = env
     this.engine = engine
     this.log = new Log((config.log && textOf(config.log, env)) ?? 'stdout', wait)
+  }
+
+  /** The time zone of its schedules and of the times that it shows. */
+  get zone(): TimeZone {
+    return new TimeZone(this.config.timezone)
   }
 
   /** The origin that people reach it at, as `url` of its config says, or else that of `request`. */

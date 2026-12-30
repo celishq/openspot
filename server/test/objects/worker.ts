@@ -1,4 +1,4 @@
-import { automaticRunsOf } from '../../src/automatic/automatic-runs.ts'
+import { automaticRunsClass } from '../../src/automatic/automatic-runs.ts'
 import type { ServerBuild } from '../../src/server-build.ts'
 
 export { KnownAccount } from '../../src/access/known-account.ts'
@@ -27,5 +27,5 @@ export const build: ServerBuild = {
   },
 }
 
-export const AutomaticRuns = automaticRunsOf(build)
+export const AutomaticRuns = automaticRunsClass(build)
 export default {}

@@ -19,7 +19,7 @@ A mistake stops the build and names it, such as a key it doesn't know, a role th
 | `[roles.anyone]`    | What everyone can run, with no signature. It takes only `can`.                             |
 | `[settings.<spot>]` | The settings that the server gives a spot. Each `secret` setting of the spot must be here, from a variable. |
 | `[databases]`       | Each database by a name of your choice, such as `shop = { env = "SHOP" }`: the variable or the Hyperdrive that holds it. See [Use a database](../server/databases.md). |
-| `timezone`          | The time zone of [each schedule](../server/by-itself.md#say-when), such as `Europe/Berlin`. It's UTC without it. |
+| `timezone`          | The time zone of [each schedule](../server/by-itself.md#say-when), and of the times on the sheets of jobs and automatic runs, such as `Europe/Berlin`. It's UTC without it. |
 | `[log]`             | `to` is where [the log](#the-log) goes: `stdout`, or an `https` address.                   |
 
 `url`, `to` and each setting take a text, or a variable of the server with a default:
@@ -45,7 +45,7 @@ Each word of a spot takes its inputs and an `env`:
 | `setting.get(name)`        | One setting, a secret too. It waits.                                                |
 | `` sql.<binding>`…` ``      | Asks a database in `[bindings]`, and gives its rows. It waits. See [Write a query](../server/databases.md#write-a-query). |
 | `<binding>.<action>(inputs)` | Runs an action of a spot in `[bindings]`, and gives its outputs or `null`. It waits. |
-| `limit()`                  | `false` past 5 calls a minute to the spot from one IP address. It waits, and needs `LIMIT` in [wrangler.toml](#wranglertoml). |
+| `limit()`                  | `false` past 5 calls a minute to the spot from one IP address, and always `true` in a job and at a set time. It waits, and needs `LIMIT` in [wrangler.toml](#wranglertoml). |
 | `job.start(name, inputs, { title, once })` | Starts a job, and gives the item that opens it. The same `once` starts [the same job](../server/by-itself.md#run-when-a-service-calls). It waits. |
 | `runs.recent()`            | The item that opens [the automatic runs](../server/by-itself.md#see-what-it-did), for a person who may see them, or nothing. It waits. |
 | `job.waiting()`            | The item that opens what waits, or nothing. It waits.                               |

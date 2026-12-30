@@ -53,7 +53,7 @@ describe.each([['on Cloudflare', CloudflareHouse], ['on a machine of its own', S
     expect([asked.status, await asked.text()]).toEqual([200, 'abc'])
     const odd = '{ "type":"json",  "id":"é\\u00e9" }'
     const { status, text, headers } = await send(odd)
-    expect([status, JSON.parse(text), headers.get('set-cookie')]).toEqual([202, { got: 'éé', size: odd.length }, null])
+    expect([status, JSON.parse(text), headers.get('set-cookie'), headers.get('x-hook-secret')]).toEqual([202, { got: 'éé', size: odd.length }, null, 's1'])
     const page = await send({ type: 'page' })
     expect([page.status, page.text, page.headers.get('set-cookie')]).toEqual([500, JSON.stringify({ error: 'The spot failed.' }), null])
   })

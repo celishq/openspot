@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CronLine } from '../../src/automatic/cron-line.ts'
-import { TimeZone } from '../../src/automatic/time-zone.ts'
+import { TimeZone } from '../../src/time-zone.ts'
 
 type Case = { line: string; isCron?: false; after: string; next: string | null }
 const cases: Case[] = JSON.parse(readFileSync(new URL('fixture/cron.json', import.meta.url), 'utf8'))

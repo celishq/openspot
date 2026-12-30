@@ -12,7 +12,7 @@ export type Wake = { id: string; word: string; input: unknown; inputs?: Record<s
 export type Outcome<Result> = { state: Entry['status']; result?: Result; error?: string; refusal?: Refusal }
 
 /** Runs the function of `spot` that `wake` names as the spot itself, and writes how it ended, as `outcomeOf` reads its result, to the log. */
-export async function automaticRun<Result>(server: SpotServer, spot: Spot, { id, word, input, inputs = {}, ip = word }: Wake, outcomeOf: (result: unknown) => Promise<Outcome<Result>>): Promise<Outcome<Result>> {
+export async function runAsSpot<Result>(server: SpotServer, spot: Spot, { id, word, input, inputs = {}, ip }: Wake, outcomeOf: (result: unknown) => Promise<Outcome<Result>>): Promise<Outcome<Result>> {
   const start = Date.now()
   const caller = server.access.spot(spot.id)
   const reach = { call: id, action: word }

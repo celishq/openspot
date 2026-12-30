@@ -49,6 +49,9 @@ describe('the automatic runs of a spot', () => {
     expect(run).toContain('title=Why\ndetail=The bank said no.')
     const job = /route push (job\/\S+)/.exec(run)?.[1]
     const sheet = await open('orders', maria, job)
+    const [, started] = /title=Started\ndetail=(.+)/.exec(run) ?? []
+    expect(started).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d$/)
+    expect(/title=Asked\ndetail=(.+)/.exec(sheet)?.[1].slice(0, 13)).toBe(started.slice(0, 13))
     expect(sheet).toContain('title=Why it failed\ndetail=The bank said no.')
     expect(sheet).not.toContain('button=')
   })

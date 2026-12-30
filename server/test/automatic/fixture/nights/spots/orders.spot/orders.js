@@ -19,7 +19,7 @@ export default {
     if (!(await isSigned(body, request.headers.get("signature") ?? "", env))) return new Response("Wrong signature", { status: 401 })
     const event = JSON.parse(body)
     if (event.type === "page") return new Response("<script>alert(1)</script>", { headers: { "content-type": "text/html", "set-cookie": "a=b" } })
-    if (event.type === "json") return Response.json({ got: event.id, size: body.length }, { status: 202, headers: { "set-cookie": "a=b" } })
+    if (event.type === "json") return Response.json({ got: event.id, size: body.length }, { status: 202, headers: { "set-cookie": "a=b", "x-hook-secret": "s1" } })
     if (event.type === "broken") throw new Error("The key is sk_1.")
     if (event.type === "closed") throw Object.assign(new Error("Come back later."), { status: 429 })
     if (event.type === "stopped") await worker.JOB_RECORDS.get(worker.JOB_RECORDS.idFromName("jobs")).start(event.record, true)

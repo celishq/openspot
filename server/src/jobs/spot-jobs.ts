@@ -4,11 +4,12 @@ import type { Caller } from '../access/access.ts'
 import type { Reach } from '../access/reach.ts'
 import type { Env } from '../env.ts'
 import { Refusal } from '../refusal.ts'
+import { type Block, titleOf } from '../sheets/block.ts'
+import { reasonOf, rowOf, sheetOf, waitingRow } from '../sheets/job-sheet.ts'
 import type { SpotServer } from '../spot-server.ts'
 import type { Spot } from '../spots/spot.ts'
 import { Approval } from './approval.ts'
 import type { JobRecord, JobRecords } from './job-records.ts'
-import { type Block, LIST, listOf, ONE, reasonOf, rowOf, sheetOf, titleOf, waitingRow } from './job-sheet.ts'
 
 const DAY = 86_400_000
 const SETTLES = 2000
@@ -70,23 +71,23 @@ export class SpotJobs {
 
   /** The one row that leads to what waits for an answer, by this caller or by another to their request; none when nothing does. */
   async waiting(): Promise<Block[]> {
-    return waitingRow((await this.seen()).filter(({ state }) => state === 'waiting'))
+    return waitingRow(this.partOf(await this.records.waiting(this.spot.id)))
   }
 
-  /** What `word` answers on a sheet of the jobs, which `input` names by its route, or on the first sheet for a member who may not run `show`; none when it's no such sheet. */
-  async answer(word: string, input: Record<string, unknown>): Promise<Block[] | undefined> {
-    const route = String(input['openspot.route'] ?? '')
-    if (word === 'show' && (route === LIST || (route === '' && this.isApproverOnly))) return this.list()
-    if (!route.startsWith(ONE)) return undefined
-    const job = await this.records.find(route.slice(ONE.length))
+  /** The jobs that wait for the caller or are theirs: those that wait, and the others of the last day. */
+  async seen(): Promise<{ waiting: JobRecord[]; recent: JobRecord[] }> {
+    const { id } = this.spot
+    const [waiting, recent] = await Promise.all([this.records.waiting(id), this.records.recent(id, this.caller.name ?? '', Date.now() - DAY)])
+    return { waiting: this.partOf(waiting), recent: this.partOf(recent) }
+  }
+
+  /** What `word` answers on the sheet of the job `id`; none for a word that it doesn't hear. */
+  async answer(word: string, id: string, input: Record<string, unknown>): Promise<Block[] | undefined> {
+    const job = await this.records.find(id)
     const approval = job?.spot === this.spot.id ? this.approvalOf(job) : undefined
     if (!job || !approval?.isSeen) throw new Refusal('This request is gone.', 404)
-    if (word === 'show') return sheetOf(job, approval)
+    if (word === 'show') return sheetOf(job, approval, this.server.zone)
     return word === job.approval ? this.judge(job, approval, input) : undefined
-  }
-
-  private get isApproverOnly(): boolean {
-    return this.caller.name !== undefined && !this.server.access.allows(this.caller, this.spot.id, { action: 'show' })
   }
 
   private get records() {
@@ -97,20 +98,13 @@ export class SpotJobs {
     return new Approval(job, this.caller, this.server.access)
   }
 
-  private async seen(): Promise<JobRecord[]> {
-    return (await this.records.list(this.spot.id)).filter((job) => this.approvalOf(job).isPart)
+  private partOf(jobs: JobRecord[]): JobRecord[] {
+    return jobs.filter((job) => this.approvalOf(job).isPart)
   }
 
   /** The job once it waits or ended, or as it stands after a short while. */
   private async settled(job: JobRecord): Promise<JobRecord> {
     return (await this.records.settled(job.id, SETTLES)) ?? job
-  }
-
-  private async list(): Promise<Block[]> {
-    const jobs = await this.seen()
-    const waits = jobs.filter(({ state }) => state === 'waiting')
-    const recent = jobs.filter(({ state, changed }) => state !== 'waiting' && changed > Date.now() - DAY)
-    return listOf(waits, recent)
   }
 
   private async judge(job: JobRecord, approval: Approval, input: Record<string, unknown>): Promise<Block[]> {
@@ -124,7 +118,7 @@ export class SpotJobs {
     if ('error' in judged) throw new Refusal(judged.error, judged.status)
     await this.wake(judged.job)
     const now = await this.settled(judged.job)
-    return sheetOf(now, this.approvalOf(now))
+    return sheetOf(now, this.approvalOf(now), this.server.zone)
   }
 
   /** Wakes the workflow of `job` to read its answer. When that fails the answer still stands, and the job reads it at the end of its wait. */

@@ -12,9 +12,10 @@ import { spotEnv } from './spot-env.ts'
 export class Call {
   readonly server: SpotServer
   readonly caller: Caller
-  readonly ip: string
+  /** The address that it came from; none for what no request started. */
+  readonly ip?: string
 
-  constructor(server: SpotServer, caller: Caller, ip: string) {
+  constructor(server: SpotServer, caller: Caller, ip?: string) {
     this.server = server
     this.caller = caller
     this.ip = ip

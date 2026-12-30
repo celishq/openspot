@@ -1,10 +1,14 @@
 const MINUTE = 60_000
 
-/** A time zone by its name, such as `Europe/Berlin`. */
+const UTC = 'UTC'
+
+/** A time zone by its name, such as `Europe/Berlin`, UTC with none. */
 export class TimeZone {
+  readonly name: string
   private readonly format: Intl.DateTimeFormat
 
-  constructor(name: string) {
+  constructor(name = UTC) {
+    this.name = name
     this.format = new Intl.DateTimeFormat('en-US', { timeZone: name, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
   }
 
@@ -26,5 +30,10 @@ export class TimeZone {
   /** What its clock shows at `at`, as a date whose UTC parts say so. */
   clockAt(at: number): Date {
     return new Date(at + this.offsetAt(at))
+  }
+
+  /** The minute `at` on its clock, as words, which name UTC and no other zone. */
+  wordsOf(at: number): string {
+    return `${this.clockAt(at).toISOString().slice(0, 16).replace('T', ' ')}${this.name === UTC ? ' UTC' : ''}`
   }
 }

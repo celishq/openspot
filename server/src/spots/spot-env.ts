@@ -27,7 +27,7 @@ export const RESERVED: Record<keyof Given, true> = { call: true, caller: true, l
 
 /**
  * The env that a spot's call gets: `call.id`, the same each time a part of a job runs again, `caller`, who made it, `limit`, which answers false past 5 calls a minute to the spot from the
- * caller's IP, `settings`, each of its settings by name less the secrets, `setting.get`, which gives one, a secret too, and each spot it
+ * caller's IP, and true for a call with none, `settings`, each of its settings by name less the secrets, `setting.get`, which gives one, a secret too, and each spot it
  * binds by the binding's name, with that spot's actions. A spot that binds databases also gets `sql`, which asks each by the binding's name. A spot that runs by itself gets `runs`: `recent` gives the row that leads to its automatic runs, for a member who may see them. A spot with jobs gets `job`: `start` starts one by its name, and `waiting` gives
  * the row that leads to what waits for an answer.
  */
@@ -52,7 +52,7 @@ export function spotEnv(call: Call, spot: Spot, reach: Reach, fields: Field[] = 
     ...Object.fromEntries(Object.entries(facts.bindings).map(([name, other]) => [name, actionsOf(spots[other])])),
     call: { id: reach.call },
     caller: { ...caller, roles: [...caller.roles] },
-    limit: async () => (await env.LIMIT.limit({ key: `${id}/${ip}` })).success,
+    limit: async () => ip === undefined || (await env.LIMIT.limit({ key: `${id}/${ip}` })).success,
     settings: settings.values,
     setting: { get: async (name: string) => settings.get(name) },
     ...(databases.length ? { sql: Object.fromEntries(databases.map(([name, database]) => [name, sqlOf(name, config.databases?.[database] ?? database, env, engine)])) } : {}),

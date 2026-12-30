@@ -98,8 +98,8 @@ export default {
 - **Act once.** Services send an event again when they aren't sure that it arrived. `once` takes the event's id, so the same event starts the
   same job, until 30 days after that job ends.
 - **Answer soon.** Many services wait only a few seconds, so leave the work to the job.
-- **Answer text or JSON.** Return a `Response` for a status or words of your own, such as for a service that tests the address. Of its headers, only the type
-  goes out. Anything else that you return answers 200.
+- **Answer text or JSON.** Return a `Response` for a status or words of your own, such as for a service that tests the address. Of its headers, the type
+  and those that start with `x-` go out, such as the `X-Hook-Secret` that some services want back. Anything else that you return answers 200.
 - **An error answers 500** with no reason, and most services then try again. An error with a `status` answers that status with its words.
 - **A body can be 2 MB** at most.
 
@@ -156,8 +156,9 @@ Only the server runs `schedule` and `webhook`. A person who calls the word is re
 
 ## See what it did
 
-The server keeps the last 100 runs of each kind for each spot, on a sheet called Automatic Runs: when each one ran, how it ended, and why
-one failed. A run that started a job shows how that job ended too. Each set time says when it comes next, and has Run Now.
+The server lists the last runs of each spot on a sheet called Automatic Runs: when each one ran, how it ended, and why one failed. It keeps
+100 that ended well, 100 that were refused and 100 that failed, for set times and for the webhook each, so calls with a wrong signature
+never hide a failure. A run that started a job shows how that job ended too. Each set time says when it comes next, and has Run Now.
 
 A role sees them when it names the word itself:
 

@@ -1,7 +1,7 @@
 import { env, runInDurableObject } from 'cloudflare:test'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { AutomaticRuns } from '../../src/automatic/automatic-runs.ts'
-import type { Run } from '../../src/automatic/spot-runs.ts'
+import type { Run } from '../../src/automatic/run-list.ts'
 import { build, nights } from './worker.ts'
 
 const LINE = '0 2 * * *'
@@ -20,7 +20,8 @@ beforeEach(() => {
   build.config.timezone = undefined
 })
 
-const due = async () => (await runs.list()).lines.map((line) => new Date(line.due).toISOString().slice(0, 16))
+const due = async () => (await runs.lines()).map((line) => new Date(line.due).toISOString().slice(0, 16))
+const kept = () => runs.last(['schedule', 'webhook'], 1000)
 const alarm = () => runInDurableObject(runs, (_, { storage }) => storage.getAlarm())
 /** Leaves the run `more` as a server that stopped in its middle does. */
 const leave = (more: Partial<Run>) => runs.keep({ id: 'left', word: 'schedule', state: 'running', started: TWO, cron: LINE, due: TWO, tries: 1, ...more })
@@ -68,7 +69,7 @@ describe('a run', () => {
     }
     await runs.arm('nights', NOON)
     await runs.ring(TWO)
-    expect((await runs.list()).runs).toMatchObject([{ state: 'failed', error: 'The shop is closed.', cron: LINE }])
+    expect(await kept()).toMatchObject([{ state: 'failed', error: 'The shop is closed.', cron: LINE }])
     expect(await due()).toEqual(['2030-01-12T02:00'])
   })
 
@@ -77,17 +78,17 @@ describe('a run', () => {
     await leave({})
     await runs.ring(TWO + 1)
     expect(nights.heard).toMatchObject([{ id: 'left' }])
-    expect((await runs.list()).runs).toMatchObject([{ id: 'left', state: 'done', tries: 2 }])
+    expect(await kept()).toMatchObject([{ id: 'left', state: 'done', tries: 2 }])
     await leave({ tries: 3 })
     await runs.ring(TWO + 2)
     expect(nights.heard).toHaveLength(1)
-    expect((await runs.list()).runs).toMatchObject([{ state: 'failed', error: 'The server stopped each time while this ran.' }])
+    expect(await kept()).toMatchObject([{ state: 'failed', error: 'The server stopped each time while this ran.' }])
   })
 
   it('of a spot with no such function says so', async () => {
     await runs.arm('nothing', NOON)
     await runs.ring(TWO)
-    expect((await runs.list()).runs).toMatchObject([{ state: 'failed', error: 'nothing has no function schedule.' }])
+    expect(await kept()).toMatchObject([{ state: 'failed', error: 'nothing has no function schedule.' }])
   })
 
   it('starts when a member presses Run Now, one at a time, and keeps who did', async () => {
@@ -95,15 +96,18 @@ describe('a run', () => {
     const first = await runs.runNow('nights', LINE, 'maria', 50)
     expect(first).toMatchObject({ state: 'running', by: 'maria' })
     expect((await runs.runNow('nights', LINE, 'maria', 50))?.id).toBe(first?.id)
-    await expect.poll(async () => (await runs.list()).runs.map(({ state }) => state)).toEqual(['done'])
+    await expect.poll(async () => (await kept()).map(({ state }) => state)).toEqual(['done'])
     expect(nights.heard).toHaveLength(1)
     expect(await runs.runNow('nights', '1 1 * * *', 'maria', 50)).toBeUndefined()
   })
 
-  it('is one of the last hundred of its word', async () => {
-    for (let index = 0; index < 105; index++) await runs.keep({ id: `hook-${index}`, word: 'webhook', state: 'done', started: index, tries: 1 })
+  it('is one of the last hundred of its word that ended as it did', async () => {
+    const hook = (id: string, started: number, state: Run['state']) => runs.keep({ id, word: 'webhook', state, started, tries: 1 })
+    await hook('broken', 0, 'failed')
+    for (let index = 1; index <= 105; index++) await hook(`junk-${index}`, index, 'refused')
     await leave({ state: 'done' })
-    const kept = (await runs.list()).runs
-    expect([kept.length, kept[0].id, kept.at(-1)?.id]).toEqual([101, 'left', 'hook-5'])
+    const ids = (await kept()).map(({ id }) => id)
+    expect([ids.length, ids[0], ids.at(-2), ids.at(-1)]).toEqual([102, 'left', 'junk-6', 'broken'])
+    expect((await runs.last(['webhook'], 2)).map(({ id }) => id)).toEqual(['junk-105', 'junk-104', 'broken'])
   })
 })

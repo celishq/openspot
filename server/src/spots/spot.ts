@@ -1,4 +1,4 @@
-import { AUTOMATIC, SCHEDULE, WEBHOOK } from '../automatic/words.ts'
+import { AUTOMATIC } from '../automatic/words.ts'
 import type { Size } from '../frame/html/card.ts'
 import type { Field } from '../frame/lines.ts'
 import type { JobSteps } from '../jobs/job.ts'
@@ -28,8 +28,8 @@ export type SpotFacts = {
   sizes?: Size[]
   /** The lines of cron at which it runs by itself. */
   schedule?: string[]
-  /** Whether a service may call its address. */
-  hasWebhook?: boolean
+  /** The words that it hears by itself. */
+  automatic?: string[]
   /** Whether a search asks it. */
   isSearched?: boolean
 }
@@ -61,7 +61,7 @@ export class Spot {
 
   /** The words that it hears by itself. */
   get automatic(): string[] {
-    return [...(this.facts.schedule ? [SCHEDULE] : []), ...(this.facts.hasWebhook ? [WEBHOOK] : [])]
+    return this.facts.automatic ?? []
   }
 
   /** Runs its job `name` with `input`, each part through `steps`. */
