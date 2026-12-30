@@ -13,11 +13,15 @@ public struct ItemList: Equatable, Sendable {
     private var bottomCount = 0
     public private(set) var hasFiles = false
     public private(set) var sectionStarts: [String: String] = [:]
+    private var sectionEnds: Set<String> = []
     public private(set) var selected = 0
     public private(set) var perLine = 1
     private var hasHotkeys = false
     public private(set) var opensPeek = false
     public private(set) var reorderAction: String?
+    public private(set) var columns: ListColumns?
+    public private(set) var askedSort: ListSort?
+    public private(set) var isSorting = false
     private var numbers: [String: Int] = [:]
     public static let hotkeyCount = 9
     public private(set) var isWhole = false
@@ -26,7 +30,10 @@ public struct ItemList: Equatable, Sendable {
     public private(set) var loadingWords: String?
     public private(set) var hasFailed = false
     private(set) var all: [SpotItem] {
-        didSet { takingItems = all.compactMap(TakingItem.init) }
+        didSet {
+            takingItems = all.compactMap(TakingItem.init)
+            widenColumns()
+        }
     }
     private(set) var takingItems: [TakingItem] = []
     private(set) var searchIndex = SearchIndex()
@@ -251,7 +258,9 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public mutating func stopWaiting(for text: String) {
-        if text == query, isWaiting { typed = typed.waiting(.failed) }
+        guard text == query else { return }
+        if isWaiting { typed = typed.waiting(.failed) }
+        dropSort()
     }
 
     public mutating func beginLoading(saying words: String? = nil) {
@@ -269,6 +278,7 @@ public struct ItemList: Equatable, Sendable {
         isLoading = false
         loadingWords = nil
         hasFailed = true
+        dropSort()
     }
 
     public struct Rows: Sendable {
@@ -299,6 +309,7 @@ public struct ItemList: Equatable, Sendable {
 
     public mutating func replace(_ rows: Rows) {
         guard rows.base == all, rows.search == search else { return replace(ready(rows.items, search: search)) }
+        defer { landSort() }
         let run = selectedItem?.run
         let wasFirst = selected <= firstSelectable
         isWhole = false
@@ -387,7 +398,7 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public var scrollingRows: RowGroup {
-        RowGroup(.scrolling, items: scrolling, sections: sectionStarts)
+        RowGroup(.scrolling, items: scrolling, sections: sectionStarts, sectionEnds: sectionEnds)
     }
 
     private var scrolling: ArraySlice<SpotItem> {
@@ -414,6 +425,42 @@ public struct ItemList: Equatable, Sendable {
         take(keepsRecent: shape.keepsRecent)
         if opensPeek != shape.opensPeek { opensPeek = shape.opensPeek }
         if reorderAction != shape.reorderAction { reorderAction = shape.reorderAction }
+        take(columns: shape.columns)
+    }
+
+    mutating func take(columns next: ListColumns?) {
+        guard next?.all != columns?.all || next?.sort != columns?.sort else { return }
+        let old = columns
+        columns = next
+        if let old, next?.all == old.all { columns?.widen(like: old) }
+        widenColumns()
+    }
+
+    private mutating func widenColumns() {
+        guard let columns, let measure = TextWidth.measure else { return }
+        var wider = columns
+        wider.widen(for: all) { measure($0, nil) }
+        if wider != columns { self.columns = wider }
+    }
+
+    mutating func sort(by key: String) -> Bool {
+        guard let columns, columns.sort != nil, columns.all.contains(where: { $0.key == key }) else { return false }
+        askedSort = columns.sorted(by: key)
+        isSorting = true
+        return true
+    }
+
+    private mutating func dropSort() {
+        guard isSorting else { return }
+        isSorting = false
+        askedSort = columns?.sort.flatMap { $0.key.isEmpty ? nil : $0 }
+    }
+
+    private mutating func landSort() {
+        guard isSorting else { return }
+        isSorting = false
+        selected = firstSelectable
+        landedSearches += 1
     }
 
     private mutating func take(keepsRecent: Bool) {
@@ -618,6 +665,7 @@ public struct ItemList: Equatable, Sendable {
         topCount = rows.items.isEmpty ? 0 : pinnedAbove.count
         bottomCount = rows.items.isEmpty ? 0 : pinnedBelow.count
         sectionStarts = query.isEmpty ? Self.sectionStarts(of: scrolling) : [:]
+        sectionEnds = sectionStarts.isEmpty ? [] : Set(zip(scrolling, scrolling.dropFirst()).filter { $0.section != $1.section }.map { $0.0.run })
         hasFiles = rows.hasFiles
     }
 }

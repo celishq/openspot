@@ -42,6 +42,12 @@ struct FloatHost: NodeHost, ItemsHost, @MainActor Equatable {
         model.moreRows(in: run.spot.id)
     }
 
+    var showsTables: Bool { true }
+
+    func sort(by key: String) {
+        model.sortRows(of: run.spot.id, by: key)
+    }
+
     func scrolled(toTop: Bool, toEnd: Bool) {
         model.scrolledRows(in: run.spot.id, toTop: toTop, toEnd: toEnd)
     }

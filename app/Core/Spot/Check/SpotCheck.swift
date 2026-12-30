@@ -231,7 +231,7 @@ public struct SpotCheck: Sendable {
 
     static func brokenBlocks(in text: String, kinds: [BlockKind] = BlockKind.all) -> [String] {
         let fix = "as a value with a new line prints. Print each value from data with openspot_kv, openspot_item or esc"
-        let lists: Set<String> = ["value", "hides", "color", "keywords", TextBlock.addKey, BlockAct.key]
+        let lists: Set<String> = ["value", "hides", "color", "keywords", TextBlock.addKey, BlockAct.key, ListColumns.numbersKey]
         var faults: [String] = []
         let blocks = text.components(separatedBy: "\n").split { $0.isEmpty || $0 == SheetFrames.mark }
         let views = Set(kinds.filter { $0.source != nil }.map(\.word))

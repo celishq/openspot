@@ -354,6 +354,10 @@ extension SpotsModel {
         }
     }
 
+    public func sortRows(of id: String, by key: String) {
+        asOnePress { runsByID[id]?.sort(by: key) }
+    }
+
     public func moreRows(in id: String) {
         runsByID[id]?.more()
     }

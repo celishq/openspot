@@ -13,7 +13,7 @@ struct SpotSheetBody: View {
             if let search, panel.top.hasField { SpotSheetSearchRow(word: host.list.prompt ?? SearchPrompt.word(for: search)) }
             SheetPartsView(panel: panel, host: host, size: size)
         } else {
-            SpotItemsView(host: host, room: room)
+            SpotItemsView(host: host, room: room, width: size?.width)
         }
     }
 }

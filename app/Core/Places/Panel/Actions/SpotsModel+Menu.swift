@@ -165,6 +165,16 @@ extension SpotsModel {
     }
 
     func extras(on target: Target) -> [CommandAction] {
+        ownExtras(on: target) + sorts(on: target)
+    }
+
+    private func sorts(on target: Target) -> [CommandAction] {
+        guard target.chip == nil, let run = runsByID[target.entry.id], target.home == .float ? run.isFloating : openSheetID(over: target) == target.entry.id,
+              let columns = run.list.columns, columns.sort != nil else { return [] }
+        return CommandAction.sorts(columns)
+    }
+
+    private func ownExtras(on target: Target) -> [CommandAction] {
         let aliases: [CommandAction] = runs.sheet(for: .alias) == nil || aliasRow(of: target) == nil ? [] : [.alias]
         if openSheetID(over: target) != nil, let item = target.item {
             let settings: [CommandAction] = hasSettings(target.entry) ? [.settings] : []

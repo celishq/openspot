@@ -37,6 +37,7 @@ extension BlockKind {
         for field in block.fields.dropFirst() where !known.contains(field.key) && !unknown.contains(field.key) {
             if isSelectable || kind.presses, field.key.hasPrefix(TextBlock.dataPrefix) { continue }
             if takesRecording, field.key == recordingKey { continue }
+            if kind == .items, field.key.hasPrefix(ListColumns.prefix) { continue }
             unknown.append(field.key)
         }
         return unknown

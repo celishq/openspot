@@ -160,6 +160,8 @@ extension SpotsModel {
             }
         } else if action.kind == .playback {
             peekPane.isPaused.toggle()
+        } else if case .sort(let key) = action.kind {
+            sortRows(of: target.entry.id, by: key)
         } else if target.home == .float {
             if target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] {
                 Task { [weak self] in

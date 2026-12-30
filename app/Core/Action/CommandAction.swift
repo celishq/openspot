@@ -13,6 +13,7 @@ public struct CommandAction: Equatable, Sendable {
         case act(BlockAct, name: String)
         case group(String)
         case playback
+        case sort(String)
         case open
         case hide
         case alias
@@ -43,6 +44,16 @@ public struct CommandAction: Equatable, Sendable {
     static func act(_ act: BlockAct, name: String, title: String) -> CommandAction {
         CommandAction(kind: .act(act, name: name), title: title, scope: .item, after: AfterPress(close: nil, act: act))
     }
+
+    static func sorts(_ columns: ListColumns) -> [CommandAction] {
+        let sorts = columns.all.map { column in
+            let mark = columns.sort?.key == column.key ? columns.sort?.isDown == true ? " ↓" : " ↑" : ""
+            return CommandAction(kind: .sort(column.key), title: column.title + mark, scope: .spot, after: .stay)
+        }
+        return [group(sortGroup, title: "Sort By")] + sorts
+    }
+
+    private static let sortGroup = "sort"
 
     static func group(_ name: String, title: String) -> CommandAction {
         CommandAction(kind: .group(name), title: title, scope: .item, after: .stay)
@@ -160,6 +171,7 @@ public struct CommandAction: Equatable, Sendable {
         case .peek: "openspot.peek"
         case .act(_, let name), .group(let name): "openspot.act." + name
         case .playback: "openspot.playback"
+        case .sort(let key): "openspot.act.\(Self.sortGroup)." + key
         case .open: "openspot.open"
         case .hide: "openspot.hide"
         case .alias: "openspot.alias"

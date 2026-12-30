@@ -66,7 +66,7 @@ extension SpotRun {
     }
 
     public func more() {
-        guard spot.triggers.pages, !list.isWhole, !list.isWaiting, let last = list.lastRun else { return }
+        guard spot.triggers.pages, !list.isWhole, !list.isWaiting, !list.isSorting, let last = list.lastRun else { return }
         guard !link.isAsking, running(Self.moreKey) == nil else {
             moreAgain = true
             return
@@ -80,6 +80,13 @@ extension SpotRun {
             event: .event(EventName.sheetMore, value: nil),
             purpose: .ask(.more(after: last, query: query))
         ))
+    }
+
+    public func sort(by key: String) {
+        guard list.sort(by: key) else { return }
+        if let older = running(Self.moreKey) { stop(older) }
+        moreAgain = false
+        if list.search == .script, !list.query.isEmpty { ask() } else { show(need: .change, event: .sheet) }
     }
 
     func ask() {
