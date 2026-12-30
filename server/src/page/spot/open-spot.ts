@@ -70,8 +70,8 @@ export class OpenSpot {
   }
 
   get state(): OpenState {
-    const { id, title, icon, sheets: { flow, searches } } = this
-    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches }
+    const { id, title, icon, sheets: { flow, searches, hearsText, end } } = this
+    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches, isFound: hearsText, end }
   }
 
   /** Whether the shown sheet came out of another. */

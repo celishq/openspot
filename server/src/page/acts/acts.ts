@@ -42,6 +42,7 @@ export class Acts implements Keys {
     'open-chosen': () => this.openChosen(),
 
     press: (name, from) => (foundBy(from) === undefined ? this.page.spot?.pressed(name) : this.openFound(foundBy(from) ?? '', name)),
+    more: () => void this.page.spot?.sheets.more(true),
     turn: (by) => this.page.isOnSheet && this.page.spot?.sheets.turn(Number(by)),
     select: (at) => this.page.isOnSheet && this.stops.select(Number(at)),
     confirm: () => this.confirm(),
@@ -69,6 +70,7 @@ export class Acts implements Keys {
     this.hand.listen()
     new ActionsPress(root, (target, at) => this.menu.showAt(target, at)).listen()
     new Keyboard(modifier, this).listen()
+    root.addEventListener('scroll', () => this.page.reach(), { capture: true, passive: true })
     root.addEventListener('click', ({ target }) => target instanceof Element && this.pressed(target))
     root.addEventListener('focusin', ({ target }) => (target as HTMLElement).closest('.w-sheet') && this.page.spot?.chose(nameOf(target as HTMLElement)))
     root.addEventListener('submit', (event) => {

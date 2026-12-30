@@ -8,9 +8,9 @@ import { list } from './list.ts'
 import { type Controls, part, type Place, root } from './part.ts'
 import { CARD_RADIUS, PADDING } from './sizes.ts'
 
-/** `frame` drawn as a sheet of a web page, its list less the items that `query` doesn't find. */
-export function sheet({ laid: tree }: Frame, query = ''): string {
-  const rows = (of: Tree, columns?: number) => list(of.rows, { query: query.trim(), columns })
+/** `frame` drawn as a sheet of a web page, its list less the items that `query` doesn't find, unless its spot found them (`isFound`). */
+export function sheet({ laid: tree }: Frame, query = '', isFound = false): string {
+  const rows = (of: Tree, columns?: number) => list(of.rows, { query: query.trim(), isFound, columns })
   const live: Controls = { button: liveButton, field: ({ block }) => liveField(block), rows: (of, look) => rows(of, look.arrangement === 'grid' ? look.columns ?? 1 : undefined) }
   const place: Place = { active: new Set(['sheet']), radius: CARD_RADIUS, live }
   if (tree.written) return root(tree, place, { top: { steps: PADDING / 4 }, right: { steps: PADDING / 4 }, bottom: { steps: PADDING / 4 }, left: { steps: PADDING / 4 } })

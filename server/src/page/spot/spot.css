@@ -27,6 +27,7 @@
 .w-head h1 { font: inherit; }
 .w-tool { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--f-tile); flex: none; }
 .w-body { min-height: 0; overflow: hidden auto; margin: -4px; padding: 4px; }
+.w-more { padding: 10px 13px 6px; text-align: center; color: var(--f-secondary); }
 .w-body > .f-root, .w-body > .w-form { padding: 0 !important; }
 .w-body > .f-root { height: auto !important; }
 .w-busy { color: var(--f-secondary); font-size: 11px; animation: w-show 0.1s 0.3s backwards, w-breathe 0.8s 0.4s ease-in-out infinite alternate; }

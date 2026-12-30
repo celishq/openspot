@@ -6,6 +6,9 @@ import { SEARCH, SpotToml } from '../spots/spot-toml.ts'
 import type { Types } from '../spots/values.ts'
 import { servedToml } from './served-toml.ts'
 
+const MORE = 'openspot.sheet.more'
+const TEXT = 'openspot.sheet.text'
+
 /** The folder of a spot that a server runs, such as `stripe.spot`, and what its `spot.toml` says. */
 export class SpotFolder {
   readonly id: string
@@ -43,6 +46,7 @@ export class SpotFolder {
   facts(given: string[], ids: string[], databases: string[], isOpen: boolean): SpotFacts {
     this.checkUses(isOpen)
     if (this.toml.tables.public !== undefined) this.fail('public is no key. Name the spot in can of [roles.anyone] of server.toml.')
+    if (this.toml.hears.includes(MORE) && !this.toml.hears.includes(TEXT)) this.fail(`it loads more rows, so a search of those already loaded misses the rest. Add "${TEXT}" = true to [on], and answer it with the rows that it finds.`)
     const { title = this.id, detail, icon, sizes, tables } = this.toml
     return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(sizes === undefined ? {} : { sizes }), ...(this.toml.hears.includes(SEARCH) ? { isSearched: true } : {}), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), databases: this.databases(databases), toml: servedToml(this.text, tables, given) }
   }

@@ -1,5 +1,6 @@
-import { type Block, blocks, grouped, id, PART_WORDS, patched, word } from './blocks.ts'
+import { type Block, blocks, grouped, id, PART_WORDS, patched, values, word } from './blocks.ts'
 import { counted, countsDown } from './countdown.ts'
+import { linesOf } from './lines.ts'
 import { type Menu, menuOf } from './menu.ts'
 import { type Tree, treeOf } from './tree.ts'
 
@@ -53,12 +54,20 @@ export class Frame {
     return this.tree.rows.find(({ block }) => id(block) === name)?.block ?? this.tree.nodes.get(name)?.block
   }
 
+  /** It with the rows of the frame `text` after its own, in its list. */
+  followed(text: string): Frame {
+    const list = this.read.find((block) => word(block) === 'items')
+    const next = blocks(text).filter((block) => word(block) !== 'frame')
+    const joined = next.map(({ fields }) => (list && fields[0].key === 'item' && !fields.some(({ key }) => key === 'parent') ? [...fields, { key: 'parent', value: id(list) }] : fields))
+    return joined.length ? new Frame(`${this.text.trimEnd()}\n\n${joined.map(linesOf).join('\n')}`) : this
+  }
+
   /** The frame as it stands at `now`, in milliseconds, with the time left in each part that counts down. */
   at(now: number): Frame {
     return this.countsDown ? new Frame(counted(this.text, now)) : this
   }
 
-  private holds(key: string, value: string): boolean {
-    return this.read.some(({ fields }) => fields.some((field) => field.key === key && field.value === value))
+  private holds(key: string, held: string): boolean {
+    return this.read.some((block) => values(block, key).includes(held))
   }
 }

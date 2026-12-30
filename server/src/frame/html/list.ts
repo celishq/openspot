@@ -5,9 +5,10 @@ import { escaped } from './escaped.ts'
 import { reading, trend } from './number.ts'
 import { header, icon, toneColour } from './words.ts'
 
-/** A list that a person uses: what they search it for, and its columns when it's a grid. */
+/** A list that a person uses: what they search it for, whether its spot found the rows for that, and its columns when it's a grid. */
 export interface LiveList {
   query: string
+  isFound?: boolean
   columns?: number
 }
 
@@ -38,10 +39,10 @@ function finds({ block }: Row, query: string): boolean {
   return query.toLowerCase().split(/\s+/).every((word) => text.includes(word))
 }
 
-/** The rows of a list under the titles of their groups, those pinned to the bottom under a rule. A live list shows only those that its query finds, but always the pinned ones. */
+/** The rows of a list under the titles of their groups, those pinned to the bottom under a rule. A live list shows only those that its query finds, but always the pinned ones, and all of them when its spot found them. */
 export function list(rows: Row[], live?: LiveList): string {
   const pinned = (pin: string) => rows.filter(({ block }) => value(block, 'pin') === pin)
-  const middle = rows.filter((one) => !value(one.block, 'pin') && (!live || finds(one, live.query)))
+  const middle = rows.filter((one) => !value(one.block, 'pin') && (!live || live.isFound || finds(one, live.query)))
   const [top, bottom] = [pinned('top'), pinned('bottom')]
   let section: string | undefined
   const drawn = [...top, ...middle, ...bottom].map((one) => {
