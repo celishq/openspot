@@ -34,9 +34,9 @@ export class Columns {
     return this.all.find(({ isNumber }) => isNumber)
   }
 
-  /** How a list is sorted once a person asks for the column `key`: from its largest number or its first word, and then the other way. */
-  sorted(key: string): Sort {
+  /** How a list is sorted once a person asks for the column `key`: from its largest number or its first word, or the other way when they last `asked` for it. */
+  sorted(key: string, asked = this.sort): Sort {
     const isNumber = this.all.some((column) => column.key === key && column.isNumber)
-    return Sort.by(key, this.sort?.key === key ? !this.sort.isDown : isNumber)
+    return Sort.by(key, asked?.key === key ? !asked.isDown : isNumber)
   }
 }

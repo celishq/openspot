@@ -2,7 +2,6 @@ import type { Answer } from '../../frame/answer.ts'
 import { type Block, labelOf, value, values } from '../../frame/blocks.ts'
 import { commandOf } from '../../frame/command.ts'
 import { Frame } from '../../frame/frame.ts'
-import type { Table } from '../../frame/html/table.ts'
 import type { MenuLine } from '../acts/menu.ts'
 import type { Motion } from '../motion/motion.ts'
 import { messageOf } from '../message.ts'
@@ -72,16 +71,8 @@ export class OpenSpot {
   }
 
   get state(): OpenState {
-    const { id, title, icon, table, sheets: { flow, searches, findsRows } } = this
-    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches, findsRows, table }
-  }
-
-  /** The columns that fit in the shown sheet, with the one that the spot is asked to sort by now. */
-  private get table(): Table | undefined {
-    const { shown } = this.sheets.flow
-    const { columns, laid } = this.frame
-    const table = shown && columns && shown.widths.table(columns, laid.rows, tableWidth(innerWidth))
-    return table && { ...table, asked: shown?.list?.isOutdated ? shown.sort?.key : undefined }
+    const { id, title, icon, sheets: { flow, searches, findsRows } } = this
+    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches, findsRows, table: flow.shown?.table(tableWidth(innerWidth)) }
   }
 
   /** Whether the shown sheet came out of another. */

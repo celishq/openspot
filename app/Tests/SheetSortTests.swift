@@ -33,7 +33,7 @@ final class SheetSortTests: PanelCase {
     func testASortAsksTheSpotAndGoesOnThroughASearchAndMoreRows() async throws {
         try run.list.moveLine(by: 1)
         model.sortRows(of: "orders", by: "total")
-        XCTAssertTrue(try run.list.isSorting)
+        XCTAssertTrue(try run.list.sorting.isWaiting)
         try await wait("the sorted rows") { self.names == ["B", "A"] }
         XCTAssertEqual(try run.list.selected, 0)
 
@@ -48,6 +48,14 @@ final class SheetSortTests: PanelCase {
         XCTAssertEqual(try run.list.columns?.sort?.text, "total")
     }
 
+    func testASecondPressBeforeTheAnswerTurnsTheSortRound() async throws {
+        model.sortRows(of: "orders", by: "total")
+        model.sortRows(of: "orders", by: "total")
+        XCTAssertEqual(try run.list.sorting.asked?.text, "total")
+        try await wait("the last sort asked for") { try self.run.list.columns?.sort?.text == "total" }
+        XCTAssertEqual(names, ["A", "B"])
+    }
+
     func testASortThatFailsKeepsTheOrderBeforeItAndStillLoadsMore() async throws {
         model.sortRows(of: "orders", by: "total")
         try await wait("the sorted rows") { self.names == ["B", "A"] }
@@ -56,8 +64,8 @@ final class SheetSortTests: PanelCase {
             try await wait("the rows of \(words)") { self.names == rows }
 
             model.sortRows(of: "orders", by: "name")
-            try await wait("the failure") { try !self.run.list.isSorting }
-            XCTAssertEqual(try run.list.askedSort?.text, "-total")
+            try await wait("the failure") { try !self.run.list.sorting.isWaiting }
+            XCTAssertEqual(try run.list.sorting.asked?.text, "-total")
 
             try run.more()
             try await wait("more in the old order") { self.names?.last == "more -total" }

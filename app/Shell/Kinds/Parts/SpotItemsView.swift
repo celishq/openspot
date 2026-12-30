@@ -6,7 +6,7 @@ struct SpotItemsView: View {
     private let host: any ItemsHost
     private let list: ItemList
     private let room: CGFloat
-    private let table: ListTable?
+    private let look: ListLook
     @State private var drag = SpotListDrag()
 
     init(host: any ItemsHost, room: CGFloat = SpotTokens.listRoom, width: CGFloat? = nil) {
@@ -14,25 +14,13 @@ struct SpotItemsView: View {
         self.room = room
         let list = host.list
         self.list = list
-        table = host.showsTables && list.perLine == 1 ? width.flatMap { list.columns?.table(in: $0) } : nil
+        look = host.showsTables ? width.map(list.look) ?? .plain : .plain
     }
 
     private static var bottomFade: CGFloat { 2 * SpotTokens.padding }
 
-    private func shape(of item: SpotItem, in group: RowGroup) -> SpotRoundShape {
-        let full = surface.inner()
-        guard table != nil else { return SpotRoundShape(full) }
-        let tight = SurfaceEdge(radius: SpotTokens.tableCorner)
-        let ends = group.ends(of: item.run)
-        return SpotRoundShape(top: ends.isFirst ? full : tight, bottom: ends.isLast ? full : tight)
-    }
-
-    private var spacing: RowSpacing {
-        table == nil ? .list : .table
-    }
-
     private var isMovable: Bool {
-        table == nil && list.isMovable
+        look.takesDrags && list.isMovable
     }
 
     private var selected: () -> Int {
@@ -54,25 +42,23 @@ struct SpotItemsView: View {
                 .modifier(SpotSecondaryText())
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .transition(.identity)
-        } else if let table {
+        } else if let table = look.table {
             VStack(spacing: SpotTokens.partGap) {
-                ListTitles(table: table, columns: list.columns, asked: list.askedSort) { [host] in host.sort(by: $0) }
-                pinnedRows
+                ListTitles(table: table, sort: list.columns?.sort, asked: list.sorting.pending) { [host] in host.sort(by: $0) }
+                pinnedRows(around: pinnedScroll.modifier(ItemsFade(bottom: Self.bottomFade)))
             }
         } else if isGrid || (list.topRows.isEmpty && list.bottomRows.isEmpty) {
             scroll
         } else {
-            pinnedRows
+            pinnedRows(around: pinnedScroll)
         }
     }
 
-    private var pinnedRows: some View {
+    private func pinnedRows(around scroll: some View) -> some View {
         VStack(spacing: SpotTokens.listRowGap) {
             pinned(list.topRows)
-            if !list.scrollingRows.isEmpty, table != nil {
-                pinnedScroll.modifier(ItemsFade(bottom: Self.bottomFade))
-            } else if !list.scrollingRows.isEmpty {
-                pinnedScroll
+            if !list.scrollingRows.isEmpty {
+                scroll
             } else {
                 Spacer(minLength: 0)
             }
@@ -108,7 +94,7 @@ struct SpotItemsView: View {
     }
 
     private var arrowScroll: SpotArrowScroll {
-        SpotArrowScroll(nudge: { [list] in list.nudge }, searches: 0, row: spacing.step, onEdges: { [host] in host.scrolled(toTop: $0, toEnd: $1) }, scroll: drag.scroll)
+        SpotArrowScroll(nudge: { [list] in list.nudge }, searches: 0, row: look.step, onEdges: { [host] in host.scrolled(toTop: $0, toEnd: $1) }, scroll: drag.scroll)
     }
 
     private var bottomInset: CGFloat {
@@ -148,14 +134,14 @@ struct SpotItemsView: View {
     private func group(_ group: RowGroup) -> some View {
         Group {
             if group.place == .scrolling {
-                LazyVStack(spacing: spacing.gap) { rows(of: group) }
+                LazyVStack(spacing: look.gap) { rows(of: group) }
             } else {
-                VStack(spacing: spacing.gap) { rows(of: group) }
+                VStack(spacing: look.gap) { rows(of: group) }
             }
         }
-        .modifier(SpotPointerMove(over: { [host, drag, spacing] place, moved in
+        .modifier(SpotPointerMove(over: { [host, drag, look] place, moved in
             guard drag.row.held == nil else { return }
-            host.point(at: place.flatMap { group.item(at: $0.y, spacing: spacing) }, moved: moved)
+            host.point(at: place.flatMap { group.item(at: $0.y, in: look) }, moved: moved)
         }))
         .overlay(alignment: .top) {
             if group.place == .scrolling {
@@ -176,7 +162,7 @@ struct SpotItemsView: View {
     private func rows(of group: RowGroup) -> some View {
         let nearEnd = group.place == .scrolling ? group.items.dropLast(SpotTokens.firstScreen(perLine: 1)).last?.run ?? group.items.first?.run : nil
         return ForEach(group.items, id: \.run) { item in
-            VStack(spacing: spacing.gap) {
+            VStack(spacing: look.gap) {
                 if let section = group.sections[item.run] {
                     Text(section)
                         .font(SpotType.detail.weight(.semibold))
@@ -215,17 +201,22 @@ struct SpotItemsView: View {
     }
 
     private func rowLabel(_ item: SpotItem, in group: RowGroup) -> some View {
-        let row = shape(of: item, in: group)
+        let edges = look.edges(of: item, in: group, full: surface.inner())
+        let row = SpotRoundShape(top: edges.top, bottom: edges.bottom)
         return Group {
-            if let table, table.holds(item) { ListCells(table: table, item: item) } else { words(of: item) }
+            if let table = look.table, table.holds(item) { ListCells(table: table, item: item, failure: failureMark(of: item)) } else { words(of: item) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, SpotTokens.padding)
-        .frame(height: spacing.row)
+        .frame(height: look.row)
         .background(SpotTheme.ink.opacity(item.isSelectable ? SpotTheme.fill : 0), in: row)
         .modifier(SpotLiveSelectionRing(isSelected: { [selectedRun, run = item.run] in selectedRun() == run }, shape: row, marksMenu: true))
         .contentShape(row)
         .modifier(SpotShake(count: { [host, run = item.run] in host.refusals(of: run) }))
+    }
+
+    private func failureMark(of item: SpotItem) -> ItemFailureMark {
+        ItemFailureMark(failure: { [host, run = item.run] in host.failure(of: run) }, tips: host.tips, id: item.run)
     }
 
     private func words(of item: SpotItem) -> some View {
@@ -242,7 +233,7 @@ struct SpotItemsView: View {
             if let shortcut = item.shortcut {
                 LiveKeyLabel(text: shortcut, recording: recording?.run == item.run ? recording : nil)
             }
-            ItemFailureMark(failure: { [host, run = item.run] in host.failure(of: run) }, tips: host.tips, id: item.run)
+            failureMark(of: item)
             if isMovable, !item.isPinned, !item.isNewRow, item.file == nil {
                 SpotRowHandle(drag: drag.row, run: item.run, isSelected: { [selectedRun, run = item.run] in selectedRun() == run })
             }
@@ -315,22 +306,6 @@ private struct LiveKeyLabel: View {
             SpotKeyLabel(text: text, isRecording: true, recordingWords: recording.words, held: recording.keys.held)
         } else {
             SpotKeyLabel(text: text, isRecording: false)
-        }
-    }
-}
-
-private struct ItemFailureMark: View {
-    let failure: () -> String?
-    let tips: SpotsModel?
-    let id: String
-
-    var body: some View {
-        if let text = failure() {
-            let mark = Image(systemName: "exclamationmark.triangle.fill")
-                .font(SpotType.body)
-                .foregroundStyle(SpotTheme.ink)
-                .accessibilityLabel("Last run failed")
-            if let tips { mark.modifier(SpotFailureTip(model: tips, id: id, text: text)) } else { mark.help(text) }
         }
     }
 }

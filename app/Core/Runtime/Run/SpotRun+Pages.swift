@@ -109,7 +109,7 @@ extension SpotRun {
 
     var pageInputs: [TextBlock.Field] {
         guard showsSheet, heldPage == nil else { return [] }
-        return (panel?.inputs ?? []) + (list.askedSort.map { [.init(key: ListSort.input, value: $0.text)] } ?? [])
+        return (panel?.inputs ?? []) + (list.sorting.asked.map { [.init(key: ListSort.input, value: $0.text)] } ?? [])
     }
 
     func dropLink() {

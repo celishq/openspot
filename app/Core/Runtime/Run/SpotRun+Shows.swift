@@ -66,7 +66,7 @@ extension SpotRun {
     }
 
     public func more() {
-        guard spot.triggers.pages, !list.isWhole, !list.isWaiting, !list.isSorting, let last = list.lastRun else { return }
+        guard spot.triggers.pages, !list.isWhole, !list.isWaiting, !list.sorting.isWaiting, let last = list.lastRun else { return }
         guard !link.isAsking, running(Self.moreKey) == nil else {
             moreAgain = true
             return

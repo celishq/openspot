@@ -117,19 +117,34 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
     expect(asked.at(-1)).toBe('text alice customer')
   })
 
-  it('keeps the rows until the spot has sorted them, and says why it could not', async () => {
+  it('keeps its rows and their order when a sort fails, and says why', async () => {
     await open(1000)
+    await title('Customer').click()
+    await title('Customer, ascending').waitFor()
     let release = () => {}
     hold = new Promise((resolve) => { release = resolve })
     await title('Total').click()
     await page.locator('.w-asked').waitFor()
-    expect(await row(0).textContent()).toContain('#1200')
+    expect(await row(0).textContent()).toContain('Alice Moore')
     fails = true
     release()
     await page.getByText('The database is away.').waitFor()
+    await title('Customer, ascending').waitFor()
+    expect([await row(0).textContent(), await page.locator('.w-asked').count()]).toEqual([expect.stringContaining('Alice Moore'), 0])
     fails = false
-    await page.getByRole('button', { name: 'Try again' }).click()
-    await title('Total, descending').waitFor()
+    await page.locator('.w-sheet').getByRole('searchbox').fill('omar')
+    await expect.poll(() => asked.at(-1)).toBe('text omar customer')
+  })
+
+  it('turns a sort round at a second press, also before the spot has answered', async () => {
+    await open(1000)
+    let release = () => {}
+    hold = new Promise((resolve) => { release = resolve })
+    await title('Total').click()
+    await title('Total').click()
+    release()
+    await title('Total, ascending').waitFor()
+    expect(asked.slice(-2)).toEqual(['show -total', 'show total'])
   })
 
   it('sorts from the menu, also where it has no titles', async () => {

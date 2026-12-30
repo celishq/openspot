@@ -20,8 +20,8 @@ public struct ItemList: Equatable, Sendable {
     public private(set) var opensPeek = false
     public private(set) var reorderAction: String?
     public private(set) var columns: ListColumns?
-    public private(set) var askedSort: ListSort?
-    public private(set) var isSorting = false
+    private var widths = ColumnWidths()
+    public private(set) var sorting = ListSorting()
     private var numbers: [String: Int] = [:]
     public static let hotkeyCount = 9
     public private(set) var isWhole = false
@@ -30,10 +30,7 @@ public struct ItemList: Equatable, Sendable {
     public private(set) var loadingWords: String?
     public private(set) var hasFailed = false
     private(set) var all: [SpotItem] {
-        didSet {
-            takingItems = all.compactMap(TakingItem.init)
-            widenColumns()
-        }
+        didSet { takingItems = all.compactMap(TakingItem.init) }
     }
     private(set) var takingItems: [TakingItem] = []
     private(set) var searchIndex = SearchIndex()
@@ -260,7 +257,7 @@ public struct ItemList: Equatable, Sendable {
     public mutating func stopWaiting(for text: String) {
         guard text == query else { return }
         if isWaiting { typed = typed.waiting(.failed) }
-        dropSort()
+        sorting.fail(backTo: columns?.sort)
     }
 
     public mutating func beginLoading(saying words: String? = nil) {
@@ -278,19 +275,20 @@ public struct ItemList: Equatable, Sendable {
         isLoading = false
         loadingWords = nil
         hasFailed = true
-        dropSort()
+        sorting.fail(backTo: columns?.sort)
     }
 
     public struct Rows: Sendable {
         fileprivate let items: [SpotItem]
         fileprivate let base: [SpotItem]
         fileprivate let search: SearchMode
+        fileprivate var new: ArraySlice<SpotItem>
         let index: SearchIndex?
     }
 
     public func ready(_ items: [SpotItem], search: SearchMode) -> Rows {
-        guard items != all else { return Rows(items: all, base: all, search: search, index: nil) }
-        return Rows(items: items, base: all, search: search, index: Self.index(of: items, search: search))
+        guard items != all else { return Rows(items: all, base: all, search: search, new: [], index: nil) }
+        return Rows(items: items, base: all, search: search, new: items[...], index: Self.index(of: items, search: search))
     }
 
     public mutating func append(_ items: [SpotItem]) {
@@ -300,7 +298,9 @@ public struct ItemList: Equatable, Sendable {
             isWhole = true
             return
         }
-        replace(all + new)
+        var rows = ready(all + new, search: search)
+        rows.new = new[...]
+        replace(rows)
     }
 
     public mutating func replace(_ items: [SpotItem]) {
@@ -318,6 +318,7 @@ public struct ItemList: Equatable, Sendable {
         hasFailed = false
         if let index = rows.index {
             all = rows.items
+            widenColumns(for: rows.new)
             searchIndex = index
             holdsBeforeQuery = search == .script && query.isEmpty
             if holdsBeforeQuery { beforeQuery = BeforeQuery(items: all, index: index) }
@@ -429,36 +430,31 @@ public struct ItemList: Equatable, Sendable {
     }
 
     mutating func take(columns next: ListColumns?) {
-        guard next?.all != columns?.all || next?.sort != columns?.sort else { return }
-        let old = columns
+        guard next != columns else { return }
+        let isSame = next?.all == columns?.all
         columns = next
-        if let old, next?.all == old.all { columns?.widen(like: old) }
-        widenColumns()
+        if !isSame { widths = ColumnWidths() }
+        widenColumns(for: isSame ? [] : all[...])
     }
 
-    private mutating func widenColumns() {
+    private mutating func widenColumns(for items: ArraySlice<SpotItem>) {
         guard let columns, let measure = TextWidth.measure else { return }
-        var wider = columns
-        wider.widen(for: all) { measure($0, nil) }
-        if wider != columns { self.columns = wider }
+        widths.widen(for: columns, items: items) { measure($0, nil).rounded(.up) + SpotTokens.columnSlack }
+    }
+
+    public func look(in width: CGFloat) -> ListLook {
+        guard perLine == 1, let columns else { return .plain }
+        return widths.table(of: columns, in: width).map(ListLook.table) ?? .plain
     }
 
     mutating func sort(by key: String) -> Bool {
         guard let columns, columns.sort != nil, columns.all.contains(where: { $0.key == key }) else { return false }
-        askedSort = columns.sorted(by: key)
-        isSorting = true
+        sorting.ask(columns.sorted(by: key, after: sorting.asked))
         return true
     }
 
-    private mutating func dropSort() {
-        guard isSorting else { return }
-        isSorting = false
-        askedSort = columns?.sort.flatMap { $0.key.isEmpty ? nil : $0 }
-    }
-
     private mutating func landSort() {
-        guard isSorting else { return }
-        isSorting = false
+        guard sorting.land() else { return }
         selected = firstSelectable
         landedSearches += 1
     }

@@ -1,6 +1,7 @@
 public struct ListSort: Equatable, Sendable {
     static let input = "openspot.sort"
     private static let down = "-"
+    static let downArrow = "↓"
 
     public let text: String
 
@@ -14,6 +15,10 @@ public struct ListSort: Equatable, Sendable {
 
     public var isDown: Bool {
         text.hasPrefix(Self.down)
+    }
+
+    public var arrow: String {
+        isDown ? Self.downArrow : "↑"
     }
 
     public var key: String {

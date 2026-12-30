@@ -130,7 +130,7 @@ public struct Frame: Equatable, Sendable {
         opensPeek = list?.flag(BlockKind.opensPeekKey) == true
         recents = list?.flag(BlockKind.recentsKey) != false
         reorderAction = list?.value(BlockKind.reorderKey)
-        listColumns = list.flatMap(ListColumns.init)
+        listColumns = list.flatMap { tree.node($0.fields[0].value)?.parent == nil ? ListColumns(list: $0) : nil }
         newActionID = list?.value(BlockKind.newKey)
         if let repeated, let style = tree.node(repeated)?.style.resolved(for: [.sheet]), style.arrangement == .grid {
             columns = style.columns ?? 1

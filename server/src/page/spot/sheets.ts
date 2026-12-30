@@ -1,10 +1,8 @@
 import type { Answer } from '../../frame/answer.ts'
 import { Frame } from '../../frame/frame.ts'
-import type { Sort } from '../../frame/sort.ts'
 import { MORE_EVENT, type SpotToml, TEXT_EVENT } from '../../spots/spot-toml.ts'
 import type { SheetStep } from '../motion/sheet-step.ts'
 import { Latest } from '../latest.ts'
-import type { Inputs } from '../remote-spots.ts'
 import { messageOf } from '../message.ts'
 import { soon } from '../soon.ts'
 import { actionsSheet, titled } from './actions.ts'
@@ -24,9 +22,6 @@ const SOON = 150
 const TYPING = 150
 
 const EMPTY = new Frame('')
-
-/** The input that says how a person sorted a list. */
-const sortOf = (sort?: Sort): Inputs => (sort ? { 'openspot.sort': sort.text } : {})
 
 /** Why a spot had nothing to show. */
 type Fault = Extract<Answer, { kind: 'error' }>
@@ -74,7 +69,7 @@ export class Sheets {
   /** Whether the spot can have more rows for the shown sheet, and wasn't asked for them yet. */
   get hasMore(): boolean {
     const { shown } = this.flow
-    return this.toml?.loadsMore === true && shown?.list?.goesOn === true && (!shown.query || this.findsRows)
+    return this.toml?.loadsMore === true && shown?.list?.goesOn === true && !shown.sorting.isWaiting && (!shown.query || this.findsRows)
   }
 
   /** Whether the spot itself finds the rows for what a person types. */
@@ -132,15 +127,15 @@ export class Sheets {
   }
 
   /** What the spot answers for the rows that `sheet` starts with: what it finds for the text of its search, or what `show` prints. */
-  private async first({ query, route, sort }: Sheet): Promise<Answer> {
+  private async first({ query, inputs }: Sheet): Promise<Answer> {
     if (query && !this.toml) await this.reading.catch(() => undefined)
-    if (query && this.findsRows) return this.page.remote.call(this.id, TEXT_EVENT, { 'openspot.value': query, 'openspot.route': route, ...sortOf(sort) })
-    return this.page.remote.call(this.id, 'show', { 'openspot.event': 'openspot.sheet.open', 'openspot.route': route, ...(query ? { 'openspot.query': query } : {}), ...sortOf(sort) })
+    if (query && this.findsRows) return this.page.remote.call(this.id, TEXT_EVENT, { ...inputs, 'openspot.value': query })
+    return this.page.remote.call(this.id, 'show', { ...inputs, 'openspot.event': 'openspot.sheet.open', ...(query ? { 'openspot.query': query } : {}) })
   }
 
   /** What asks for the next rows of `sheet`, as it is searched and sorted now. */
-  private next({ query, route, sort }: Sheet): NextRows {
-    return (after) => this.page.remote.call(this.id, MORE_EVENT, { 'openspot.after': after, 'openspot.route': route, ...(query ? { 'openspot.value': query } : {}), ...sortOf(sort) })
+  private next({ query, inputs }: Sheet): NextRows {
+    return (after) => this.page.remote.call(this.id, MORE_EVENT, { ...inputs, 'openspot.after': after, ...(query ? { 'openspot.value': query } : {}) })
   }
 
   /** The list that `sheet` starts with now, or the answer that says why there is none. Nothing when it can't be drawn, or a newer ask took over. */
@@ -156,7 +151,7 @@ export class Sheets {
     if (answer.kind === 'error') return answer
     const isEmpty = answer.kind === 'nothing'
     const frame = isEmpty && !sheet.query && !sheet.route && this.toml && titled(this.toml).length ? actionsSheet(this.toml) : new Frame(isEmpty ? 'frame=\n' : answer.text)
-    this.page.kept.keep(this.id, { frame, query: sheet.query, route: sheet.route, sort: sheet.sort })
+    this.page.kept.keep(this.id, { frame, query: sheet.query, route: sheet.route, isSorted: sheet.sorting.asked !== undefined })
     return new LongList(frame)
   }
 
@@ -167,10 +162,23 @@ export class Sheets {
     const read = await this.started(sheet, isNewest)
     if (read instanceof LongList) {
       const list = this.toml?.loadsMore ? await read.filled(sheet.list, this.next(sheet)) : read
-      if (isNewest()) sheet.list = list
-    } else if (read && !sheet.list) sheet.error = read.text
-    else if (read && sheet === this.flow.shown) this.page.toasts.show({ words: read.text, isBad: true, link: read.link })
+      if (isNewest()) this.take(list, sheet)
+    } else if (isNewest()) this.fail(sheet, read)
     if (isNewest() && sheet === this.flow.shown) this.page.draw()
+  }
+
+  private take(list: LongList, sheet: Sheet): void {
+    sheet.list = list
+    sheet.sorting.land()
+  }
+
+  /** Keeps the rows that `sheet` shows and their order, and says why no others came: in a toast, or in place of the rows when it shows none for its text. */
+  private fail(sheet: Sheet, fault?: Fault): void {
+    sheet.sorting.fail(sheet.frame?.columns?.sort)
+    if (!fault) return
+    if (!sheet.list) sheet.error = fault.text
+    else if (sheet.list.isOutdated) sheet.list.error = fault.text
+    else if (sheet === this.flow.shown) this.page.toasts.show({ words: fault.text, isBad: true, link: fault.link })
   }
 
   /** Shows the rows of `sheet` for the text and the order that a person asked for, from the first one and with no motion, or why there are none. */
@@ -178,11 +186,10 @@ export class Sheets {
     const isNewest = sheet.asks.next()
     const read = await this.started(sheet, isNewest)
     if (!isNewest()) return
-    if (read instanceof LongList) sheet.list = read
-    else if (read && sheet.list) sheet.list.error = read.text
-    else if (read) sheet.error = read.text
+    if (read instanceof LongList) this.take(read, sheet)
+    else this.fail(sheet, read)
     if (sheet !== this.flow.shown) return
-    this.page.root.querySelector('.w-sheet .w-body')?.scrollTo({ top: 0 })
+    if (read instanceof LongList || sheet.list?.isOutdated) this.page.root.querySelector('.w-sheet .w-body')?.scrollTo({ top: 0 })
     this.page.motion.cut(() => this.page.draw())
   }
 
@@ -236,8 +243,7 @@ export class Sheets {
     const { shown: sheet } = this.flow
     const { columns } = this.frame
     if (!sheet || !columns?.sort) return
-    sheet.sort = columns.sorted(key)
-    sheet.list = sheet.list?.outdated()
+    sheet.sorting.ask(columns.sorted(key, sheet.sorting.asked))
     const work = this.restart(sheet)
     this.page.draw()
     await work

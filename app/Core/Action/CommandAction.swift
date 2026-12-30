@@ -47,8 +47,8 @@ public struct CommandAction: Equatable, Sendable {
 
     static func sorts(_ columns: ListColumns) -> [CommandAction] {
         let sorts = columns.all.map { column in
-            let mark = columns.sort?.key == column.key ? columns.sort?.isDown == true ? " ↓" : " ↑" : ""
-            return CommandAction(kind: .sort(column.key), title: column.title + mark, scope: .spot, after: .stay)
+            let arrow = columns.sort.flatMap { $0.key == column.key ? " " + $0.arrow : nil } ?? ""
+            return CommandAction(kind: .sort(column.key), title: column.title + arrow, scope: .spot, after: .stay)
         }
         return [group(sortGroup, title: "Sort By")] + sorts
     }

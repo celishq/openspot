@@ -1,7 +1,13 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { Frame } from '../../src/frame/frame.ts'
 import { sheet } from '../../src/frame/html/sheet.ts'
+import { Sort } from '../../src/frame/sort.ts'
 import { ColumnWidths } from '../../src/page/spot/column-widths.ts'
+
+/** The room between a sheet and its list, at both sides. */
+const SHEET_SIDES = 26
+const cases: { sorts: { key: string; printed: string; asked?: string; next: string }[]; fits: { columns: number; width: number; shown: number }[] } = JSON.parse(readFileSync(new URL('./fixture/tables.json', import.meta.url), 'utf8'))
 
 const BOX = 'frame=\n\nbox=orders\nrole=list\ncolumn.id=Order\ncolumn.customer=Customer\ncolumn.status=Status\ncolumn.total=Total\ncolumn.country=Country\nnumbers=total\n'
 const ROWS = '\nitem=1\nparent=orders\ntitle=#1 · Alice\ndetail=Paid\ndata.id=#1\ndata.customer=Alice\ndata.status=Paid\ndata.total=$9\ndata.country=Japan\n\nitem=add\nparent=orders\ntitle=Add an order\npin=top\n'
@@ -22,21 +28,15 @@ describe('the columns of a list', () => {
     expect(new Frame('frame=\n\nbox=row\nclass=flex-row\n\nbox=a\nrole=list\nparent=row\ncolumn.id=Order\n').columns).toBeUndefined()
   })
 
-  it.each([
-    ['total', undefined, '-total'], ['customer', undefined, 'customer'], ['total', '-total', 'total'], ['total', 'total', '-total'], ['customer', 'customer', '-customer'], ['customer', '-total', 'customer'],
-  ])('sorts by %s after %s as %s', (key, sort, next) => {
-    expect(frameOf(sort ? `sort=${sort}\n` : 'sort=\n').columns?.sorted(key).text).toBe(next)
+  it.each(cases.sorts)('sort by $key after $printed and $asked as $next', ({ key, printed, asked, next }) => {
+    expect(frameOf(`sort=${printed}\n`).columns?.sorted(key, asked === undefined ? undefined : new Sort(asked)).text).toBe(next)
   })
 })
 
 describe('a table', () => {
-  it('has as many columns as fit, and is a plain list when fewer than four do', () => {
-    const count = (width: number) => tableOf(frameOf(), width)?.columns.length
-    expect([count(1000), count(52 + 50 + 80 + 60 + 50 + 70 + 4 * 14), count(52 + 50 + 80 + 60 + 50 + 70 + 4 * 14 - 1), count(52 + 50 + 80 + 60 + 50 + 3 * 14 - 1)]).toEqual([5, 5, 4, undefined])
-  })
-
-  it('is one with fewer columns when its list has no more', () => {
-    expect(tableOf(new Frame('frame=\n\nbox=a\nrole=list\ncolumn.id=Order\n\nitem=1\nparent=a\ndata.id=1\n'), 300)?.columns.length).toBe(1)
+  it.each(cases.fits)('shows $shown of $columns columns in a list $width wide', ({ columns, width, shown }) => {
+    const frame = columns === 5 ? frameOf() : new Frame('frame=\n\nbox=a\nrole=list\ncolumn.id=Order\n\nitem=1\nparent=a\ndata.id=1\n')
+    expect(tableOf(frame, width + SHEET_SIDES)?.columns.length ?? 0).toBe(shown)
   })
 
   it('keeps the width of a column when the rows that need it leave', () => {
