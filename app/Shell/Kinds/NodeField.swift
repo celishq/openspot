@@ -130,6 +130,7 @@ private struct FieldDrawing: View {
                     .modifier(FieldFocus(focus: focus, id: part.id))
             }
             SpotTextHint(words: text.isEmpty ? placeholder : nil)
+                .lineLimit(1)
         }
         .padding(.horizontal, SpotTokens.padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
