@@ -30,6 +30,7 @@ function reface(card: HTMLElement, old: HTMLElement): void {
 export class Motion {
   private readonly root: Element
   private readonly runs = new Runs()
+  private isCut = false
 
   constructor(root: Element) {
     this.root = root
@@ -37,8 +38,9 @@ export class Motion {
 
   /** Makes `change` to the page, and moves what it put elsewhere, but not the sheet that comes nor what it holds. */
   around(change: () => void): void {
-    if (isStill()) {
+    if (this.isCut || isStill()) {
       change()
+      this.runs.clear()
       return
     }
     const before = new Map(this.parts().map((part) => [this.nameOf(part), { box: seen(part), group: part.className.split(' ')[0] }]))
@@ -60,6 +62,16 @@ export class Motion {
       const to = { ...box, x: box.x - (nowHolder?.x ?? 0), y: box.y - (nowHolder?.y ?? 0) }
       if (old && (!holder || oldHolder)) this.move(part, { ...old, x: old.x - (oldHolder?.x ?? 0), y: old.y - (oldHolder?.y ?? 0) }, to)
       else if (!old && (holder ? oldHolder && holder.closest(SHEET)?.getAttribute('data-key') === sheet : groups.has(part.className.split(' ')[0]))) once(fade(part, between(0, 1), TIMES['fade-in']))
+    }
+  }
+
+  /** Makes `change` at once, and moves nothing that it put elsewhere. */
+  cut(change: () => void): void {
+    this.isCut = true
+    try {
+      change()
+    } finally {
+      this.isCut = false
     }
   }
 

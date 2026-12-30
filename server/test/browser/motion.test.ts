@@ -242,6 +242,31 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     Element.prototype.animate = function (steps, time) { return own.call(this, steps, { ...time, duration: time.duration * 12 }) }
   })
 
+  it('keeps the blur behind a sheet inside its glass, also when the page is late with its size', async () => {
+    await page.addStyleTag({ content: ':root { --w-blur: blur(20px); }' })
+    await page.locator('[data-card="a"] .w-face').click()
+    await page.locator('.w-sheet').getByText('Row 5').waitFor()
+    await rested(page)
+    await slow()
+    await page.keyboard.press('Escape')
+    await page.locator('.w-card-copy').waitFor()
+    const { filter, isHeld, onTime, late } = await page.evaluate((moments) => {
+      type Part = { getBoundingClientRect: () => Box; matches: (at: string) => boolean; closest: (at: string) => Part }
+      type Motion = { cancel: () => void; effect: { target: Part; getKeyframes: () => Record<string, unknown>[] } }
+      const { document, getComputedStyle, window } = globalThis as unknown as { document: { getAnimations: () => Motion[]; querySelector: (at: string) => Part }; getComputedStyle: (part: Part) => Record<'backdropFilter' | 'overflow', string>; window: Film }
+      const blur = document.querySelector('.w-blur')
+      const apart = (sides: (keyof Box)[]) => window.film('.w-glass, .w-card-copy', moments, () => {
+        const [box, glass] = [blur.getBoundingClientRect(), window.glass('.w-sheet') as Box]
+        return Math.max(...sides.map((side) => Math.abs(box[side] - glass[side])))
+      })
+      const onTime = apart(['x', 'y', 'width', 'height'])
+      for (const motion of document.getAnimations()) if (motion.effect.target === blur && 'width' in motion.effect.getKeyframes()[0]) motion.cancel()
+      return { filter: getComputedStyle(blur).backdropFilter, isHeld: getComputedStyle(blur.closest('.w-pane')).overflow, onTime, late: apart(['x', 'y']) }
+    }, MOMENTS)
+    expect([filter, isHeld]).toEqual(['blur(20px)', 'clip'])
+    expect(Math.max(...onTime, ...late)).toBeLessThan(1)
+  })
+
   it('turns a sheet round where it is when a person presses Esc or Return on its way', async () => {
     await slow()
     await page.locator('[data-card="a"].w-chosen').waitFor()

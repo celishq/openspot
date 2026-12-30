@@ -34,22 +34,25 @@ export class Glass {
   private readonly panes: HTMLElement[]
   /** The ring on the edge of each pane, for a card that was chosen. */
   readonly rings: HTMLElement[]
+  /** What blurs what lies behind it, when the site has it blurred. */
+  private readonly blurs: HTMLElement[]
 
   constructor(sheet: HTMLElement) {
     this.sheet = sheet
     this.whole = sheet.closest('.w-glass') as HTMLElement
     this.panes = this.all('.w-pane')
     this.rings = this.all('.w-ring')
+    this.blurs = this.all('.w-blur').filter((blur) => getComputedStyle(blur).getPropertyValue('--w-blur').trim() !== 'none')
   }
 
   /**
-   * Its shadow is one of the size at each end, which give way to each other, so no corner is stretched; a blur of what lies behind has a layer of its own, for a browser rounds it by its own corners alone.
-   * The innermost pane holds the light and the ring on the edge of each; the line and the top of the light are one layer each, so edges that lie over each other are no brighter.
+   * Its shadow is one of the size at each end, which give way to each other, so no corner is stretched.
+   * The innermost pane holds the blur of what lies behind, the light and the ring on the edge of each; the line and the top of the light are one layer each, so edges that lie over each other are no brighter.
    */
   static around(sheet: string): string {
     const lights = ['hair', 'crest'].map((part) => `<div class="w-light w-${part}">${'<i></i>'.repeat(PANES.length)}</div>`).join('')
-    const inside = PANES.reduce((held) => `<div class="w-pane">${held}</div>`, `${sheet}${lights}${'<i class="w-ring"></i>'.repeat(PANES.length)}`)
-    return `<div class="w-glass"><div class="w-cast"><i></i><i></i></div><i class="w-blur"></i>${inside}</div>`
+    const inside = PANES.reduce((held) => `<div class="w-pane">${held}</div>`, `<i class="w-blur"></i>${sheet}${lights}${'<i class="w-ring"></i>'.repeat(PANES.length)}`)
+    return `<div class="w-glass"><div class="w-cast"><i></i><i></i></div>${inside}</div>`
   }
 
   /** Where it is seen, also as it moves. */
@@ -67,7 +70,6 @@ export class Glass {
       ...this.slides(way, size, time),
       ...this.sizes(own, size, time),
       ...this.shadows(way, time),
-      ...this.blurs(way, time),
       ...(radii && radii[0] !== radii[1] ? this.rounds(radii, time) : []),
       ...(opacity ? this.shows(opacity, time) : []),
     ]
@@ -77,7 +79,7 @@ export class Glass {
     return [...this.whole.querySelectorAll<HTMLElement>(at)]
   }
 
-  /** Slides the sheet first, whose motion stands for all, then each pane inside the last, and what is drawn on the edge of each. */
+  /** Slides the sheet first, whose motion stands for all, then each pane inside the last, and what is drawn on the edge of each. The blur waits for the page for its size alone, since a browser blurs unevenly what is scaled, and the panes cut it when it is late. */
   private slides({ boxes, own, isCentred = false }: Way, { width, height }: Size, time: Timing): Animation[] {
     const corners = PANES.map(([right, bottom]) => boxes.map((box) => ({ x: box.x - own.x + right * (box.width - width), y: box.y - own.y + bottom * (box.height - height) })))
     const inside = boxes.map((box) => ({ x: box.x - own.x + (isCentred ? (box.width - own.width) / 2 : 0), y: box.y - own.y }))
@@ -86,6 +88,10 @@ export class Glass {
     return [
       play(this.sheet, from(innermost, inside), time),
       ...this.panes.map((pane, index) => play(pane, from(corners[index - 1], corners[index]), time)),
+      ...this.blurs.flatMap((blur) => [
+        play(blur, from(innermost, corners[0]), time),
+        play(blur, boxes.map((box) => ({ inset: '0 auto auto 0', width: `${box.width}px`, height: `${box.height}px` })), time),
+      ]),
       ...edges.flatMap((four) => four.map((edge, index) => play(edge, from(innermost, corners[index]), time))),
     ]
   }
@@ -114,25 +120,15 @@ export class Glass {
     })
   }
 
-  private blurs({ boxes, own }: Way, time: Timing): Animation[] {
-    return this.all('.w-blur').filter(isBlurred).map((part) => play(part, boxes.map((box) => ({ inset: 'auto', left: `${box.x - own.x}px`, top: `${box.y - own.y}px`, width: `${box.width}px`, height: `${box.height}px` })), time))
-  }
-
   private rounds(radii: [string, string], time: Timing): Animation[] {
     return [this.whole, ...this.panes, this.sheet].map((part) => play(part, radii.map((borderRadius) => ({ borderRadius })), time))
   }
 
   /** Shows it by `opacity`, each part from what it rests at. */
   private shows(opacity: (progress: number) => number, time: Timing): Animation[] {
-    return [this.sheet, ...this.all('.w-cast, .w-light'), ...this.all('.w-blur').filter(isBlurred)].map((part) => {
+    return [this.sheet, ...this.all('.w-cast, .w-light'), ...this.blurs].map((part) => {
       const own = Number(getComputedStyle(part).opacity)
       return fade(part, (progress) => opacity(progress) * own, time)
     })
   }
-}
-
-/** Whether `part` blurs what lies behind it, as over a wallpaper. */
-function isBlurred(part: Element): boolean {
-  const { backdropFilter, webkitBackdropFilter } = getComputedStyle(part) as CSSStyleDeclaration & { webkitBackdropFilter?: string }
-  return (backdropFilter || webkitBackdropFilter || 'none') !== 'none'
 }
