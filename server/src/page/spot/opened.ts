@@ -1,26 +1,10 @@
-import { type Block, value } from '../../frame/blocks.ts'
-import type { Frame } from '../../frame/frame.ts'
+import { value } from '../../frame/blocks.ts'
 import { escaped } from '../../frame/html/escaped.ts'
 import { form, sheet } from '../../frame/html/sheet.ts'
 import { header, icon } from '../../frame/html/words.ts'
-import { Glass } from '../drawing/glass.ts'
-import type { Latest } from '../latest.ts'
+import { Glass } from '../motion/glass.ts'
 import type { State } from '../view.ts'
-
-/** One sheet of the open spot: the route that `show` prints it for, or the form that an action asked with, and what the person typed there. */
-export interface Sheet {
-  id: number
-  route: string
-  title?: string
-  frame?: Frame
-  item?: Block
-  query: string
-  typed: Record<string, string[]>
-  error?: string
-  /** The name of the row or the button that a person last had here. */
-  chosen?: string
-  asks: Latest
-}
+import type { Sheet } from './sheet.ts'
 
 /** What the page shows of the open spot: its sheets, the place of the shown one, and whether that sheet can be searched. */
 export interface OpenState {

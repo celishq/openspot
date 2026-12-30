@@ -2,6 +2,7 @@ import { Frame } from '../../frame/frame.ts'
 import type { Page } from '../page.ts'
 import { menuOf } from '../spot/press.ts'
 import type { State } from '../view.ts'
+import { type Arrow, lineAfter } from './arrow.ts'
 
 /** A line of the menu: what it says, and what choosing it does. */
 export type MenuLine = { label: string; icon?: string; isBad?: boolean; run: () => void }
@@ -38,10 +39,10 @@ export class Menu {
   }
 
   /** Goes from one line of the menu to the next. */
-  step(dy: number): boolean {
+  step(arrow: Arrow): boolean {
     const all = [...this.page.root.querySelectorAll<HTMLElement>('.w-menu button')]
     const at = all.indexOf(document.activeElement as HTMLElement)
-    const next = at < 0 ? all[0] : all[at + dy]
+    const next = at < 0 ? all[0] : all[lineAfter(at, arrow, all.length)]
     next?.focus()
     return next !== undefined
   }

@@ -1,13 +1,13 @@
 import { Frame } from '../../frame/frame.ts'
 import type { SpotToml } from '../../spots/spot-toml.ts'
-import type { Turn } from '../drawing/sheet-turn.ts'
+import type { SheetStep } from '../motion/sheet-step.ts'
 import { Latest } from '../latest.ts'
 import { messageOf } from '../message.ts'
 import { soon } from '../soon.ts'
 import { actionsSheet, titled } from './actions.ts'
+import { Flow } from './flow.ts'
 import type { Surroundings } from './open-spot.ts'
-import type { Sheet } from './opened.ts'
-import { Stack } from './stack.ts'
+import type { Sheet } from './sheet.ts'
 
 /** How old a sheet is when it's asked for again, in milliseconds, and how many rows it shows before it can be searched. */
 const STALE = 5000
@@ -23,7 +23,7 @@ const EMPTY = new Frame('')
 export class Sheets {
   private readonly page: Surroundings
   private readonly id: string
-  private readonly stack = new Stack()
+  readonly flow = new Flow()
   /** What the spot says of itself, once it's read. */
   toml?: SpotToml
   private readonly reading: Promise<void>
@@ -46,39 +46,21 @@ export class Sheets {
   /** Drops them all, so nothing that still runs shows. */
   clear(): void {
     this.moves.next()
-    this.stack.clear()
-  }
-
-  get all(): Sheet[] {
-    return this.stack.sheets
-  }
-
-  /** The place of the shown sheet among them. */
-  get at(): number {
-    return this.stack.at
-  }
-
-  get shown(): Sheet | undefined {
-    return this.stack.shown
+    this.flow.clear()
   }
 
   /** The frame of the shown sheet, or an empty one until it comes. */
   get frame(): Frame {
-    return this.shown?.frame ?? EMPTY
+    return this.flow.shown?.frame ?? EMPTY
   }
 
   /** Whether the shown sheet can be searched. */
   get searches(): boolean {
-    return this.shown !== undefined && (this.frame.tree.rows.length > LONG_LIST || this.shown.query !== '' || this.hearsText || this.frame.searches)
+    return this.flow.shown !== undefined && (this.frame.tree.rows.length > LONG_LIST || this.flow.shown.query !== '' || this.hearsText || this.frame.searches)
   }
 
   private get hearsText(): boolean {
     return this.toml?.hears.includes(TEXT_EVENT) === true
-  }
-
-  /** A new sheet, not among them yet. */
-  make(given: Partial<Sheet> & { route: string }): Sheet {
-    return this.stack.make(given)
   }
 
   /** Shows `sheet` as it last was, or once its answer is there; one that takes longer shows with nothing on it first. */
@@ -93,36 +75,36 @@ export class Sheets {
   }
 
   push(sheet: Sheet, replaces = false): void {
-    const isFirst = !this.shown
+    const isFirst = !this.flow.shown
     const show = () => {
-      this.stack.push(sheet, replaces)
+      this.flow.push(sheet, replaces)
       this.page.draw({ menu: undefined })
     }
     if (isFirst || replaces) show()
-    else this.page.motion.turn('push', show)
+    else this.page.motion.step('push', show)
     if (isFirst) this.page.grows()
   }
 
   /** Drops the shown sheet, or every one over the first. */
   pop(toRoot = false): void {
-    this.move(() => this.stack.pop(toRoot), 'pop')
+    this.move(() => this.flow.pop(toRoot), 'pop')
   }
 
   /** Goes `by` sheets forward, or back, and keeps the one it leaves. */
   turn(by: number): void {
-    if (!this.page.isBusy && this.move(() => this.stack.turn(by), by < 0 ? 'back' : 'forward')) this.renew()
+    if (!this.page.isBusy && this.move(() => this.flow.turn(by), by < 0 ? 'back' : 'forward')) this.renew()
   }
 
   /** Changes the shown sheet by `step`; whether there was another. */
-  private move(step: () => boolean, turn: Turn): boolean {
-    const from = this.shown
+  private move(step: () => boolean, turn: SheetStep): boolean {
+    const from = this.flow.shown
     let isDone = false
     this.moves.next()
-    this.page.motion.turn(turn, () => {
+    this.page.motion.step(turn, () => {
       isDone = step()
       if (isDone) this.page.draw({ menu: undefined })
     })
-    return isDone && this.shown !== from
+    return isDone && this.flow.shown !== from
   }
 
   /** Asks for the shown sheet again, but not for a form, which a person may be filling in. */
@@ -131,7 +113,7 @@ export class Sheets {
   }
 
   /** Draws `sheet` again from what `show` says now. */
-  async show(sheet = this.shown): Promise<void> {
+  async show(sheet = this.flow.shown): Promise<void> {
     if (!sheet) return
     const isNewest = sheet.asks.next()
     const [answer, fault] = await Promise.all([
@@ -144,11 +126,11 @@ export class Sheets {
     if (fault) sheet.error = fault
     else if (answer.kind === 'error') {
       if (sheet.frame === undefined) sheet.error = answer.text
-      else if (sheet === this.shown) this.page.toasts.show({ words: answer.text, isBad: true, link: answer.link })
+      else if (sheet === this.flow.shown) this.page.toasts.show({ words: answer.text, isBad: true, link: answer.link })
     } else if (answer.kind === 'nothing') sheet.frame = !sheet.route && this.toml && titled(this.toml).length ? actionsSheet(this.toml) : new Frame('frame=\n')
     else sheet.frame = new Frame(answer.text)
     if (answer.kind !== 'error') this.page.kept.keep(this.id, sheet)
-    if (sheet === this.shown) this.page.draw()
+    if (sheet === this.flow.shown) this.page.draw()
   }
 
   back(): void {
@@ -158,11 +140,11 @@ export class Sheets {
 
   /** Asks for the shown sheet again when it's old, but not for a form, which a person may be filling in. */
   refresh(): void {
-    if (Date.now() - this.shownAt > STALE && this.shown?.frame && !this.frame.isForm && !this.page.isBusy) void this.show()
+    if (Date.now() - this.shownAt > STALE && this.flow.shown?.frame && !this.frame.isForm && !this.page.isBusy) void this.show()
   }
 
   async search(query: string): Promise<void> {
-    const { shown: sheet } = this
+    const { shown: sheet } = this.flow
     if (!sheet) return
     sheet.query = query
     if (!this.hearsText) return this.page.draw()

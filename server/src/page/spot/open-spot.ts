@@ -3,7 +3,7 @@ import { type Block, labelOf, value, values } from '../../frame/blocks.ts'
 import { commandOf } from '../../frame/command.ts'
 import { Frame } from '../../frame/frame.ts'
 import type { MenuLine } from '../acts/menu.ts'
-import type { Motion } from '../drawing/motion.ts'
+import type { Motion } from '../motion/motion.ts'
 import { messageOf } from '../message.ts'
 import type { RemoteSpot } from '../remote-spot.ts'
 import type { Inputs, RemoteSpots } from '../remote-spots.ts'
@@ -11,8 +11,9 @@ import type { Toasts } from '../toasts.ts'
 import type { State } from '../view.ts'
 import type { Fields } from './fields.ts'
 import type { KeptSheets } from './kept-sheets.ts'
-import type { OpenState, Sheet } from './opened.ts'
+import type { OpenState } from './opened.ts'
 import { inputsOf, itemInputs, menuOf, type Press } from './press.ts'
+import { type Sheet, sheetOf } from './sheet.ts'
 import { Sheets } from './sheets.ts'
 
 /** The page around an open spot: where it is drawn, and what it shares with the rest. */
@@ -50,7 +51,7 @@ export class OpenSpot {
 
   /** Shows its first sheet. */
   async open(): Promise<void> {
-    await this.sheets.enter(this.sheets.make({ route: '' }))
+    await this.sheets.enter(sheetOf({ route: '' }))
   }
 
   /** Opens by `press`, one that the board or a search offers: on the sheet that it leads to, or on the first one, where its action runs. */
@@ -65,17 +66,17 @@ export class OpenSpot {
   }
 
   get isOpen(): boolean {
-    return this.sheets.shown !== undefined
+    return this.sheets.flow.shown !== undefined
   }
 
   get state(): OpenState {
-    const { id, title, icon, sheets: { all, at, searches } } = this
-    return { id, title, icon, sheets: all, at, searches }
+    const { id, title, icon, sheets: { flow, searches } } = this
+    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches }
   }
 
   /** Whether the shown sheet came out of another. */
   get isDeep(): boolean {
-    return this.sheets.at > 0
+    return this.sheets.flow.at > 0
   }
 
   get frame(): Frame {
@@ -84,7 +85,7 @@ export class OpenSpot {
 
   /** The menu of `item`, or of the spot. */
   menu(item?: Block): MenuLine[] {
-    return menuOf(this.frame, this.sheets.toml, (press) => void this.press(press), { item, isRoot: !this.sheets.shown?.route })
+    return menuOf(this.frame, this.sheets.toml, (press) => void this.press(press), { item, isRoot: !this.sheets.flow.shown?.route })
   }
 
   /** Runs each command of `press` in turn, until one fails or the person leaves the spot. */
@@ -93,19 +94,19 @@ export class OpenSpot {
     const commands = values(block, 'action')
     const given = inputsOf(press)
     for (const [index, text] of (commands.length ? commands : [fallback]).entries()) {
-      if (index && !this.sheets.shown) return
+      if (index && !this.sheets.flow.shown) return
       const command = commandOf(text)
       if (command.does === 'nothing') return this.page.toasts.show({ words: `${labelOf(block)} works only in the Mac app.`, isBad: true })
       if (command.does === 'back') this.sheets.pop(command.toRoot)
       else if (command.does === 'push') {
-        await this.sheets.enter(this.sheets.make({ route: command.route, title: command.title ?? labelOf(block), query: command.query ?? '' }), command.replaces)
+        await this.sheets.enter(sheetOf({ route: command.route, title: command.title ?? labelOf(block), query: command.query ?? '' }), command.replaces)
       } else if (!(await this.act(command.action, given, block, item))) return
     }
   }
 
   /** Runs an action, and shows what it answers; whether it was done. A press while another runs does nothing. */
   private async act(action: string, inputs: Inputs, block?: Block, item?: Block): Promise<boolean> {
-    const from = this.sheets.shown
+    const from = this.sheets.flow.shown
     if (this.page.isBusy || !from) return false
     const declared = this.sheets.toml?.actions[action]
     const confirm = (block && value(block, 'confirm')) ?? declared?.confirm
@@ -122,7 +123,7 @@ export class OpenSpot {
         this.page.kept.forget()
         this.page.acted(this.id)
       }
-      if (this.sheets.shown !== from) return isDone
+      if (this.sheets.flow.shown !== from) return isDone
       return await this.take(answer, from, declared?.title ?? (block ? labelOf(block) : action), item)
     } catch (error) {
       this.page.toasts.show({ words: messageOf(error), isBad: true })
@@ -145,14 +146,14 @@ export class OpenSpot {
     }
     if (answer.kind === 'form') {
       if (isForm) Object.assign(from, { frame: new Frame(answer.text), typed: {}, error: undefined })
-      else this.sheets.push(this.sheets.make({ route: from.route, title, frame: new Frame(answer.text), item }))
+      else this.sheets.push(sheetOf({ route: from.route, title, frame: new Frame(answer.text), item }))
       this.page.draw()
       this.page.root.querySelector<HTMLElement>('.w-form [data-field]')?.focus()
       return true
     }
     if (isForm) this.sheets.pop()
     if (answer.kind === 'frame') {
-      const shown = this.sheets.shown
+      const shown = this.sheets.flow.shown
       if (shown) {
         shown.asks.next()
         shown.frame = new Frame(answer.text)
@@ -164,7 +165,7 @@ export class OpenSpot {
   }
 
   async submit(form: HTMLFormElement): Promise<void> {
-    const { shown: sheet } = this.sheets
+    const { shown: sheet } = this.sheets.flow
     const action = form.dataset.form
     if (!sheet || action === undefined || this.page.isBusy) return
     const lacking = this.page.fields.lackingOf(form)
@@ -179,7 +180,7 @@ export class OpenSpot {
 
   /** Keeps what a person typed in `control`, and runs its action when it stands outside a form. */
   changed(control: HTMLInputElement): void {
-    const { shown: sheet } = this.sheets
+    const { shown: sheet } = this.sheets.flow
     const name = control.dataset.field
     if (!sheet || name === undefined) return
     const now = this.page.fields.valueOf(control)
@@ -192,12 +193,12 @@ export class OpenSpot {
 
   /** Remembers that a person is on the row or the button `name`. */
   chose(name?: string): void {
-    const { shown } = this.sheets
+    const { shown } = this.sheets.flow
     if (shown && name !== undefined) shown.chosen = name
   }
 
   get chosen(): string | undefined {
-    return this.sheets.shown?.chosen
+    return this.sheets.flow.shown?.chosen
   }
 
   /** Presses the row or the part `name`. */

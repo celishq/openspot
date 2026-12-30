@@ -120,17 +120,19 @@ export class Grid {
     return Array.from({ length: rows * this.columns }, (_, at) => this.cellOf(at)).filter(({ row, column }) => !taken.has(nameOf(row, column)))
   }
 
-  /** The card nearest to `id` in a direction, if there is one. */
-  beside(id: string, dx: number, dy: number, placed: Placement[]): string | undefined {
+  /** The card that an arrow leads to from `id`: the nearest one that way, or past the last the one at the other end of its line. */
+  next(id: string, { dx, dy }: { dx: number; dy: number }, placed: Placement[]): string | undefined {
     const here = placed.find((one) => one.id === id)
     if (!here) return undefined
     const [side, place, along, across] = dy ? [1, 'row', dy, 'column'] as const : [0, 'column', dx, 'row'] as const
     const end = (one: Placement) => one[place] + SIZES[one.size][side]
     const middle = (one: Placement) => 2 * one[across] + SIZES[one.size][1 - side]
     const gap = (one: Placement) => (along > 0 ? one[place] - end(here) : here[place] - end(one))
-    const isInRow = (one: Placement) => one.row < here.row + SIZES[here.size][1] && here.row < one.row + SIZES[one.size][1]
-    const ahead = placed.filter((one) => one.id !== id && gap(one) >= 0 && (dy !== 0 || isInRow(one)))
-    return ahead.sort((one, other) => gap(one) - gap(other) || Math.abs(middle(one) - middle(here)) - Math.abs(middle(other) - middle(here)))[0]?.id
+    const isInLine = (one: Placement) => one[across] < here[across] + SIZES[here.size][1 - side] && here[across] < one[across] + SIZES[one.size][1 - side]
+    const nearest = (cards: Placement[], off: (one: Placement) => number) => cards.sort((one, other) => gap(one) - gap(other) || off(one) - off(other))[0]?.id
+    const others = placed.filter((one) => one.id !== id)
+    return nearest(others.filter((one) => gap(one) >= 0 && (dy !== 0 || isInLine(one))), (one) => Math.abs(middle(one) - middle(here)))
+      ?? nearest(others.filter((one) => gap(one) < 0 && isInLine(one)), (one) => Math.abs(one[across] - here[across]))
   }
 
   private cellOf(at: number): Cell {

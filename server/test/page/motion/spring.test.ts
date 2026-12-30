@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TIMES } from '../../../src/page/drawing/spring.ts'
+import { TIMES } from '../../../src/page/motion/spring.ts'
 
 /** Where a spring of SwiftUI is after `angle` of its turn, from 0 to 1, with `bounce` from 0 for none. */
 function springAt(angle: number, bounce: number): number {

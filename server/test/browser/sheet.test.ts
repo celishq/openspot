@@ -2,6 +2,7 @@ import { type Browser, chromium, type Page, webkit } from 'playwright'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { server } from '../../src/server.ts'
 import type { Handlers } from '../../src/spots/spot.ts'
+import { rested } from './rested.ts'
 import { Site } from './site.ts'
 
 const TOML = 'title = "Tasks"\n[actions.finish]\nclose = false\n[actions.trash]\ntitle = "Trash"\nconfirm = "Trashing the task."\ndestructive = true\n[actions.loud]\n[actions.slow]\ntitle = "Slow"\n[actions.name]\n'
@@ -57,7 +58,10 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
 
   it('leaves the open spots for the door when a visitor signs in, and offers a new passkey there', async () => {
     await page.getByRole('button', { name: 'Close' }).click()
+    const seek = await page.locator('.w-seek').boundingBox()
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    const door = await page.locator('.w-door .w-about').boundingBox()
+    expect([door?.x, door?.y, door?.width]).toEqual([seek?.x, seek?.y, seek?.width])
     await page.getByRole('button', { name: 'Sign in with a passkey' }).waitFor()
     expect([await page.getByText('Task 9').count(), new URL(page.url()).hash]).toEqual([0, ''])
     await page.getByRole('button', { name: "I'm new here" }).click()
@@ -81,11 +85,11 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
   const heading = (name: string) => page.getByRole('heading', { name, exact: true }).waitFor()
 
   it('pushes a sheet, leaves a bar for the one before it, and goes back and forward by the bars and the keys', async () => {
-    await page.waitForTimeout(500)
+    await rested(page)
     const root = await page.locator('.w-sheet').boundingBox()
     await page.getByRole('button', { name: 'Task 1', exact: true }).click()
     await heading('Task one')
-    await page.waitForTimeout(500)
+    await rested(page)
     const [sheet, bar] = [await page.locator('.w-sheet').boundingBox(), await page.locator('.w-edge i').boundingBox()]
     if (!root || !sheet || !bar) throw new Error('Nothing is drawn.')
     expect([sheet.x, sheet.y, sheet.width]).toEqual([root.x, root.y, root.width])
@@ -137,6 +141,20 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
     await expect.poll(chosen).toContain('Ask')
   })
 
+  it('goes round from the last line of a list to its first row and back, but not while the key is held', async () => {
+    await expect.poll(chosen).toContain('Task 1')
+    await page.keyboard.press('ArrowUp')
+    await page.locator('.w-search:focus').waitFor()
+    await page.keyboard.press('ArrowUp')
+    await expect.poll(chosen).toContain('Ask')
+    await page.keyboard.press('ArrowDown')
+    await expect.poll(chosen).toContain('Task 1')
+    await page.keyboard.down('ArrowDown')
+    for (let at = 0; at < 20; at++) await page.keyboard.down('ArrowDown')
+    await page.keyboard.up('ArrowDown')
+    expect(await chosen()).toContain('Ask')
+  })
+
   it('searches the list when a person types over it', async () => {
     await page.keyboard.type('task 4')
     await page.getByText('Task 3').waitFor({ state: 'detached' })
@@ -146,7 +164,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
   it('never scrolls sideways', async () => {
     await page.getByRole('button', { name: 'Ask', exact: true }).click()
     await heading('Ask')
-    await page.waitForTimeout(500)
+    await rested(page)
     const wide = () => page.locator('.w-body').evaluate((body) => { const { scrollWidth, clientWidth } = body as unknown as { scrollWidth: number; clientWidth: number }; return scrollWidth - clientWidth })
     expect(await wide()).toBe(0)
   })

@@ -1,4 +1,5 @@
 import { SIZES, type Size } from '../../frame/html/card.ts'
+import type { Arrow } from '../acts/arrow.ts'
 import { kept } from '../kept.ts'
 import type { RemoteSpot } from '../remote-spot.ts'
 import type { RemoteSpots } from '../remote-spots.ts'
@@ -142,12 +143,12 @@ export class Board {
     else this.lay(held.id, laid)
   }
 
-  /** Goes from the chosen card to the one beside it, or moves the card there while `isMove`. */
-  step(dx: number, dy: number, isMove: boolean): void {
+  /** Goes from the chosen card to the one beside it, or past the last to the first, or moves the card there while `isMove`. */
+  step({ dx, dy, isMove }: Arrow): void {
     const { chosen, placed } = this
     if (chosen === undefined) return
     if (!isMove || !this.isArranging) {
-      this.choose(this.grid.beside(chosen, dx, dy, placed) ?? chosen)
+      this.choose(this.grid.next(chosen, { dx, dy }, placed) ?? chosen)
       return
     }
     this.selection.choose(chosen)

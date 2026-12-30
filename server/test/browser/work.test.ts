@@ -2,6 +2,7 @@ import { type Browser, chromium, type Page, webkit } from 'playwright'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { server } from '../../src/server.ts'
 import type { Served } from '../../src/spots/spot.ts'
+import { rested } from './rested.ts'
 import { Site } from './site.ts'
 
 /** As many spots as a browser asks at once over plain HTTP. */
@@ -79,7 +80,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the work o
     await page.keyboard.press('Escape')
     await page.locator('.w-sheet').waitFor({ state: 'detached' })
     await waiting(IDS.length + 2)
-    await page.waitForTimeout(300)
+    await rested(page)
     await built()
     const answer = page.waitForResponse((response) => response.request().method() === 'POST')
     open()

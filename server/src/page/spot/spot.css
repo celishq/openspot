@@ -13,7 +13,7 @@
 .w-crest i { box-shadow: inset 0 1px 0 #fff; }
 /* A screen of one dot a point draws half a point as a half-clear dot, and four of those would add up. */
 @media (max-resolution: 1.4dppx) { .w-hair { opacity: calc(var(--w-light) / 2); } .w-hair i { box-shadow: inset 0 0 0 1px #fff; } }
-.w-ring { outline: 2px solid transparent; outline-offset: -2px; }
+.w-ring { outline: 2px solid var(--f-accent); outline-offset: -2px; opacity: 0; }
 .w-edge { position: absolute; top: calc(26px + var(--at) * 14px); height: max(100% - 52px - var(--at) * 28px, 8px); width: 13px; opacity: calc(1 - var(--at) * 0.28); }
 .w-edge i { display: block; width: 8px; height: 100%; border-radius: 4px; }
 .w-behind-edge { left: calc(-16px - var(--at) * 13px); padding-right: 5px; }

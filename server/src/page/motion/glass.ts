@@ -1,4 +1,4 @@
-import { type Box, boxOf, play } from './play.ts'
+import { type Box, boxOf, fade, play } from './play.ts'
 import type { Timing } from './spring.ts'
 
 /** The panes around a sheet, from the outermost: which corner of the glass each one holds, 0 for the left or the top and 1 for the right or the bottom. */
@@ -9,7 +9,7 @@ export interface Way {
   boxes: [from: Box, to: Box]
   own: Box
   radii?: [from: string, to: string]
-  opacity?: Keyframe[]
+  opacity?: (progress: number) => number
   isCentred?: boolean
 }
 
@@ -84,15 +84,15 @@ export class Glass {
     const innermost = corners[PANES.length - 1]
     const edges = [...this.all('.w-light').map((light) => [...light.children]), this.rings]
     return [
-      play(this.sheet, from(innermost, inside), time, true),
-      ...this.panes.map((pane, index) => play(pane, from(corners[index - 1], corners[index]), time, true)),
-      ...edges.flatMap((four) => four.map((edge, index) => play(edge, from(innermost, corners[index]), time, true))),
+      play(this.sheet, from(innermost, inside), time),
+      ...this.panes.map((pane, index) => play(pane, from(corners[index - 1], corners[index]), time)),
+      ...edges.flatMap((four) => four.map((edge, index) => play(edge, from(innermost, corners[index]), time))),
     ]
   }
 
   /** Holds the sheet and its panes at `size`, and each part of the sheet at its own. */
   private sizes(own: Size, size: Size, time: Timing): Animation[] {
-    const held = (part: Element, look: Keyframe) => play(part, [look, look], time, true)
+    const held = (part: Element, look: Keyframe) => play(part, [look, look], time)
     const parts = ([...this.sheet.children] as HTMLElement[]).map((part) => [part, sized({ width: part.offsetWidth, height: part.offsetHeight })] as const)
     const room = { marginRight: `${own.width - size.width}px`, marginBottom: `${own.height - size.height}px` }
     return [
@@ -108,25 +108,25 @@ export class Glass {
       const [width, height] = [Math.max(boxes[end].width, 1), Math.max(boxes[end].height, 1)]
       const size = { inset: '0 auto auto 0', width: `${width}px`, height: `${height}px`, ...(radii ? { borderRadius: radii[end] } : {}) }
       return [
-        play(shadow, [size, size], time, true),
-        play(shadow, boxes.map((box, step) => ({ transformOrigin: '0 0', transform: `${slide(box.x - own.x, box.y - own.y)} scale(${box.width / width}, ${box.height / height})`, opacity: step === end ? 1 : 0 })), time, true),
+        play(shadow, [size, size], time),
+        play(shadow, boxes.map((box, step) => ({ transformOrigin: '0 0', transform: `${slide(box.x - own.x, box.y - own.y)} scale(${box.width / width}, ${box.height / height})`, opacity: step === end ? 1 : 0 })), time),
       ]
     })
   }
 
   private blurs({ boxes, own }: Way, time: Timing): Animation[] {
-    return this.all('.w-blur').filter(isBlurred).map((part) => play(part, boxes.map((box) => ({ inset: 'auto', left: `${box.x - own.x}px`, top: `${box.y - own.y}px`, width: `${box.width}px`, height: `${box.height}px` })), time, true))
+    return this.all('.w-blur').filter(isBlurred).map((part) => play(part, boxes.map((box) => ({ inset: 'auto', left: `${box.x - own.x}px`, top: `${box.y - own.y}px`, width: `${box.width}px`, height: `${box.height}px` })), time))
   }
 
   private rounds(radii: [string, string], time: Timing): Animation[] {
-    return [this.whole, ...this.panes, this.sheet].map((part) => play(part, radii.map((borderRadius) => ({ borderRadius })), time, true))
+    return [this.whole, ...this.panes, this.sheet].map((part) => play(part, radii.map((borderRadius) => ({ borderRadius })), time))
   }
 
   /** Shows it by `opacity`, each part from what it rests at. */
-  private shows(opacity: Keyframe[], time: Timing): Animation[] {
+  private shows(opacity: (progress: number) => number, time: Timing): Animation[] {
     return [this.sheet, ...this.all('.w-cast, .w-light'), ...this.all('.w-blur').filter(isBlurred)].map((part) => {
       const own = Number(getComputedStyle(part).opacity)
-      return play(part, opacity.map((step) => ({ ...step, opacity: Number(step.opacity) * own })), time, true)
+      return fade(part, (progress) => opacity(progress) * own, time)
     })
   }
 }

@@ -1,8 +1,8 @@
-import { type CardSheet, copyOf, cross, radiiOf } from './card-sheet.ts'
+import { type SheetMorph, copyOf, cross, radiiOf } from './sheet-morph.ts'
 import { Glass } from './glass.ts'
-import { type Box, boxOf, isSame, isStill, play } from './play.ts'
+import { type Box, between, boxOf, fade, isSame, isStill, once, play } from './play.ts'
 import { Runs } from './runs.ts'
-import { barsOf, type Turn, turnSheet } from './sheet-turn.ts'
+import { barsOf, type SheetStep, stepSheet } from './sheet-step.ts'
 import { TIMES, type Timing } from './spring.ts'
 
 /** The shake of a refused form, in milliseconds and in points at each of its turns. */
@@ -20,10 +20,10 @@ const sizeOf = (card: HTMLElement | null) => (card ? `${card.style.width} ${card
 
 /** Lets what a card showed in its last size, `old`, give way to what it shows now, while the card itself goes to its new size. */
 function reface(card: HTMLElement, old: HTMLElement): void {
-  for (const part of card.querySelectorAll('.f-card > *')) play(part, [{ opacity: 0 }, { opacity: 1 }], TIMES['fade-in'])
+  for (const part of card.querySelectorAll('.f-card > *')) once(fade(part, between(0, 1), TIMES['fade-in']))
   old.classList.add('w-was')
   card.querySelector('.w-face')?.append(old)
-  play(old, [{ opacity: 1 }, { opacity: 0 }], TIMES['fade-out']).addEventListener('finish', () => old.remove())
+  fade(old, between(1, 0), TIMES['fade-out']).addEventListener('finish', () => old.remove())
 }
 
 /** All that moves on a page. Each part goes from where it is seen to where it is drawn next, a group as one, at the times of the app. */
@@ -35,7 +35,7 @@ export class Motion {
     this.root = root
   }
 
-  /** Makes `change` to the page, and moves what it put elsewhere; what a turning sheet holds only goes with it. */
+  /** Makes `change` to the page, and moves what it put elsewhere, but not the sheet that comes nor what it holds. */
   around(change: () => void): void {
     if (isStill()) {
       change()
@@ -48,29 +48,36 @@ export class Motion {
     const groups = new Set([...before.values()].map(({ group }) => group))
     change()
     if (pulled && face && pulled.matches('.w-pulled') && sizeOf(pulled) !== size) reface(pulled, face)
-    const resting = this.runs.rest()
-    const isTurning = [...resting.values()].some(({ copy }) => copy?.of === 'sheet')
-    const parts = this.parts().filter((part) => !isTurning || part.matches(SHEET) || !part.closest(SHEET))
+    this.runs.clear()
+    const { coming } = this
+    const parts = this.parts().filter((part) => !coming?.contains(part))
     const now = new Map(parts.map((part) => [part, seen(part)]))
     for (const part of parts) {
       const box = now.get(part) as Box
       const holder = part.parentElement?.closest(PARTS)
       const [old, oldHolder, nowHolder] = [before.get(this.nameOf(part))?.box, holder && before.get(this.nameOf(holder))?.box, holder && now.get(holder)]
       if (part.matches('.w-held:not(.w-pulled)') || this.runs.has(part)) continue
-      const run = resting.get(part)
       const to = { ...box, x: box.x - (nowHolder?.x ?? 0), y: box.y - (nowHolder?.y ?? 0) }
-      if (run && isSame(run.to, to)) this.runs.resume(part, run)
-      else run?.copy?.remove()
-      if (this.runs.has(part)) continue
       if (old && (!holder || oldHolder)) this.move(part, { ...old, x: old.x - (oldHolder?.x ?? 0), y: old.y - (oldHolder?.y ?? 0) }, to)
-      else if (!old && (holder ? oldHolder && holder.closest(SHEET)?.getAttribute('data-key') === sheet : groups.has(part.className.split(' ')[0]))) play(part, [{ opacity: 0 }, { opacity: 1 }], TIMES['fade-in'])
+      else if (!old && (holder ? oldHolder && holder.closest(SHEET)?.getAttribute('data-key') === sheet : groups.has(part.className.split(' ')[0]))) once(fade(part, between(0, 1), TIMES['fade-in']))
     }
   }
 
-  /** Makes `change`, which shows another sheet, and turns to it. */
-  turn(turn: Turn, change: () => void): void {
+  /** Makes `change`, which shows another sheet, and steps to it. */
+  step(step: SheetStep, change: () => void): void {
     if (isStill()) change()
-    else turnSheet(this.root, this.runs, turn, change)
+    else stepSheet(this.root, this.runs, step, change)
+  }
+
+  /** The sheet that is on its way to its place, which shows nothing new until it is there. */
+  get coming(): HTMLElement | undefined {
+    const sheet = this.root.querySelector<HTMLElement>(SHEET)
+    return sheet && this.runs.comes(sheet) ? sheet : undefined
+  }
+
+  /** Waits until the sheet that comes is there. */
+  async rests(): Promise<void> {
+    if (this.coming) await this.runs.over(this.coming)
   }
 
   /** Shakes a form whose save was refused. */
@@ -83,7 +90,7 @@ export class Motion {
     const sheet = this.root.querySelector<HTMLElement>(SHEET)
     if (!sheet || isStill()) return
     if (!card) {
-      play(sheet, [{ opacity: 0 }, { opacity: 1 }], TIMES['fade-in'])
+      once(fade(sheet, between(0, 1), TIMES['fade-in']))
       return
     }
     this.runs.halt()
@@ -105,12 +112,12 @@ export class Motion {
     const time = card ? TIMES.shrink : TIMES['fade-out']
     const from = new Glass(sheet).box
     this.runs.halt()
-    for (const edge of barsOf(this.root)) play(edge, [{ opacity: getComputedStyle(edge).opacity }, { opacity: 0 }], TIMES['fade-out'], true)
+    for (const edge of barsOf(this.root)) fade(edge, between(Number(getComputedStyle(edge).opacity), 0), TIMES['fade-out'])
     const natural = boxOf(sheet)
     if (card) {
       const to = boxOf(card)
       this.start(sheet, [from, to], time, natural, { card, copy: copyOf(card as HTMLElement, to), from: to, way: [{ x: from.x - to.x, y: from.y - to.y }, { x: 0, y: 0 }], end: 'gone' })
-    } else this.runs.keep(sheet, [play(sheet, [{ opacity: 1 }, { opacity: 0 }], time, true)], natural, 'gone')
+    } else this.runs.keep(sheet, [fade(sheet, between(1, 0), time)], 'gone')
     return this.runs.left(sheet)
   }
 
@@ -123,14 +130,14 @@ export class Motion {
       return
     }
     const scale = to.width / ((part as HTMLElement).offsetWidth || to.width) || 1
-    this.runs.keep(part, [play(part, [{ transform: `translate(${(from.x - to.x) / scale}px, ${(from.y - to.y) / scale}px)` }, { transform: 'none' }], TIMES.move, true)], to)
+    this.runs.keep(part, [play(part, [{ transform: `translate(${(from.x - to.x) / scale}px, ${(from.y - to.y) / scale}px)` }, { transform: 'none' }], TIMES.move)])
   }
 
   /** Moves a sheet between `boxes`, out of a card or back into it when it `crosses` one. */
-  private start(sheet: HTMLElement, boxes: [Box, Box], time: Timing, own: Box, crosses?: CardSheet): void {
+  private start(sheet: HTMLElement, boxes: [Box, Box], time: Timing, own: Box, crosses?: SheetMorph): void {
     const crossed = crosses ? cross(sheet, time, own, crosses) : []
     const radii = crosses && radiiOf(sheet, crosses)
-    this.runs.keep(sheet, [...new Glass(sheet).move({ boxes, own, radii }, time), ...crossed], own, crosses?.end, crosses?.copy)
+    this.runs.keep(sheet, [...new Glass(sheet).move({ boxes, own, radii }, time), ...crossed], crosses?.end, crosses?.copy)
   }
 
   private parts(): Element[] {

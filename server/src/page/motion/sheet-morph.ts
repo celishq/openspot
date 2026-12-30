@@ -1,6 +1,6 @@
 import { Copy } from './copy.ts'
 import { Glass } from './glass.ts'
-import { type Box, boxOf, faded, laidSize, play } from './play.ts'
+import { type Box, boxOf, fade, laidSize, play } from './play.ts'
 import type { End } from './runs.ts'
 import type { Timing } from './spring.ts'
 
@@ -11,13 +11,13 @@ const DRAWN_START = 0.3
 const CONTENT_SOFTNESS = 4
 
 /** A card that becomes a sheet, or that a sheet goes back into, with its place and a copy of its face, which goes from one corner of the sheet to the next. */
-export type CardSheet = { card: Element; copy: Copy; from: Box; way: { x: number; y: number }[]; end: End }
+export type SheetMorph = { card: Element; copy: Copy; from: Box; way: { x: number; y: number }[]; end: End }
 
 /** What is so at the card and what is so at the sheet, in the order of the way to `end`. */
 const ordered = <Each>(end: End, atCard: Each, atSheet: Each): [Each, Each] => (end === 'shown' ? [atCard, atSheet] : [atSheet, atCard])
 
 /** Shows `part` by how near the sheet is, from 0 at the card to 1. */
-const fade = (part: Element, opacity: (progress: number) => number, time: Timing, end: End) => play(part, faded((share) => opacity(end === 'shown' ? share : 1 - share)), time, true)
+const near = (part: Element, opacity: (progress: number) => number, time: Timing, end: End) => fade(part, (share) => opacity(end === 'shown' ? share : 1 - share), time)
 
 const ease = (share: number) => {
   const at = Math.min(Math.max(share, 0), 1)
@@ -39,7 +39,7 @@ export function copyOf(card: HTMLElement, { x, y, width }: Box): Copy {
 }
 
 /** Turns the face of a card into the sheet, or back. The icon and the words of a card with no drawing of its own travel to those of the sheet as one header; the rest fades, and a button shows once the glass reaches it and the face of the card has gone. */
-export function cross(sheet: HTMLElement, time: Timing, to: Box, { card, copy, from, way, end }: CardSheet): Animation[] {
+export function cross(sheet: HTMLElement, time: Timing, to: Box, { card, copy, from, way, end }: SheetMorph): Animation[] {
   const reached = (part: Element) => {
     const { x, width } = boxOf(part)
     return (progress: number) => Math.min(1 - faceOpacity(progress), Math.max((from.width + (to.width - from.width) * progress - (x - to.x + width / 2)) / (width / 2), 0))
@@ -52,17 +52,15 @@ export function cross(sheet: HTMLElement, time: Timing, to: Box, { card, copy, f
   const its = isHeader ? ['.f-glyph', '.f-title', '.f-detail'].map((at) => copy.part.querySelector<HTMLElement>(at)) : []
   const pairs = own.map((part, at) => [part, its[at]] as const)
   const left = isHeader ? [...copy.part.querySelectorAll('.f-glyph, .f-title, .f-detail, .f-tone-dot, .f-undrawn > :not(.f-glyph, .w-glyph, .f-words)')].filter((part) => !pairs.some(([, other]) => other === part)) : [...copy.part.children]
-  const accent = getComputedStyle(sheet).getPropertyValue('--f-accent')
   const isRinged = card.matches('.w-chosen') && matchMedia('(hover: hover)').matches
-  const ring = [{ outlineColor: accent }, { outlineColor: 'transparent', offset: CARD_SHARE }, { outlineColor: 'transparent' }]
-  const carried = pairs.flatMap(([part, other]) => (other ? carry(part, other, time, to, from, end) : [fade(part, content, time, end)]))
+  const carried = pairs.flatMap(([part, other]) => (other ? carry(part, other, time, to, from, end) : [near(part, content, time, end)]))
   return [
     ...carried,
-    play(copy.part, way.map(({ x, y }) => ({ translate: `${x}px ${y}px` })), time, true),
-    ...left.map((part) => fade(part, faceOpacity, time, end)),
-    ...others.map((part) => fade(part, part.matches('button') ? reached(part) : content, time, end)),
-    ...rest.map((part) => fade(part, content, time, end)),
-    ...(isRinged ? new Glass(sheet).rings.map((edge) => play(edge, end === 'shown' ? ring : [{ outlineColor: 'transparent' }, { outlineColor: 'transparent', offset: 1 - CARD_SHARE }, { outlineColor: accent }], time, true)) : []),
+    play(copy.part, way.map(({ x, y }) => ({ translate: `${x}px ${y}px` })), time),
+    ...left.map((part) => near(part, faceOpacity, time, end)),
+    ...others.map((part) => near(part, part.matches('button') ? reached(part) : content, time, end)),
+    ...rest.map((part) => near(part, content, time, end)),
+    ...(isRinged ? new Glass(sheet).rings.map((edge) => near(edge, (progress) => 1 - progress / CARD_SHARE, time, end)) : []),
   ]
 }
 
@@ -74,16 +72,16 @@ function carry(part: HTMLElement, other: HTMLElement, time: Timing, to: Box, fro
   const isSame = saysSame(part, other)
   const fill = part.matches('.f-glyph') && isSame ? getComputedStyle(other).backgroundColor : undefined
   return [
-    play(part, ordered<Keyframe>(end, { transformOrigin: '0 50%', transform: `translate(${-x}px, ${-y}px) scale(${zoom})` }, { transformOrigin: '0 50%', transform: 'translate(0px, 0px) scale(1)' }), time, true),
-    play(other, ordered<Keyframe>(end, { transformOrigin: '0 50%', transform: 'translate(0px, 0px) scale(1)' }, { transformOrigin: '0 50%', transform: `translate(${x / zoom}px, ${y / zoom}px) scale(${1 / zoom})` }), time, true),
-    fade(part, (progress) => (isSame ? 1 : 1 - faceOpacity(progress)), time, end),
-    fade(other, (progress) => (isSame ? 0 : faceOpacity(progress)), time, end),
-    ...(fill ? [play(part, ordered<Keyframe>(end, { backgroundColor: fill }, { backgroundColor: getComputedStyle(part).backgroundColor }), time, true)] : []),
+    play(part, ordered<Keyframe>(end, { transformOrigin: '0 50%', transform: `translate(${-x}px, ${-y}px) scale(${zoom})` }, { transformOrigin: '0 50%', transform: 'translate(0px, 0px) scale(1)' }), time),
+    play(other, ordered<Keyframe>(end, { transformOrigin: '0 50%', transform: 'translate(0px, 0px) scale(1)' }, { transformOrigin: '0 50%', transform: `translate(${x / zoom}px, ${y / zoom}px) scale(${1 / zoom})` }), time),
+    near(part, (progress) => (isSame ? 1 : 1 - faceOpacity(progress)), time, end),
+    near(other, (progress) => (isSame ? 0 : faceOpacity(progress)), time, end),
+    ...(fill ? [play(part, ordered<Keyframe>(end, { backgroundColor: fill }, { backgroundColor: getComputedStyle(part).backgroundColor }), time)] : []),
   ]
 }
 
 /** How round the face of the card and `sheet` are, from the start of the way to its end. */
-export function radiiOf(sheet: Element, { copy, end }: CardSheet): [from: string, to: string] | undefined {
+export function radiiOf(sheet: Element, { copy, end }: SheetMorph): [from: string, to: string] | undefined {
   const face = copy.part.querySelector('.f-card, .w-face')
   return face ? ordered(end, getComputedStyle(face).borderRadius, getComputedStyle(sheet).borderRadius) : undefined
 }

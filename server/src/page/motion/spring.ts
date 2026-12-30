@@ -14,15 +14,31 @@ const BOUNCY = 'cubic-bezier(0.284, 0.48, 0.013, 1.18)'
 /** The spring that SwiftUI calls `.spring(duration:bounce:)`, for `duration` milliseconds, until it rests. */
 const spring = (duration: number, easing = SMOOTH): Timing => ({ duration: Math.round(duration * REST), easing })
 
+/** The curve that CSS calls `ease-out`. */
+const EASE_OUT = 'cubic-bezier(0, 0, 0.58, 1)'
+
 /** The motions of the app, by the names and the times of its MotionTokens. */
 export const TIMES = {
   grow: spring(150),
   shrink: { duration: 200, easing: 'cubic-bezier(0.2, 0.1, 0.2, 1)' },
   move: spring(250),
   press: spring(200, BOUNCY),
-  'fade-in': { duration: 100, easing: 'ease-out' },
-  'fade-out': { duration: 120, easing: 'ease-out' },
+  'fade-in': { duration: 100, easing: EASE_OUT },
+  'fade-out': { duration: 120, easing: EASE_OUT },
 } satisfies Record<string, Timing>
+
+/** How far a motion of `time`, on a curve of four numbers, is after `share` of its duration. */
+export function progressAt({ easing }: Timing, share: number): number {
+  const [x1, y1, x2, y2] = (easing.match(/-?[\d.]+/g) ?? []).map(Number)
+  const at = (one: number, two: number, t: number) => 3 * one * t * (1 - t) ** 2 + 3 * two * t * t * (1 - t) + t ** 3
+  let [low, high] = [0, 1]
+  for (let step = 0; step < 24; step++) {
+    const middle = (low + high) / 2
+    if (at(x1, x2, middle) < share) low = middle
+    else high = middle
+  }
+  return at(y1, y2, high)
+}
 
 /** Gives the styles of a page each time as `--w-<name>`. */
 export function setTimes(style: { setProperty: (name: string, value: string) => void }): void {

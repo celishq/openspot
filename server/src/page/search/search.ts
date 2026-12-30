@@ -1,6 +1,7 @@
 import type { Block } from '../../frame/blocks.ts'
 import type { Frame } from '../../frame/frame.ts'
 import { SEARCH } from '../../spots/spot-toml.ts'
+import { type Arrow, lineAfter } from '../acts/arrow.ts'
 import type { Board } from '../board/board.ts'
 import { Latest } from '../latest.ts'
 import type { RemoteSpot } from '../remote-spot.ts'
@@ -50,12 +51,12 @@ export class Search {
     return { ...shown, chosen: this.selection.of(keysOf(shown)) }
   }
 
-  /** Goes `by` results down from the chosen one, or up. */
-  step(by: number): void {
+  /** Goes to the result under the chosen one, or over it. */
+  step(arrow: Arrow): void {
     const shown = this.results(0)
     if (!shown?.chosen) return
     const keys = keysOf(shown)
-    this.choose(keys[Math.min(Math.max(keys.indexOf(shown.chosen) + by, 0), keys.length - 1)])
+    this.choose(keys[lineAfter(keys.indexOf(shown.chosen), arrow, keys.length)])
   }
 
   choose(key: string): void {

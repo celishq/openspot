@@ -1,9 +1,9 @@
 import { npub } from '../nostr/key.ts'
 import { Acts } from './acts/acts.ts'
 import { Board } from './board/board.ts'
-import { Motion } from './drawing/motion.ts'
-import { patch } from './drawing/patch.ts'
-import { setTimes } from './drawing/spring.ts'
+import { Motion } from './motion/motion.ts'
+import { patch } from './patch.ts'
+import { setTimes } from './motion/spring.ts'
 import { kept } from './kept.ts'
 import { messageOf } from './message.ts'
 import { RemoteSpots } from './remote-spots.ts'
@@ -36,8 +36,9 @@ export class Page implements Surroundings {
   readonly board = new Board(this.remote, () => this.draw(), () => this.drawSoon())
   readonly find = new Search(this.remote, this.board, () => this.draw(), () => this.drawSoon())
   private readonly acts: Acts
-  /** Whether something waits to be drawn. */
+  /** Whether something waits to be drawn, and whether the sheet that comes has something new to show once it is there. */
   private isDue = false
+  private isLate = false
   spot?: OpenSpot
   readonly state: State = { host: location.host, screen: 'loading', query: '', isShutting: false, isPhone: false, isBusy: false, name: kept.read(NAME) ?? '', now: Date.now() }
 
@@ -85,9 +86,24 @@ export class Page implements Surroundings {
     next.innerHTML = page(this.state)
     if (!IS_MAC) for (const key of next.querySelectorAll('.w-key')) key.textContent = 'Ctrl ↩'
     if (!IS_MAC) for (const key of next.querySelectorAll('.w-mod')) key.textContent = 'Ctrl'
+    this.holdSheet(next)
     this.motion.around(() => patch(this.root, next))
     this.focus()
     document.title = spot ? `${spot.title} · ${this.state.host}` : this.state.host
+  }
+
+  /** Keeps what the sheet that comes shows in `next`, and draws again once it is there: a change of what it holds would stop it on its way. */
+  private holdSheet(next: Element): void {
+    const { coming } = this.motion
+    const sheet = coming && next.querySelector(`[data-key="${coming.dataset.key}"]`)
+    if (!coming || !sheet || sheet.isEqualNode(coming)) return
+    sheet.replaceWith(coming.cloneNode(true))
+    if (this.isLate) return
+    this.isLate = true
+    void this.motion.rests().then(() => {
+      this.isLate = false
+      this.draw()
+    })
   }
 
   /** Draws once for all that asks for it before the next frame of the screen. */
