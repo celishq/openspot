@@ -25,6 +25,8 @@ export type SpotFacts = {
   detail?: string
   icon?: string
   sizes?: Size[]
+  /** The lines of cron at which it runs by itself. */
+  schedule?: string[]
   /** Whether a search asks it. */
   isSearched?: boolean
 }

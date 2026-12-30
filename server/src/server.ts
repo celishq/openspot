@@ -1,5 +1,6 @@
 import { Refusal, refusalOf } from './refusal.ts'
 import { MEMBER } from './access/member-header.ts'
+import { armAll } from './automatic/spot-runs.ts'
 import { signedCaller } from './access/signed-caller.ts'
 import { bodyWithin } from './body.ts'
 import { channels } from './channels/web-door.ts'
@@ -25,8 +26,22 @@ const authorizing = (host: string) => `\n[uses.network]\n${JSON.stringify(host)}
  * of one. A spot that no role of the caller names answers 404, as if it weren't there, and a word of one they see, 403. A signature that
  * doesn't hold answers 401, except for what is open to anyone. An error with a numeric `status` that a spot throws answers that status.
  * A call under `/channels` goes to the web door of the channels, and `GET /` gives the page that runs the spots in a browser.
+ * Its first call, or a cron trigger, sets the clocks of the spots that run by themselves.
  */
 export function server(build: ServerBuild) {
+  let isArmed = false
+
+  /** Sets the clock of each spot that runs at set times. */
+  async function arm(env: Env): Promise<void> {
+    isArmed = true
+    try {
+      await armAll(build, env)
+    } catch (error) {
+      isArmed = false
+      console.error(`The schedules didn't start: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
   async function answer(sent: Request, env: Env, wait: (work: Promise<unknown>) => void): Promise<Response> {
     const { pathname } = new URL(sent.url)
     const page = pageFor(sent)
@@ -67,6 +82,7 @@ export function server(build: ServerBuild) {
 
   return {
     async fetch(request: Request, env: Env, context?: Pick<ExecutionContext, 'waitUntil'>): Promise<Response> {
+      if (!isArmed) context?.waitUntil(arm(env))
       try {
         return await answer(request, env, (work) => context?.waitUntil(work))
       } catch (error) {
@@ -74,6 +90,10 @@ export function server(build: ServerBuild) {
         if (why) return why.answer()
         throw error
       }
+    },
+    /** Sets the clocks of the spots, which a cron trigger asks for, so a deploy needs no visitor. */
+    async scheduled(_: unknown, env: Env): Promise<void> {
+      await arm(env)
     },
   }
 }

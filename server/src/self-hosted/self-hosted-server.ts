@@ -37,7 +37,10 @@ export class SelfHostedServer {
     this.isStopped = false
     try {
       await this.build()
-      return this.isStopped ? undefined : await this.listen()
+      if (this.isStopped) return undefined
+      const port = await this.listen()
+      await this.wake(port)
+      return port
     } catch (error) {
       if (this.isStopped) return undefined
       throw error
@@ -68,6 +71,16 @@ export class SelfHostedServer {
     })
     mkdirSync(data, { recursive: true })
     if (!this.isStopped) writeFileSync(this.config, selfHostedConfig(server.config, env), { mode: 0o600 })
+  }
+
+  /** Makes a first call, since a server sets the clocks of its spots when it gets one. */
+  private async wake(port: number): Promise<void> {
+    const host = this.given.listen.replace(/:\d+$/, '')
+    try {
+      await (await fetch(`http://${host === '*' ? 'localhost' : host}:${port}/spots`)).body?.cancel()
+    } catch (error) {
+      console.error(`The server didn't answer its first call: ${error instanceof Error ? error.message : String(error)}. Its schedules start at the next one.`)
+    }
   }
 
   private async listen(): Promise<number> {

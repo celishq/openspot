@@ -55,6 +55,8 @@ answers as if it didn't exist.
 A role says who can run an action, not with which values. Write a limit such as "up to $100" in
 [the action itself](write-a-spot.md#refuse-a-call).
 
+A spot that runs by itself is a member too, by a name such as `spot:report`. See [Say what it may do](by-itself.md#say-what-it-may-do).
+
 ## Keep an action behind a spot
 
 When a spot [calls another](write-a-spot.md#call-another-spot-of-the-server), the person needs a role for both. Say `through`, so they

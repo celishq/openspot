@@ -1,0 +1,9 @@
+main = "shelf.js"
+title = "Shelf"
+
+[actions.put]
+inputs.what = { type = "text", required = true }
+
+[actions.clear]
+
+[actions.all]

@@ -6,6 +6,7 @@ import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare'
 import { ServerFolder } from '../../src/build/server-folder.ts'
 import { type Person, request } from '../../src/testing/person.ts'
 import type { House } from './house.ts'
+import { linesIn, missed } from './missed.ts'
 
 /** A server folder in the runtime of Cloudflare on this computer, whose jobs and objects stay on disk when it restarts, with a Stripe of its own. */
 export class CloudflareHouse implements House {
@@ -13,6 +14,7 @@ export class CloudflareHouse implements House {
   isStripeDown = false
   private readonly folder: string
   private readonly temp = mkdtempSync(join(tmpdir(), 'openspot-house-'))
+  private readonly data = join(this.temp, 'data')
   private runtime?: Miniflare
   private count = 0
 
@@ -20,9 +22,10 @@ export class CloudflareHouse implements House {
     this.folder = folder
   }
 
-  /** Starts the server, or starts it again, with `toml` over its `server.toml`, on `port` when one is given. */
-  async start(toml: string, port = 0): Promise<void> {
+  /** Starts the server, or starts it again, with `toml` over its `server.toml`, on `port` when one is given. A cron trigger wakes it, as after a deploy. */
+  async start(toml: string, away = 0, port = 0): Promise<void> {
     await this.runtime?.dispose()
+    if (away) missed(this.data, away)
     const more = join(this.temp, 'more.toml')
     writeFileSync(more, toml)
     const out = join(this.temp, `worker-${this.count++}`)
@@ -36,7 +39,7 @@ export class CloudflareHouse implements House {
       host: 'localhost',
       port,
       bindings: { STRIPE_KEY: 'key', LOG_TO: 'stdout', SERVER_URL: `http://localhost:${port || 8792}` },
-      durableObjects: { ACCOUNTS: { className: 'KnownAccount', useSQLite: true }, JOB_RECORDS: { className: 'JobRecords', useSQLite: true } },
+      durableObjects: { ACCOUNTS: { className: 'KnownAccount', useSQLite: true }, JOB_RECORDS: { className: 'JobRecords', useSQLite: true }, RUNS: { className: 'AutomaticRuns', useSQLite: true } },
       workflows: { JOBS: { name: 'jobs', className: 'Job' } },
       ratelimits: { LIMIT: { namespace_id: '1', simple: { limit: 5, period: 60 } } },
       outboundService: async (asked: { url: string; headers: Headers; text: () => Promise<string> }) => {
@@ -44,8 +47,13 @@ export class CloudflareHouse implements House {
         this.refunds.push({ body: await asked.text(), key: asked.headers.get('idempotency-key') })
         return this.isStripeDown ? new Response('', { status: 503 }) : Response.json({ status: 'succeeded' })
       },
-    } as never), resourcePersistencePath: join(this.temp, 'data') })
+    } as never), resourcePersistencePath: this.data })
     await this.runtime.ready
+    await (await this.runtime.getWorker()).scheduled({ cron: '*/5 * * * *' })
+  }
+
+  lines(): number {
+    return linesIn(this.data)
   }
 
   async run(spot: string, who: Person, ...lines: string[]): Promise<[number, string]> {

@@ -1,0 +1,8 @@
+timezone = "Europe/Berlin"
+
+[roles.member]
+can = ["report", "shelf"]
+
+[roles.automatic]
+members = ["spot:report"]
+can = ["shelf.put"]

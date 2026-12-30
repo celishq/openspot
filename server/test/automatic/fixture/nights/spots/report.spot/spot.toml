@@ -1,0 +1,8 @@
+main = "report.js"
+title = "Report"
+
+[on]
+schedule = ["0 2 * * *"]
+
+[bindings]
+shelf = { spot = "shelf" }

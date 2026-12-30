@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
+import { CronLine } from '../automatic/cron-line.ts'
+import { TimeZone } from '../automatic/time-zone.ts'
+import { AUTOMATIC, SCHEDULE } from '../automatic/words.ts'
 import type { SpotFacts } from '../spots/spot.ts'
 import { RESERVED } from '../spots/spot-env.ts'
 import { SEARCH, SpotToml, TEXT_EVENT } from '../spots/spot-toml.ts'
@@ -31,6 +34,11 @@ export class SpotFolder {
     return main !== undefined && /^[\w.-]+\.js$/.test(main) ? join(this.path, main) : this.fail('a server runs only a spot whose main is a .js file.')
   }
 
+  /** The words that it hears by itself. */
+  get automatic(): string[] {
+    return this.toml.schedule.length ? [SCHEDULE] : []
+  }
+
   /** Whether it has a binding to `spot`. */
   binds(spot: string): boolean {
     return Object.values(this.toml.bindings).includes(spot)
@@ -44,8 +52,9 @@ export class SpotFolder {
     this.checkUses(isOpen)
     if (this.toml.tables.public !== undefined) this.fail('public is no key. Name the spot in can of [roles.anyone] of server.toml.')
     if (this.toml.loadsMore && !this.toml.findsRows) this.fail(`it loads more rows, so a search of those already loaded misses the rest. Add "${TEXT_EVENT}" = true to [on], and answer it with the rows that it finds.`)
-    const { title = this.id, detail, icon, sizes, tables } = this.toml
-    return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(sizes === undefined ? {} : { sizes }), ...(this.toml.hears.includes(SEARCH) ? { isSearched: true } : {}), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), databases: this.databases(databases), toml: servedToml(this.text, tables, given) }
+    this.checkAutomatic()
+    const { title = this.id, detail, icon, sizes, tables, schedule } = this.toml
+    return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(sizes === undefined ? {} : { sizes }), ...(this.toml.hears.includes(SEARCH) ? { isSearched: true } : {}), ...(schedule.length ? { schedule: [...new Set(schedule)] } : {}), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), databases: this.databases(databases), toml: servedToml(this.text, tables, given) }
   }
 
   private bindings(ids: string[]): Record<string, string> {
@@ -61,6 +70,22 @@ export class SpotFolder {
       if (!names.includes(database)) this.fail(`the binding ${name} names the database ${database}, which [databases] of server.toml doesn't.`)
     }
     return this.toml.databases
+  }
+
+  private checkAutomatic(): void {
+    const taken = AUTOMATIC.find((word) => Object.hasOwn(this.inputs, word))
+    if (taken) this.fail(`an action can't be named ${taken}, a word that the spot hears by itself.`)
+    for (const line of this.toml.schedule) {
+      if (!this.isDue(line)) this.fail(`the schedule ${line} never comes.`)
+    }
+  }
+
+  private isDue(line: string): boolean {
+    try {
+      return new CronLine(line).next(Date.now(), new TimeZone('UTC')) !== undefined
+    } catch (error) {
+      return this.fail((error as Error).message)
+    }
   }
 
   private checkUses(isOpen: boolean): void {

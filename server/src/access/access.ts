@@ -1,10 +1,11 @@
 import type { Signer } from '../nostr/http.ts'
 import { ANYONE, type Config } from '../config.ts'
+import { AUTOMATIC, EVERY_SPOT, SPOT_MEMBER } from '../automatic/words.ts'
 import { Grant } from './grant.ts'
 import type { Reach } from './reach.ts'
 
-/** Who makes a call: the id of their account when they signed with one, their name in `[members]` when they have one, and their roles. */
-export type Caller = { account?: string; name?: string; roles: string[] }
+/** Who makes a call: the id of their account when they signed with one, their name in `[members]` when they have one, and their roles. A spot that runs by itself is one too, by its id and a name such as `spot:stripe`. */
+export type Caller = { account?: string; name?: string; spot?: string; roles: string[] }
 
 /** Who may run what, as `config` says: nothing is open unless a role of the caller names it. */
 export class Access {
@@ -22,13 +23,20 @@ export class Access {
     return { account: signer?.account?.id, name, roles: this.rolesOf(name) }
   }
 
-  /** The member `name` with the roles they hold, when there is one. */
+  /** The spot `id` as the caller of what it does by itself. */
+  spot(id: string): Caller {
+    const name = `${SPOT_MEMBER}${id}`
+    return { name, spot: id, roles: this.rolesOf(name) }
+  }
+
+  /** The member or the spot `name` with the roles they hold, when there is one. */
   member(name: string): Caller | undefined {
+    if (name.startsWith(SPOT_MEMBER)) return this.spot(name.slice(SPOT_MEMBER.length))
     return Object.hasOwn(this.config.members, name) ? { name, roles: this.rolesOf(name) } : undefined
   }
 
   private rolesOf(name?: string): string[] {
-    return Object.entries(this.config.roles).filter(([role, { members }]) => role === ANYONE || (name !== undefined && members.includes(name))).map(([role]) => role)
+    return Object.entries(this.config.roles).filter(([role, { members }]) => role === ANYONE || (name !== undefined && (members.includes(name) || (name.startsWith(SPOT_MEMBER) && members.includes(EVERY_SPOT))))).map(([role]) => role)
   }
 
   /** Whether `caller` sees `spot` in the list and gets its `spot.toml`: they may run it, or one action of it. */
@@ -36,8 +44,10 @@ export class Access {
     return this.grants(caller).some((grant) => grant.opens(spot))
   }
 
-  /** Whether `caller` may run the action or the word of `spot` that they reached. */
+  /** Whether `caller` may run the action or the word of `spot` that they reached: a spot runs everything of its own, and nobody calls a word that it hears by itself. */
   allows(caller: Caller, spot: string, { action, through }: Omit<Reach, 'call'>): boolean {
+    if (caller.spot === spot) return true
+    if (AUTOMATIC.includes(action)) return false
     return this.grants(caller).some((grant) => grant.allows(spot, action, through))
   }
 

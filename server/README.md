@@ -18,6 +18,7 @@ This folder is an npm package with its own checks and its own version. It takes 
 | `access/` | who signed a call, their roles, and what those let them run |
 | `spots/` | a spot, and each call of it with its inputs and settings |
 | `databases/` | what a spot asks a database through, `env.sql`, and the driver of Postgres |
+| `automatic/` | the runs that no person calls: when they are due, what they ran as, and how they ended |
 | `jobs/` | the work that waits, and who approves it |
 | [`channels/`](src/channels/README.md) | the channels, which the server also serves under `/channels` |
 | `page/` | the page in a browser: `Page` holds it, `acts/` has what a person can do there, `sign-in/` lets a person in, `board/` has the cards, `search/` what every spot found, `spot/` the one that is open, and `motion/` moves it |
@@ -38,6 +39,6 @@ node test/browser/frames.ts       # draws the sample frames of the app into .tem
 npm run icons                     # writes the icons again from Lucide
 ```
 
-`test/houses` runs a whole server in Cloudflare's runtime, and on this machine alone. The tests of the steps of a job run in both, and restart
-the server while a job waits. The tests of a database need the Postgres that `POSTGRES_URL` names, and are skipped without one. Some fixtures are copies of
+`test/houses` runs a whole server in Cloudflare's runtime, and on this machine alone. The tests of the steps of a job and of a schedule run in both, and restart
+the server in between. The tests of a database need the Postgres that `POSTGRES_URL` names, and are skipped without one. Some fixtures are copies of
 files of the app, so the server answers what the app answers. When one differs, `scripts/check-server.sh` of the repo says how to copy it again.

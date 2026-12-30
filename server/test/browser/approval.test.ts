@@ -37,7 +37,7 @@ afterAll(async () => {
 
 it('a manager approves in the browser what a teammate asked for there', async () => {
   const [alice, maria] = [await joined('alice'), await joined('maria')]
-  await house.start(`[members]\n${alice.line}\n${maria.line}\n[roles.support]\nmembers = ["alice"]\n[roles.manager]\nmembers = ["maria"]\n`, PORT)
+  await house.start(`[members]\n${alice.line}\n${maria.line}\n[roles.support]\nmembers = ["alice"]\n[roles.manager]\nmembers = ["maria"]\n`, 0, PORT)
   for (const { page } of [alice, maria]) {
     await page.getByRole('button', { name: "I've been added" }).click()
     await page.getByRole('button', { name: 'Support' }).click()

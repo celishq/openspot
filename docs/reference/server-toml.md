@@ -19,6 +19,7 @@ A mistake stops the build and names it, such as a key it doesn't know, a role th
 | `[roles.anyone]`    | What everyone can run, with no signature. It takes only `can`.                             |
 | `[settings.<spot>]` | The settings that the server gives a spot. Each `secret` setting of the spot must be here, from a variable. |
 | `[databases]`       | Each database by a name of your choice, such as `shop = { env = "SHOP" }`: the variable or the Hyperdrive that holds it. See [Use a database](../server/databases.md). |
+| `timezone`          | The time zone of [each schedule](../server/by-itself.md#say-when), such as `Europe/Berlin`. It's UTC without it. |
 | `[log]`             | `to` is where [the log](#the-log) goes: `stdout`, or an `https` address.                   |
 
 `url`, `to` and each setting take a text, or a variable of the server with a default:
@@ -38,7 +39,7 @@ Each word of a spot takes its inputs and an `env`:
 
 | `env`                      | Is                                                                                  |
 | -------------------------- | ----------------------------------------------------------------------------------- |
-| `caller`                   | Who calls: `name` in `[members]`, `roles`, and `account`, their account ID.         |
+| `caller`                   | Who calls: `name` in `[members]`, `roles`, and `account`, their account ID. For a spot that [runs by itself](../server/by-itself.md#say-what-it-may-do), `spot` is its id. |
 | `call.id`                  | The id of the call. A step of a job keeps its id when it runs again. A call to a bound spot has its own. |
 | `settings`                 | Each setting by its name, but no secret. The server's value wins over the person's, and that over the default. |
 | `setting.get(name)`        | One setting, a secret too. It waits.                                                |
@@ -68,6 +69,7 @@ A job takes its inputs and a `job`:
 | `ACCOUNTS`    | Durable Object `KnownAccount` | People with an account. It refuses a key they replaced.        |
 | `JOBS`        | Workflow `Job`                | [Jobs](../server/approvals.md#turn-jobs-on).                   |
 | `JOB_RECORDS` | Durable Object `JobRecords`   | [Jobs](../server/approvals.md#turn-jobs-on).                   |
+| `RUNS`        | Durable Object `AutomaticRuns` | [Spots that run by themselves](../server/by-itself.md#turn-it-on). |
 | `LIMIT`       | Rate limit                    | `env.limit()`, and new channels.                               |
 | `INBOXES`     | Durable Object `Inbox`        | [Channels](config.md#servers) that people keep on your server. |
 | `SENDS`       | Rate limit                    | The messages of one channel.                                   |
@@ -105,7 +107,7 @@ An error that a spot throws with a `status` answers that status. Any other error
 
 ## The log
 
-Each action writes one line of JSON, and so does each search, each answer to a request and the end of each job:
+Each action writes one line of JSON, and so does each search, each run at a set time, each answer to a request and the end of each job:
 
 | Key       | Is                                                             |
 | --------- | -------------------------------------------------------------- |
@@ -113,7 +115,7 @@ Each action writes one line of JSON, and so does each search, each answer to a r
 | `call`    | The id of the call, or of the job.                             |
 | `spot`, `action` | What ran.                                               |
 | `through` | The spot that called it, when it wasn't the person.            |
-| `account`, `name` | Who called.                                            |
+| `account`, `name` | Who called. A spot that [runs by itself](../server/by-itself.md#say-what-it-may-do) has a name such as `spot:report`. |
 | `inputs`  | The inputs as they came, without each one that is a `secret` or [`private`](spot-toml.md#an-input). A search has none, so the log never says what someone looked for. |
 | `status`  | `done`, `refused` or `failed`.                                 |
 | `error`   | Why it was refused or failed.                                  |

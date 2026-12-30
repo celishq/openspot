@@ -7,7 +7,7 @@ export type Value = string | { env: string; default?: string }
 /**
  * What `server.toml` says: the server's public address, when a proxy hides it, each member's account
  * id or hex key by name, or each of them, each role by name, the settings it gives each spot, the variable or the Hyperdrive that holds each
- * database by name, and where its log goes, stdout when it doesn't say.
+ * database by name, the time zone of its schedules, UTC when it doesn't say, and where its log goes, stdout when it doesn't say.
  */
 export type Config = {
   url?: Value
@@ -15,6 +15,7 @@ export type Config = {
   roles: Record<string, Role>
   settings: Record<string, Record<string, Value>>
   databases?: Record<string, string>
+  timezone?: string
   log?: Value
 }
 

@@ -160,6 +160,7 @@ The call runs as the person who pressed, so one of their roles must name it too.
 
 ## See also
 
+- [Run a spot by itself](by-itself.md) has it run each night.
 - [Ask for approval](approvals.md) lets a lead agree to a larger refund.
 - [The env of a call](../reference/server-toml.md#the-env-of-a-call) lists all that `env` holds.
 - [See what people ran](../reference/server-toml.md#the-log) reads the log of each action.
