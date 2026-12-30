@@ -395,7 +395,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     expect(onTheWay[1]).toBe(0)
   })
 
-  it('shows an answer that comes while a sheet opens once it has opened, and stops no motion for it', async () => {
+  it('leaves a sheet that opens alone until it has opened, when an answer comes and when the page is drawn again', async () => {
     await page.locator('[data-card="a"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
     await page.keyboard.press('Escape')
@@ -413,6 +413,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.keyboard.press('Enter')
     await answer
     await pause(200)
+    await page.evaluate(() => { const { dispatchEvent, Event } = globalThis as unknown as { dispatchEvent: (event: object) => void; Event: new (type: string) => object }; dispatchEvent(new Event('resize')) })
     expect([await page.locator('.w-card-copy').count(), await page.evaluate(() => (globalThis as unknown as { stopped: number }).stopped)]).toEqual([1, 0])
     await page.locator('.w-card-copy').waitFor({ state: 'detached' })
   })

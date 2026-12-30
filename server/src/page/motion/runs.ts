@@ -1,14 +1,10 @@
 import type { Copy } from './copy.ts'
-import type { Box } from './play.ts'
 
 /** How a part is when its motion is over: on the page, or gone from it. */
 export type End = 'shown' | 'gone'
 
-/** A part in motion: its animations, the place it goes to, as a box and as the page lays it out, so a drawing that leaves that place alone lets it go on, how it ends, and the copy that goes with it. */
-type Run = { all: Animation[]; to: Box; laid: string; end: End; copy?: Copy }
-
-/** A run that was stopped, and when each of its animations began. */
-type Resting = Run & { began: { start: Animation['startTime']; time: Animation['currentTime'] }[] }
+/** A part in motion: its animations, the place it goes to as the page lays it out, so a drawing that leaves that place alone lets it go on, how it ends, and the copy that goes with it. */
+type Run = { all: Animation[]; laid: string; end: End; copy?: Copy }
 
 /** The part of its way under which a motion is as good as over, so it isn't turned round. */
 const REST = 0.02
@@ -27,8 +23,8 @@ export class Runs {
     return this.all.has(part)
   }
 
-  keep(part: Element, all: Animation[], to: Box, end: End = 'shown', copy?: Copy): void {
-    this.all.set(part, { all, to, laid: laidAt(part), end, copy })
+  keep(part: Element, all: Animation[], end: End = 'shown', copy?: Copy): void {
+    this.all.set(part, { all, laid: laidAt(part), end, copy })
     all[0].addEventListener('finish', () => {
       const run = this.all.get(part)
       if (run?.all !== all || run.end === 'gone') return
@@ -70,31 +66,25 @@ export class Runs {
     return this.all.get(part)?.copy
   }
 
-  /** Stops each motion whose place is new, and that of a sheet, whose size it changes, so they can be measured where they are drawn; gives those of the sheet that may go on. */
-  rest(): Map<Element, Resting> {
-    const resting = new Map<Element, Resting>()
-    for (const [part, run] of this.all) {
-      if (part.isConnected && (run.end === 'gone' || (!part.matches('.w-sheet') && !part.matches('.w-held') && run.laid === laidAt(part)))) continue
-      if (part.isConnected && part.matches('.w-sheet')) resting.set(part, { ...run, began: run.all.map(({ startTime, currentTime }) => ({ start: startTime, time: currentTime })) })
-      for (const each of run.all) each.cancel()
-      if (!resting.has(part)) run.copy?.remove()
-      this.all.delete(part)
-    }
-    return resting
+  /** Whether `part` is on its way to its place, and not out of the page. */
+  comes(part: Element): boolean {
+    return this.all.get(part)?.end === 'shown'
   }
 
-  /** Stops what `rest` stops, for good. */
+  /** Stops each motion whose part has left the page or has a new place, so it can be measured where it is drawn; a sheet goes on, since what it holds stays as it is until it is there. */
+  clear(): void {
+    for (const [part, run] of this.all) if (!part.isConnected || (run.end === 'shown' && !part.matches('.w-sheet') && (part.matches('.w-held') || run.laid !== laidAt(part)))) this.stop(part, run)
+  }
+
+  /** Stops what `clear` stops, and a sheet that comes. */
   halt(): void {
-    for (const { copy } of this.rest().values()) copy?.remove()
+    this.clear()
+    for (const [part, run] of this.all) if (run.end === 'shown' && part.matches('.w-sheet')) this.stop(part, run)
   }
 
-  resume(part: Element, { began, ...run }: Resting): void {
-    for (const [at, each] of run.all.entries()) {
-      const { start, time } = began[at]
-      each.play()
-      if (start === null) each.currentTime = time
-      else each.startTime = start
-    }
-    this.all.set(part, run)
+  private stop(part: Element, { all, copy }: Run): void {
+    for (const each of all) each.cancel()
+    copy?.remove()
+    this.all.delete(part)
   }
 }

@@ -120,7 +120,6 @@ export class Sheets {
       this.page.remote.call(this.id, 'show', { 'openspot.event': 'openspot.sheet.open', 'openspot.route': sheet.route, ...(sheet.query ? { 'openspot.query': sheet.query } : {}) }),
       this.toml ? undefined : this.reading.then(() => undefined, messageOf),
     ])
-    if (sheet === this.flow.shown) await this.page.motion.rests()
     if (!isNewest()) return
     this.shownAt = Date.now()
     sheet.error = undefined

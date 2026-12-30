@@ -67,7 +67,7 @@ export function stepSheet(root: Element, runs: Runs, step: SheetStep, change: ()
     ...fitted(sheet, to, [back?.box ?? barAt(from, other), to], time, comes),
     ...fitted(gone, from, [seen, end], time, step === 'pop' ? between(shown, 0) : handover(shown, 0)),
     ...moved,
-  ], to, 'shown', copy)
+  ], 'shown', copy)
 }
 
 const opacityOf = (part: Element) => Number(getComputedStyle(part).opacity)
