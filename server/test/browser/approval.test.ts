@@ -2,11 +2,11 @@ import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { type Browser, chromium, type Page } from 'playwright'
 import { afterAll, beforeAll, expect, it } from 'vitest'
-import { House } from '../jobs/house.ts'
+import { CloudflareHouse } from '../houses/cloudflare-house.ts'
 
 const PORT = 8796
 const pictures = fileURLToPath(new URL('../../.temp/', import.meta.url))
-const house = new House(fileURLToPath(new URL('../fixture/shop', import.meta.url)))
+const house = new CloudflareHouse(fileURLToPath(new URL('../fixture/shop', import.meta.url)))
 let browser: Browser
 
 const picture = (page: Page, name: string) => page.screenshot({ path: `${pictures}${name}.png` })

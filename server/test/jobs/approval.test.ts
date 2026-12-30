@@ -1,13 +1,13 @@
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { membersOf, type Person, person, request } from '../../src/testing/person.ts'
-import { House } from './house.ts'
+import { CloudflareHouse } from '../houses/cloudflare-house.ts'
 
 const [alice, bob, maria, omar, lea] = [person(), person(), person(), person(), person()]
 const toml = (support = '"alice", "bob"') => `${membersOf({ alice, bob, maria, omar, lea })}[roles.support]\nmembers = [${support}]\n[roles.manager]\nmembers = ["maria", "omar"]\n[roles.approver]\nmembers = ["lea"]\ncan = ["support.approve-refund"]\n`
 
 describe('a refund of $80, which another person approves', () => {
-  const house = new House(fileURLToPath(new URL('../fixture/shop', import.meta.url)))
+  const house = new CloudflareHouse(fileURLToPath(new URL('../fixture/shop', import.meta.url)))
 
   const ask = async (order: string, who: Person = alice): Promise<string> => {
     const [status, frame] = await house.run('support', who, 'arg=refund', `input.order=${order}`)

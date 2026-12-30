@@ -10,9 +10,11 @@ it('reaches a database with no encryption through a Hyperdrive, with each part o
 })
 
 it('gives the address itself of a database that asks for encryption, and keeps its password out of the config', () => {
-  const config = configOf('postgresql://alice:secret@db.example.com/shop?sslmode=require')
-  expect(config).toContain('(name = "SHOP", fromEnvironment = "SHOP")')
-  expect(config).not.toMatch(/secret|external/)
+  for (const option of ['sslmode=require', 'ssl=true']) {
+    const config = configOf(`postgresql://alice:secret@db.example.com/shop?${option}`)
+    expect(config).toContain('(name = "SHOP", fromEnvironment = "SHOP")')
+    expect(config).not.toMatch(/secret|external/)
+  }
 })
 
 it('says which variable holds no address of a Postgres', () => {

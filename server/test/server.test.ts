@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
-import { writeWorker } from '../src/build/worker.ts'
+import { ServerFolder } from '../src/build/server-folder.ts'
 import type { Config } from '../src/config.ts'
 import type { Env } from '../src/env.ts'
 import { server } from '../src/server.ts'
@@ -23,7 +23,7 @@ const post = (worker: Worker, path: string, body: string, env: Partial<Parameter
 const OPEN = { members: {}, roles: { anyone: { members: [], can: ['*'] } }, settings: {} }
 
 function echo(handlers: Handlers, facts: Partial<SpotFacts> = {}, settings: Config['settings'] = {}): Worker {
-  return server({ ...OPEN, settings }, { echo: { handlers, inputs: Object.fromEntries(Object.keys(handlers).map((name) => [name, {}])), settings: {}, bindings: {}, toml: '', title: 'Echo', ...facts } })
+  return server({ config: { ...OPEN, settings }, served: { echo: { handlers, inputs: Object.fromEntries(Object.keys(handlers).map((name) => [name, {}])), settings: {}, bindings: {}, toml: '', title: 'Echo', ...facts } } })
 }
 
 const ANYONE = '[roles.anyone]\ncan = ["cities"]\n'
@@ -39,7 +39,7 @@ function folder(change: (toml: string) => string = (toml) => toml, toml = ANYONE
 }
 
 let count = 0
-const write = (made: string, more?: string[]) => writeWorker(made, join(temp, `worker-${count++}`), more)
+const write = (made: string, more?: string[]) => new ServerFolder(made, more).writeWorker(join(temp, `worker-${count++}`))
 const load = async (made: string) => ((await import(write(made))) as { default: Worker }).default
 
 afterEach(() => {
@@ -135,10 +135,10 @@ describe('a call', () => {
   it('gives an input that is not sent its default, and checks what one spot passes to another', async () => {
     const inputs = { go: { n: { type: 'number', default: 2 } }, add: { n: { type: 'number', required: true } } }
     const add = vi.fn(({ n }: Record<string, unknown>) => ({ n }))
-    const worker = server(OPEN, {
+    const worker = server({ config: OPEN, served: {
       echo: { handlers: { go: ({ n }) => String(n), pass: (_, env) => (env.other as { add: (input: object) => unknown }).add({ n: Number.NaN }) }, inputs: { ...inputs, pass: {} }, settings: {}, bindings: { other: 'other' }, toml: '', title: 'Echo' },
       other: { handlers: { add }, inputs, settings: {}, bindings: {}, toml: '', title: 'Other' },
-    })
+    } })
     expect(await (await post(worker, '/spots/echo', 'arg=go\n')).text()).toBe('2')
     const passed = await post(worker, '/spots/echo', 'arg=pass\n')
     expect([passed.status, await passed.json()]).toEqual([400, { error: 'n must be a number.' }])
@@ -189,7 +189,7 @@ describe('a call', () => {
 
   it('names a spot that a search asks, but not to a person who may only approve there', async () => {
     const spot = { handlers: {}, inputs: { pay: {} }, settings: {}, bindings: {}, toml: '', title: 'Orders', isSearched: true }
-    const listed = async (can: string) => (await server({ members: {}, roles: { anyone: { members: [], can: [can] } }, settings: {} } as never, { orders: spot }).fetch(new Request('https://spots.test/spots'), {} as never)).text()
+    const listed = async (can: string) => (await server({ config: { members: {}, roles: { anyone: { members: [], can: [can] } }, settings: {} } as never, served: { orders: spot } }).fetch(new Request('https://spots.test/spots'), {} as never)).text()
     expect(await listed('orders')).toContain('data.searched=true')
     expect(await listed('orders.pay')).not.toContain('data.searched')
   })
@@ -333,7 +333,7 @@ describe('the build', () => {
 })
 
 it('hands a call under /channels to the web door', async () => {
-  const worker = server({ members: {}, roles: {}, settings: {} }, {})
+  const worker = server({ config: { members: {}, roles: {}, settings: {} }, served: {} })
   expect((await worker.fetch(new Request('http://localhost:8792/channels'), {} as Env)).status).toBe(404)
   expect((await worker.fetch(new Request('http://localhost:8792/channels/nothing'), {} as Env)).status).toBe(404)
 })

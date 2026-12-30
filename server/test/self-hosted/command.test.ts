@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
@@ -11,7 +11,7 @@ const at = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 let folder: string
 
 function command(...words: string[]) {
-  const child = spawn(process.execPath, [at('../../src/build/command.ts'), ...words], { cwd: folder })
+  const child = spawn(process.execPath, [at('../../src/command.ts'), ...words], { cwd: folder })
   const said = { text: '' }
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => {
     said.text += chunk
@@ -36,6 +36,14 @@ it('starts the server of the folder with the variables of its .env, says where, 
   expect(await answer.text()).toContain('title=from the file')
   child.kill('SIGTERM')
   expect(await ended).toBe(0)
+})
+
+it('ends with a failure that says why when the system kills its server', async () => {
+  const { child, said, ended } = command('start', '--listen', '127.0.0.1:0')
+  await vi.waitFor(() => expect(said.text).toContain('listens at'), { timeout: 5000 })
+  process.kill(Number(execFileSync('pgrep', ['-P', String(child.pid), '-f', 'workerd serve'], { encoding: 'utf8' })), 'SIGKILL')
+  expect(await ended).toBe(1)
+  expect(said.text).toContain('The server stopped by itself: workerd ended with SIGKILL.')
 })
 
 it('ends with what went wrong when its address is taken', async () => {

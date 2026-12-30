@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { server } from '../../src/server.ts'
 
-const worker = server({ members: {}, roles: {}, settings: {} }, {})
+const worker = server({ config: { members: {}, roles: {}, settings: {} }, served: {} })
 const get = (path: string, method = 'GET') => worker.fetch(new Request(`http://localhost${path}`, { method }), {} as never)
 
 it('serves the page and its files, which load nothing from elsewhere and which no page may frame', async () => {

@@ -43,7 +43,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a page tha
   }
 
   beforeAll(async () => {
-    site.worker = server({ members: {}, roles: { anyone: { members: [], can: ['a'] } }, settings: {} } as never, served)
+    site.worker = server({ config: { members: {}, roles: { anyone: { members: [], can: ['a'] } }, settings: {} } as never, served })
     await site.open()
     browser = await engine.launch()
   })

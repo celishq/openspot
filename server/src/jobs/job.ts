@@ -1,13 +1,11 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from 'cloudflare:workers'
 import { NonRetryableError } from 'cloudflare:workflows'
 import type { Caller } from '../access/access.ts'
-import type { Config } from '../config.ts'
-import type { DatabaseEngine } from '../databases/sql.ts'
 import type { Env } from '../env.ts'
 import { refusalOf } from '../refusal.ts'
+import type { ServerBuild } from '../server-build.ts'
 import { SpotServer } from '../spot-server.ts'
 import { Call } from '../spots/call.ts'
-import type { Served } from '../spots/spot.ts'
 import { type SpotEnv, spotEnv } from '../spots/spot-env.ts'
 import { secondsOf } from '../time.ts'
 import type { JobRecord } from './job-records.ts'
@@ -30,8 +28,8 @@ const whyOf = (error: unknown) => (error instanceof Error ? error.message : Stri
 /** Ends a job that a person's answer, or no answer, has ended already. */
 class Ended extends NonRetryableError {}
 
-/** The workflow that runs the jobs of the spots of `served`, each as the member who started it, as `config` says, whose databases `engine` asks. */
-export function jobOf(config: Config, served: Record<string, Served>, engine?: DatabaseEngine): new (ctx: ExecutionContext, env: Env) => WorkflowEntrypoint<Env> {
+/** The workflow that runs the jobs of the spots of `build`, each as the member who started it. */
+export function jobOf(build: ServerBuild): new (ctx: ExecutionContext, env: Env) => WorkflowEntrypoint<Env> {
   return class Job extends WorkflowEntrypoint<Env> {
     async run({ instanceId: id }: WorkflowEvent<unknown>, step: WorkflowStep): Promise<void> {
       if (!this.env.JOB_RECORDS) throw new NonRetryableError('This server has no JOB_RECORDS.')
@@ -47,7 +45,7 @@ export function jobOf(config: Config, served: Record<string, Served>, engine?: D
     }
 
     private get server(): SpotServer {
-      return new SpotServer(config, served, this.env, (work) => this.ctx.waitUntil(work), engine)
+      return new SpotServer(build, this.env, (work) => this.ctx.waitUntil(work))
     }
 
     /** The member who started `job` with the roles they have now; throws when they may no longer run the action that started it. */

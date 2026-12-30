@@ -78,7 +78,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
 
   beforeAll(async () => {
     const served = { a: spot('Alpha'), b: spot('Beta', 'small'), c: spot('Gamma'), d: spot('Delta', 'large'), e: spot('Epsilon'), f: spot('Zeta', 'large', chart) }
-    site.worker = server({ members: {}, roles: { anyone: { members: [], can: Object.keys(served) } }, settings: {} } as never, served)
+    site.worker = server({ config: { members: {}, roles: { anyone: { members: [], can: Object.keys(served) } }, settings: {} } as never, served })
     await site.open()
     browser = await engine.launch()
   })

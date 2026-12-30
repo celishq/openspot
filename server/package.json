@@ -18,12 +18,12 @@
     "NOTICES.md"
   ],
   "bin": {
-    "openspot-server": "./dist/build/command.js"
+    "openspot-server": "./dist/command.js"
   },
   "exports": {
     "./build": {
-      "types": "./dist/build/worker.d.ts",
-      "default": "./dist/build/worker.js"
+      "types": "./dist/build/server-folder.d.ts",
+      "default": "./dist/build/server-folder.js"
     },
     "./server": {
       "types": "./dist/server.d.ts",

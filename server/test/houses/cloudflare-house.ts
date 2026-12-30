@@ -3,11 +3,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build } from 'esbuild'
 import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare'
-import { writeWorker } from '../../src/build/worker.ts'
+import { ServerFolder } from '../../src/build/server-folder.ts'
 import { type Person, request } from '../../src/testing/person.ts'
+import type { House } from './house.ts'
 
 /** A server folder in the runtime of Cloudflare on this computer, whose jobs and objects stay on disk when it restarts, with a Stripe of its own. */
-export class House {
+export class CloudflareHouse implements House {
   readonly refunds: { body: string; key: string | null }[] = []
   isStripeDown = false
   private readonly folder: string
@@ -25,7 +26,7 @@ export class House {
     const more = join(this.temp, 'more.toml')
     writeFileSync(more, toml)
     const out = join(this.temp, `worker-${this.count++}`)
-    writeWorker(this.folder, out, [more])
+    new ServerFolder(this.folder, [more]).writeWorker(out)
     const { outputFiles } = await build({ entryPoints: [join(out, 'index.ts')], bundle: true, format: 'esm', target: 'es2022', external: ['cloudflare:*', 'node:*'], write: false })
     this.runtime = new Miniflare({ ...convertV4MiniflareOptions({
       name: 'house',
@@ -47,7 +48,6 @@ export class House {
     await this.runtime.ready
   }
 
-  /** The status and the text that `who` gets for `lines` sent to `spot`. */
   async run(spot: string, who: Person, ...lines: string[]): Promise<[number, string]> {
     return this.send(request('POST', `/spots/${spot}`, `${lines.join('\n')}\n`, who))
   }

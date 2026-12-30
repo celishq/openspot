@@ -1,4 +1,5 @@
 import { type Config, variablesOf } from '../config.ts'
+import { PostgresAddress } from '../databases/postgres-address.ts'
 
 /** The compatibility date of the Workers runtime that the server is written for. */
 const DATE = '2026-06-01'
@@ -6,22 +7,21 @@ const DATE = '2026-06-01'
 const text = (value: string) => JSON.stringify(value)
 const list = (items: string[]) => `[\n${items.map((item) => `        ${item},\n`).join('')}      ]`
 
-/** A database as the config holds it: its binding, and the service that reaches it when it needs one. */
-type Reached = { binding: string; service?: string }
+/** What the config holds for a database: its binding, and the service that reaches it when it needs one. */
+type DatabaseEntry = { binding: string; service?: string }
 
 /**
- * The database `name`, whose address is the variable `variable` of `env`. One that asks for no encryption is a Hyperdrive, which opens a private
+ * The entry of the database `name`, whose address is the variable `variable` of `env`. One with no encryption is a Hyperdrive, which opens a private
  * address to nothing but its queries. A Hyperdrive of `workerd` can't encrypt, so any other goes by its address, which the server's network then has to reach.
  */
-function reached(name: string, variable: string, env: NodeJS.ProcessEnv): Reached {
-  const address = env[variable]
-  const url = address && URL.canParse(address) ? new URL(address) : undefined
-  if (!url || !/^postgres(ql)?:$/.test(url.protocol) || !url.hostname) throw new Error(`The database ${name} has no address. Set ${variable} to one such as postgres://user:password@host:5432/${name}.`)
-  if ((url.searchParams.get('sslmode') ?? 'disable') !== 'disable') return { binding: `(name = ${text(variable)}, fromEnvironment = ${text(variable)})` }
-  const [database, user, password] = [url.pathname.slice(1), url.username, url.password].map((part) => text(decodeURIComponent(part)))
+function databaseEntry(name: string, variable: string, env: NodeJS.ProcessEnv): DatabaseEntry {
+  const address = PostgresAddress.of(env[variable])
+  if (!address) throw new Error(`The database ${name} has no address. Set ${variable} to one such as postgres://user:password@host:5432/${name}.`)
+  if (address.isEncrypted) return { binding: `(name = ${text(variable)}, fromEnvironment = ${text(variable)})` }
+  const service = text(`database ${variable}`)
   return {
-    binding: `(name = ${text(variable)}, hyperdrive = (designator = ${text(`database ${variable}`)}, database = ${database}, user = ${user}, password = ${password}, scheme = "postgresql"))`,
-    service: `(name = ${text(`database ${variable}`)}, external = (address = ${text(`${url.hostname}:${url.port || 5432}`)}, tcp = ()))`,
+    binding: `(name = ${text(variable)}, hyperdrive = (designator = ${service}, database = ${text(address.database)}, user = ${text(address.user)}, password = ${text(address.password)}, scheme = "postgresql"))`,
+    service: `(name = ${service}, external = (address = ${text(address.host)}, tcp = ()))`,
   }
 }
 
@@ -36,7 +36,7 @@ const WORKFLOW = service('workflows', 'WorkflowBinding', { workflow: 'jobs' })
  * and each database, whose address `env` holds; throws for one that it doesn't. The text can hold a password.
  */
 export function selfHostedConfig(config: Config, env: NodeJS.ProcessEnv): string {
-  const databases = [...new Map(Object.entries(config.databases ?? {}).map(([name, variable]) => [variable, reached(name, variable, env)])).values()]
+  const databases = [...new Map(Object.entries(config.databases ?? {}).map(([name, variable]) => [variable, databaseEntry(name, variable, env)])).values()]
   const bindings = [
     '(name = "ACCOUNTS", durableObjectNamespace = "KnownAccount")',
     '(name = "JOB_RECORDS", durableObjectNamespace = "JobRecords")',

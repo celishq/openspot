@@ -2,8 +2,8 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { SelfHostedServer } from '../self-hosted/self-hosted-server.ts'
-import { writeWorker } from './worker.ts'
+import { ServerFolder } from './build/server-folder.ts'
+import { SelfHostedServer } from './self-hosted/self-hosted-server.ts'
 
 const USAGE = `Usage: openspot-server build
          Writes the Worker of the server in this folder to .temp/. Under wrangler dev, server.local.toml goes over server.toml.
@@ -14,15 +14,15 @@ const folder = process.cwd()
 
 const COMMANDS: Record<string, (listen?: string) => Promise<void> | void> = {
   build: () => {
-    writeWorker(folder, join(folder, '.temp'), process.env.WRANGLER_COMMAND === 'dev' ? [join(folder, 'server.local.toml')] : [])
+    new ServerFolder(folder, process.env.WRANGLER_COMMAND === 'dev' ? [join(folder, 'server.local.toml')] : []).writeWorker(join(folder, '.temp'))
   },
   start: async (listen) => {
     if (existsSync(join(folder, '.env'))) process.loadEnvFile(join(folder, '.env'))
     const server = new SelfHostedServer(folder, { listen })
     for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => server.stop())
     const port = await server.start()
-    console.error(`The server listens at ${(listen ?? 'localhost').replace(/:\d+$/, '')}:${port}.`)
-    process.exitCode = await server.ended()
+    if (port !== undefined) console.error(`The server listens at ${(listen ?? 'localhost').replace(/:\d+$/, '')}:${port}.`)
+    await server.ended()
   },
 }
 

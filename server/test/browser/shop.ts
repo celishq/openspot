@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { writeWorker } from '../../src/build/worker.ts'
+import { ServerFolder } from '../../src/build/server-folder.ts'
 import { Site, type Worker } from './site.ts'
 
 const folder = fileURLToPath(new URL('../fixture/shop', import.meta.url))
@@ -27,6 +27,6 @@ export class Shop extends Site {
   async deploy(...lines: string[]): Promise<void> {
     const members = join(this.temp, 'members.toml')
     writeFileSync(members, `[members]\n${lines.join('\n')}\n[roles.support]\nmembers = [${lines.map((line) => JSON.stringify(line.split(' = ')[0])).join(', ')}]\n`)
-    this.worker = ((await import(writeWorker(folder, join(this.temp, `worker-${this.count++}`), [members]))) as { default: Worker }).default
+    this.worker = ((await import(new ServerFolder(folder, [members]).writeWorker(join(this.temp, `worker-${this.count++}`)))) as { default: Worker }).default
   }
 }

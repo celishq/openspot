@@ -35,7 +35,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
       broken: spot('Refunds', { show: () => 'item=a\n', search: ({ 'openspot.query': query }) => { if (query === 'nobody') return ''; throw new Error('Stripe is away.') } }),
       quiet: spot('Notes', { show: () => 'item=a\ntitle=A note\n', search: () => { throw new Error('Never asked.') } }, false, ['large']),
     }
-    site.worker = server({ members: {}, roles: { anyone: { members: [], can: Object.keys(served) } }, settings: {} } as never, served)
+    site.worker = server({ config: { members: {}, roles: { anyone: { members: [], can: Object.keys(served) } }, settings: {} } as never, served })
     await site.open()
     browser = await engine.launch()
   })
