@@ -5,4 +5,5 @@ public struct ListShape: Equatable, Sendable {
     public var opensPeek = false
     public var keepsRecent = true
     public var reorderAction: String?
+    public var columns: ListColumns?
 }

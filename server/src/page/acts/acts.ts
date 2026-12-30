@@ -10,7 +10,7 @@ import { Menu } from './menu.ts'
 const TYPING = 300
 
 /** The attributes that a press may have in place of a `data-act`: each is the name of an act, and holds what the act is given. */
-const GIVEN = ['entry', 'copy', 'turn', 'hide', 'show', 'whole', 'open', 'press']
+const GIVEN = ['entry', 'copy', 'turn', 'hide', 'show', 'whole', 'open', 'press', 'sort']
 const PRESSED = ['[data-act]:not(form)', ...GIVEN.map((name) => `[data-${name}]`)].join()
 
 /** Everything that a person may do on the page, by name, and the presses, the keys and the controls that do it. */
@@ -43,6 +43,7 @@ export class Acts implements Keys {
 
     press: (name, from) => (foundBy(from) === undefined ? this.page.spot?.pressed(name) : this.openFound(foundBy(from) ?? '', name)),
     retry: () => void this.page.spot?.sheets.retry(),
+    sort: (key) => void this.page.spot?.sheets.sortBy(key),
     turn: (by) => this.page.isOnSheet && this.page.spot?.sheets.turn(Number(by)),
     select: (at) => this.page.isOnSheet && this.stops.select(Number(at)),
     confirm: () => this.confirm(),

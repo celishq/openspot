@@ -1,15 +1,19 @@
 import { type Block, id, value } from '../blocks.ts'
+import { cell, type Column } from '../columns.ts'
 import type { Row } from '../tree.ts'
 import { attrs } from './css.ts'
 import { escaped } from './escaped.ts'
 import { reading, trend } from './number.ts'
+import { cells, type Table, titles } from './table.ts'
 import { header, icon, toneColour } from './words.ts'
 
-/** A list that a person uses: what they search it for, whether its spot finds the rows for that itself, and its columns when it's a grid. */
+/** A list that a person uses: what they search it for, whether its spot finds the rows for that itself, how many items a line of its grid has, and the table that it's drawn as, or else the column that each row shows at its end. */
 export interface LiveList {
   query: string
   findsRows?: boolean
-  columns?: number
+  perLine?: number
+  table?: Table
+  amount?: Column
 }
 
 /** What a row shows at its end: a number, the bars of a series, or the check of an item. */
@@ -27,7 +31,8 @@ function row({ block }: Row, live?: LiveList): string {
   const detail = value(block, 'detail')
   const dot = toneColour(value(block, 'tone') ?? value(block, 'color'))
   const picture = value(block, 'icon') ? `<span class="f-row-icon">${icon(value(block, 'icon'))}${dot ? `<i class="f-tone-dot" style="background:${dot}"></i>` : ''}</span>` : ''
-  const inside = `${header({ picture, title, detail })}<span class="f-grow"></span>${endOf(block)}`
+  const amount = live?.amount && cell(block, live.amount)
+  const inside = live?.table ? cells(block, live.table) : `${header({ picture, title, detail })}<span class="f-grow"></span>${amount ? `<span class="w-amount">${escaped(amount)}</span>` : ''}${endOf(block)}`
   const key = live ? ` data-key="row:${escaped(id(block))}"` : ''
   if (!live || kind !== 'item' || value(block, 'selectable') === 'false') return `<div class="f-row"${key} role="listitem">${inside}</div>`
   return `<div class="f-row w-row"${key} role="listitem"><button type="button" class="w-press" data-press="${escaped(id(block))}">${inside}</button></div>`
@@ -46,11 +51,13 @@ export function list(rows: Row[], live?: LiveList): string {
   const [top, bottom] = [pinned('top'), pinned('bottom')]
   let section: string | undefined
   const drawn = [...top, ...middle, ...bottom].map((one) => {
-    const rule = one === bottom[0] && middle.length && !live?.columns ? '<i class="f-pin-rule" data-key="pin-rule"></i>' : ''
+    const rule = one === bottom[0] && middle.length && !live?.perLine ? '<i class="f-pin-rule" data-key="pin-rule"></i>' : ''
     const head = one.section && one.section !== section ? `<h3 class="f-section" data-key="section:${escaped(one.section)}">${escaped(one.section)}</h3>` : ''
     section = one.section
     return rule + head + row(one, live)
   })
   if (live && !drawn.length) return `<p class="w-empty" data-key="empty">${live.query ? 'No results' : 'Nothing here yet'}</p>`
-  return `<div${attrs(['f-rows', live?.columns ? 'w-grid' : ''], live?.columns ? [`grid-template-columns:repeat(${live.columns},minmax(0,1fr))`] : [])} role="list">${drawn.join('')}</div>`
+  const css = live?.perLine ? [`grid-template-columns:repeat(${live.perLine},minmax(0,1fr))`] : []
+  const inside = `<div${attrs(['f-rows', live?.perLine ? 'w-grid' : live?.table ? 'w-table' : ''], css)} role="list">${drawn.join('')}</div>`
+  return live?.table ? `<div class="w-columns" style="--w-columns:${escaped(live.table.template)}">${titles(live.table)}${inside}</div>` : inside
 }

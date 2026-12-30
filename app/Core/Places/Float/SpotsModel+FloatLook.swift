@@ -7,7 +7,7 @@ extension SpotsModel {
     }
 
     public func smallestFloat(of id: String) -> CGSize? {
-        guard runsByID[id]?.panel?.resizesInFloat == true else { return nil }
+        guard runsByID[id]?.resizesInFloat == true else { return nil }
         return CGSize(width: SpotTokens.floatMinSize.width + peekWidth(ofFloat: id), height: SpotTokens.floatMinSize.height)
     }
 
@@ -71,14 +71,15 @@ extension SpotsModel {
     private func floatSize(of id: String) -> CGSize {
         guard let run = runsByID[id] else { return CGSize(width: SpotTokens.panelWidth, height: SpotTokens.cell) }
         let sheet = SpotTokens.sheetRect(run.lines, parts: run.panel, top: .bare).size
-        guard run.panel?.resizesInFloat == true else { return sheet }
-        let size = floatLooks[id]?.size ?? run.spot.floatSize ?? sheet
+        guard run.resizesInFloat else { return sheet }
+        let natural = run.list.columns == nil ? sheet : CGSize(width: SpotTokens.tableFloatWidth, height: SpotTokens.sheetMaxHeight)
+        let size = floatLooks[id]?.size ?? run.spot.floatSize ?? natural
         return CGSize(width: max(size.width, SpotTokens.floatMinSize.width), height: max(size.height, SpotTokens.floatMinSize.height))
     }
 }
 
-private extension SheetParts {
+private extension SpotRun {
     var resizesInFloat: Bool {
-        parts.contains(where: \.isMultiline)
+        list.columns != nil || panel?.parts.contains(where: \.isMultiline) == true
     }
 }

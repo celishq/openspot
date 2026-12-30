@@ -1,0 +1,21 @@
+{
+  "sorts": [
+    { "key": "total", "printed": "", "next": "-total" },
+    { "key": "customer", "printed": "", "next": "customer" },
+    { "key": "total", "printed": "-total", "next": "total" },
+    { "key": "total", "printed": "total", "next": "-total" },
+    { "key": "customer", "printed": "customer", "next": "-customer" },
+    { "key": "customer", "printed": "-total", "next": "customer" },
+    { "key": "total", "printed": "", "asked": "-total", "next": "total" },
+    { "key": "total", "printed": "-total", "asked": "total", "next": "-total" },
+    { "key": "customer", "printed": "-total", "asked": "total", "next": "customer" }
+  ],
+  "fits": [
+    { "columns": 5, "width": 948, "shown": 5 },
+    { "columns": 5, "width": 392, "shown": 5 },
+    { "columns": 5, "width": 391, "shown": 4 },
+    { "columns": 5, "width": 308, "shown": 4 },
+    { "columns": 5, "width": 307, "shown": 0 },
+    { "columns": 1, "width": 274, "shown": 1 }
+  ]
+}

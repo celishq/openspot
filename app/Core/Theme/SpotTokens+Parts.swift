@@ -1,6 +1,17 @@
 import Foundation
 
 extension SpotTokens {
+    public static let tableRow: CGFloat = 32
+    public static let tableRowGap: CGFloat = 2
+    public static let tableCorner: CGFloat = 5
+    public static let tableTitles: CGFloat = 20
+    public static let tableFloatWidth: CGFloat = 640
+    public static let tableColumnGap: CGFloat = 14
+    public static let columnSlack: CGFloat = 3
+    public static let leastColumn: CGFloat = 104
+    public static let mostColumn: CGFloat = 200
+    public static let fewestColumns = 4
+    public static let leadColumns = 3
     public static let arrowWidth: CGFloat = 7
     public static let aliasGap: CGFloat = 6
     public static let fieldTextGap: CGFloat = 8

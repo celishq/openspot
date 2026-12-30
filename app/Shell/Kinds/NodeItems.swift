@@ -8,7 +8,7 @@ struct NodeItems: View {
     var body: some View {
         GeometryReader { room in
             if let items = context.host.items {
-                SpotItemsView(host: items, room: room.size.height)
+                SpotItemsView(host: items, room: room.size.height, width: room.size.width)
                     .mask(alignment: .top) { Rectangle().frame(height: room.size.height + SpotTokens.padding) }
             }
         }

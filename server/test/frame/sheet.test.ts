@@ -3,7 +3,7 @@ import { Frame } from '../../src/frame/frame.ts'
 import * as html from '../../src/frame/html/sheet.ts'
 import { id } from '../../src/frame/blocks.ts'
 
-const sheet = (text: string, query?: string) => html.sheet(new Frame(text), query)
+const sheet = (text: string, query?: string) => html.sheet(new Frame(text), { query })
 const form = (text: string, typed?: Record<string, string[]>, error?: string) => html.form(new Frame(text), typed, error)
 
 const LIST = 'frame=\n\nitem=a\ntitle=Alpha\nkeywords=first\n\nitem=b\ntitle=Beta\ndetail=Second one\nhides=trash\n\nitem=note\ntitle=A note\nselectable=false\n\nbutton=trash\ntitle=Trash\n\nbutton=refresh\ntitle=Refresh\nscope=spot\n'

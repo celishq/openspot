@@ -135,6 +135,9 @@ A `box` lays out its children in the order you print them.
 | `peek`       | `true`           | none    | On a list, opens the selected item's peek with the sheet. `⌘P` still closes it. |
 | `reorder`    | an action id     | none    | On a list, the [action that takes a moved item](#a-list-and-a-peek). |
 | `new`        | an action id     | none    | On a list, the [action that makes a new item](#a-list-and-a-peek). |
+| `column.<key>` | text           | none    | On a list, the title of a [column](#a-list-with-columns). |
+| `numbers`    | the key of a column, once for each | none | On a list, a column of numbers. |
+| `sort`       | the key of a column | none | On a list, the column your spot sorted it by. |
 | `selectable` | bool             | `false` | `true` lets people [select](#selected-blocks) the box. |
 | `action`     | a command        | none    | On a page of a stack, the `route push` Return runs. |
 
@@ -186,6 +189,22 @@ detail=postgres
 - While the search is empty, a list with `new` starts with an item titled by that action, selected, so Return runs it.
   When the search finds nothing and the action takes text, that action takes the place of the pinned items, and Return
   runs it with the search as its first text input.
+
+### A list with columns
+
+- Each `column.<key>` is the title of a column, and an item's `data.<key>` is its text there. The columns show in the
+  order you print them.
+- Where at least four columns fit, or all when you print fewer, the list is a table: in a float and in a browser. The last columns drop out first, so
+  print the ones that matter first. Everywhere else, such as on the panel, each item is a plain one with its `title`, its
+  `detail` and its first number.
+- An item with no `data.` key of a column shows its `title` across the table, such as an item that adds one.
+- A table shows no `icon`, `badge` or `checked` of an item.
+- A column in `numbers` lines up on the right.
+- With `sort`, people sort the list by a press of a title, or with Sort By in the `⌘K` menu. `sort=total` says that you
+  sorted it by `total`, `sort=-total` the other way, and `sort=` by no column. Openspot doesn't sort the items itself. It asks
+  your spot again with [`input.openspot.sort`](protocol.md#inputs-of-show), and a list with `sort` keeps your order.
+- Print the box in each answer that starts the list, also to `openspot.sheet.text`.
+- A list in a `box`, or one with `class=grid`, is no table. An Openspot older than columns shows the plain items.
 
 ### A stack
 

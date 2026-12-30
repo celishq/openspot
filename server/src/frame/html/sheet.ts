@@ -7,10 +7,18 @@ import { escaped } from './escaped.ts'
 import { list } from './list.ts'
 import { type Controls, part, type Place, root } from './part.ts'
 import { CARD_RADIUS, PADDING } from './sizes.ts'
+import type { Table } from './table.ts'
 
-/** `frame` drawn as a sheet of a web page, its list less the items that `query` doesn't find, unless its spot `findsRows` itself. */
-export function sheet({ laid: tree }: Frame, query = '', findsRows = false): string {
-  const rows = (of: Tree, columns?: number) => list(of.rows, { query: query.trim(), findsRows, columns })
+/** How a sheet of a web page shows its list: less the items that `query` doesn't find, unless its spot `findsRows` itself, and as a `table` where one fits. */
+export interface Shown {
+  query?: string
+  findsRows?: boolean
+  table?: Table
+}
+
+/** `frame` drawn as a sheet of a web page. */
+export function sheet({ laid: tree, columns }: Frame, { query = '', findsRows = false, table }: Shown = {}): string {
+  const rows = (of: Tree, perLine?: number) => list(of.rows, { query: query.trim(), findsRows, perLine, ...(perLine ? {} : { table, amount: columns?.amount }) })
   const live: Controls = { button: liveButton, field: ({ block }) => liveField(block), rows: (of, look) => rows(of, look.arrangement === 'grid' ? look.columns ?? 1 : undefined) }
   const place: Place = { active: new Set(['sheet']), radius: CARD_RADIUS, live }
   if (tree.written) return root(tree, place, { top: { steps: PADDING / 4 }, right: { steps: PADDING / 4 }, bottom: { steps: PADDING / 4 }, left: { steps: PADDING / 4 } })

@@ -143,6 +143,43 @@ export default {
 - In a very large table, `ilike '%text%'` reads every row. A [trigram index](https://www.postgresql.org/docs/current/pgtrgm.html) in Postgres makes
   it fast.
 
+### Let people sort it
+
+`${}` takes a value, never the name of a column, so write each order into the query and let the value pick one. After a sort,
+the last id alone doesn't say where the next orders start, so number the sorted orders and go on after its place:
+
+```js norun
+const list = async (input, { sql }) => {
+  const sort = input['openspot.sort'] ?? '-id'
+  const after = input['openspot.after'] ?? null
+  const text = `%${input['openspot.value'] ?? ''}%`
+  const orders = await sql.shop`
+    with sorted as (
+      select *, row_number() over (order by
+        case when ${sort}::text = 'email' then email end,
+        case when ${sort}::text = '-email' then email end desc,
+        case when ${sort}::text = 'total' then total end,
+        case when ${sort}::text = '-total' then total end desc,
+        case when ${sort}::text = 'id' then id end,
+        id desc) as place
+      from orders where email ilike ${text})
+    select id, email, total, state from sorted
+    where place > coalesce((select place from sorted where id = ${after}::int), 0)
+    order by place limit 50`
+  return [
+    { box: 'orders', role: 'list', 'column.id': 'Order', 'column.email': 'Email', 'column.total': 'Total', numbers: ['total'], sort },
+    ...orders.map(({ id, email, total, state }) => ({
+      item: String(id), parent: 'orders', title: `#${id} · ${email}`, detail: state,
+      'data.id': `#${id}`, 'data.email': email, 'data.total': `$${total}`,
+    })),
+  ]
+}
+```
+
+- This reads every order that the search finds, so it suits thousands of orders, not millions. For more, write one query for each
+  order, each with an index.
+- [A list with columns](../reference/blocks.md#a-list-with-columns) says what the keys of the box do.
+
 ## Give it only what it needs
 
 A role in `server.toml` says who can run an action. The database user in the address says what your spots can do at all, so make a user for

@@ -8,6 +8,7 @@ import { messageOf } from '../message.ts'
 import type { RemoteSpot } from '../remote-spot.ts'
 import type { Inputs, RemoteSpots } from '../remote-spots.ts'
 import type { Toasts } from '../toasts.ts'
+import { tableWidth } from '../sizes.ts'
 import type { State } from '../view.ts'
 import type { Fields } from './fields.ts'
 import type { KeptSheets } from './kept-sheets.ts'
@@ -71,7 +72,7 @@ export class OpenSpot {
 
   get state(): OpenState {
     const { id, title, icon, sheets: { flow, searches, findsRows } } = this
-    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches, findsRows }
+    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches, findsRows, table: flow.shown?.table(tableWidth(innerWidth)) }
   }
 
   /** Whether the shown sheet came out of another. */
@@ -83,9 +84,12 @@ export class OpenSpot {
     return this.sheets.frame
   }
 
-  /** The menu of `item`, or of the spot. */
+  /** The menu of `item`, or of the spot, with a line for each column that its list can be sorted by. */
   menu(item?: Block): MenuLine[] {
-    return menuOf(this.frame, this.sheets.toml, (press) => void this.press(press), { item, isRoot: !this.sheets.flow.shown?.route })
+    const lines = menuOf(this.frame, this.sheets.toml, (press) => void this.press(press), { item, isRoot: !this.sheets.flow.shown?.route })
+    const { all = [], sort } = this.frame.columns ?? {}
+    if (!sort) return lines
+    return [...lines, ...all.map(({ key, title }) => ({ label: `Sort by ${title}`, icon: sort.key !== key ? 'arrow.up.arrow.down' : sort.isDown ? 'arrow.down' : 'arrow.up', run: () => void this.sheets.sortBy(key) }))]
   }
 
   /** Runs each command of `press` in turn, until one fails or the person leaves the spot. */
