@@ -138,6 +138,40 @@ Openspot's own search sees only the items it has loaded, so your spot must searc
 and the frame your spot prints takes the place of your sheet until people change the text. During a search,
 `openspot.sheet.more` has the text as well. [Events](../reference/protocol.md#events) lists both.
 
+## Show columns
+
+To let people compare items, such as orders by their total, name columns on the list and give each item its text for them:
+
+```ini
+frame=
+
+box=orders
+role=list
+column.id=Order
+column.customer=Customer
+column.status=Status
+column.total=Total
+numbers=total
+sort=-total
+
+item=1042
+parent=orders
+title=#1042 · Alice Moore
+detail=Paid
+data.id=#1042
+data.customer=Alice Moore
+data.status=Paid
+data.total=$90.00
+```
+
+In a float or a browser, the list is a table. On the panel there's no room for one, so each item shows its title, its detail and
+its first number.
+
+`sort` says how your spot sorted the items. With it, people press a title to sort by that column, and Openspot runs `show`
+again with `input.openspot.sort`, such as `total`, or `-total` for the largest first. A list that loads more or searches gets the
+same input there. [A list with columns](../reference/blocks.md#a-list-with-columns) has the rules, and the
+[Orders](https://github.com/celishq/openspot/tree/main/examples/orders.spot) example does all of it.
+
 ## See also
 
 - [Lay out a sheet](a-layout.md) puts other blocks around the list.

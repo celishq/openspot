@@ -1,0 +1,8 @@
+main = "orders.js"
+title = "Orders"
+icon = "shippingbox"
+detail = "Find an order of a shop"
+
+[on]
+"openspot.sheet.text" = true
+"openspot.sheet.more" = true

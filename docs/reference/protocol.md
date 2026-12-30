@@ -124,6 +124,8 @@ Files that people drop, pick or hand on with Tab come to an action's input of ty
 - `value`, on `openspot.panel.open`, is the bundle ID of the front app.
 - `query`, on `openspot.sheet.open`, is the text the opener typed in the sheet's field, such as with
   `openspot spot open <id> --query <text>`.
+- `sort`, once people sorted a [list with columns](blocks.md#a-list-with-columns), is the key of the column, with a `-` before
+  it from the last to the first. `openspot.sheet.text` and `openspot.sheet.more` get it too.
 
 ### How often search comes
 
