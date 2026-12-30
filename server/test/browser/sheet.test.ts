@@ -81,6 +81,23 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
     expect(await page.locator('.w-sheet').getByRole('searchbox').inputValue()).toBe('task 4')
   })
 
+  it('shows what a search leaves, and all of it again, with no motion', async () => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await rested(page)
+    await page.evaluate(() => {
+      const { Element, window } = globalThis as unknown as { Element: { prototype: { animate: (...given: unknown[]) => object } }; window: { moves: number } }
+      const own = Element.prototype.animate
+      window.moves = 0
+      Element.prototype.animate = function (...given) { window.moves++; return own.apply(this, given) }
+    })
+    const search = page.locator('.w-sheet').getByRole('searchbox')
+    await search.fill('task 4')
+    await page.getByText('Task 3').waitFor({ state: 'detached' })
+    await search.fill('')
+    await page.getByText('Task 3').waitFor()
+    expect(await page.evaluate(() => (globalThis as unknown as { moves: number }).moves)).toBe(0)
+  })
+
   const chosen = () => page.evaluate(() => (globalThis as unknown as { document: { activeElement: { textContent: string } } }).document.activeElement.textContent)
   const heading = (name: string) => page.getByRole('heading', { name, exact: true }).waitFor()
 

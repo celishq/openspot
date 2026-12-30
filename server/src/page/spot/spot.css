@@ -22,7 +22,7 @@
 .w-behind-edge::after { right: 0; }
 .w-ahead-edge::after { left: 0; }
 @media (hover: hover) { .w-edge:hover::after { opacity: 1; transition: opacity var(--w-fade-in) 0.25s; } }
-.w-sheet { width: 100%; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 13px; border-radius: var(--f-card-radius); --r: 0; }
+.w-sheet { position: relative; width: 100%; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 13px; border-radius: var(--f-card-radius); --r: 0; }
 .w-head { display: flex; align-items: center; gap: 6px; min-height: 36px; flex: none; }
 .w-head h1 { font: inherit; }
 .w-tool { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--f-tile); flex: none; }

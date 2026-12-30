@@ -1,4 +1,4 @@
-:root { color-scheme: dark light; --ink: #fff; --accent: #0a84ff; --green: #30d158; --orange: #ff9f0a; --w-ground: #1c1c1e; --w-raised: #2c2c2e; --w-line: rgb(255 255 255 / 0.1); --w-card: #2b2b2e; --w-light: 0.16; --w-rim: rgb(255 255 255 / var(--w-light)); --w-shade: 0 12px 40px rgb(0 0 0 / 0.35); }
+:root { color-scheme: dark light; --w-blur: none; --ink: #fff; --accent: #0a84ff; --green: #30d158; --orange: #ff9f0a; --w-ground: #1c1c1e; --w-raised: #2c2c2e; --w-line: rgb(255 255 255 / 0.1); --w-card: #2b2b2e; --w-light: 0.16; --w-rim: rgb(255 255 255 / var(--w-light)); --w-shade: 0 12px 40px rgb(0 0 0 / 0.35); }
 @media (prefers-color-scheme: light) { :root { --ink: #1c1c1c; --accent: #007aff; --green: #248a3d; --orange: #c93400; --w-ground: #f5f5f7; --w-raised: #fff; --w-line: rgb(0 0 0 / 0.1); --w-card: #fcfcfd; --w-light: 1; --w-shade: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 8px 28px rgb(0 0 0 / 0.08); } }
 * { box-sizing: border-box; }
 html, body { height: 100%; height: 100dvh; margin: 0; }
@@ -30,6 +30,8 @@ h1 { font-size: 15px; font-weight: 600; }
 .w-square { width: 64px; height: 64px; flex: none; display: grid; place-items: center; border-radius: 50%; }
 .w-square svg { width: 18px; height: 18px; stroke-width: 2.2; }
 :is(.w-app .f-surface, .w-door .f-surface, .w-sheet-copy .w-sheet) { background: var(--w-card); box-shadow: inset 0 1px 0 var(--w-rim), inset 0 0 0 0.5px var(--w-rim), var(--w-shade); }
+/* A site that lies over a wallpaper sets --w-blur, for the glass to blur it, and --w-card, for the glass to let it through. The glass of a sheet has a part of its own for it. */
+:is(.w-app .f-surface:not(.f-solid, .w-sheet), .w-door .f-surface, .w-blur, .w-menu, .w-toast) { backdrop-filter: var(--w-blur); -webkit-backdrop-filter: var(--w-blur); }
 .w-app .f-surface.f-solid { background: var(--f-solid); }
 @keyframes w-show { from { opacity: 0; } }
 .w-square, .w-button, .w-round, .f-chip-button, .w-tool { transition: transform var(--w-press); }

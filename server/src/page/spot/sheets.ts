@@ -143,14 +143,15 @@ export class Sheets {
     if (Date.now() - this.shownAt > STALE && this.flow.shown?.frame && !this.frame.isForm && !this.page.isBusy) void this.show()
   }
 
+  /** Shows what `query` leaves of the shown sheet at once, with no motion, so it keeps up with a person who types. */
   async search(query: string): Promise<void> {
     const { shown: sheet } = this.flow
     if (!sheet) return
     sheet.query = query
-    if (!this.hearsText) return this.page.draw()
+    if (!this.hearsText) return this.page.motion.cut(() => this.page.draw())
     const answer = await this.page.remote.call(this.id, TEXT_EVENT, { 'openspot.value': query, 'openspot.route': sheet.route })
     if (sheet.query !== query) return
     if (answer.kind === 'frame') sheet.frame = new Frame(answer.text)
-    this.page.draw()
+    this.page.motion.cut(() => this.page.draw())
   }
 }
