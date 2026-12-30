@@ -73,6 +73,12 @@ export class Motion {
     else turnSheet(this.root, this.runs, turn, change)
   }
 
+  /** Waits until the sheet has come to its place, so what it shows next stops nothing on its way. */
+  async rests(): Promise<void> {
+    const sheet = this.root.querySelector(SHEET)
+    if (sheet && this.runs.has(sheet)) await this.runs.over(sheet)
+  }
+
   /** Shakes a form whose save was refused. */
   shake(): void {
     if (!isStill()) this.root.querySelector('.w-form')?.animate(TURNS.map((x) => ({ transform: `translateX(${x}px)` })), { duration: SHAKE })

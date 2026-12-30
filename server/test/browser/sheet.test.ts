@@ -57,7 +57,10 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
 
   it('leaves the open spots for the door when a visitor signs in, and offers a new passkey there', async () => {
     await page.getByRole('button', { name: 'Close' }).click()
+    const seek = await page.locator('.w-seek').boundingBox()
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    const door = await page.locator('.w-door .w-about').boundingBox()
+    expect([door?.x, door?.y, door?.width]).toEqual([seek?.x, seek?.y, seek?.width])
     await page.getByRole('button', { name: 'Sign in with a passkey' }).waitFor()
     expect([await page.getByText('Task 9').count(), new URL(page.url()).hash]).toEqual([0, ''])
     await page.getByRole('button', { name: "I'm new here" }).click()
@@ -135,6 +138,20 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
     await page.keyboard.press('Escape')
     await heading('Tasks')
     await expect.poll(chosen).toContain('Ask')
+  })
+
+  it('goes round from the last line of a list to its first row and back, but not while the key is held', async () => {
+    await expect.poll(chosen).toContain('Task 1')
+    await page.keyboard.press('ArrowUp')
+    await page.locator('.w-search:focus').waitFor()
+    await page.keyboard.press('ArrowUp')
+    await expect.poll(chosen).toContain('Ask')
+    await page.keyboard.press('ArrowDown')
+    await expect.poll(chosen).toContain('Task 1')
+    await page.keyboard.down('ArrowDown')
+    for (let at = 0; at < 20; at++) await page.keyboard.down('ArrowDown')
+    await page.keyboard.up('ArrowDown')
+    expect(await chosen()).toContain('Ask')
   })
 
   it('searches the list when a person types over it', async () => {

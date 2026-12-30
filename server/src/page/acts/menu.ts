@@ -1,5 +1,6 @@
 import { Frame } from '../../frame/frame.ts'
 import type { Page } from '../page.ts'
+import { stepped } from '../selection.ts'
 import { menuOf } from '../spot/press.ts'
 import type { State } from '../view.ts'
 
@@ -38,10 +39,10 @@ export class Menu {
   }
 
   /** Goes from one line of the menu to the next. */
-  step(dy: number): boolean {
+  step(dy: number, isRepeat: boolean): boolean {
     const all = [...this.page.root.querySelectorAll<HTMLElement>('.w-menu button')]
     const at = all.indexOf(document.activeElement as HTMLElement)
-    const next = at < 0 ? all[0] : all[at + dy]
+    const next = at < 0 ? all[0] : all[stepped(at, dy, all.length, isRepeat)]
     next?.focus()
     return next !== undefined
   }

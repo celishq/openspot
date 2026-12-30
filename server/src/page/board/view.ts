@@ -38,6 +38,12 @@ export function face(spot: RemoteSpot, size: Size, { frame, error }: Drawn): str
   return glyphCard({ icon: say('icon') ?? spot.icon, title: say('title') ?? spot.title, detail: error ?? say('detail') ?? spot.detail }, size, isActive)
 }
 
+/** The part of the rim at the corner of a card that a person pulls to resize it, from the 12th degree of its round to the 78th, as in the app; the corner of the card lies at 24 points of its area. */
+function grip(radius: number): string {
+  const at = (degrees: number) => [Math.cos, Math.sin].map((side) => (24 - radius + radius * side((degrees * Math.PI) / 180)).toFixed(2)).join(' ')
+  return `<i class="w-grip" data-grip><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M${at(12)}A${radius} ${radius} 0 0 1 ${at(78)}"/></svg></i>`
+}
+
 function cardOf(state: BoardState, spot: RemoteSpot, placement: Placement, isOut: boolean): string {
   const { held, isArranging, now, faces, grid } = state
   const isHeld = held?.id === spot.id
@@ -47,7 +53,7 @@ function cardOf(state: BoardState, spot: RemoteSpot, placement: Placement, isOut
   const own = { frame: faces[spot.id]?.frame?.at(now), error: faces[spot.id]?.error }
   const words = [spot.title, own.error ?? (own.frame?.tree.root && value(own.frame.tree.root, 'detail')) ?? spot.detail].filter(Boolean).join(', ')
   const look = { width: px(width), height: px(height), ...(isHeld ? pulled(held) : {}) }
-  const tools = isArranging ? `<button type="button" class="w-off" data-hide="${escaped(spot.id)}" aria-label="Hide ${escaped(spot.title)}">${icon('minus')}</button>${spot.sizes.length > 1 ? `<i class="w-grip" data-grip></i>` : ''}` : ''
+  const tools = isArranging ? `<button type="button" class="w-off" data-hide="${escaped(spot.id)}" aria-label="Hide ${escaped(spot.title)}">${icon('minus')}</button>${spot.sizes.length > 1 ? grip(cardRadius(placement.size)) : ''}` : ''
   return `<div class="w-card${isHeld ? ` w-held${held.isResize ? ' w-pulled' : ''}` : ''}${state.chosen === spot.id ? ' w-chosen' : ''}${isOut ? ' w-out' : ''}${grid.isStretched ? ' w-stretched' : ''}${own.error ? ' w-failed' : ''}${faces[spot.id] ? '' : ' w-quiet'}" data-key="card:${escaped(spot.id)}" data-card="${escaped(spot.id)}" style="left:${px(x)};top:${px(y)};--w-radius:${px(cardRadius(placement.size))};${Object.entries(look).map(([name, says]) => `${name}:${says}`).join(';')}"><button type="button" class="w-face" tabindex="-1" data-open="${escaped(spot.id)}" aria-label="${escaped(words)}" title="${escaped(own.error ?? spot.title)}">${face(spot, placement.size, own)}</button>${tools}</div>`
 }
 

@@ -59,6 +59,12 @@ export class Runs {
     return this.all.get(part)?.end === 'gone'
   }
 
+  /** Waits until the motion of `part`, if it has one, is over and has let go of it. */
+  async over(part: Element): Promise<void> {
+    await this.all.get(part)?.all[0].finished.catch(() => undefined)
+    await new Promise((resolve) => setTimeout(resolve))
+  }
+
   /** The copy that goes with the motion of `part`. */
   copyOf(part: Element): Copy | undefined {
     return this.all.get(part)?.copy

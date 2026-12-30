@@ -82,13 +82,13 @@ export class Acts implements Keys {
     return this.all[name]?.(given, from) !== false
   }
 
-  step(dx: number, dy: number, isMove: boolean): boolean {
+  step(dx: number, dy: number, isMove: boolean, isRepeat: boolean): boolean {
     const { page } = this
-    if (page.state.menu) return dy !== 0 && this.menu.step(dy)
-    if (page.isOnSheet) return this.stops.step(dx, dy)
+    if (page.state.menu) return dy !== 0 && this.menu.step(dy, isRepeat)
+    if (page.isOnSheet) return this.stops.step(dx, dy, isRepeat)
     if (!page.isOnBoard) return false
     if (!page.state.results) page.board.step(dx, dy, isMove)
-    else if (dy) page.find.step(dy)
+    else if (dy) page.find.step(dy, isRepeat)
     page.chosen?.scrollIntoView({ block: 'nearest' })
     return true
   }

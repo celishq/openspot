@@ -24,6 +24,19 @@ export const TIMES = {
   'fade-out': { duration: 120, easing: 'ease-out' },
 } satisfies Record<string, Timing>
 
+/** How far a motion of `time`, on a curve of four numbers, is after `share` of its duration. */
+export function progressAt({ easing }: Timing, share: number): number {
+  const [x1, y1, x2, y2] = (easing.match(/-?[\d.]+/g) ?? []).map(Number)
+  const at = (one: number, two: number, t: number) => 3 * one * t * (1 - t) ** 2 + 3 * two * t * t * (1 - t) + t ** 3
+  let [low, high] = [0, 1]
+  for (let step = 0; step < 24; step++) {
+    const middle = (low + high) / 2
+    if (at(x1, x2, middle) < share) low = middle
+    else high = middle
+  }
+  return at(y1, y2, high)
+}
+
 /** Gives the styles of a page each time as `--w-<name>`. */
 export function setTimes(style: { setProperty: (name: string, value: string) => void }): void {
   for (const [name, { duration, easing }] of Object.entries(TIMES)) style.setProperty(`--w-${name}`, `${duration}ms ${easing}`)

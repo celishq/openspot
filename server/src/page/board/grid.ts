@@ -133,6 +133,17 @@ export class Grid {
     return ahead.sort((one, other) => gap(one) - gap(other) || Math.abs(middle(one) - middle(here)) - Math.abs(middle(other) - middle(here)))[0]?.id
   }
 
+  /** The card at the other end of the line of `id`, where a step past the last one goes, if there is another. */
+  opposite(id: string, dx: number, dy: number, placed: Placement[]): string | undefined {
+    const here = placed.find((one) => one.id === id)
+    if (!here) return undefined
+    const [side, place, along, across] = dy ? [1, 'row', dy, 'column'] as const : [0, 'column', dx, 'row'] as const
+    const line = placed.filter((one) => one[across] < here[across] + SIZES[here.size][1 - side] && here[across] < one[across] + SIZES[one.size][1 - side])
+    const start = (one: Placement) => (along > 0 ? one[place] : -(one[place] + SIZES[one.size][side]))
+    const far = line.sort((one, other) => start(one) - start(other) || Math.abs(one[across] - here[across]) - Math.abs(other[across] - here[across]))[0].id
+    return far === id ? undefined : far
+  }
+
   private cellOf(at: number): Cell {
     return { row: Math.floor(at / this.columns), column: at % this.columns }
   }

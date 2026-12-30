@@ -1,4 +1,4 @@
-import { type Box, boxOf, play } from './play.ts'
+import { type Box, boxOf, fade, play } from './play.ts'
 import type { Timing } from './spring.ts'
 
 /** The panes around a sheet, from the outermost: which corner of the glass each one holds, 0 for the left or the top and 1 for the right or the bottom. */
@@ -9,7 +9,7 @@ export interface Way {
   boxes: [from: Box, to: Box]
   own: Box
   radii?: [from: string, to: string]
-  opacity?: Keyframe[]
+  opacity?: (progress: number) => number
   isCentred?: boolean
 }
 
@@ -123,10 +123,10 @@ export class Glass {
   }
 
   /** Shows it by `opacity`, each part from what it rests at. */
-  private shows(opacity: Keyframe[], time: Timing): Animation[] {
+  private shows(opacity: (progress: number) => number, time: Timing): Animation[] {
     return [this.sheet, ...this.all('.w-cast, .w-light'), ...this.all('.w-blur').filter(isBlurred)].map((part) => {
       const own = Number(getComputedStyle(part).opacity)
-      return play(part, opacity.map((step) => ({ ...step, opacity: Number(step.opacity) * own })), time, true)
+      return fade(part, (progress) => opacity(progress) * own, time)
     })
   }
 }

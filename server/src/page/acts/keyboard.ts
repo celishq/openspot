@@ -2,8 +2,8 @@
 export interface Keys {
   /** Does the act `name`, as a press of it on the page would; whether it could. */
   run: (name: string, given?: string) => boolean
-  /** Goes one step in the direction of an arrow, or moves a card there while `isMove`; whether the arrow was taken. */
-  step: (dx: number, dy: number, isMove: boolean) => boolean
+  /** Goes one step in the direction of an arrow, or moves a card there while `isMove`; whether the arrow was taken. A held key stops at the end. */
+  step: (dx: number, dy: number, isMove: boolean, isRepeat: boolean) => boolean
   /** Arranges the board while its key is down. */
   arrange: (isOn: boolean) => void
 }
@@ -51,7 +51,7 @@ export class Keyboard {
     } else if (key === 'Enter' && (isFinding || active === document.body)) this.keys.run('open-chosen') && event.preventDefault()
     else if (key === 'Escape') this.keys.run('leave')
     else if (!isTyping && !isCommand && !altKey && key.length === 1 && key !== ' ') this.type(event)
-    else if (ARROWS[key] && !isCommand && (!isTyping || (isFinding && ARROWS[key][1]) || (active?.closest('.w-sheet') && !shiftKey)) && this.keys.step(...ARROWS[key], shiftKey)) event.preventDefault()
+    else if (ARROWS[key] && !isCommand && (!isTyping || (isFinding && ARROWS[key][1]) || (active?.closest('.w-sheet') && !shiftKey)) && this.keys.step(...ARROWS[key], shiftKey, repeat)) event.preventDefault()
   }
 
   /** A letter or a digit starts a search with itself in it, and a slash one with nothing in it; on an open sheet, a digit selects a button. */

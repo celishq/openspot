@@ -1,6 +1,6 @@
 import { Copy } from './copy.ts'
 import { Glass } from './glass.ts'
-import { type Box, boxOf, faded, play } from './play.ts'
+import { type Box, boxOf, fade, play } from './play.ts'
 import type { Runs } from './runs.ts'
 import { TIMES, type Timing } from './spring.ts'
 
@@ -51,21 +51,21 @@ export function turnSheet(root: Element, runs: Runs, turn: Turn, change: () => v
   const gone = copy.lay({ left: `${from.x}px`, top: `${from.y}px`, width: `${from.width}px`, height: `${from.height}px` }).sheet as HTMLElement
   const bar = barAt(to, side)
   const back = midway?.key === sheet.dataset.key ? midway : undefined
-  const comes = back ? [{ opacity: back.opacity }, { opacity: 1 }] : turn === 'push' ? [{ opacity: 0 }, { opacity: 1 }] : undefined
+  const comes = back ? between(back.opacity, 1) : turn === 'push' ? between(0, 1) : undefined
   const end = turn === 'pop' ? { ...bar, x: bar.x + BAR / 2, width: 0 } : bar
   const moved = barsOf(root).map((edge) => {
     const was = edges.get(edge.dataset.key)
     const now = boxOf(edge)
     if (edge.dataset.key === `edge:${old.dataset.key?.replace('sheet:', '')}`) {
       const rest = Number(getComputedStyle(edge).opacity)
-      return play(edge, handover(0, rest), time, true)
+      return fade(edge, handover(0, rest), time)
     }
     if (!was) return play(edge, [{ opacity: 0 }, { opacity: getComputedStyle(edge).opacity }], time, true)
     return play(edge, [{ transformOrigin: '0 0', transform: `translate(${was.x - now.x}px, ${was.y - now.y}px) scale(1, ${was.height / now.height})` }, { transformOrigin: '0 0', transform: 'translate(0px, 0px) scale(1, 1)' }], time, true)
   })
   runs.keep(sheet, [
     ...fitted(sheet, to, [back?.box ?? barAt(from, other), to], time, comes),
-    ...fitted(gone, from, [seen, end], time, turn === 'pop' ? [{ opacity: shown }, { opacity: 0 }] : handover(shown, 0)),
+    ...fitted(gone, from, [seen, end], time, turn === 'pop' ? between(shown, 0) : handover(shown, 0)),
     ...moved,
   ], to, 'shown', copy)
 }
@@ -73,16 +73,19 @@ export function turnSheet(root: Element, runs: Runs, turn: Turn, change: () => v
 const opacityOf = (part: Element) => Number(getComputedStyle(part).opacity)
 
 /** An opacity that stays `from` until the handover, and is `to` after it. */
-const handover = (from: number, to: number): Keyframe[] => [{ opacity: from }, { opacity: from, offset: 1 - HANDOVER }, { opacity: to }]
+const handover = (from: number, to: number) => (progress: number) => between(from, to)(Math.max(progress - 1 + HANDOVER, 0) / HANDOVER)
+
+/** An opacity that goes from `from` to `to`. */
+const between = (from: number, to: number) => (progress: number) => from + (to - from) * Math.min(progress, 1)
 
 /** Moves `sheet`, which lies at `own`, from one of `boxes` to the other. What it holds shrinks with its height alone, stays in its middle, and shows the less the narrower it is, as in the app. */
-function fitted(sheet: HTMLElement, own: Box, boxes: [Box, Box], time: Timing, opacity?: Keyframe[]): Animation[] {
+function fitted(sheet: HTMLElement, own: Box, boxes: [Box, Box], time: Timing, opacity?: (progress: number) => number): Animation[] {
   const shares = boxes.map(({ width }) => width / own.width)
-  const shown = faded((progress) => Math.min(Math.max((shares[0] + (shares[1] - shares[0]) * progress - FADE_WIDTH) / (1 - FADE_WIDTH), 0), 1))
+  const shown = (progress: number) => (between(shares[0], shares[1])(progress) - FADE_WIDTH) / (1 - FADE_WIDTH)
   const inside = [...sheet.children].flatMap((child) => {
     const box = boxOf(child)
     const transformOrigin = `${own.x + own.width / 2 - box.x}px ${own.y - box.y}px`
-    return [play(child, boxes.map(({ height }) => ({ transformOrigin, transform: `scale(${Math.min(height / own.height, 1)})` })), time, true), play(child, shown, time, true)]
+    return [play(child, boxes.map(({ height }) => ({ transformOrigin, transform: `scale(${Math.min(height / own.height, 1)})` })), time, true), fade(child, shown, time)]
   })
   return [...new Glass(sheet).move({ boxes, own, opacity, isCentred: true }, time), ...inside]
 }

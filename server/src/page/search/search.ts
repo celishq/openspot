@@ -5,7 +5,7 @@ import type { Board } from '../board/board.ts'
 import { Latest } from '../latest.ts'
 import type { RemoteSpot } from '../remote-spot.ts'
 import type { Drawn, RemoteSpots } from '../remote-spots.ts'
-import { Selection } from '../selection.ts'
+import { Selection, stepped } from '../selection.ts'
 import { soon } from '../soon.ts'
 import { keysOf, type Results, sizeOf } from './results.ts'
 
@@ -51,11 +51,11 @@ export class Search {
   }
 
   /** Goes `by` results down from the chosen one, or up. */
-  step(by: number): void {
+  step(by: number, isRepeat: boolean): void {
     const shown = this.results(0)
     if (!shown?.chosen) return
     const keys = keysOf(shown)
-    this.choose(keys[Math.min(Math.max(keys.indexOf(shown.chosen) + by, 0), keys.length - 1)])
+    this.choose(keys[stepped(keys.indexOf(shown.chosen), by, keys.length, isRepeat)])
   }
 
   choose(key: string): void {

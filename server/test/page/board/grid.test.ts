@@ -38,6 +38,12 @@ describe('a grid', () => {
     const placed = grid.place([card('a', 'wide'), card('b', 'small'), card('c', 'small'), card('d', 'strip')])
     expect([grid.beside('a', 1, 0, placed), grid.beside('c', -1, 0, placed), grid.beside('b', 0, 1, placed), grid.beside('d', 0, 1, placed)]).toEqual(['b', 'b', 'd', undefined])
   })
+
+  it('goes round from the last card of a line to its first, as the app does', () => {
+    const placed = grid.place([card('a', 'wide'), card('b', 'small'), card('c', 'small'), card('d', 'strip')])
+    expect([grid.opposite('d', 0, 1, placed), grid.opposite('a', 0, -1, placed), grid.opposite('c', 1, 0, placed), grid.opposite('a', -1, 0, placed)]).toEqual(['a', 'd', 'a', 'c'])
+    expect(grid.opposite('d', 1, 0, placed)).toBeUndefined()
+  })
 })
 
 it('gives a board the columns that fit its window, and no more than fill two rows', () => {

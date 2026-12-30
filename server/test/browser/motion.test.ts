@@ -190,12 +190,13 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
   it('moves cards and sheets by what needs no new layout, on a curve that Safari takes', async () => {
     await page.evaluate(() => {
       type Steps = Record<string, unknown>[]
-      const { Element, window } = globalThis as unknown as { Element: { prototype: { animate: (steps: Steps, time: { easing: string }) => object } }; window: { moved: string[]; curves: string[] } }
+      const { Element, window } = globalThis as unknown as { Element: { prototype: { animate: (steps: Steps, time: { easing: string }) => object } }; window: { moved: string[]; curves: string[]; loose: string[] } }
       const own = Element.prototype.animate
-      Object.assign(window, { moved: [], curves: [] })
+      Object.assign(window, { moved: [], curves: [], loose: [] })
       Element.prototype.animate = function (steps, time) {
         window.moved.push(...Object.keys(steps[0]).filter((name) => name !== 'offset' && new Set(steps.map((step) => String(step[name]))).size > 1))
         window.curves.push(time.easing)
+        if (steps.length > 2 && time.easing !== 'linear') window.loose.push(JSON.stringify(steps[0]))
         return own.call(this, steps, time)
       }
     })
@@ -209,10 +210,11 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await pause(300)
     await page.keyboard.press('Escape')
     await page.locator('.w-sheet').waitFor({ state: 'detached' })
-    const { moved, curves } = await page.evaluate(() => { const { moved, curves } = globalThis as unknown as { moved: string[]; curves: string[] }; return { moved, curves } })
-    const PAINTED = ['backgroundColor', 'outlineColor', 'borderRadius']
+    const { moved, curves, loose } = await page.evaluate(() => { const { moved, curves, loose } = globalThis as unknown as Record<'moved' | 'curves' | 'loose', string[]>; return { moved, curves, loose } })
+    const PAINTED = ['backgroundColor', 'borderRadius']
     expect([...new Set(moved)].filter((name) => !PAINTED.includes(name)).sort()).toEqual(['opacity', 'transform', 'translate'])
     expect(curves.filter((curve) => curve.startsWith('linear('))).toEqual([])
+    expect(loose).toEqual([])
   })
 
   /** Presses `key` once a motion of the sheet is `least` of the way, and gives how far what is seen of `from` before it is from what is seen of `to` right after, less what it may go in the time between, which WebKit's clock counts. */
@@ -391,6 +393,28 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.locator('.w-card-copy').waitFor({ state: 'detached' })
     expect(onTheWay).toEqual(await light())
     expect(onTheWay[1]).toBe(0)
+  })
+
+  it('shows an answer that comes while a sheet opens once it has opened, and stops no motion for it', async () => {
+    await page.locator('[data-card="a"] .w-face').click()
+    await page.locator('.w-sheet').getByText('Row 5').waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('.w-sheet').waitFor({ state: 'detached' })
+    await pause(300)
+    takes = 60
+    await slow()
+    await page.evaluate(() => {
+      const { Animation, window } = globalThis as unknown as { Animation: { prototype: { cancel: () => void } }; window: { stopped: number } }
+      const own = Animation.prototype.cancel
+      window.stopped = 0
+      Animation.prototype.cancel = function () { window.stopped++; own.call(this) }
+    })
+    const answer = page.waitForResponse((response) => (response.request().postData() ?? '').includes('openspot.sheet.open'))
+    await page.keyboard.press('Enter')
+    await answer
+    await pause(200)
+    expect([await page.locator('.w-card-copy').count(), await page.evaluate(() => (globalThis as unknown as { stopped: number }).stopped)]).toEqual([1, 0])
+    await page.locator('.w-card-copy').waitFor({ state: 'detached' })
   })
 
   it('keeps the rows of a sheet in their places while it turns, also when a new answer comes', async () => {
