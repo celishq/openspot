@@ -2,6 +2,7 @@ import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from 'cloud
 import { NonRetryableError } from 'cloudflare:workflows'
 import type { Caller } from '../access/access.ts'
 import type { Config } from '../config.ts'
+import type { DatabaseEngine } from '../databases/sql.ts'
 import type { Env } from '../env.ts'
 import { refusalOf } from '../refusal.ts'
 import { SpotServer } from '../spot-server.ts'
@@ -29,8 +30,8 @@ const whyOf = (error: unknown) => (error instanceof Error ? error.message : Stri
 /** Ends a job that a person's answer, or no answer, has ended already. */
 class Ended extends NonRetryableError {}
 
-/** The workflow that runs the jobs of the spots of `served`, each as the member who started it, as `config` says. */
-export function jobOf(config: Config, served: Record<string, Served>): new (ctx: ExecutionContext, env: Env) => WorkflowEntrypoint<Env> {
+/** The workflow that runs the jobs of the spots of `served`, each as the member who started it, as `config` says, whose databases `engine` asks. */
+export function jobOf(config: Config, served: Record<string, Served>, engine?: DatabaseEngine): new (ctx: ExecutionContext, env: Env) => WorkflowEntrypoint<Env> {
   return class Job extends WorkflowEntrypoint<Env> {
     async run({ instanceId: id }: WorkflowEvent<unknown>, step: WorkflowStep): Promise<void> {
       if (!this.env.JOB_RECORDS) throw new NonRetryableError('This server has no JOB_RECORDS.')
@@ -46,7 +47,7 @@ export function jobOf(config: Config, served: Record<string, Served>): new (ctx:
     }
 
     private get server(): SpotServer {
-      return new SpotServer(config, served, this.env, (work) => this.ctx.waitUntil(work))
+      return new SpotServer(config, served, this.env, (work) => this.ctx.waitUntil(work), engine)
     }
 
     /** The member who started `job` with the roles they have now; throws when they may no longer run the action that started it. */

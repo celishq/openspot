@@ -80,7 +80,7 @@ The server keeps its jobs, and the newest key of each account, in `data/`. Stop 
 ## Know what differs
 
 - **It keeps no channels.** People keep theirs on another server.
-- **Its spots reach only public addresses.** A `fetch` to a private one, such as `10.0.0.5`, fails.
+- **Its spots reach only public addresses.** A `fetch` to a private one, such as `10.0.0.5`, fails. [A database](databases.md) can have one.
 - **It runs as one process.** Never start two on the same `data/`.
 
 ## See also

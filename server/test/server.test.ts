@@ -290,6 +290,12 @@ describe('the build', () => {
     refused(add, `${given}[settings.city]\n`).toThrow('[settings] takes cities, and got city.')
   })
 
+  it('refuses a binding to a database that server.toml does not name, or to a spot and a database at once', () => {
+    const bound = (binding: string) => (toml: string) => `${toml}\n[bindings]\nshop = { ${binding} }\n`
+    refused(bound('database = "shop"')).toThrow("the binding shop names the database shop, which [databases] of server.toml doesn't.")
+    refused(bound('database = "shop", spot = "cities"'), `${ANYONE}[databases]\nshop = { env = "SHOP" }\n`).toThrow('the binding shop names a spot and a database. Make it two.')
+  })
+
   it('serves a spot that no role opens to no one', async () => {
     const worker = await load(folder(same, ''))
     expect(await (await worker.fetch(new Request('http://localhost:8792/spots'), {} as never)).text()).toBe('frame=\n')
@@ -299,12 +305,14 @@ describe('the build', () => {
   it('refuses a server.toml with a key, a member or a grant that does not fit, and names it', () => {
     const id = 'a'.repeat(64)
     const faults: [string, string][] = [
-      ['[role.owner]\ncan = ["*"]\n', 'the file takes url, members, roles, settings, log, and got role.'],
+      ['[role.owner]\ncan = ["*"]\n', 'the file takes url, members, roles, settings, databases, log, and got role.'],
       ['[members]\nana = "ana"\n', 'the member ana is not an account id'],
       ['[roles.owner]\nmembers = ["ana"]\ncan = ["*"]\n', 'the role owner names ana'],
       ['[roles.owner]\nmembers = "ana"\n', 'members of owner is not a list of texts'],
       [`[members]\nana = "${id}"\n[roles.anyone]\nmembers = ["ana"]\n`, '[roles.anyone] takes can, and got members.'],
       ['url = "spots.example.com"\n', 'url takes an address'],
+      ['[databases]\nshop = "postgres://ana:secret@localhost/shop"\n', 'the database shop is not { env = "NAME" }. Its address holds a password, so keep it in a variable.'],
+      ['[databases]\nshop = { env = "SHOP", default = "x" }\n', 'the database shop takes env, and got default.'],
       ['[log]\nto = "file:/var/log/spots"\n', 'to of [log] takes stdout or an https address, and got file:/var/log/spots.'],
       ['[log]\nto = { env = "LOG_TO", default = "disk" }\n', 'got disk'],
       ['[roles.anyone]\ncan = ["city"]\n', 'has no spot city'],

@@ -1,0 +1,27 @@
+main = "orders.js"
+title = "Orders"
+
+[bindings]
+shop = { database = "shop" }
+
+[actions.add]
+title = "Add an order"
+inputs.email = "text"
+
+[actions.find]
+title = "Find orders"
+inputs.emails = "[text]"
+
+[actions.refund]
+title = "Refund an order"
+inputs.email = "text"
+
+[actions.approve]
+title = "Approve a refund"
+
+[actions.break]
+title = "Ask for a table that isn't there"
+
+[actions.paste]
+title = "Ask with a text in place of a template"
+inputs.email = "text"

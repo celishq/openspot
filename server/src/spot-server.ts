@@ -1,5 +1,6 @@
 import { Access } from './access/access.ts'
 import { type Config, textOf } from './config.ts'
+import type { DatabaseEngine } from './databases/sql.ts'
 import type { Env } from './env.ts'
 import { Log } from './log.ts'
 import { type Served, Spot } from './spots/spot.ts'
@@ -11,12 +12,15 @@ export class SpotServer {
   readonly spots: Record<string, Spot>
   readonly env: Env
   readonly log: Log
+  /** What asks its databases, when it has some. */
+  readonly engine?: DatabaseEngine
 
-  constructor(config: Config, served: Record<string, Served>, env: Env, wait: (work: Promise<unknown>) => void) {
+  constructor(config: Config, served: Record<string, Served>, env: Env, wait: (work: Promise<unknown>) => void, engine?: DatabaseEngine) {
     this.config = config
     this.access = new Access(config)
     this.spots = Object.fromEntries(Object.entries(served).map(([id, one]) => [id, new Spot(id, one)]))
     this.env = env
+    this.engine = engine
     this.log = new Log((config.log && textOf(config.log, env)) ?? 'stdout', wait)
   }
 

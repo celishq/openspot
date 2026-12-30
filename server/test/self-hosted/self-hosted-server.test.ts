@@ -22,7 +22,7 @@ it('goes on with a job after its process is killed while the job waits', async (
 })
 
 it('gives a spot its secret from the environment, and its limit', async () => {
-  house = new SelfHostedHouse('self-hosted/fixture/team', { alice }, { DESK_KEY: 'k"1' })
+  house = new SelfHostedHouse('self-hosted/fixture/team', { alice }, { DESK_KEY: 'k"1', SHOP: 'postgres://shop@localhost/shop' })
   await house.start()
   const rings = []
   for (let ring = 0; ring < 11; ring++) rings.push(await house.run('desk', alice, 'arg=ring'))

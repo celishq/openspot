@@ -42,7 +42,7 @@ export class SelfHostedServer {
     })
     mkdirSync(data, { recursive: true })
     const config = join(out, 'config.capnp')
-    writeFileSync(config, selfHostedConfig(serverOf(this.folder, more).config), { mode: 0o600 })
+    writeFileSync(config, selfHostedConfig(serverOf(this.folder, more).config, env), { mode: 0o600 })
     const child = spawn(workerd, ['serve', config, '--experimental', '--directory-path', `data=${data}`, '--socket-addr', `http=${listen}`, '--control-fd=3'], { stdio: ['ignore', log, 'pipe', 'pipe'], env })
     this.child = child
     let said = ''

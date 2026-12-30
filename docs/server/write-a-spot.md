@@ -155,7 +155,7 @@ The call runs as the person who pressed, so one of their roles must name it too.
 ## Know what it can't do
 
 - **It has only the network.** A use such as `clipboard` stops the build.
-- **It keeps no files.** Keep data in the service you call.
+- **It keeps no files.** Keep data in the service you call, or in [a database](databases.md).
 - **A browser draws less than a Mac.** [What works in a browser](../use/in-the-browser.md#what-works-in-a-browser) lists it.
 
 ## See also
