@@ -72,6 +72,11 @@ A job takes its inputs and a `job`:
 
 Channels also need the variable `HOLD`, the most seconds that a call waits for an answer, such as `55`.
 
+## On your own machine
+
+`npx openspot-server start` runs the folder [with no Cloudflare](../server/your-own-machine.md), and reads no `wrangler.toml`. It has every
+binding above but the ones for channels. `--listen <host>:<port>` says where it listens, `localhost:8787` without it.
+
 ## The calls
 
 | Call                        | Answers                                                              |

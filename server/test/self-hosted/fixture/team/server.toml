@@ -1,0 +1,5 @@
+[roles.member]
+can = ["desk"]
+
+[settings.desk]
+key = { env = "DESK_KEY" }

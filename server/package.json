@@ -113,6 +113,18 @@
     "@noble/hashes": "^2.4.0",
     "smol-toml": "^1.9.1"
   },
+  "peerDependencies": {
+    "esbuild": ">=0.25",
+    "workerd": "^1.20261217.1"
+  },
+  "peerDependenciesMeta": {
+    "esbuild": {
+      "optional": true
+    },
+    "workerd": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
     "@cloudflare/vitest-plugin": "^1.13.0",

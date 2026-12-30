@@ -1,0 +1,8 @@
+main = "desk.js"
+title = "Desk"
+
+[settings]
+key = "secret"
+
+[actions.ring]
+title = "Ring the bell"

@@ -1,6 +1,6 @@
 # openspot-server
 
-`openspot-server` runs the spots of a team on Cloudflare Workers. People use them on the panel of
+`openspot-server` runs the spots of a team on Cloudflare Workers, or on a machine of your own. People use them on the panel of
 [Openspot](https://github.com/celishq/openspot), or in a browser. The app needs no server.
 
 - [Run a spot server for your team](../docs/server/start.md) goes from an empty folder to a first spot.
@@ -22,6 +22,7 @@ This folder is an npm package with its own checks and its own version. It takes 
 | `frame/` | the language that the app and a spot speak, and in `html/` its drawing |
 | [`nostr/`](src/nostr/README.md) | events, keys, signed requests, gifts and a relay |
 | `build/` | the command that reads a server's folder and writes its Worker |
+| `self-hosted/` | the server on a machine of your own: the `workerd` that runs it, and its config |
 | `testing/` | a person and their signed calls, for the tests of a server |
 
 ## Work on it
@@ -35,6 +36,5 @@ node test/browser/frames.ts       # draws the sample frames of the app into .tem
 npm run icons                     # writes the icons again from Lucide
 ```
 
-`test/jobs` runs whole servers in Cloudflare's runtime and in `workerd` alone, and restarts them while a job waits. `test/sql` lets a spot
-in `workerd` alone use the Postgres that `POSTGRES_URL` names, and is skipped without one. Some fixtures are copies of
+`test/jobs` runs whole servers in Cloudflare's runtime, and `test/self-hosted` on this machine alone. Both restart them while a job waits. Some fixtures are copies of
 files of the app, so the server answers what the app answers. When one differs, `scripts/check-server.sh` of the repo says how to copy it again.

@@ -23,5 +23,11 @@ export function textOf(value: Value, env: object): string | undefined {
   return (env as Record<string, string | undefined>)[value.env] || value.default
 }
 
+/** The names of the variables that `config` takes values from. */
+export function variablesOf({ url, settings, log }: Config): string[] {
+  const values = [url, log, ...Object.values(settings).flatMap((given) => Object.values(given))]
+  return [...new Set(values.flatMap((value) => (typeof value === 'object' ? [value.env] : [])))]
+}
+
 /** The role that everyone holds, with no signature. */
 export const ANYONE = 'anyone'

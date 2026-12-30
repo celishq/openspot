@@ -1,6 +1,0 @@
-main = "orders.js"
-title = "Orders"
-
-[actions.add]
-title = "Add an order"
-inputs.email = "text"
