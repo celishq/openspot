@@ -14,7 +14,7 @@ beforeEach(() => {
 })
 
 const waiting = async (due: number) => {
-  await book.start(refund, START)
+  await book.start(refund, false, START)
   await book.wait('a', { approval: 'approve', shown: '{}', due })
 }
 
@@ -31,27 +31,34 @@ it('takes no answer from the time it is due, and one just before', async () => {
 })
 
 it('is a new job for another input, another person, or once the first ended', async () => {
-  await book.start(refund, START)
-  expect((await book.start({ ...refund, id: 'b' }, START)).isNew).toBe(false)
-  expect((await book.start({ ...refund, id: 'c', input: '{"order":"2"}' }, START)).isNew).toBe(true)
-  expect((await book.start({ ...refund, id: 'd', asker: 'bob' }, START)).isNew).toBe(true)
+  await book.start(refund, false, START)
+  expect((await book.start({ ...refund, id: 'b' }, false, START)).isNew).toBe(false)
+  expect((await book.start({ ...refund, id: 'c', input: '{"order":"2"}' }, false, START)).isNew).toBe(true)
+  expect((await book.start({ ...refund, id: 'd', asker: 'bob' }, false, START)).isNew).toBe(true)
   await book.end('a')
-  expect((await book.start({ ...refund, id: 'e' }, START)).isNew).toBe(true)
+  expect((await book.start({ ...refund, id: 'e' }, false, START)).isNew).toBe(true)
+})
+
+it('is one job for each id that it may start once, whatever its input, also after it ended', async () => {
+  await book.start(refund, true, START)
+  expect((await book.start({ ...refund, id: 'b' }, true, START)).isNew).toBe(true)
+  await book.end('a')
+  expect(await book.start({ ...refund, input: '{}' }, true, START)).toMatchObject({ isNew: false, job: { id: 'a', state: 'done' } })
 })
 
 it('forgets a job 30 days after it ended, and none that waits', async () => {
   await waiting(START + 90 * DAY)
-  await book.start({ ...refund, id: 'done', input: '{}' }, START)
+  await book.start({ ...refund, id: 'done', input: '{}' }, false, START)
   const { changed } = (await book.end('done')) ?? { changed: 0 }
-  await book.start({ ...refund, id: 'next', input: '[]' }, changed + 31 * DAY)
+  await book.start({ ...refund, id: 'next', input: '[]' }, false, changed + 31 * DAY)
   expect((await book.list('support')).map(({ id }) => id).sort()).toEqual(['a', 'next'])
 })
 
 it('gives a call that waits the job as soon as it waits for a person, and what it is when the time is over', async () => {
-  await book.start(refund, START)
+  await book.start(refund, false, START)
   const held = book.settled('a', 60_000)
   await book.wait('a', { approval: 'approve', shown: '{}', due: START })
   expect(await held).toMatchObject({ state: 'waiting' })
-  await book.start({ ...refund, id: 'slow', input: '{}' }, START)
+  await book.start({ ...refund, id: 'slow', input: '{}' }, false, START)
   expect(await book.settled('slow', 20)).toMatchObject({ state: 'running' })
 })

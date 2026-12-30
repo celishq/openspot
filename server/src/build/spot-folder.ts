@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { CronLine } from '../automatic/cron-line.ts'
 import { TimeZone } from '../automatic/time-zone.ts'
-import { AUTOMATIC, SCHEDULE } from '../automatic/words.ts'
+import { AUTOMATIC, SCHEDULE, WEBHOOK } from '../automatic/words.ts'
 import type { SpotFacts } from '../spots/spot.ts'
 import { RESERVED } from '../spots/spot-env.ts'
 import { SEARCH, SpotToml, TEXT_EVENT } from '../spots/spot-toml.ts'
 import type { Types } from '../spots/values.ts'
+import { table } from '../toml.ts'
 import { servedToml } from './served-toml.ts'
 
 /** The folder of a spot that a server runs, such as `stripe.spot`, and what its `spot.toml` says. */
@@ -36,7 +37,7 @@ export class SpotFolder {
 
   /** The words that it hears by itself. */
   get automatic(): string[] {
-    return this.toml.schedule.length ? [SCHEDULE] : []
+    return [...(this.toml.schedule.length ? [SCHEDULE] : []), ...(this.toml.hasWebhook ? [WEBHOOK] : [])]
   }
 
   /** Whether it has a binding to `spot`. */
@@ -53,8 +54,8 @@ export class SpotFolder {
     if (this.toml.tables.public !== undefined) this.fail('public is no key. Name the spot in can of [roles.anyone] of server.toml.')
     if (this.toml.loadsMore && !this.toml.findsRows) this.fail(`it loads more rows, so a search of those already loaded misses the rest. Add "${TEXT_EVENT}" = true to [on], and answer it with the rows that it finds.`)
     this.checkAutomatic()
-    const { title = this.id, detail, icon, sizes, tables, schedule } = this.toml
-    return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(sizes === undefined ? {} : { sizes }), ...(this.toml.hears.includes(SEARCH) ? { isSearched: true } : {}), ...(schedule.length ? { schedule: [...new Set(schedule)] } : {}), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), databases: this.databases(databases), toml: servedToml(this.text, tables, given) }
+    const { title = this.id, detail, icon, sizes, tables, schedule, hasWebhook } = this.toml
+    return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(sizes === undefined ? {} : { sizes }), ...(this.toml.hears.includes(SEARCH) ? { isSearched: true } : {}), ...(schedule.length ? { schedule: [...new Set(schedule)] } : {}), ...(hasWebhook ? { hasWebhook } : {}), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), databases: this.databases(databases), toml: servedToml(this.text, tables, given) }
   }
 
   private bindings(ids: string[]): Record<string, string> {
@@ -75,6 +76,7 @@ export class SpotFolder {
   private checkAutomatic(): void {
     const taken = AUTOMATIC.find((word) => Object.hasOwn(this.inputs, word))
     if (taken) this.fail(`an action can't be named ${taken}, a word that the spot hears by itself.`)
+    if (!['undefined', 'boolean'].includes(typeof table(this.toml.tables.on).webhook)) this.fail('webhook of [on] takes true, and your function webhook checks who calls.')
     for (const line of this.toml.schedule) {
       if (!this.isDue(line)) this.fail(`the schedule ${line} never comes.`)
     }

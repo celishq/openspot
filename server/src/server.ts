@@ -1,6 +1,7 @@
 import { Refusal, refusalOf } from './refusal.ts'
 import { MEMBER } from './access/member-header.ts'
 import { armAll } from './automatic/spot-runs.ts'
+import { answerWebhook, webhookOf } from './automatic/webhook.ts'
 import { signedCaller } from './access/signed-caller.ts'
 import { bodyWithin } from './body.ts'
 import { channels } from './channels/web-door.ts'
@@ -25,6 +26,7 @@ const authorizing = (host: string) => `\n[uses.network]\n${JSON.stringify(host)}
  * 64 KB, and the frame's lines as the answer. `GET /spots` lists the spots as items, and names the member who signed in its header, and `GET /spots/<id>/spot.toml` gives the `spot.toml`
  * of one. A spot that no role of the caller names answers 404, as if it weren't there, and a word of one they see, 403. A signature that
  * doesn't hold answers 401, except for what is open to anyone. An error with a numeric `status` that a spot throws answers that status.
+ * `/spots/<id>/webhook` takes any call of a service with no signature of ours, for a spot that hears it.
  * A call under `/channels` goes to the web door of the channels, and `GET /` gives the page that runs the spots in a browser.
  * Its first call, or a cron trigger, sets the clocks of the spots that run by themselves.
  */
@@ -48,6 +50,9 @@ export function server(build: ServerBuild) {
     if (page) return page
     const [, area, ...parts] = pathname.split('/')
     if (area === 'channels') return channels(sent, env, parts.filter(Boolean))
+    const at = new SpotServer(build, env, wait)
+    const hooked = webhookOf(pathname, at)
+    if (hooked) return answerWebhook(at, hooked, sent, wait)
     const text = (body: string, more?: Record<string, string>) => new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', ...more } })
     const [, id, file] = /^\/spots(?:\/([^/]+)(\/spot\.toml)?)?$/.exec(pathname) ?? []
     const isRead = sent.method === 'GET' && (pathname === '/spots' || file !== undefined)
@@ -56,7 +61,6 @@ export function server(build: ServerBuild) {
     const read = isCall ? await bodyWithin(sent, BODY_LIMIT) : undefined
     if (isCall && !read) return refusal(413, `The body is over ${BODY_LIMIT / 1024} KB.`)
     const request = read ? new Request(sent.url, { method: sent.method, headers: sent.headers, body: read }) : sent
-    const at = new SpotServer(build, env, wait)
     const { access, spots } = at
     const { caller, signed, fault } = await signedCaller(request, at)
     if (id === undefined) {

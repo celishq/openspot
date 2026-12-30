@@ -8,5 +8,7 @@ export type House = {
   lines(): number
   /** The status and the text that `who` gets for `lines` sent to `spot`. */
   run(spot: string, who: Person, ...lines: string[]): Promise<[number, string]>
+  /** What anyone gets for a call of `path`. */
+  call(path: string, given?: { method?: string; headers?: Record<string, string>; body?: string }): Promise<{ status: number; headers: Headers; text: () => Promise<string> }>
   stop(): Promise<void>
 }

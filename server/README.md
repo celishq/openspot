@@ -39,6 +39,6 @@ node test/browser/frames.ts       # draws the sample frames of the app into .tem
 npm run icons                     # writes the icons again from Lucide
 ```
 
-`test/houses` runs a whole server in Cloudflare's runtime, and on this machine alone. The tests of the steps of a job and of a schedule run in both, and restart
+`test/houses` runs a whole server in Cloudflare's runtime, and on this machine alone. The tests of the steps of a job, of a schedule and of a webhook run in both, and restart
 the server in between. The tests of a database need the Postgres that `POSTGRES_URL` names, and are skipped without one. Some fixtures are copies of
 files of the app, so the server answers what the app answers. When one differs, `scripts/check-server.sh` of the repo says how to copy it again.

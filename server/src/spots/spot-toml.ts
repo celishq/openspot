@@ -43,6 +43,8 @@ export class SpotToml {
   readonly hears: string[]
   /** The lines of cron at which it runs by itself. */
   readonly schedule: string[]
+  /** Whether a service may call its address. */
+  readonly hasWebhook: boolean
   /** The file of its program. */
   readonly main?: string
   /** The spot that each binding names, or none for a binding that names none, less those of a database. */
@@ -65,7 +67,8 @@ export class SpotToml {
     })
     this.settings = mapped(table(settings), declaredOf)
     this.hears = Object.keys(table(on))
-    const { schedule } = table(on)
+    const { schedule, webhook } = table(on)
+    this.hasWebhook = webhook === true
     this.schedule = Array.isArray(schedule) ? schedule.map(String) : schedule === undefined ? [] : [String(schedule)]
     this.main = textOf(main)
     const bound = Object.entries(table(bindings)).map(([name, value]) => ({ name, spot: textOf(table(value).spot), database: textOf(table(value).database) }))

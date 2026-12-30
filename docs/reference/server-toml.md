@@ -46,7 +46,7 @@ Each word of a spot takes its inputs and an `env`:
 | `` sql.<binding>`…` ``      | Asks a database in `[bindings]`, and gives its rows. It waits. See [Write a query](../server/databases.md#write-a-query). |
 | `<binding>.<action>(inputs)` | Runs an action of a spot in `[bindings]`, and gives its outputs or `null`. It waits. |
 | `limit()`                  | `false` past 5 calls a minute to the spot from one IP address. It waits, and needs `LIMIT` in [wrangler.toml](#wranglertoml). |
-| `job.start(name, inputs, { title })` | Starts a job, and gives the item that opens it. It waits.                 |
+| `job.start(name, inputs, { title, once })` | Starts a job, and gives the item that opens it. The same `once` starts [the same job](../server/by-itself.md#run-when-a-service-calls). It waits. |
 | `job.waiting()`            | The item that opens what waits, or nothing. It waits.                               |
 
 `job` is there only for a spot that exports `jobs`. `sql` is there only for a spot that binds a database. A binding can't have the name of another key of `env`.
@@ -90,6 +90,7 @@ binding above but the ones for channels. `--listen <host>:<port>` says where it 
 | `GET /spots`                | The spots that the caller can run, as items. `data.sizes` holds the sizes of the card, and `data.searched=true` marks a spot that a search asks. The header `openspot-member` names the member who signed, percent-encoded. |
 | `GET /spots/<id>/spot.toml` | The `spot.toml` of one, less its bindings and the settings that the server gives. |
 | `POST /spots/<id>`          | The frame of one word, as [the protocol](protocol.md#a-spot-on-a-server) says. |
+| `/spots/<id>/webhook`, by any method | What the spot answers [a service](../server/by-itself.md#run-when-a-service-calls). It needs no signature of ours. |
 
 A signature follows [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md). A refusal is JSON, such as
 `{ "error": "This server has no spot cities." }`:
@@ -101,13 +102,13 @@ A signature follows [NIP-98](https://github.com/nostr-protocol/nips/blob/master/
 | 403    | The caller sees the spot, but can't run this word. Or the account replaced its key. |
 | 404    | No role of the caller names the spot, or there is none. Or the spot declares no such action. |
 | 409    | The request was answered already, changed, or expired. Or a copy of a signed action came. |
-| 413    | The body is over 64 KB.                                                 |
+| 413    | The body is over 64 KB, or over 2 MB for a webhook.                      |
 
 An error that a spot throws with a `status` answers that status. Any other error answers a frame, `error=<why>`.
 
 ## The log
 
-Each action writes one line of JSON, and so does each search, each run at a set time, each answer to a request and the end of each job:
+Each action writes one line of JSON, and so does each search, each run at a set time or for a webhook, each answer to a request and the end of each job:
 
 | Key       | Is                                                             |
 | --------- | -------------------------------------------------------------- |

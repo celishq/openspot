@@ -1,3 +1,5 @@
+import { sha256 } from '@noble/hashes/sha2.js'
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
 import type { Caller } from '../access/access.ts'
 import type { Reach } from '../access/reach.ts'
 import type { Env } from '../env.ts'
@@ -31,24 +33,39 @@ export class SpotJobs {
 
   /**
    * Starts the job `name` with `input`, from the action that `reach` names, and answers its row. The same input again, while that job is
-   * open, answers the same job.
+   * open, answers the same job. With `once`, such as the id of an event, each start with the same one answers the same job, also after it ended.
    */
-  async start(name: string, input: Record<string, unknown>, { call, action, through }: Reach, title = titleOf(name)): Promise<Block[]> {
+  async start(name: string, input: Record<string, unknown>, { call, action, through }: Reach, { title = titleOf(name), once }: { title?: string; once?: string } = {}): Promise<Block[]> {
     const { JOBS } = this.server.env
     if (!this.spot.jobs.includes(name)) throw new Error(`${this.spot.id} has no job ${name}.`)
     if (!JOBS) throw new Error('This server has no JOBS. Add the workflow to its wrangler.toml.')
     if (this.caller.name === undefined) throw new Refusal('Only a member can start this.', 403)
-    const id = call.replace(/[^\w-]/g, '-')
-    const { job, isNew } = await this.records.start({ id, spot: this.spot.id, name, title, action, through, asker: this.caller.name, input: JSON.stringify(input) })
-    if (isNew) {
-      try {
-        await JOBS.create({ id })
-      } catch (error) {
-        await this.records.end(id, "It didn't start.")
-        throw error
-      }
-    }
+    if (once !== undefined && (typeof once !== 'string' || !once)) throw new Error('once takes a text, such as the id of an event.')
+    const id = once === undefined ? call.replace(/[^\w-]/g, '-') : `once-${bytesToHex(sha256(utf8ToBytes(JSON.stringify([this.spot.id, name, once]))))}`
+    const { job, isNew } = await this.records.start({ id, spot: this.spot.id, name, title, action, through, asker: this.caller.name, input: JSON.stringify(input) }, once !== undefined)
+    if (isNew || (job.state === 'running' && !(await this.isAtWork(JOBS, job)))) await this.create(JOBS, job, isNew)
     return [rowOf(await this.settled(job))]
+  }
+
+  /** Whether the workflow of `job` is there. It isn't when the server stopped between the record and the workflow. */
+  private async isAtWork(jobs: Workflow, { id }: JobRecord): Promise<boolean> {
+    try {
+      await jobs.get(id)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /** Starts the workflow of `job`; when that fails, a new one is forgotten, so the next start tries again. */
+  private async create(jobs: Workflow, job: JobRecord, isNew: boolean): Promise<void> {
+    try {
+      await jobs.create({ id: job.id })
+    } catch (error) {
+      if (await this.isAtWork(jobs, job)) return
+      if (isNew) await this.records.forget(job.id)
+      throw error
+    }
   }
 
   /** The one row that leads to what waits for an answer, by this caller or by another to their request; none when nothing does. */

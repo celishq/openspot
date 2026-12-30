@@ -18,7 +18,7 @@ export class CloudflareHouse implements House {
   private runtime?: Miniflare
   private count = 0
 
-  constructor(folder: string) {
+  constructor(folder: string, _: Record<string, string> = {}) {
     this.folder = folder
   }
 
@@ -50,6 +50,11 @@ export class CloudflareHouse implements House {
     } as never), resourcePersistencePath: this.data })
     await this.runtime.ready
     await (await this.runtime.getWorker()).scheduled({ cron: '*/5 * * * *' })
+  }
+
+  async call(path: string, given?: Parameters<House['call']>[1]): ReturnType<House['call']> {
+    if (!this.runtime) throw new Error('The house is closed.')
+    return (await this.runtime.dispatchFetch(`http://localhost:8792${path}`, given)) as never
   }
 
   lines(): number {

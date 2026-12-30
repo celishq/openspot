@@ -268,6 +268,11 @@ describe('the build', () => {
     refused((toml) => toml.replace(/\[on\]\n[^[]*/, 'on = { schedule = ["0 2 * * *"] }\n')).toThrow()
   })
 
+  it('refuses a webhook that is anything but true', () => {
+    refused((toml) => toml.replace('[on]\n', '[on]\nwebhook = "signed"\n')).toThrow('webhook of [on] takes true')
+    refused((toml) => toml.replace('[on]\n', '[on]\nwebhook = true\n')).not.toThrow()
+  })
+
   it('refuses a schedule that is no cron or never comes, and an action named as a word that a spot hears by itself', () => {
     const on = (lines: string) => (toml: string) => toml.replace('[on]\n', `[on]\nschedule = ${lines}\n`)
     refused(on('["2 am"]')).toThrow('2 am is no line of cron')

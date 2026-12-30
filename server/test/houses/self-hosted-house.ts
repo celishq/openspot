@@ -30,6 +30,10 @@ export class SelfHostedHouse implements House {
     return [answer.status, await answer.text()]
   }
 
+  call(path: string, given?: Parameters<House['call']>[1]): ReturnType<House['call']> {
+    return fetch(`${this.origin}${path}`, given)
+  }
+
   lines(): number {
     return linesIn(this.data)
   }

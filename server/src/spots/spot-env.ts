@@ -15,7 +15,7 @@ type Given = {
   setting: { get: (name: string) => Promise<unknown> }
   sql?: Record<string, Sql>
   job?: {
-    start: (name: string, input: Record<string, unknown>, more?: { title?: string }) => Promise<Record<string, unknown>[]>
+    start: (name: string, input: Record<string, unknown>, more?: { title?: string; once?: string }) => Promise<Record<string, unknown>[]>
     waiting: () => Promise<Record<string, unknown>[]>
   }
 }
@@ -54,6 +54,6 @@ export function spotEnv(call: Call, spot: Spot, reach: Reach, fields: Field[] = 
     settings: settings.values,
     setting: { get: async (name: string) => settings.get(name) },
     ...(databases.length ? { sql: Object.fromEntries(databases.map(([name, database]) => [name, sqlOf(name, config.databases?.[database] ?? database, env, engine)])) } : {}),
-    ...(jobs.length ? { job: { start: (name, input, more) => own.start(name, input, { ...reach, call: next() }, more?.title), waiting: () => own.waiting() } satisfies Given['job'] } : {}),
+    ...(jobs.length ? { job: { start: (name, input, more) => own.start(name, input, { ...reach, call: next() }, more), waiting: () => own.waiting() } satisfies Given['job'] } : {}),
   }
 }

@@ -27,7 +27,7 @@ async function joined(name: string): Promise<{ page: Page; line: string }> {
 
 beforeAll(async () => {
   mkdirSync(pictures, { recursive: true })
-  await house.start('', PORT)
+  await house.start('', 0, PORT)
   browser = await chromium.launch()
 })
 afterAll(async () => {

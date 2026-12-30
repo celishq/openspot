@@ -43,12 +43,17 @@ export class JobRecords extends DurableObject<Env> {
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, spot TEXT NOT NULL, changed INTEGER NOT NULL, job TEXT NOT NULL)')
   }
 
-  /** Keeps a new job, and answers it; the one that the same member has open for the same input instead, when there is one. */
-  async start(given: Pick<JobRecord, 'id' | 'spot' | 'name' | 'title' | 'action' | 'through' | 'asker' | 'input'>, now = Date.now()): Promise<{ job: JobRecord; isNew: boolean }> {
+  /** Keeps a new job, and answers it; the one of the same id instead, or, unless the job `isOnce`, the one that the same member has open for the same input. */
+  async start(given: Pick<JobRecord, 'id' | 'spot' | 'name' | 'title' | 'action' | 'through' | 'asker' | 'input'>, isOnce = false, now = Date.now()): Promise<{ job: JobRecord; isNew: boolean }> {
     this.ctx.storage.sql.exec('DELETE FROM jobs WHERE changed < ? AND json_extract(job, \'$.state\') NOT IN (\'running\', \'waiting\')', now - ENDED)
-    const same = this.read(given.id) ?? this.all(given.spot).find((job) => isOpen(job) && job.name === given.name && job.asker === given.asker && job.input === given.input)
+    const same = this.read(given.id) ?? this.all(given.spot).find((job) => !isOnce && isOpen(job) && job.name === given.name && job.asker === given.asker && job.input === given.input)
     if (same) return { job: same, isNew: false }
     return { job: this.write({ ...given, state: 'running', started: now, changed: now, round: 0 }), isNew: true }
+  }
+
+  /** Forgets the job `id`, which never started. */
+  async forget(id: string): Promise<void> {
+    this.ctx.storage.sql.exec('DELETE FROM jobs WHERE id = ?', id)
   }
 
   /** The job `id`, if there is one. */

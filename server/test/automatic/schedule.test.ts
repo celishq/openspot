@@ -9,7 +9,7 @@ const alice = person()
 const TOML = `${membersOf({ alice })}[roles.member]\nmembers = ["alice"]\n`
 
 describe.each([['on Cloudflare', CloudflareHouse], ['on a machine of its own', SelfHostedHouse]])('a schedule %s', (_, House) => {
-  const house = new House(fileURLToPath(new URL('fixture/nights', import.meta.url)))
+  const house = new House(fileURLToPath(new URL('fixture/nights', import.meta.url)), { STRIPE_KEY: 'key' })
   const shelf = async () => [...(await house.run('shelf', alice, 'arg=all'))[1].matchAll(/^title=(.+)$/gm)].map(([, what]) => what)
 
   beforeAll(() => house.start(TOML))

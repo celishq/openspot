@@ -1,8 +1,11 @@
 timezone = "Europe/Berlin"
 
 [roles.member]
-can = ["report", "shelf"]
+can = ["report", "orders", "shelf"]
 
 [roles.automatic]
-members = ["spot:report"]
+members = ["spot:report", "spot:orders"]
 can = ["shelf.put"]
+
+[settings.orders]
+key = { env = "STRIPE_KEY" }

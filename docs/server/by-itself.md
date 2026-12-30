@@ -4,7 +4,9 @@ draft: true
 
 # Run a spot by itself
 
-A spot of your server can also run with nobody there, such as each night at 2.
+A spot of your server can also run with nobody there: at set times, such as each night at 2, or when a service such as Stripe calls it.
+
+## Run at set times
 
 Report counts the orders of the day before, and puts the number in your team's chat. `spots/report.spot/spot.toml`:
 
@@ -45,6 +47,61 @@ export default {
 
 Let `schedule` only decide what to do, and give the work to [a job](approvals.md#do-each-step-once). A job tries a step again when it fails,
 and goes on after a restart.
+
+## Run when a service calls
+
+Many services tell you what happened by a call to an address of yours, a webhook. Say that your spot takes them:
+
+```toml
+[on]
+webhook = true
+```
+
+Its address is then `https://<your server>/spots/<id>/webhook`. Give that address to the service.
+
+Your function `webhook` gets the [`Request`](https://developer.mozilla.org/docs/Web/API/Request) as it came. Disputes tells a lead when a
+customer disputes a payment. Its secret setting `signing` holds the key that Stripe shows beside the address:
+
+```js norun
+const bytes = (text) => new TextEncoder().encode(text)
+const unhex = (text = "") => Uint8Array.from(text.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16))
+
+async function isFromStripe(request, body, env) {
+  const parts = (request.headers.get("stripe-signature") ?? "").split(",").map((part) => part.split("="))
+  const time = parts.find(([name]) => name === "t")?.[1]
+  if (!(Math.abs(Date.now() / 1000 - time) < 300)) return false
+  const key = await crypto.subtle.importKey("raw", bytes(await env.setting.get("signing")), { name: "HMAC", hash: "SHA-256" }, false, ["verify"])
+  const signatures = parts.filter(([name]) => name === "v1").map(([, value]) => unhex(value))
+  const checks = await Promise.all(signatures.map((each) => crypto.subtle.verify("HMAC", key, each, bytes(`${time}.${body}`))))
+  return checks.includes(true)
+}
+
+export default {
+  async webhook(request, env) {
+    const body = await request.text()
+    if (!(await isFromStripe(request, body, env))) return new Response("Wrong signature", { status: 401 })
+    const event = JSON.parse(body)
+    if (event.type !== "charge.dispute.created") return
+    await env.job.start("dispute", { charge: event.data.object.charge }, { once: event.id })
+  },
+  jobs: {
+    async dispute({ charge }, job) {
+      await job.step("flag", (env) => env.orders.flag({ charge }))
+    },
+  },
+}
+```
+
+> **Important**
+> Anyone who knows the address can call it, so check who does before you change anything. Each service says how in its own docs.
+
+- **Act once.** Services send an event again when they aren't sure that it arrived. `once` takes the event's id, so the same event starts the
+  same job, until 30 days after that job ends.
+- **Answer soon.** Many services wait only a few seconds, so leave the work to the job.
+- **Answer text or JSON.** Return a `Response` for a status or words of your own, such as for a service that tests the address. Of its headers, only the type
+  goes out. Anything else that you return answers 200.
+- **An error answers 500** with no reason, and most services then try again. An error with a `status` answers that status with its words.
+- **A body can be 2 MB** at most.
 
 ## Turn it on
 
@@ -95,7 +152,7 @@ can = ["orders.count"]
 `spot:*` names every spot of the server. `env.caller.name` is `spot:report`, and so is the name in [the log](../reference/server-toml.md#the-log). A spot can ask for
 [approval](approvals.md), but never gives it.
 
-Only the server runs `schedule`. A person who calls it is refused, and a Mac that has the spot never runs it.
+Only the server runs `schedule` and `webhook`. A person who calls the word is refused, and a Mac that has the spot never runs it.
 
 ## See also
 
