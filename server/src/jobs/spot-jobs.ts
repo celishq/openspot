@@ -35,14 +35,14 @@ export class SpotJobs {
    * Starts the job `name` with `input`, from the action that `reach` names, and answers its row. The same input again, while that job is
    * open, answers the same job. With `once`, such as the id of an event, each start with the same one answers the same job, also after it ended.
    */
-  async start(name: string, input: Record<string, unknown>, { call, action, through }: Reach, { title = titleOf(name), once }: { title?: string; once?: string } = {}): Promise<Block[]> {
+  async start(name: string, input: Record<string, unknown>, { call, action, through }: Reach, { title = titleOf(name), once, run }: { title?: string; once?: string; run?: string } = {}): Promise<Block[]> {
     const { JOBS } = this.server.env
     if (!this.spot.jobs.includes(name)) throw new Error(`${this.spot.id} has no job ${name}.`)
     if (!JOBS) throw new Error('This server has no JOBS. Add the workflow to its wrangler.toml.')
     if (this.caller.name === undefined) throw new Refusal('Only a member can start this.', 403)
     if (once !== undefined && (typeof once !== 'string' || !once)) throw new Error('once takes a text, such as the id of an event.')
     const id = once === undefined ? call.replace(/[^\w-]/g, '-') : `once-${bytesToHex(sha256(utf8ToBytes(JSON.stringify([this.spot.id, name, once]))))}`
-    const { job, isNew } = await this.records.start({ id, spot: this.spot.id, name, title, action, through, asker: this.caller.name, input: JSON.stringify(input) }, once !== undefined)
+    const { job, isNew } = await this.records.start({ id, spot: this.spot.id, name, title, action, through, asker: this.caller.name, run, input: JSON.stringify(input) }, once !== undefined)
     if (isNew || (job.state === 'running' && !(await this.isAtWork(JOBS, job)))) await this.create(JOBS, job, isNew)
     return [rowOf(await this.settled(job))]
   }
@@ -98,7 +98,7 @@ export class SpotJobs {
   }
 
   private async seen(): Promise<JobRecord[]> {
-    return (await this.records.list(this.spot.id)).filter((job) => this.approvalOf(job).isSeen)
+    return (await this.records.list(this.spot.id)).filter((job) => this.approvalOf(job).isPart)
   }
 
   /** The job once it waits or ended, or as it stands after a short while. */

@@ -46,7 +46,8 @@ For someone who uses both, write a list, as for Maria. Never give one person two
 | `refunds`         | Every word of the spot, but no approval.                     |
 | `refunds.refund`  | One action of the spot. The spot shows, but its sheet doesn't. |
 | `refunds.approve` | One action, and the list of what waits for its approval.     |
-| `*`               | Everything on the server, approvals too.                     |
+| `report.schedule`, `disputes.webhook` | [The automatic runs](by-itself.md#see-what-it-did) of the spot, and Run Now for its set times. |
+| `*`               | Everything on the server, approvals and automatic runs too.  |
 | `stripe.refund through refunds` | One action, only when the Refunds spot calls it. |
 
 A person can have several roles, and gets what each one opens. A spot that no role of theirs names isn't in their list, and

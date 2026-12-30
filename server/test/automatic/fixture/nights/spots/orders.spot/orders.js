@@ -9,6 +9,9 @@ async function isSigned(body, signature, env) {
 }
 
 export default {
+  async show(_, env) {
+    return [{ item: "a", title: "Orders" }, ...(await env.runs.recent())]
+  },
   async webhook(request, env) {
     const url = new URL(request.url)
     if (request.method === "GET") return new Response(url.searchParams.get("challenge"))
@@ -24,7 +27,10 @@ export default {
   },
   jobs: {
     async paid({ type }, job) {
-      await job.step("put", (env) => env.shelf.put({ what: `${type} by ${env.caller.name}` }))
+      await job.step("put", (env) => {
+        if (type === "unpaid") throw Object.assign(new Error("The bank said no."), { status: 402 })
+        return env.shelf.put({ what: `${type} by ${env.caller.name}` })
+      })
     },
   },
 }

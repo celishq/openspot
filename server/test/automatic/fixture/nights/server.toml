@@ -3,6 +3,9 @@ timezone = "Europe/Berlin"
 [roles.member]
 can = ["report", "orders", "shelf"]
 
+[roles.lead]
+can = ["report.schedule", "orders", "orders.webhook"]
+
 [roles.automatic]
 members = ["spot:report", "spot:orders"]
 can = ["shelf.put"]

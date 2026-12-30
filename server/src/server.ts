@@ -1,16 +1,19 @@
 import { Refusal, refusalOf } from './refusal.ts'
 import { MEMBER } from './access/member-header.ts'
-import { armAll } from './automatic/spot-runs.ts'
+import { armAll, SpotRuns } from './automatic/spot-runs.ts'
 import { answerWebhook, webhookOf } from './automatic/webhook.ts'
+import type { Caller } from './access/access.ts'
 import { signedCaller } from './access/signed-caller.ts'
 import { bodyWithin } from './body.ts'
 import { channels } from './channels/web-door.ts'
 import { Call } from './spots/call.ts'
 import { errorOf, fieldsOf, frameOf } from './frame/lines.ts'
 import type { Env } from './env.ts'
+import type { Block } from './jobs/job-sheet.ts'
 import { SpotJobs } from './jobs/spot-jobs.ts'
 import type { ServerBuild } from './server-build.ts'
 import { SpotServer } from './spot-server.ts'
+import type { Spot } from './spots/spot.ts'
 import { SEARCH } from './spots/spot-toml.ts'
 import { pageFor } from './page/files.ts'
 
@@ -42,6 +45,15 @@ export function server(build: ServerBuild) {
       isArmed = false
       console.error(`The schedules didn't start: ${error instanceof Error ? error.message : String(error)}`)
     }
+  }
+
+  /** What the server itself answers on the sheets of the jobs and of the automatic runs of `spot`; none for a word of the spot. */
+  async function ofServer(at: SpotServer, caller: Caller, spot: Spot, word: string, input: Record<string, unknown>): Promise<Block[] | undefined> {
+    const runs = new SpotRuns(at, caller, spot)
+    const jobs = spot.jobs.length ? await new SpotJobs(at, caller, spot).answer(word, input) : undefined
+    if (!jobs || input['openspot.route']) return jobs ?? runs.answer(word, input)
+    const hasJobs = jobs.length > 1
+    return hasJobs ? [...jobs, ...(await runs.recent())] : ((await runs.answer(word, input)) ?? jobs)
   }
 
   async function answer(sent: Request, env: Env, wait: (work: Promise<unknown>) => void): Promise<Response> {
@@ -76,8 +88,7 @@ export function server(build: ServerBuild) {
     const call = new Call(at, caller, request.headers.get('cf-connecting-ip') ?? 'unknown')
     try {
       const input = spot.inputs(word, fields)
-      const ofJob = spot.jobs.length ? await new SpotJobs(at, caller, spot).answer(word, input) : undefined
-      return text(frameOf(ofJob ?? await call.run(spot, input, { call: signed ?? crypto.randomUUID(), action: word }, fields)))
+      return text(frameOf((await ofServer(at, caller, spot, word, input)) ?? await call.run(spot, input, { call: signed ?? crypto.randomUUID(), action: word }, fields)))
     } catch (error) {
       const why = refusalOf(error)
       return why ? ((why.status === 403 && fault) || why).answer() : text(errorOf(error))

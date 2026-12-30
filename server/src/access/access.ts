@@ -56,6 +56,11 @@ export class Access {
     return this.grants(caller).some((grant) => grant.names(spot, action))
   }
 
+  /** Whether `caller` may see the automatic runs of `word` of `spot`: a role of a member names that word itself. */
+  watches(caller: Caller, spot: string, word: string): boolean {
+    return caller.name !== undefined && caller.spot === undefined && this.approves(caller, spot, word)
+  }
+
   /** Whether anyone sees `spot`, so a call needs no signature. */
   isOpen(spot: string): boolean {
     return this.sees(this.caller(), spot)

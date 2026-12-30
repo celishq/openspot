@@ -14,6 +14,8 @@ export type JobRecord = Omit<Reach, 'call'> & {
   name: string
   title: string
   asker: string
+  /** The automatic run that started it. */
+  run?: string
   input: string
   state: State
   started: number
@@ -44,7 +46,7 @@ export class JobRecords extends DurableObject<Env> {
   }
 
   /** Keeps a new job, and answers it; the one of the same id instead, or, unless the job `isOnce`, the one that the same member has open for the same input. */
-  async start(given: Pick<JobRecord, 'id' | 'spot' | 'name' | 'title' | 'action' | 'through' | 'asker' | 'input'>, isOnce = false, now = Date.now()): Promise<{ job: JobRecord; isNew: boolean }> {
+  async start(given: Pick<JobRecord, 'id' | 'spot' | 'name' | 'title' | 'action' | 'through' | 'asker' | 'run' | 'input'>, isOnce = false, now = Date.now()): Promise<{ job: JobRecord; isNew: boolean }> {
     this.ctx.storage.sql.exec('DELETE FROM jobs WHERE changed < ? AND json_extract(job, \'$.state\') NOT IN (\'running\', \'waiting\')', now - ENDED)
     const same = this.read(given.id) ?? this.all(given.spot).find((job) => !isOnce && isOpen(job) && job.name === given.name && job.asker === given.asker && job.input === given.input)
     if (same) return { job: same, isNew: false }

@@ -154,6 +154,30 @@ can = ["orders.count"]
 
 Only the server runs `schedule` and `webhook`. A person who calls the word is refused, and a Mac that has the spot never runs it.
 
+## See what it did
+
+The server keeps the last 100 runs of each kind for each spot, on a sheet called Automatic Runs: when each one ran, how it ended, and why
+one failed. A run that started a job shows how that job ended too. Each set time says when it comes next, and has Run Now.
+
+A role sees them when it names the word itself:
+
+```toml
+[roles.lead]
+members = ["maria"]
+can = ["report.schedule", "disputes.webhook"]
+```
+
+As with [approvals](approvals.md#say-who-approves), the grant `report` alone doesn't show them, and `*` shows them all. `report.schedule` also lets a
+person press Run Now. The run still acts as the spot, and names who pressed.
+
+A spot with no `show` opens on this sheet. In any other, add the item that leads to it. It's there only for people who may see the runs:
+
+```js norun
+async show(input, env) {
+  return [{ item: "orders", title: "Orders" }, ...(await env.runs.recent())]
+},
+```
+
 ## See also
 
 - [Ask for approval](approvals.md) has a person agree before a job goes on.

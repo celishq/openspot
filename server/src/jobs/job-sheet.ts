@@ -9,7 +9,7 @@ export const ONE = 'job/'
 
 const STATES: Record<State, string> = { running: 'Running', waiting: 'Waiting for approval', done: 'Done', failed: 'Failed', rejected: 'Rejected', withdrawn: 'Withdrawn', expired: 'Expired with no answer' }
 
-const quoted = (text: string) => `"${text.replace(/[\\"]/g, '\\$&')}"`
+export const quoted = (text: string) => `"${text.replace(/[\\"]/g, '\\$&')}"`
 const timeOf = (at: number) => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`
 const pushOf = ({ id, title }: JobRecord) => `route push ${ONE}${id} --title ${quoted(title)}`
 
@@ -29,6 +29,12 @@ export function waitingRow(jobs: JobRecord[]): Block[] {
 /** The sheet that lists the jobs that wait, then the `recent` ones. */
 export const listOf = (waiting: JobRecord[], recent: JobRecord[]): Block[] => [{ frame: '', title: `Waiting (${waiting.length})` }, ...[...waiting, ...recent].map(rowOf)]
 
+/** The list of `facts` on a sheet, each a name and its value, less those with none. */
+export const factsOf = (facts: [string, string | undefined][]): Block[] => [
+  { box: 'facts', role: 'list', class: 'grow' },
+  ...facts.filter(([, value]) => value !== undefined && value !== '').map(([title, detail], index) => ({ item: `fact-${index}`, parent: 'facts', title, detail, selectable: false })),
+]
+
 /** The sheet of one job: its facts, and while it waits, the answers that `approval` lets the person give, the main one on the right. */
 export function sheetOf(job: JobRecord, approval: Approval): Block[] {
   const { shown, state, due, judge, reason, error, asker, started } = job
@@ -41,15 +47,14 @@ export function sheetOf(job: JobRecord, approval: Approval): Block[] {
     ['Reason', reason],
     ['Why it failed', error],
   ]
-  const rows = facts.filter(([, value]) => value !== undefined && value !== '').map(([title, detail], index) => ({ item: `fact-${index}`, parent: 'facts', title, detail, selectable: false }))
   const button = (says: Answer['says'], title: string, more: Block) => ({ button: says, parent: 'answers', title, action: job.approval, close: false, 'data.answer': says, 'data.round': job.round, ...more })
   const answers = approval.isTheirs
     ? [button('reject', 'Reject…', { class: 'grow', shortcut: 'backspace' }), button('approve', 'Approve', { class: 'grow bg-accent', shortcut: 'cmd+return' })]
-    : [button('withdraw', 'Withdraw', { class: 'grow' })]
+    : approval.isOwn ? [button('withdraw', 'Withdraw', { class: 'grow' })] : []
   return [
     { frame: '', title: job.title, detail: STATES[state], class: 'gap-inner' },
-    { box: 'facts', role: 'list', class: 'grow' }, ...rows,
-    ...(state === 'waiting' ? [{ box: 'answers', class: 'flex-row gap-inner' }, ...answers] : []),
+    ...factsOf(facts),
+    ...(state === 'waiting' && answers.length ? [{ box: 'answers', class: 'flex-row gap-inner' }, ...answers] : []),
   ]
 }
 

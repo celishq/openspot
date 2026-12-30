@@ -47,9 +47,10 @@ Each word of a spot takes its inputs and an `env`:
 | `<binding>.<action>(inputs)` | Runs an action of a spot in `[bindings]`, and gives its outputs or `null`. It waits. |
 | `limit()`                  | `false` past 5 calls a minute to the spot from one IP address. It waits, and needs `LIMIT` in [wrangler.toml](#wranglertoml). |
 | `job.start(name, inputs, { title, once })` | Starts a job, and gives the item that opens it. The same `once` starts [the same job](../server/by-itself.md#run-when-a-service-calls). It waits. |
+| `runs.recent()`            | The item that opens [the automatic runs](../server/by-itself.md#see-what-it-did), for a person who may see them, or nothing. It waits. |
 | `job.waiting()`            | The item that opens what waits, or nothing. It waits.                               |
 
-`job` is there only for a spot that exports `jobs`. `sql` is there only for a spot that binds a database. A binding can't have the name of another key of `env`.
+`job` is there only for a spot that exports `jobs`, and `runs` only for one with `schedule` or `webhook`. `sql` is there only for a spot that binds a database. A binding can't have the name of another key of `env`.
 
 A job takes its inputs and a `job`:
 

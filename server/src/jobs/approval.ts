@@ -8,6 +8,8 @@ export class Approval {
   readonly isOwn: boolean
   /** Whether the caller may approve or reject it: a role of theirs names its approval, and they didn't ask for it. */
   readonly isTheirs: boolean
+  /** Whether the caller may see it as one who sees the automatic runs that started it. */
+  private readonly isWatched: boolean
   private readonly job: JobRecord
   private readonly caller: Caller
 
@@ -16,11 +18,17 @@ export class Approval {
     this.caller = caller
     this.isOwn = caller.name !== undefined && job.asker === caller.name
     this.isTheirs = caller.name !== undefined && !this.isOwn && job.approval !== undefined && access.approves(caller, job.spot, job.approval)
+    this.isWatched = job.asker === access.spot(job.spot).name && access.watches(caller, job.spot, job.action)
+  }
+
+  /** Whether the job waits for the caller, or is theirs. */
+  get isPart(): boolean {
+    return this.isOwn || this.isTheirs
   }
 
   /** Whether the caller sees the job at all. */
   get isSeen(): boolean {
-    return this.isOwn || this.isTheirs
+    return this.isPart || this.isWatched
   }
 
   /** The answer that `input` gives, or none for a rejection that has no reason yet; throws a refusal for one that the caller may not give. */

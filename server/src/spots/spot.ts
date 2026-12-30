@@ -1,4 +1,4 @@
-import { AUTOMATIC } from '../automatic/words.ts'
+import { AUTOMATIC, SCHEDULE, WEBHOOK } from '../automatic/words.ts'
 import type { Size } from '../frame/html/card.ts'
 import type { Field } from '../frame/lines.ts'
 import type { JobSteps } from '../jobs/job.ts'
@@ -57,6 +57,11 @@ export class Spot {
   /** The names of its jobs. */
   get jobs(): string[] {
     return Object.keys(this.work)
+  }
+
+  /** The words that it hears by itself. */
+  get automatic(): string[] {
+    return [...(this.facts.schedule ? [SCHEDULE] : []), ...(this.facts.hasWebhook ? [WEBHOOK] : [])]
   }
 
   /** Runs its job `name` with `input`, each part through `steps`. */

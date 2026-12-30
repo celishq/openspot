@@ -12,9 +12,18 @@ import { SCHEDULE } from './words.ts'
 const TRIES = 3
 const KEPT = 100
 
+/** The clock and the last runs of one spot. */
+export interface AutomaticRuns extends DurableObject<Env> {
+  arm(spot: string, now?: number): Promise<void>
+  ring(now?: number): Promise<void>
+  runNow(spot: string, cron: string, by: string, time: number, now?: number): Promise<Run | undefined>
+  keep(run: Run): Promise<void>
+  list(): Promise<{ runs: Run[]; lines: DueLine[] }>
+}
+
 /** The object that rings a spot of `build` at its set times, and keeps its last runs. Each spot has its own, so a slow one holds no other. */
-export function automaticRunsOf(build: ServerBuild) {
-  return class AutomaticRuns extends DurableObject<Env> {
+export function automaticRunsOf(build: ServerBuild): new (ctx: DurableObjectState, env: Env) => AutomaticRuns {
+  return class extends DurableObject<Env> {
     private readonly held = new HeldCalls<Run | undefined>()
     private readonly active = new Set<string>()
 
@@ -137,6 +146,3 @@ export function automaticRunsOf(build: ServerBuild) {
     }
   }
 }
-
-/** The object of the automatic runs of one spot, as a call to it sees it. */
-export type AutomaticRuns = InstanceType<ReturnType<typeof automaticRunsOf>>
