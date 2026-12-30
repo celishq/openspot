@@ -6,14 +6,15 @@ export type Value = string | { env: string; default?: string }
 
 /**
  * What `server.toml` says: the server's public address, when a proxy hides it, each member's account
- * id or hex key by name, or each of them, each role by name, the settings it gives each spot, and where its log goes,
- * stdout when it doesn't say.
+ * id or hex key by name, or each of them, each role by name, the settings it gives each spot, the variable or the Hyperdrive that holds each
+ * database by name, and where its log goes, stdout when it doesn't say.
  */
 export type Config = {
   url?: Value
   members: Record<string, string | string[]>
   roles: Record<string, Role>
   settings: Record<string, Record<string, Value>>
+  databases?: Record<string, string>
   log?: Value
 }
 
@@ -21,6 +22,12 @@ export type Config = {
 export function textOf(value: Value, env: object): string | undefined {
   if (typeof value === 'string') return value
   return (env as Record<string, string | undefined>)[value.env] || value.default
+}
+
+/** The names of the variables that `config` takes values from, less its databases. */
+export function variablesOf({ url, settings, log }: Config): string[] {
+  const values = [url, log, ...Object.values(settings).flatMap((given) => Object.values(given))]
+  return [...new Set(values.flatMap((value) => (typeof value === 'object' ? [value.env] : [])))]
 }
 
 /** The role that everyone holds, with no signature. */

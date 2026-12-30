@@ -14,11 +14,12 @@ const WORDS = ['show', 'search', 'every', 'press', 'drag', 'command', 'schedule'
 /** A spot's durable work, by name: each takes the input it was started with, and what it does its parts through. */
 export type Jobs = Record<string, (input: Record<string, unknown>, job: JobSteps) => unknown>
 
-/** What a `spot.toml` says of a spot that a server runs: the inputs of each action, its settings, the id of each spot it binds, its words, the sizes of its card and the `spot.toml` as served. */
+/** What a `spot.toml` says of a spot that a server runs: the inputs of each action, its settings, the id of each spot and the name of each database it binds, its words, the sizes of its card and the `spot.toml` as served. */
 export type SpotFacts = {
   inputs: Record<string, Types>
   settings: Types
   bindings: Record<string, string>
+  databases?: Record<string, string>
   toml: string
   title: string
   detail?: string

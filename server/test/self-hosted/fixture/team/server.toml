@@ -1,0 +1,8 @@
+[roles.member]
+can = ["desk", "orders", "orders.approve"]
+
+[settings.desk]
+key = { env = "DESK_KEY" }
+
+[databases]
+shop = { env = "SHOP" }

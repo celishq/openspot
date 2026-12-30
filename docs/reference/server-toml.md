@@ -18,6 +18,7 @@ A mistake stops the build and names it, such as a key it doesn't know, a role th
 | `[roles.<name>]`    | A role: its `members`, and what it `can` run. See [Give a role what it can run](../server/people-and-roles.md#give-a-role-what-it-can-run). |
 | `[roles.anyone]`    | What everyone can run, with no signature. It takes only `can`.                             |
 | `[settings.<spot>]` | The settings that the server gives a spot. Each `secret` setting of the spot must be here, from a variable. |
+| `[databases]`       | Each database by a name of your choice, such as `shop = { env = "SHOP" }`: the variable or the Hyperdrive that holds it. See [Use a database](../server/databases.md). |
 | `[log]`             | `to` is where [the log](#the-log) goes: `stdout`, or an `https` address.                   |
 
 `url`, `to` and each setting take a text, or a variable of the server with a default:
@@ -41,12 +42,13 @@ Each word of a spot takes its inputs and an `env`:
 | `call.id`                  | The id of the call. A step of a job keeps its id when it runs again. A call to a bound spot has its own. |
 | `settings`                 | Each setting by its name, but no secret. The server's value wins over the person's, and that over the default. |
 | `setting.get(name)`        | One setting, a secret too. It waits.                                                |
+| `` sql.<binding>`…` ``      | Asks a database in `[bindings]`, and gives its rows. It waits. See [Write a query](../server/databases.md#write-a-query). |
 | `<binding>.<action>(inputs)` | Runs an action of a spot in `[bindings]`, and gives its outputs or `null`. It waits. |
 | `limit()`                  | `false` past 5 calls a minute to the spot from one IP address. It waits, and needs `LIMIT` in [wrangler.toml](#wranglertoml). |
 | `job.start(name, inputs, { title })` | Starts a job, and gives the item that opens it. It waits.                 |
 | `job.waiting()`            | The item that opens what waits, or nothing. It waits.                               |
 
-`job` is there only for a spot that exports `jobs`. A binding can't have the name of another key of `env`.
+`job` is there only for a spot that exports `jobs`. `sql` is there only for a spot that binds a database. A binding can't have the name of another key of `env`.
 
 A job takes its inputs and a `job`:
 
@@ -69,8 +71,14 @@ A job takes its inputs and a `job`:
 | `LIMIT`       | Rate limit                    | `env.limit()`, and new channels.                               |
 | `INBOXES`     | Durable Object `Inbox`        | [Channels](config.md#servers) that people keep on your server. |
 | `SENDS`       | Rate limit                    | The messages of one channel.                                   |
+| The name in `[databases]` | Hyperdrive        | [A database](../server/databases.md#name-the-database). It also needs the flag `nodejs_compat`. |
 
 Channels also need the variable `HOLD`, the most seconds that a call waits for an answer, such as `55`.
+
+## On your own machine
+
+`npx openspot-server start` runs the folder [with no Cloudflare](../server/your-own-machine.md), and reads no `wrangler.toml`. It has every
+binding above but the ones for channels. `--listen <host>:<port>` says where it listens, `localhost:8787` without it.
 
 ## The calls
 

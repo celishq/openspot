@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { authorization } from '../src/nostr/http.ts'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { writeWorker } from '../src/build/worker.ts'
+import { ServerFolder } from '../src/build/server-folder.ts'
 import type { server } from '../src/server.ts'
 import { membersOf, type Person, person, request } from '../src/testing/person.ts'
 
@@ -31,7 +31,7 @@ describe('a server of Support, which binds Stripe', () => {
   beforeAll(async () => {
     const members = join(temp, 'members.toml')
     writeFileSync(members, `${membersOf({ alice, victor })}[roles.support]\nmembers = ["alice"]\n[roles.viewer]\nmembers = ["victor"]\n`)
-    worker = (await import(writeWorker(fileURLToPath(new URL('fixture/shop', import.meta.url)), join(temp, 'worker'), [members]))).default
+    worker = (await import(new ServerFolder(fileURLToPath(new URL('fixture/shop', import.meta.url)), [members]).writeWorker(join(temp, 'worker')))).default
   })
   beforeEach(() => {
     asked = []

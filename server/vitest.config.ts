@@ -12,9 +12,9 @@ const workers = (name: string, folder: string, include: string[]) => ({
 export default defineConfig({
   test: {
     projects: [
-      { test: { name: 'node', include: ['test/*.test.ts', 'test/{access,frame,nostr,page,spots}/**/*.test.ts'] } },
+      { test: { name: 'node', include: ['test/*.test.ts', 'test/{access,databases,frame,nostr,page,spots}/**/*.test.ts'] } },
       { test: { name: 'jobs', include: ['test/jobs/*.test.ts'], testTimeout: 30_000, hookTimeout: 30_000 } },
-      { test: { name: 'sql', include: ['test/sql/*.test.ts'], testTimeout: 30_000, hookTimeout: 30_000 } },
+      { test: { name: 'self-hosted', include: ['test/self-hosted/*.test.ts'], testTimeout: 30_000, hookTimeout: 30_000 } },
       workers('objects', './test/objects', OBJECTS),
       workers('channels', './test/channels', ['test/channels/*.test.ts']),
     ],

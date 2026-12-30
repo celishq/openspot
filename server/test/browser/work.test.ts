@@ -37,7 +37,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the work o
       } },
       inputs: {}, settings: {}, bindings: {}, toml: `title = "${id}"\n`, title: id,
     })
-    site.worker = server({ members: {}, roles: { anyone: { members: [], can: IDS } }, settings: {} } as never, Object.fromEntries(IDS.map((id) => [id, spot(id)])))
+    site.worker = server({ config: { members: {}, roles: { anyone: { members: [], can: IDS } }, settings: {} } as never, served: Object.fromEntries(IDS.map((id) => [id, spot(id)])) })
     await site.open()
     browser = await engine.launch()
   })

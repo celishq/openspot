@@ -8,7 +8,7 @@ A spot server runs spots for the people you name. They use them on the panel, or
 first one runs Hello, which greets whoever opens it.
 
 The server runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/), so you need a Cloudflare account, and
-[Node.js](https://nodejs.org) 22.18 or later.
+[Node.js](https://nodejs.org) 22.18 or later. It also runs [on your own machine](your-own-machine.md).
 
 ## Make the folder
 

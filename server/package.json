@@ -1,6 +1,6 @@
 {
   "name": "openspot-server",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "description": "Runs the spots of a team on Cloudflare, for the Openspot app",
   "license": "MIT",
@@ -18,12 +18,12 @@
     "NOTICES.md"
   ],
   "bin": {
-    "openspot-server": "./dist/build/command.js"
+    "openspot-server": "./dist/command.js"
   },
   "exports": {
     "./build": {
-      "types": "./dist/build/worker.d.ts",
-      "default": "./dist/build/worker.js"
+      "types": "./dist/build/server-folder.d.ts",
+      "default": "./dist/build/server-folder.js"
     },
     "./server": {
       "types": "./dist/server.d.ts",
@@ -111,7 +111,20 @@
     "@noble/ciphers": "^2.5.0",
     "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0",
+    "pg": "^8.23.1",
     "smol-toml": "^1.9.1"
+  },
+  "peerDependencies": {
+    "esbuild": ">=0.25",
+    "workerd": "^1.20261217.1"
+  },
+  "peerDependenciesMeta": {
+    "esbuild": {
+      "optional": true
+    },
+    "workerd": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
@@ -121,7 +134,6 @@
     "esbuild": "^0.28.2",
     "lucide-static": "^1.96.0",
     "miniflare": "^5.20261217.1",
-    "pg": "^8.23.1",
     "playwright": "^1.66.0",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12",

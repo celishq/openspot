@@ -5,7 +5,7 @@ import { expect, it } from 'vitest'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const files = ['src', 'test'].flatMap((folder) => readdirSync(join(root, folder), { recursive: true }).map((file) => join(folder, String(file)))).filter((file) => file.endsWith('.ts'))
-const { dependencies, devDependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+const { dependencies, devDependencies, peerDependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
 /** The modules that `file` imports and may not: one outside this folder or not there, less `.temp/`, which a run makes, or a package that isn't one of `packages`. */
 function strangers(file: string, packages: string[]): string[] {
@@ -22,7 +22,7 @@ function strangers(file: string, packages: string[]): string[] {
 
 it('takes nothing from the rest of the repo, so it can move to one of its own', () => {
   const all = Object.keys({ ...dependencies, ...devDependencies })
-  const outside = files.flatMap((file) => strangers(file, file.startsWith('src/') ? Object.keys(dependencies) : all))
+  const outside = files.flatMap((file) => strangers(file, file.startsWith('src/') ? Object.keys({ ...dependencies, ...peerDependencies }) : all))
   expect(files.length).toBeGreaterThan(40)
   expect(outside).toEqual([])
 })

@@ -4,4 +4,7 @@ title = "Tasks"
 [actions.go]
 inputs.job = { type = "text", required = true }
 
+[actions.sent]
+inputs.job = { type = "text", required = true }
+
 [actions.agree]

@@ -38,7 +38,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
 
   beforeAll(async () => {
     const inputs = Object.fromEntries(Object.keys(handlers).filter((word) => word !== 'show').map((word) => [word, {}]))
-    site.worker = server({ members: {}, roles: { anyone: { members: [], can: ['tasks'] } }, settings: {} }, { tasks: { handlers, inputs, settings: {}, bindings: {}, toml: TOML, title: 'Tasks' } })
+    site.worker = server({ config: { members: {}, roles: { anyone: { members: [], can: ['tasks'] } }, settings: {} }, served: { tasks: { handlers, inputs, settings: {}, bindings: {}, toml: TOML, title: 'Tasks' } } })
     await site.open()
     browser = await type.launch()
   })

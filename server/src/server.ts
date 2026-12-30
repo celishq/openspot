@@ -4,12 +4,11 @@ import { signedCaller } from './access/signed-caller.ts'
 import { bodyWithin } from './body.ts'
 import { channels } from './channels/web-door.ts'
 import { Call } from './spots/call.ts'
-import type { Config } from './config.ts'
 import { errorOf, fieldsOf, frameOf } from './frame/lines.ts'
 import type { Env } from './env.ts'
 import { SpotJobs } from './jobs/spot-jobs.ts'
+import type { ServerBuild } from './server-build.ts'
 import { SpotServer } from './spot-server.ts'
-import type { Served } from './spots/spot.ts'
 import { SEARCH } from './spots/spot-toml.ts'
 import { pageFor } from './page/files.ts'
 
@@ -21,13 +20,13 @@ const refusal = (status: number, error: string) => new Refusal(error, status).an
 const authorizing = (host: string) => `\n[uses.network]\n${JSON.stringify(host)} = { why = "Runs this spot as you.", authorize = true }\n`
 
 /**
- * A server of the spots of `served` by their ids, open as `config` says. `POST /spots/<id>` runs one word, with the call's lines as the body, at most
+ * The server that `build` makes. `POST /spots/<id>` runs one word, with the call's lines as the body, at most
  * 64 KB, and the frame's lines as the answer. `GET /spots` lists the spots as items, and names the member who signed in its header, and `GET /spots/<id>/spot.toml` gives the `spot.toml`
  * of one. A spot that no role of the caller names answers 404, as if it weren't there, and a word of one they see, 403. A signature that
  * doesn't hold answers 401, except for what is open to anyone. An error with a numeric `status` that a spot throws answers that status.
  * A call under `/channels` goes to the web door of the channels, and `GET /` gives the page that runs the spots in a browser.
  */
-export function server(config: Config, served: Record<string, Served>) {
+export function server(build: ServerBuild) {
   async function answer(sent: Request, env: Env, wait: (work: Promise<unknown>) => void): Promise<Response> {
     const { pathname } = new URL(sent.url)
     const page = pageFor(sent)
@@ -42,7 +41,7 @@ export function server(config: Config, served: Record<string, Served>) {
     const read = isCall ? await bodyWithin(sent, BODY_LIMIT) : undefined
     if (isCall && !read) return refusal(413, `The body is over ${BODY_LIMIT / 1024} KB.`)
     const request = read ? new Request(sent.url, { method: sent.method, headers: sent.headers, body: read }) : sent
-    const at = new SpotServer(config, served, env, wait)
+    const at = new SpotServer(build, env, wait)
     const { access, spots } = at
     const { caller, signed, fault } = await signedCaller(request, at)
     if (id === undefined) {

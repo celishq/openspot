@@ -37,14 +37,14 @@ export class SpotFolder {
   }
 
   /**
-   * What the server needs to know of it: `given` names the settings that the server gives it, `ids` each spot it may bind, and `isOpen`
+   * What the server needs to know of it: `given` names the settings that the server gives it, `ids` each spot it may bind, `databases` each database, and `isOpen`
    * says whether anyone may run it. Throws when it asks for more than a server gives.
    */
-  facts(given: string[], ids: string[], isOpen: boolean): SpotFacts {
+  facts(given: string[], ids: string[], databases: string[], isOpen: boolean): SpotFacts {
     this.checkUses(isOpen)
     if (this.toml.tables.public !== undefined) this.fail('public is no key. Name the spot in can of [roles.anyone] of server.toml.')
     const { title = this.id, detail, icon, sizes, tables } = this.toml
-    return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(sizes === undefined ? {} : { sizes }), ...(this.toml.hears.includes(SEARCH) ? { isSearched: true } : {}), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), toml: servedToml(this.text, tables, given) }
+    return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(sizes === undefined ? {} : { sizes }), ...(this.toml.hears.includes(SEARCH) ? { isSearched: true } : {}), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), databases: this.databases(databases), toml: servedToml(this.text, tables, given) }
   }
 
   private bindings(ids: string[]): Record<string, string> {
@@ -52,6 +52,14 @@ export class SpotFolder {
       if (Object.hasOwn(RESERVED, name)) this.fail(`a binding can't be named ${name}, which env holds already.`)
       return [name, spot !== undefined && ids.includes(spot) ? spot : this.fail(`the binding ${name} names no spot of this server.`)]
     }))
+  }
+
+  private databases(names: string[]): Record<string, string> {
+    for (const [name, database] of Object.entries(this.toml.databases)) {
+      if (Object.hasOwn(this.toml.bindings, name)) this.fail(`the binding ${name} names a spot and a database. Make it two.`)
+      if (!names.includes(database)) this.fail(`the binding ${name} names the database ${database}, which [databases] of server.toml doesn't.`)
+    }
+    return this.toml.databases
   }
 
   private checkUses(isOpen: boolean): void {

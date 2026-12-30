@@ -11,8 +11,7 @@ const [alice, maria, stranger] = [person(), person(), person()]
 const bot = Key.random()
 const mac = person()
 const spot = { handlers: { show: () => 'item=a\n', find: () => 'item=b\n', refund: () => 'item=c\n' }, inputs: { find: {}, refund: {} }, settings: {}, bindings: {}, toml: TOML }
-const worker = server(
-  {
+const worker = server({ config: {
     members: { alice: alice.events[0].id, maria: maria.events[0].id, bot: [mac.events[0].id, bot.pubkey] },
     roles: {
       support: { members: ['alice'], can: ['support', 'stripe.find'] },
@@ -20,9 +19,7 @@ const worker = server(
       anyone: { members: [], can: ['open.find'] },
     },
     settings: {},
-  },
-  { support: { ...spot, title: 'Support' }, stripe: { ...spot, title: 'Stripe' }, open: { ...spot, title: 'Open' } },
-)
+  }, served: { support: { ...spot, title: 'Support' }, stripe: { ...spot, title: 'Stripe' }, open: { ...spot, title: 'Open' } } })
 
 /** The Worker's env, whose `ACCOUNTS` keeps the newest keys of each account in memory. */
 function environment(): Env {
