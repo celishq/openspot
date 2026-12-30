@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { server } from '../../src/server.ts'
 import type { Served } from '../../src/spots/spot.ts'
 import { type Box, FILM, type Film } from './film.ts'
+import { rested } from './rested.ts'
 import { Site } from './site.ts'
 
 /** The icon or the title at one moment: how much the sheet's shows, how much the card's shows, and how far apart they are. */
@@ -89,7 +90,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.addInitScript(FILM)
     await page.goto(site.origin)
     await page.locator('[data-card="e"]').waitFor()
-    await pause(300)
+    await rested(page)
   })
   afterAll(async () => {
     await browser?.close()
@@ -100,7 +101,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     const seek = await boxOf('.w-seek')
     if (kind === 'found') await page.locator('.w-find').fill('Gamma')
     await page.locator(at).waitFor()
-    await pause(300)
+    await rested(page)
     const card = await boxOf(at)
     const look = (of: string) => page.locator(of).evaluate((each) => {
       const { font, color, backgroundColor } = (globalThis as unknown as { getComputedStyle: (part: unknown) => Record<string, string> }).getComputedStyle(each)
@@ -111,7 +112,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await stepMorphs()
     await page.locator(`${at} .w-face`).click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
-    await pause(400)
+    await rested(page)
     const sheet = await boxOf('.w-sheet')
     expect([sheet.x, sheet.y, sheet.width]).toEqual([seek.x, seek.y, seek.width])
     expect(await page.locator('.w-seek').evaluate((each) => (globalThis as unknown as { getComputedStyle: (part: unknown) => { opacity: string } }).getComputedStyle(each).opacity)).toBe('0')
@@ -142,7 +143,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await record('.w-sheet')
     await page.locator('[data-card="a"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
-    await pause(500)
+    await rested(page)
     const seen = await stop()
     expect(isOneWay(seen.map(({ height }) => height))).toBe(true)
     expect((await boxOf('.w-sheet [data-key="row:0"]')).width).toBe(439 - 26)
@@ -151,7 +152,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
   it('turns a sheet into a bar beside the next one, and the bar back into the sheet', async () => {
     await page.locator('[data-card="a"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
-    await pause(500)
+    await rested(page)
     const first = await boxOf('.w-sheet')
     const turned = async (press: () => Promise<void>) => {
       await page.evaluate((moments) => {
@@ -171,14 +172,14 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     }
     const near = (one: Box, other: Box) => { for (const side of ['x', 'y', 'width', 'height'] as const) expect([side, Math.abs(one[side] - other[side]) < 1]).toEqual([side, true]) }
     const onward = await turned(() => page.locator('.w-sheet [data-press="0"]').click())
-    await pause(400)
+    await rested(page)
     const [next, bar] = [await boxOf('.w-sheet'), await boxOf('.w-edge i')]
     near(onward[0][0], { x: first.x + first.width + 8, y: first.y + 26, width: 8, height: first.height - 52 })
     near(onward[0][1], first)
     near(onward[20][0], next)
     near(onward[20][1], bar)
     const back = await turned(() => page.locator('.w-edge').click())
-    await pause(400)
+    await rested(page)
     near(back[0][0], bar)
     near(back[20][0], first)
     near(back[20][1], await boxOf('.w-edge i'))
@@ -204,10 +205,10 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
     await page.locator('.w-sheet [data-press="0"]').click()
     await page.getByRole('heading', { name: 'Page' }).waitFor()
-    await pause(300)
+    await rested(page)
     await page.locator('.w-edge').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
-    await pause(300)
+    await rested(page)
     await page.keyboard.press('Escape')
     await page.locator('.w-sheet').waitFor({ state: 'detached' })
     const { moved, curves, loose } = await page.evaluate(() => { const { moved, curves, loose } = globalThis as unknown as Record<'moved' | 'curves' | 'loose', string[]>; return { moved, curves, loose } })
@@ -260,7 +261,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
   it('turns a sheet back from where it is when a person presses Esc on its way', async () => {
     await page.locator('[data-card="a"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
-    await pause(500)
+    await rested(page)
     const first = await boxOf('.w-sheet')
     await slow()
     await page.locator('.w-sheet [data-press="0"]').click()
@@ -273,11 +274,11 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.setViewportSize({ width: 900, height: 260 })
     await page.locator('[data-card="a"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
-    await pause(500)
+    await rested(page)
     const height = (await boxOf('.w-sheet')).height
     await page.locator('.w-sheet [data-press="0"]').click()
     await page.getByRole('heading', { name: 'Page' }).waitFor()
-    await pause(500)
+    await rested(page)
     takes = 60
     await slow()
     const answer = page.waitForResponse((response) => response.request().method() === 'POST')
@@ -292,7 +293,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
   it('narrows a sheet into its bar as the app does: its words shrink with its height alone and fade with its width', async () => {
     await page.locator('[data-card="a"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
-    await pause(500)
+    await rested(page)
     await slow()
     const look = () => page.evaluate(() => {
       type Part = { getBoundingClientRect: () => Box; offsetWidth: number; offsetHeight: number }
@@ -323,10 +324,10 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
   it('leaves the words of a card where they are when the sheet has gone back into it', async () => {
     await page.locator('.w-find').fill('Gamma')
     await page.locator('[data-key="spot:c"]').waitFor()
-    await pause(300)
+    await rested(page)
     await page.locator('[data-key="spot:c"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
-    await pause(500)
+    await rested(page)
     await slow()
     await page.keyboard.press('Escape')
     await page.locator('.w-card-copy').waitFor()
@@ -348,7 +349,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     const box = await small.nth(at).boundingBox()
     await small.nth(at).locator('.w-face').click()
     await page.locator('.w-sheet').waitFor()
-    await pause(500)
+    await rested(page)
     await slow()
     await page.keyboard.press('Escape')
     await page.locator('.w-card-copy').waitFor()
@@ -370,7 +371,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
   it('rounds its light like its glass', async () => {
     await page.locator('[data-card="a"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
-    await pause(400)
+    await rested(page)
     const radii = await page.locator('.w-glass').first().evaluate((glass) => {
       const { getComputedStyle } = globalThis as unknown as { getComputedStyle: (part: unknown) => { borderRadius: string } }
       return [...(glass as unknown as { querySelectorAll: (at: string) => Iterable<unknown> }).querySelectorAll('.w-sheet, .w-pane, .w-cast, .w-blur, .w-light, .w-light i, .w-ring')].map((part) => getComputedStyle(part).borderRadius)
@@ -400,7 +401,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
     await page.keyboard.press('Escape')
     await page.locator('.w-sheet').waitFor({ state: 'detached' })
-    await pause(300)
+    await rested(page)
     takes = 60
     await slow()
     await page.evaluate(() => {
@@ -423,7 +424,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
     await page.locator('.w-sheet [data-press="0"]').click()
     await page.getByRole('heading', { name: 'Page' }).waitFor()
-    await pause(500)
+    await rested(page)
     takes = 60
     const answer = page.waitForResponse((response) => response.request().method() === 'POST')
     await page.evaluate(() => {
@@ -434,13 +435,13 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     })
     await page.locator('.w-edge').click()
     await answer
-    await pause(500)
+    await rested(page)
     expect(await page.evaluate(() => (globalThis as unknown as { loose: number }).loose)).toBe(0)
   })
 
   it('slides a dropped card from where it was let go straight to its place', async () => {
     await page.getByRole('button', { name: 'Edit' }).click()
-    await pause(500)
+    await rested(page)
     const from = await boxOf('[data-card="a"]')
     const middle = { x: from.x + from.width / 2, y: from.y + from.height / 2 }
     await page.mouse.move(middle.x, middle.y)
@@ -448,11 +449,11 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     await page.mouse.move(middle.x + 60, middle.y + 60)
     await page.mouse.move(middle.x + 100, middle.y + 105)
     const held = await boxOf('[data-card="a"]')
-    await pause(500)
+    await rested(page)
     const slot = await boxOf('.w-landing')
     await record('[data-card="a"]')
     await page.mouse.up()
-    await pause(600)
+    await rested(page)
     const seen = await stop()
     const far = seen.map(({ x, y }) => Math.hypot(x - slot.x, y - slot.y))
     expect(Math.abs(far[0] - Math.hypot(held.x - slot.x, held.y - slot.y))).toBeLessThan(1)
