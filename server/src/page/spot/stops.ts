@@ -1,4 +1,4 @@
-import { stepped } from '../selection.ts'
+import { type Arrow, lineAfter } from '../acts/arrow.ts'
 
 const STOPS = '.w-search, :is(.w-press, .w-button, .w-line, .w-round, .f-chip-button, .f-part)[data-press], .w-form .w-button, [data-field]'
 
@@ -13,14 +13,15 @@ export class Stops {
   }
 
   /** Goes along a line, or from one line to another, and past the last to the first under the search; whether it took the arrow, which a field that needs it keeps. */
-  step(dx: number, dy: number, isRepeat: boolean): boolean {
+  step(arrow: Arrow): boolean {
+    const { dx, dy } = arrow
     const { lines } = this
     const active = document.activeElement
     const line = lines.find((each) => each.some((stop) => stop === active))
     if (!line || !active) return this.rest()
     if (active.matches('textarea, [type=radio]') || (dx && (isText(active) || active.matches('[type=range]')))) return false
     const at = line.indexOf(active as HTMLElement)
-    const next = stepped(lines.indexOf(line), dy, lines.length, isRepeat)
+    const next = lineAfter(lines.indexOf(line), arrow, lines.length)
     const isRound = dy > 0 && next === 0 && lines.length > 1 && lines[0][0].matches('.w-search')
     const to = dy ? lines[isRound ? 1 : next] : line
     to[Math.min(Math.max(at + dx, 0), to.length - 1)]?.focus()

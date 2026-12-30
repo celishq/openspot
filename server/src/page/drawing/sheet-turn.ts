@@ -1,6 +1,6 @@
 import { Copy } from './copy.ts'
 import { Glass } from './glass.ts'
-import { type Box, boxOf, fade, play } from './play.ts'
+import { type Box, between, boxOf, fade, play } from './play.ts'
 import type { Runs } from './runs.ts'
 import { TIMES, type Timing } from './spring.ts'
 
@@ -60,8 +60,8 @@ export function turnSheet(root: Element, runs: Runs, turn: Turn, change: () => v
       const rest = Number(getComputedStyle(edge).opacity)
       return fade(edge, handover(0, rest), time)
     }
-    if (!was) return play(edge, [{ opacity: 0 }, { opacity: getComputedStyle(edge).opacity }], time, true)
-    return play(edge, [{ transformOrigin: '0 0', transform: `translate(${was.x - now.x}px, ${was.y - now.y}px) scale(1, ${was.height / now.height})` }, { transformOrigin: '0 0', transform: 'translate(0px, 0px) scale(1, 1)' }], time, true)
+    if (!was) return fade(edge, between(0, Number(getComputedStyle(edge).opacity)), time)
+    return play(edge, [{ transformOrigin: '0 0', transform: `translate(${was.x - now.x}px, ${was.y - now.y}px) scale(1, ${was.height / now.height})` }, { transformOrigin: '0 0', transform: 'translate(0px, 0px) scale(1, 1)' }], time)
   })
   runs.keep(sheet, [
     ...fitted(sheet, to, [back?.box ?? barAt(from, other), to], time, comes),
@@ -75,9 +75,6 @@ const opacityOf = (part: Element) => Number(getComputedStyle(part).opacity)
 /** An opacity that stays `from` until the handover, and is `to` after it. */
 const handover = (from: number, to: number) => (progress: number) => between(from, to)(Math.max(progress - 1 + HANDOVER, 0) / HANDOVER)
 
-/** An opacity that goes from `from` to `to`. */
-const between = (from: number, to: number) => (progress: number) => from + (to - from) * Math.min(progress, 1)
-
 /** Moves `sheet`, which lies at `own`, from one of `boxes` to the other. What it holds shrinks with its height alone, stays in its middle, and shows the less the narrower it is, as in the app. */
 function fitted(sheet: HTMLElement, own: Box, boxes: [Box, Box], time: Timing, opacity?: (progress: number) => number): Animation[] {
   const shares = boxes.map(({ width }) => width / own.width)
@@ -85,7 +82,7 @@ function fitted(sheet: HTMLElement, own: Box, boxes: [Box, Box], time: Timing, o
   const inside = [...sheet.children].flatMap((child) => {
     const box = boxOf(child)
     const transformOrigin = `${own.x + own.width / 2 - box.x}px ${own.y - box.y}px`
-    return [play(child, boxes.map(({ height }) => ({ transformOrigin, transform: `scale(${Math.min(height / own.height, 1)})` })), time, true), fade(child, shown, time)]
+    return [play(child, boxes.map(({ height }) => ({ transformOrigin, transform: `scale(${Math.min(height / own.height, 1)})` })), time), fade(child, shown, time)]
   })
   return [...new Glass(sheet).move({ boxes, own, opacity, isCentred: true }, time), ...inside]
 }

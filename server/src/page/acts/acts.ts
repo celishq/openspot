@@ -2,6 +2,7 @@ import { Hand } from '../board/hand.ts'
 import type { Page } from '../page.ts'
 import { nameOf, Stops } from '../spot/stops.ts'
 import { ActionsPress } from './actions-press.ts'
+import type { Arrow } from './arrow.ts'
 import { Keyboard, type Keys } from './keyboard.ts'
 import { Menu } from './menu.ts'
 
@@ -82,13 +83,13 @@ export class Acts implements Keys {
     return this.all[name]?.(given, from) !== false
   }
 
-  step(dx: number, dy: number, isMove: boolean, isRepeat: boolean): boolean {
+  step(arrow: Arrow): boolean {
     const { page } = this
-    if (page.state.menu) return dy !== 0 && this.menu.step(dy, isRepeat)
-    if (page.isOnSheet) return this.stops.step(dx, dy, isRepeat)
+    if (page.state.menu) return arrow.dy !== 0 && this.menu.step(arrow)
+    if (page.isOnSheet) return this.stops.step(arrow)
     if (!page.isOnBoard) return false
-    if (!page.state.results) page.board.step(dx, dy, isMove)
-    else if (dy) page.find.step(dy, isRepeat)
+    if (!page.state.results) page.board.step(arrow)
+    else if (arrow.dy) page.find.step(arrow)
     page.chosen?.scrollIntoView({ block: 'nearest' })
     return true
   }

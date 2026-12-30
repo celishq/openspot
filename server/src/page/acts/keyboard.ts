@@ -1,14 +1,16 @@
+import type { Arrow } from './arrow.ts'
+
 /** What the keys do. */
 export interface Keys {
   /** Does the act `name`, as a press of it on the page would; whether it could. */
   run: (name: string, given?: string) => boolean
-  /** Goes one step in the direction of an arrow, or moves a card there while `isMove`; whether the arrow was taken. A held key stops at the end. */
-  step: (dx: number, dy: number, isMove: boolean, isRepeat: boolean) => boolean
+  /** Goes one step along `arrow`, or moves a card there; whether the arrow was taken. */
+  step: (arrow: Arrow) => boolean
   /** Arranges the board while its key is down. */
   arrange: (isOn: boolean) => void
 }
 
-const ARROWS: Record<string, [dx: number, dy: number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+const ARROWS: Record<string, Pick<Arrow, 'dx' | 'dy'>> = { ArrowLeft: { dx: -1, dy: 0 }, ArrowRight: { dx: 1, dy: 0 }, ArrowUp: { dx: 0, dy: -1 }, ArrowDown: { dx: 0, dy: 1 } }
 
 /** The act of each key that is pressed with ⌘ or Ctrl, and what it is given. */
 const SHORTCUTS: Record<string, [name: string, given?: string]> = { Enter: ['confirm'], z: ['undo-board'], k: ['menu'], '[': ['turn', '-1'], ']': ['turn', '1'] }
@@ -51,7 +53,7 @@ export class Keyboard {
     } else if (key === 'Enter' && (isFinding || active === document.body)) this.keys.run('open-chosen') && event.preventDefault()
     else if (key === 'Escape') this.keys.run('leave')
     else if (!isTyping && !isCommand && !altKey && key.length === 1 && key !== ' ') this.type(event)
-    else if (ARROWS[key] && !isCommand && (!isTyping || (isFinding && ARROWS[key][1]) || (active?.closest('.w-sheet') && !shiftKey)) && this.keys.step(...ARROWS[key], shiftKey, repeat)) event.preventDefault()
+    else if (ARROWS[key] && !isCommand && (!isTyping || (isFinding && ARROWS[key].dy) || (active?.closest('.w-sheet') && !shiftKey)) && this.keys.step({ ...ARROWS[key], isMove: shiftKey, isRepeat: repeat })) event.preventDefault()
   }
 
   /** A letter or a digit starts a search with itself in it, and a slash one with nothing in it; on an open sheet, a digit selects a button. */

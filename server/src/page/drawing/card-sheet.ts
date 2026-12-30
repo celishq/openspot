@@ -56,7 +56,7 @@ export function cross(sheet: HTMLElement, time: Timing, to: Box, { card, copy, f
   const carried = pairs.flatMap(([part, other]) => (other ? carry(part, other, time, to, from, end) : [near(part, content, time, end)]))
   return [
     ...carried,
-    play(copy.part, way.map(({ x, y }) => ({ translate: `${x}px ${y}px` })), time, true),
+    play(copy.part, way.map(({ x, y }) => ({ translate: `${x}px ${y}px` })), time),
     ...left.map((part) => near(part, faceOpacity, time, end)),
     ...others.map((part) => near(part, part.matches('button') ? reached(part) : content, time, end)),
     ...rest.map((part) => near(part, content, time, end)),
@@ -72,11 +72,11 @@ function carry(part: HTMLElement, other: HTMLElement, time: Timing, to: Box, fro
   const isSame = saysSame(part, other)
   const fill = part.matches('.f-glyph') && isSame ? getComputedStyle(other).backgroundColor : undefined
   return [
-    play(part, ordered<Keyframe>(end, { transformOrigin: '0 50%', transform: `translate(${-x}px, ${-y}px) scale(${zoom})` }, { transformOrigin: '0 50%', transform: 'translate(0px, 0px) scale(1)' }), time, true),
-    play(other, ordered<Keyframe>(end, { transformOrigin: '0 50%', transform: 'translate(0px, 0px) scale(1)' }, { transformOrigin: '0 50%', transform: `translate(${x / zoom}px, ${y / zoom}px) scale(${1 / zoom})` }), time, true),
+    play(part, ordered<Keyframe>(end, { transformOrigin: '0 50%', transform: `translate(${-x}px, ${-y}px) scale(${zoom})` }, { transformOrigin: '0 50%', transform: 'translate(0px, 0px) scale(1)' }), time),
+    play(other, ordered<Keyframe>(end, { transformOrigin: '0 50%', transform: 'translate(0px, 0px) scale(1)' }, { transformOrigin: '0 50%', transform: `translate(${x / zoom}px, ${y / zoom}px) scale(${1 / zoom})` }), time),
     near(part, (progress) => (isSame ? 1 : 1 - faceOpacity(progress)), time, end),
     near(other, (progress) => (isSame ? 0 : faceOpacity(progress)), time, end),
-    ...(fill ? [play(part, ordered<Keyframe>(end, { backgroundColor: fill }, { backgroundColor: getComputedStyle(part).backgroundColor }), time, true)] : []),
+    ...(fill ? [play(part, ordered<Keyframe>(end, { backgroundColor: fill }, { backgroundColor: getComputedStyle(part).backgroundColor }), time)] : []),
   ]
 }
 

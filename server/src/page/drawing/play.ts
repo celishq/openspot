@@ -20,15 +20,20 @@ export const isSame = (one: Box, other: Box) => (['x', 'y', 'width', 'height'] a
 
 const STEPS = 24
 
-/** Plays `frames` on `part`, held at both ends until it is over, or until its owner stops it when `isOwned`: WebKit shows the first frame once more when the end is not held. */
-export function play(part: Element, frames: Keyframe[], time: Timing, isOwned = false): Animation {
-  const animation = part.animate(frames, { ...time, fill: 'both' })
-  if (!isOwned) animation.addEventListener('finish', () => animation.cancel())
+/** Plays `frames` on `part`, held at both ends until its owner stops it: WebKit shows the first frame once more when the end is not held. */
+export const play = (part: Element, frames: Keyframe[], time: Timing): Animation => part.animate(frames, { ...time, fill: 'both' })
+
+/** Lets `animation` go when it is over, since it has no owner. */
+export function once(animation: Animation): Animation {
+  animation.addEventListener('finish', () => animation.cancel())
   return animation
 }
 
-/** Shows `part` by `opacity` of how far the motion is, until its owner stops it. The curve is in the steps and not on them: Safari leaves a fade of more than two steps on a curve to the page, which falls behind the glass. */
+/** An opacity that goes from `from` to `to`. */
+export const between = (from: number, to: number) => (progress: number) => from + (to - from) * Math.min(progress, 1)
+
+/** Shows `part` by `opacity` of how far the motion is. The curve is in the steps and not on them: Safari leaves a fade of more than two steps on a curve to the page, which falls behind the glass. */
 export function fade(part: Element, opacity: (progress: number) => number, time: Timing): Animation {
   const steps = Array.from({ length: STEPS + 1 }, (_, at) => ({ opacity: Math.min(Math.max(opacity(progressAt(time, at / STEPS)), 0), 1) }))
-  return play(part, steps, { ...time, easing: 'linear' }, true)
+  return play(part, steps, { ...time, easing: 'linear' })
 }

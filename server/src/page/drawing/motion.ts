@@ -1,6 +1,6 @@
 import { type CardSheet, copyOf, cross, radiiOf } from './card-sheet.ts'
 import { Glass } from './glass.ts'
-import { type Box, boxOf, isSame, isStill, play } from './play.ts'
+import { type Box, between, boxOf, fade, isSame, isStill, once, play } from './play.ts'
 import { Runs } from './runs.ts'
 import { barsOf, type Turn, turnSheet } from './sheet-turn.ts'
 import { TIMES, type Timing } from './spring.ts'
@@ -20,10 +20,10 @@ const sizeOf = (card: HTMLElement | null) => (card ? `${card.style.width} ${card
 
 /** Lets what a card showed in its last size, `old`, give way to what it shows now, while the card itself goes to its new size. */
 function reface(card: HTMLElement, old: HTMLElement): void {
-  for (const part of card.querySelectorAll('.f-card > *')) play(part, [{ opacity: 0 }, { opacity: 1 }], TIMES['fade-in'])
+  for (const part of card.querySelectorAll('.f-card > *')) once(fade(part, between(0, 1), TIMES['fade-in']))
   old.classList.add('w-was')
   card.querySelector('.w-face')?.append(old)
-  play(old, [{ opacity: 1 }, { opacity: 0 }], TIMES['fade-out']).addEventListener('finish', () => old.remove())
+  fade(old, between(1, 0), TIMES['fade-out']).addEventListener('finish', () => old.remove())
 }
 
 /** All that moves on a page. Each part goes from where it is seen to where it is drawn next, a group as one, at the times of the app. */
@@ -63,7 +63,7 @@ export class Motion {
       else run?.copy?.remove()
       if (this.runs.has(part)) continue
       if (old && (!holder || oldHolder)) this.move(part, { ...old, x: old.x - (oldHolder?.x ?? 0), y: old.y - (oldHolder?.y ?? 0) }, to)
-      else if (!old && (holder ? oldHolder && holder.closest(SHEET)?.getAttribute('data-key') === sheet : groups.has(part.className.split(' ')[0]))) play(part, [{ opacity: 0 }, { opacity: 1 }], TIMES['fade-in'])
+      else if (!old && (holder ? oldHolder && holder.closest(SHEET)?.getAttribute('data-key') === sheet : groups.has(part.className.split(' ')[0]))) once(fade(part, between(0, 1), TIMES['fade-in']))
     }
   }
 
@@ -89,7 +89,7 @@ export class Motion {
     const sheet = this.root.querySelector<HTMLElement>(SHEET)
     if (!sheet || isStill()) return
     if (!card) {
-      play(sheet, [{ opacity: 0 }, { opacity: 1 }], TIMES['fade-in'])
+      once(fade(sheet, between(0, 1), TIMES['fade-in']))
       return
     }
     this.runs.halt()
@@ -111,12 +111,12 @@ export class Motion {
     const time = card ? TIMES.shrink : TIMES['fade-out']
     const from = new Glass(sheet).box
     this.runs.halt()
-    for (const edge of barsOf(this.root)) play(edge, [{ opacity: getComputedStyle(edge).opacity }, { opacity: 0 }], TIMES['fade-out'], true)
+    for (const edge of barsOf(this.root)) fade(edge, between(Number(getComputedStyle(edge).opacity), 0), TIMES['fade-out'])
     const natural = boxOf(sheet)
     if (card) {
       const to = boxOf(card)
       this.start(sheet, [from, to], time, natural, { card, copy: copyOf(card as HTMLElement, to), from: to, way: [{ x: from.x - to.x, y: from.y - to.y }, { x: 0, y: 0 }], end: 'gone' })
-    } else this.runs.keep(sheet, [play(sheet, [{ opacity: 1 }, { opacity: 0 }], time, true)], natural, 'gone')
+    } else this.runs.keep(sheet, [fade(sheet, between(1, 0), time)], natural, 'gone')
     return this.runs.left(sheet)
   }
 
@@ -129,7 +129,7 @@ export class Motion {
       return
     }
     const scale = to.width / ((part as HTMLElement).offsetWidth || to.width) || 1
-    this.runs.keep(part, [play(part, [{ transform: `translate(${(from.x - to.x) / scale}px, ${(from.y - to.y) / scale}px)` }, { transform: 'none' }], TIMES.move, true)], to)
+    this.runs.keep(part, [play(part, [{ transform: `translate(${(from.x - to.x) / scale}px, ${(from.y - to.y) / scale}px)` }, { transform: 'none' }], TIMES.move)], to)
   }
 
   /** Moves a sheet between `boxes`, out of a card or back into it when it `crosses` one. */

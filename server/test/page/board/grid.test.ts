@@ -36,13 +36,13 @@ describe('a grid', () => {
 
   it('finds the nearest card in a direction', () => {
     const placed = grid.place([card('a', 'wide'), card('b', 'small'), card('c', 'small'), card('d', 'strip')])
-    expect([grid.beside('a', 1, 0, placed), grid.beside('c', -1, 0, placed), grid.beside('b', 0, 1, placed), grid.beside('d', 0, 1, placed)]).toEqual(['b', 'b', 'd', undefined])
+    expect([grid.next('a', { dx: 1, dy: 0 }, placed), grid.next('c', { dx: -1, dy: 0 }, placed), grid.next('b', { dx: 0, dy: 1 }, placed)]).toEqual(['b', 'b', 'd'])
   })
 
   it('goes round from the last card of a line to its first, as the app does', () => {
     const placed = grid.place([card('a', 'wide'), card('b', 'small'), card('c', 'small'), card('d', 'strip')])
-    expect([grid.opposite('d', 0, 1, placed), grid.opposite('a', 0, -1, placed), grid.opposite('c', 1, 0, placed), grid.opposite('a', -1, 0, placed)]).toEqual(['a', 'd', 'a', 'c'])
-    expect(grid.opposite('d', 1, 0, placed)).toBeUndefined()
+    expect([grid.next('d', { dx: 0, dy: 1 }, placed), grid.next('a', { dx: 0, dy: -1 }, placed), grid.next('c', { dx: 1, dy: 0 }, placed), grid.next('a', { dx: -1, dy: 0 }, placed)]).toEqual(['a', 'd', 'a', 'c'])
+    expect(grid.next('d', { dx: 1, dy: 0 }, placed)).toBeUndefined()
   })
 })
 

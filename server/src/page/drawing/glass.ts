@@ -84,15 +84,15 @@ export class Glass {
     const innermost = corners[PANES.length - 1]
     const edges = [...this.all('.w-light').map((light) => [...light.children]), this.rings]
     return [
-      play(this.sheet, from(innermost, inside), time, true),
-      ...this.panes.map((pane, index) => play(pane, from(corners[index - 1], corners[index]), time, true)),
-      ...edges.flatMap((four) => four.map((edge, index) => play(edge, from(innermost, corners[index]), time, true))),
+      play(this.sheet, from(innermost, inside), time),
+      ...this.panes.map((pane, index) => play(pane, from(corners[index - 1], corners[index]), time)),
+      ...edges.flatMap((four) => four.map((edge, index) => play(edge, from(innermost, corners[index]), time))),
     ]
   }
 
   /** Holds the sheet and its panes at `size`, and each part of the sheet at its own. */
   private sizes(own: Size, size: Size, time: Timing): Animation[] {
-    const held = (part: Element, look: Keyframe) => play(part, [look, look], time, true)
+    const held = (part: Element, look: Keyframe) => play(part, [look, look], time)
     const parts = ([...this.sheet.children] as HTMLElement[]).map((part) => [part, sized({ width: part.offsetWidth, height: part.offsetHeight })] as const)
     const room = { marginRight: `${own.width - size.width}px`, marginBottom: `${own.height - size.height}px` }
     return [
@@ -108,18 +108,18 @@ export class Glass {
       const [width, height] = [Math.max(boxes[end].width, 1), Math.max(boxes[end].height, 1)]
       const size = { inset: '0 auto auto 0', width: `${width}px`, height: `${height}px`, ...(radii ? { borderRadius: radii[end] } : {}) }
       return [
-        play(shadow, [size, size], time, true),
-        play(shadow, boxes.map((box, step) => ({ transformOrigin: '0 0', transform: `${slide(box.x - own.x, box.y - own.y)} scale(${box.width / width}, ${box.height / height})`, opacity: step === end ? 1 : 0 })), time, true),
+        play(shadow, [size, size], time),
+        play(shadow, boxes.map((box, step) => ({ transformOrigin: '0 0', transform: `${slide(box.x - own.x, box.y - own.y)} scale(${box.width / width}, ${box.height / height})`, opacity: step === end ? 1 : 0 })), time),
       ]
     })
   }
 
   private blurs({ boxes, own }: Way, time: Timing): Animation[] {
-    return this.all('.w-blur').filter(isBlurred).map((part) => play(part, boxes.map((box) => ({ inset: 'auto', left: `${box.x - own.x}px`, top: `${box.y - own.y}px`, width: `${box.width}px`, height: `${box.height}px` })), time, true))
+    return this.all('.w-blur').filter(isBlurred).map((part) => play(part, boxes.map((box) => ({ inset: 'auto', left: `${box.x - own.x}px`, top: `${box.y - own.y}px`, width: `${box.width}px`, height: `${box.height}px` })), time))
   }
 
   private rounds(radii: [string, string], time: Timing): Animation[] {
-    return [this.whole, ...this.panes, this.sheet].map((part) => play(part, radii.map((borderRadius) => ({ borderRadius })), time, true))
+    return [this.whole, ...this.panes, this.sheet].map((part) => play(part, radii.map((borderRadius) => ({ borderRadius })), time))
   }
 
   /** Shows it by `opacity`, each part from what it rests at. */

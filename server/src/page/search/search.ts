@@ -1,11 +1,12 @@
 import type { Block } from '../../frame/blocks.ts'
 import type { Frame } from '../../frame/frame.ts'
 import { SEARCH } from '../../spots/spot-toml.ts'
+import { type Arrow, lineAfter } from '../acts/arrow.ts'
 import type { Board } from '../board/board.ts'
 import { Latest } from '../latest.ts'
 import type { RemoteSpot } from '../remote-spot.ts'
 import type { Drawn, RemoteSpots } from '../remote-spots.ts'
-import { Selection, stepped } from '../selection.ts'
+import { Selection } from '../selection.ts'
 import { soon } from '../soon.ts'
 import { keysOf, type Results, sizeOf } from './results.ts'
 
@@ -50,12 +51,12 @@ export class Search {
     return { ...shown, chosen: this.selection.of(keysOf(shown)) }
   }
 
-  /** Goes `by` results down from the chosen one, or up. */
-  step(by: number, isRepeat: boolean): void {
+  /** Goes to the result under the chosen one, or over it. */
+  step(arrow: Arrow): void {
     const shown = this.results(0)
     if (!shown?.chosen) return
     const keys = keysOf(shown)
-    this.choose(keys[stepped(keys.indexOf(shown.chosen), by, keys.length, isRepeat)])
+    this.choose(keys[lineAfter(keys.indexOf(shown.chosen), arrow, keys.length)])
   }
 
   choose(key: string): void {
