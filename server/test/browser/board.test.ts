@@ -4,6 +4,7 @@ import { type Browser, chromium, type Page, webkit } from 'playwright'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { server } from '../../src/server.ts'
 import type { Handlers, Served } from '../../src/spots/spot.ts'
+import { rested } from './rested.ts'
 import { Site } from './site.ts'
 
 let stock = 7
@@ -23,12 +24,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
   let page: Page
   const faults: string[] = []
   const card = (id: string) => page.locator(`[data-card="${id}"]`)
-  /** Waits for the next drawing of the page, then until every motion on it has ended. */
-  const rest = () => page.evaluate(async () => {
-    const { document, requestAnimationFrame } = globalThis as unknown as { document: { getAnimations: () => { finished: Promise<unknown> }[] }; requestAnimationFrame: (run: () => void) => void }
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-    await Promise.allSettled(document.getAnimations().map(({ finished }) => finished))
-  })
+  const rest = () => rested(page)
   /** The row and the column of each card, by the points it lies at once it rests. */
   const cells = async () => {
     await rest()

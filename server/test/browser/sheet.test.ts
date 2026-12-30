@@ -2,6 +2,7 @@ import { type Browser, chromium, type Page, webkit } from 'playwright'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { server } from '../../src/server.ts'
 import type { Handlers } from '../../src/spots/spot.ts'
+import { rested } from './rested.ts'
 import { Site } from './site.ts'
 
 const TOML = 'title = "Tasks"\n[actions.finish]\nclose = false\n[actions.trash]\ntitle = "Trash"\nconfirm = "Trashing the task."\ndestructive = true\n[actions.loud]\n[actions.slow]\ntitle = "Slow"\n[actions.name]\n'
@@ -84,11 +85,11 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
   const heading = (name: string) => page.getByRole('heading', { name, exact: true }).waitFor()
 
   it('pushes a sheet, leaves a bar for the one before it, and goes back and forward by the bars and the keys', async () => {
-    await page.waitForTimeout(500)
+    await rested(page)
     const root = await page.locator('.w-sheet').boundingBox()
     await page.getByRole('button', { name: 'Task 1', exact: true }).click()
     await heading('Task one')
-    await page.waitForTimeout(500)
+    await rested(page)
     const [sheet, bar] = [await page.locator('.w-sheet').boundingBox(), await page.locator('.w-edge i').boundingBox()]
     if (!root || !sheet || !bar) throw new Error('Nothing is drawn.')
     expect([sheet.x, sheet.y, sheet.width]).toEqual([root.x, root.y, root.width])
@@ -163,7 +164,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
   it('never scrolls sideways', async () => {
     await page.getByRole('button', { name: 'Ask', exact: true }).click()
     await heading('Ask')
-    await page.waitForTimeout(500)
+    await rested(page)
     const wide = () => page.locator('.w-body').evaluate((body) => { const { scrollWidth, clientWidth } = body as unknown as { scrollWidth: number; clientWidth: number }; return scrollWidth - clientWidth })
     expect(await wide()).toBe(0)
   })
