@@ -1,11 +1,10 @@
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { type Person, person, request } from '../../src/testing/person.ts'
+import { membersOf, type Person, person, request } from '../../src/testing/person.ts'
 import { House } from './house.ts'
 
 const [alice, bob, maria, omar, lea] = [person(), person(), person(), person(), person()]
-const MEMBERS = `[members]\nalice = "${alice.events[0].id}"\nbob = "${bob.events[0].id}"\nmaria = "${maria.events[0].id}"\nomar = "${omar.events[0].id}"\nlea = "${lea.events[0].id}"\n`
-const toml = (support = '"alice", "bob"') => `${MEMBERS}[roles.support]\nmembers = [${support}]\n[roles.manager]\nmembers = ["maria", "omar"]\n[roles.approver]\nmembers = ["lea"]\ncan = ["support.approve-refund"]\n`
+const toml = (support = '"alice", "bob"') => `${membersOf({ alice, bob, maria, omar, lea })}[roles.support]\nmembers = [${support}]\n[roles.manager]\nmembers = ["maria", "omar"]\n[roles.approver]\nmembers = ["lea"]\ncan = ["support.approve-refund"]\n`
 
 describe('a refund of $80, which another person approves', () => {
   const house = new House(fileURLToPath(new URL('../fixture/shop', import.meta.url)))

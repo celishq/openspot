@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { person } from '../../src/testing/person.ts'
+import { membersOf, person } from '../../src/testing/person.ts'
 import { House } from './house.ts'
 
 const [alice, maria, gus] = [person(), person(), person()]
@@ -12,7 +12,7 @@ describe('a job', () => {
   const agree = (id: string, round: number) => house.run('tasks', maria, 'arg=agree', `input.openspot.route=job/${id}`, 'input.openspot.item.data.answer=approve', `input.openspot.item.data.round=${round}`)
   const sent = (name: string) => house.refunds.filter(({ body }) => body === name)
 
-  beforeAll(() => house.start(`[members]\nalice = "${alice.events[0].id}"\nmaria = "${maria.events[0].id}"\ngus = "${gus.events[0].id}"\n[roles.member]\nmembers = ["alice", "maria"]\n[roles.guest]\nmembers = ["gus"]\n`))
+  beforeAll(() => house.start(`${membersOf({ alice, maria, gus })}[roles.member]\nmembers = ["alice", "maria"]\n[roles.guest]\nmembers = ["gus"]\n`))
   afterAll(() => house.stop())
 
   it('expires with no answer, and does nothing more though its code goes on', async () => {
