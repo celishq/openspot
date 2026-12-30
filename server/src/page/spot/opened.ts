@@ -4,9 +4,10 @@ import { form, sheet } from '../../frame/html/sheet.ts'
 import { header, icon } from '../../frame/html/words.ts'
 import { Glass } from '../motion/glass.ts'
 import type { State } from '../view.ts'
+import type { LongList } from './long-list.ts'
 import type { Sheet } from './sheet.ts'
 
-/** What the page shows of the open spot: its sheets, the place of the shown one, and whether that sheet can be searched. */
+/** What the page shows of the open spot: its sheets, the place of the shown one, whether that sheet can be searched, and whether the spot itself finds its rows. */
 export interface OpenState {
   id: string
   title: string
@@ -14,6 +15,7 @@ export interface OpenState {
   sheets: Sheet[]
   at: number
   searches: boolean
+  findsRows: boolean
 }
 
 const button = (act: string, label: string, name: string, classes = 'w-tool') => `<button type="button" class="${classes}" data-act="${act}" aria-label="${escaped(label)}" title="${escaped(label)}">${icon(name)}</button>`
@@ -32,6 +34,12 @@ function bars(spot: OpenState): string {
   })).join('')
 }
 
+/** What stands after the last row while the next ones come, or when they didn't. */
+function after(list?: LongList): string {
+  if (list?.error) return `<p class="w-more" data-key="more" role="alert"><span class="w-error">${escaped(list.error)}</span> <button type="button" class="w-link" data-act="retry">Try again</button></p>`
+  return list?.isComing ? '<p class="w-more" data-key="more" role="status">Loading…</p>' : ''
+}
+
 /** The sheet of the open spot, over the board, with a bar for each sheet beside it. */
 export function opened({ spot, isBusy, waits, now, isPhone, isShutting }: State): string {
   const shown = spot?.sheets[spot.at]
@@ -45,7 +53,7 @@ export function opened({ spot, isBusy, waits, now, isPhone, isShutting }: State)
   const progress = Number(head && value(head, 'progress'))
   const search = searches && !isForm ? `<input type="search" class="f-field w-text w-search" data-search aria-label="Search" placeholder="Search" value="${escaped(shown.query)}" autocomplete="off">` : ''
   const body = frame === undefined ? (shown.error ? `<p class="w-error" role="alert">${escaped(shown.error)}</p>` : '<p class="w-empty">Loading…</p>')
-    : isForm ? form(frame, shown.typed, shown.error) : sheet(frame, shown.query)
+    : isForm ? form(frame, shown.typed, shown.error) : (shown.list?.isOutdated && shown.list.error ? '' : sheet(frame, shown.query, spot.findsRows)) + after(shown.list)
   const lead = isPhone && at > 0 ? `<button type="button" class="w-tool" data-turn="-1" aria-label="${escaped(`Back to ${titleOf(sheets[at - 1], spot)}`)}">${icon('chevron.left')}</button>` : icon((head && value(head, 'icon')) ?? spot.icon, 'f-glyph')
   return `<div class="w-over" data-key="over"${isShutting ? ' inert' : ''}><div class="w-shade" data-act="close-spot"></div><div class="w-flow" data-key="flow">${Glass.around(`<main class="f-surface w-sheet" data-key="sheet:${shown.id}" aria-label="${escaped(title)}"${isBusy ? ' aria-busy="true"' : ''}><header class="w-head">${header({ picture: lead, title, detail, tag: 'h1' })}<span class="f-grow"></span>${waits ? `<span class="w-busy" data-key="busy" role="status">${escaped(waits)}</span>` : ''}${button('close-spot', 'Close', 'xmark')}</header>${progress > 0 && progress <= 1 ? `<span class="f-bar w-progress"><i style="left:0;width:${progress * 100}%;background:var(--f-accent)"></i></span>` : ''}${search}<div class="w-body">${body}</div></main>`)}${isPhone ? '' : bars(spot)}</div></div>`
 }

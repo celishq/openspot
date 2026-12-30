@@ -103,6 +103,46 @@ await env.sql.shop`select * from orders where id = any(${ids})`
 - Each query runs alone. To change two tables together, write one query using `with`.
 - A query fails after 30 seconds. The spot then shows the words of the database, unless you catch the error.
 
+## Show a long table
+
+To list more orders than you'd load at once, let the spot load them as people scroll, and search them itself. In `spot.toml`:
+
+```toml
+[on]
+"openspot.sheet.more" = true
+"openspot.sheet.text" = true
+```
+
+In `orders.js`, one query then serves the first orders, the next ones and a search:
+
+```js norun
+const list = async (input, { sql }) => {
+  const after = input['openspot.after'] ?? null
+  const text = `%${input['openspot.value'] ?? ''}%`
+  const orders = await sql.shop`
+    select id, email, total, state from orders
+    where (${after}::int is null or id < ${after}::int) and email ilike ${text}
+    order by id desc limit 50`
+  return orders.map(({ id, email, total, state }) => ({
+    item: String(id), title: `#${id} · ${email}`, detail: `$${total}, ${state}`, action: `refund id=${id}`,
+  }))
+}
+
+export default {
+  show: list,
+  'openspot.sheet.more': list,
+  'openspot.sheet.text': list,
+  async refund({ id }, env) {
+    await env.sql.shop`update orders set state = 'refunded' where id = ${id}`
+  },
+}
+```
+
+- Go on from the last id, as here, and not with `offset`, which skips or repeats an order when a new one comes in.
+- `refund` returns nothing, so the list shows again with the same search and the orders that were loaded.
+- In a very large table, `ilike '%text%'` reads every row. A [trigram index](https://www.postgresql.org/docs/current/pgtrgm.html) in Postgres makes
+  it fast.
+
 ## Give it only what it needs
 
 A role in `server.toml` says who can run an action. The database user in the address says what your spots can do at all, so make a user for

@@ -1,24 +1,39 @@
 import type { Block } from '../../frame/blocks.ts'
 import type { Frame } from '../../frame/frame.ts'
 import { Latest } from '../latest.ts'
-
-/** One sheet of the open spot: the route that `show` prints it for, or the form that an action asked with, and what the person typed there. */
-export interface Sheet {
-  id: number
-  route: string
-  title?: string
-  frame?: Frame
-  item?: Block
-  query: string
-  typed: Record<string, string[]>
-  error?: string
-  /** The name of the row or the button that a person last had here. */
-  chosen?: string
-  asks: Latest
-}
+import { LongList } from './long-list.ts'
 
 /** Counts the sheets of every spot, so a sheet of one never passes for one of another. */
 let count = 0
 
-/** A new sheet, not in a flow yet. */
-export const sheetOf = (given: Partial<Sheet> & { route: string }): Sheet => ({ id: ++count, query: '', typed: {}, asks: new Latest(), ...given })
+/** One sheet of the open spot: the route that `show` prints it for, or the form that an action asked with, and what the person typed there. */
+export class Sheet {
+  readonly id = ++count
+  readonly route: string
+  readonly title?: string
+  readonly item?: Block
+  /** What it shows, once that came. */
+  list?: LongList
+  query: string
+  typed: Record<string, string[]> = {}
+  error?: string
+  /** The name of the row or the button that a person last had here. */
+  chosen?: string
+  readonly asks = new Latest()
+
+  constructor({ route, title, item, frame, query = '' }: { route: string; title?: string; item?: Block; frame?: Frame; query?: string }) {
+    this.route = route
+    this.title = title
+    this.item = item
+    this.frame = frame
+    this.query = query
+  }
+
+  get frame(): Frame | undefined {
+    return this.list?.frame
+  }
+
+  set frame(frame: Frame | undefined) {
+    this.list = frame && new LongList(frame)
+  }
+}

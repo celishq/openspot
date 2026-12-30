@@ -121,6 +121,10 @@ public struct SpotCheck: Sendable {
             for key in script.localKeys {
                 findings.append(Finding(spot: script.id, file: script.url.path, fault: "\(script.name) runs on a server, so its \(Manifest.fileName) takes no \(key). Remove it"))
             }
+            if script.triggers.pages, !script.triggers.searchesSheet {
+                let fault = "\(script.name) loads more rows, so a search of those already loaded misses the rest. Add \"\(EventName.sheetText)\" = true to [on] of its \(Manifest.fileName), and answer it with the rows that it finds."
+                findings.append(Finding(spot: script.id, file: script.url.path, fault: fault))
+            }
             if SpotReach(spot: script).isUnlisted {
                 findings.append(Finding(spot: script.id, file: script.url.path, fault: "\(script.name) reads your things and can reach any site. Name each site it sends to in [uses.network] of its \(Manifest.fileName), or let it read nothing."))
             }

@@ -13,7 +13,7 @@ import type { Fields } from './fields.ts'
 import type { KeptSheets } from './kept-sheets.ts'
 import type { OpenState } from './opened.ts'
 import { inputsOf, itemInputs, menuOf, type Press } from './press.ts'
-import { type Sheet, sheetOf } from './sheet.ts'
+import { Sheet } from './sheet.ts'
 import { Sheets } from './sheets.ts'
 
 /** The page around an open spot: where it is drawn, and what it shares with the rest. */
@@ -51,7 +51,7 @@ export class OpenSpot {
 
   /** Shows its first sheet. */
   async open(): Promise<void> {
-    await this.sheets.enter(sheetOf({ route: '' }))
+    await this.sheets.enter(new Sheet({ route: '' }))
   }
 
   /** Opens by `press`, one that the board or a search offers: on the sheet that it leads to, or on the first one, where its action runs. */
@@ -70,8 +70,8 @@ export class OpenSpot {
   }
 
   get state(): OpenState {
-    const { id, title, icon, sheets: { flow, searches } } = this
-    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches }
+    const { id, title, icon, sheets: { flow, searches, findsRows } } = this
+    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches, findsRows }
   }
 
   /** Whether the shown sheet came out of another. */
@@ -99,7 +99,7 @@ export class OpenSpot {
       if (command.does === 'nothing') return this.page.toasts.show({ words: `${labelOf(block)} works only in the Mac app.`, isBad: true })
       if (command.does === 'back') this.sheets.pop(command.toRoot)
       else if (command.does === 'push') {
-        await this.sheets.enter(sheetOf({ route: command.route, title: command.title ?? labelOf(block), query: command.query ?? '' }), command.replaces)
+        await this.sheets.enter(new Sheet({ route: command.route, title: command.title ?? labelOf(block), query: command.query ?? '' }), command.replaces)
       } else if (!(await this.act(command.action, given, block, item))) return
     }
   }
@@ -146,7 +146,7 @@ export class OpenSpot {
     }
     if (answer.kind === 'form') {
       if (isForm) Object.assign(from, { frame: new Frame(answer.text), typed: {}, error: undefined })
-      else this.sheets.push(sheetOf({ route: from.route, title, frame: new Frame(answer.text), item }))
+      else this.sheets.push(new Sheet({ route: from.route, title, frame: new Frame(answer.text), item }))
       this.page.draw()
       this.page.root.querySelector<HTMLElement>('.w-form [data-field]')?.focus()
       return true

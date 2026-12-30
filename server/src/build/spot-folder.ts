@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import type { SpotFacts } from '../spots/spot.ts'
 import { RESERVED } from '../spots/spot-env.ts'
-import { SEARCH, SpotToml } from '../spots/spot-toml.ts'
+import { SEARCH, SpotToml, TEXT_EVENT } from '../spots/spot-toml.ts'
 import type { Types } from '../spots/values.ts'
 import { servedToml } from './served-toml.ts'
 
@@ -43,6 +43,7 @@ export class SpotFolder {
   facts(given: string[], ids: string[], databases: string[], isOpen: boolean): SpotFacts {
     this.checkUses(isOpen)
     if (this.toml.tables.public !== undefined) this.fail('public is no key. Name the spot in can of [roles.anyone] of server.toml.')
+    if (this.toml.loadsMore && !this.toml.findsRows) this.fail(`it loads more rows, so a search of those already loaded misses the rest. Add "${TEXT_EVENT}" = true to [on], and answer it with the rows that it finds.`)
     const { title = this.id, detail, icon, sizes, tables } = this.toml
     return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(sizes === undefined ? {} : { sizes }), ...(this.toml.hears.includes(SEARCH) ? { isSearched: true } : {}), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), databases: this.databases(databases), toml: servedToml(this.text, tables, given) }
   }

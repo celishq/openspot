@@ -255,6 +255,11 @@ describe('the build', () => {
     refused((toml) => `${toml}\n[uses]\nnetwork = "Reads the time."\n`, '').toThrow('Remove its uses')
   })
 
+  it('refuses a spot that loads more rows and leaves their search to the page', () => {
+    refused((toml) => toml.replace('[on]\n', '[on]\n"openspot.sheet.more" = true\n')).toThrow('Add "openspot.sheet.text" = true to [on]')
+    refused((toml) => toml.replace('[on]\n', '[on]\n"openspot.sheet.more" = true\n"openspot.sheet.text" = true\n')).not.toThrow()
+  })
+
   it('refuses a binding of a spot that is not there, or named as something env holds', () => {
     refused((toml) => `${toml}\n[bindings]\nclock = { spot = "clock" }\n`).toThrow('the binding clock names no spot of this server')
     refused((toml) => `${toml}\n[bindings]\ncaller = { spot = "cities" }\n`).toThrow("a binding can't be named caller")

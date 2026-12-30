@@ -26,6 +26,11 @@ describe('a list', () => {
     expect(list(rows(text), { ...live, query: 'zz' })).not.toContain('f-pin-rule')
   })
 
+  it('shows every row that its spot found, though none of them says why', () => {
+    expect(list(rows('item=a\n'), { query: 'maria@example.com', findsRows: true })).toContain('>a<')
+    expect(list(rows('item=a\n'), { query: 'maria@example.com' })).not.toContain('>a<')
+  })
+
   it('can be pressed only when it is live', () => {
     expect(list(rows('item=a\n'))).not.toContain('<button')
     expect(list(rows('item=a\n'), live)).toContain('data-press="a"')

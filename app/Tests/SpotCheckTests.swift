@@ -110,6 +110,18 @@ final class SpotCheckTests: XCTestCase {
         XCTAssertEqual(SandboxDoor.shut(for: [.network]).flatMap { $0.faults(in: code, for: [.network]) }, [])
     }
 
+    func testASpotThatLoadsMoreRowsAndLeavesTheirSearchToOpenspotIsAFault() async throws {
+        let program = "#!/bin/sh\necho item=a\necho title=A\n"
+        try program.writeScript(to: folder.spotFile("orders"), toml: "main = 'orders.sh'\n[on]\n'openspot.sheet.more' = true")
+        try program.writeScript(to: folder.spotFile("songs"), toml: "main = 'songs.sh'\n[on]\n'openspot.sheet.more' = true\n'openspot.sheet.text' = true")
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
+
+        XCTAssertEqual(findings.map(\.fault), [
+            "Orders loads more rows, so a search of those already loaded misses the rest. Add \"openspot.sheet.text\" = true to [on] of its spot.toml, and answer it with the rows that it finds."
+        ])
+    }
+
     func testAPlaceThatTheAuthorCannotChooseGetsANoteAndNoFault() async throws {
         try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("tray"), toml: "main = 'tray.sh'\nplaces = ['card', 'menu']")
         let check = SpotCheck(folder: SpotsFolder(url: folder))

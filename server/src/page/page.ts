@@ -89,7 +89,19 @@ export class Page implements Surroundings {
     this.holdSheet(next)
     this.motion.around(() => patch(this.root, next))
     this.focus()
+    this.reach()
     document.title = spot ? `${spot.title} · ${this.state.host}` : this.state.host
+  }
+
+  /** Asks for the next rows of the open sheet once it is in its place and less than its own height of them is left to scroll. */
+  reach(): void {
+    if (!this.isOnSheet || !this.spot?.sheets.hasMore) return
+    if (this.motion.coming) {
+      void this.motion.rests().then(() => this.reach())
+      return
+    }
+    const body = this.root.querySelector('.w-sheet .w-body')
+    if (body && body.scrollHeight - body.scrollTop < 2 * body.clientHeight) void this.spot.sheets.more()
   }
 
   /** Keeps what the sheet that comes shows in `next`, and draws again once it is there: a change of what it holds would stop it on its way. */
