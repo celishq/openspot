@@ -34,6 +34,24 @@ final class SheetMoreTests: SpotRunsCase {
         XCTAssertEqual(log().filter { $0 == "openspot.sheet.more" }.count, 2)
     }
 
+    func testMoreGoesOnFromTheLastRowThatScrollsAndNotFromAPinnedOne() async throws {
+        try script(toml: "\(TestSpot.sheet)\n\"openspot.sheet.text\" = true\n\"openspot.sheet.more\" = true", """
+        after=$(\(TestSpot.input("after")))
+        case "$1:$after" in
+          openspot.sheet.more:a) printf 'item=b\\ntitle=B\\n' ;;
+          openspot.sheet.more:*) ;;
+          *) printf 'item=a\\ntitle=A\\n\\nitem=add\\ntitle=Add\\npin=bottom\\n' ;;
+        esac
+        """)
+        let sheet = try sheet()
+        sheet.show(event: .sheet)
+        try await wait("the first page") { sheet.list.shown.map(\.run) == ["a", "add"] }
+
+        sheet.more()
+
+        try await wait("the next page") { sheet.list.shown.map(\.run) == ["a", "b", "add"] }
+    }
+
     func testMoreOfASearchCarriesItsWords() async throws {
         let sheet = try paged()
         try await wait("the first page") { sheet.list.shown.count == 3 }

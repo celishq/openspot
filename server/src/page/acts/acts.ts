@@ -42,7 +42,7 @@ export class Acts implements Keys {
     'open-chosen': () => this.openChosen(),
 
     press: (name, from) => (foundBy(from) === undefined ? this.page.spot?.pressed(name) : this.openFound(foundBy(from) ?? '', name)),
-    more: () => void this.page.spot?.sheets.more(true),
+    retry: () => void this.page.spot?.sheets.retry(),
     turn: (by) => this.page.isOnSheet && this.page.spot?.sheets.turn(Number(by)),
     select: (at) => this.page.isOnSheet && this.stops.select(Number(at)),
     confirm: () => this.confirm(),
@@ -128,15 +128,15 @@ export class Acts implements Keys {
       board.isEditing = false
       find.type(control.value)
     }
-    const isSearch = control.dataset.search !== undefined
-    if (!isSearch && control.dataset.field === undefined) return
+    if (control.dataset.search !== undefined) void spot?.sheets.search(control.value)
+    if (control.dataset.field === undefined) return
     if (control.closest('form')) {
       spot?.changed(control)
       return
     }
     clearTimeout(this.typing)
-    const run = () => (isSearch ? void this.page.spot?.sheets.search(control.value) : this.page.spot?.changed(control))
-    if (control.matches('.w-text')) this.typing = setTimeout(run, isSearch ? 0 : TYPING)
+    const run = () => this.page.spot?.changed(control)
+    if (control.matches('.w-text')) this.typing = setTimeout(run, TYPING)
     else if (control.type !== 'range') run()
   }
 

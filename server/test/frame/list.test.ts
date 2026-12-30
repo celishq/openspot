@@ -27,7 +27,7 @@ describe('a list', () => {
   })
 
   it('shows every row that its spot found, though none of them says why', () => {
-    expect(list(rows('item=a\n'), { query: 'maria@example.com', isFound: true })).toContain('>a<')
+    expect(list(rows('item=a\n'), { query: 'maria@example.com', findsRows: true })).toContain('>a<')
     expect(list(rows('item=a\n'), { query: 'maria@example.com' })).not.toContain('>a<')
   })
 

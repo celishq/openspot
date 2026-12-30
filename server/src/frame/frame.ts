@@ -55,7 +55,7 @@ export class Frame {
   }
 
   /** It with the rows of the frame `text` after its own, in its list. */
-  followed(text: string): Frame {
+  withRows(text: string): Frame {
     const list = this.read.find((block) => word(block) === 'items')
     const next = blocks(text).filter((block) => word(block) !== 'frame')
     const joined = next.map(({ fields }) => (list && fields[0].key === 'item' && !fields.some(({ key }) => key === 'parent') ? [...fields, { key: 'parent', value: id(list) }] : fields))

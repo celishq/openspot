@@ -9,6 +9,10 @@ export type Action = { title?: string; detail?: string; icon?: string; confirm?:
 /** The word that asks a spot what it finds for a text. */
 export const SEARCH = 'search'
 
+/** The words that ask a spot what its sheet finds for a text, and which rows come after the last one of its sheet. */
+export const TEXT_EVENT = 'openspot.sheet.text'
+export const MORE_EVENT = 'openspot.sheet.more'
+
 const textOf = (value: TomlValue | undefined) => (typeof value === 'string' ? value : undefined)
 
 const isSize = (value: TomlValue): value is Size => typeof value === 'string' && Object.hasOwn(SIZES, value)
@@ -64,5 +68,15 @@ export class SpotToml {
     this.bindings = Object.fromEntries(bound.filter(({ spot, database }) => spot !== undefined || database === undefined).map(({ name, spot }) => [name, spot]))
     this.databases = Object.fromEntries(bound.flatMap(({ name, database }) => (database === undefined ? [] : [[name, database]])))
     this.uses = [this.tables, ...Object.values(table(actions)).map(table)].flatMap(({ uses }) => (Array.isArray(uses) ? uses.map(String) : Object.keys(table(uses))))
+  }
+
+  /** Whether it finds the rows of its sheet for a text itself. */
+  get findsRows(): boolean {
+    return this.hears.includes(TEXT_EVENT)
+  }
+
+  /** Whether its sheet loads more rows as a person scrolls. */
+  get loadsMore(): boolean {
+    return this.hears.includes(MORE_EVENT)
   }
 }

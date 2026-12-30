@@ -1,7 +1,6 @@
 import type { Answer } from '../../frame/answer.ts'
-import { id as nameOf } from '../../frame/blocks.ts'
 import { Frame } from '../../frame/frame.ts'
-import type { SpotToml } from '../../spots/spot-toml.ts'
+import { MORE_EVENT, type SpotToml, TEXT_EVENT } from '../../spots/spot-toml.ts'
 import type { SheetStep } from '../motion/sheet-step.ts'
 import { Latest } from '../latest.ts'
 import { messageOf } from '../message.ts'
@@ -9,7 +8,8 @@ import { soon } from '../soon.ts'
 import { actionsSheet, titled } from './actions.ts'
 import { Flow } from './flow.ts'
 import type { Surroundings } from './open-spot.ts'
-import type { End, Sheet } from './sheet.ts'
+import { LongList, type NextRows } from './long-list.ts'
+import type { Sheet } from './sheet.ts'
 
 /** How old a sheet is when it's asked for again, in milliseconds, and how many rows it shows before it can be searched. */
 const STALE = 5000
@@ -21,12 +21,10 @@ const SOON = 150
 /** How long a person stops typing before the spot is asked, in milliseconds. */
 const TYPING = 150
 
-/** How many times an answer to a sheet that a person scrolled asks for the rows after its first ones. */
-const REFILLS = 10
-
-const TEXT_EVENT = 'openspot.sheet.text'
-const MORE_EVENT = 'openspot.sheet.more'
 const EMPTY = new Frame('')
+
+/** Why a spot had nothing to show. */
+type Fault = Extract<Answer, { kind: 'error' }>
 
 /** The sheets of the open spot `id`: how a person goes from one to another, and what the spot says that each one shows. */
 export class Sheets {
@@ -65,27 +63,18 @@ export class Sheets {
 
   /** Whether the shown sheet can be searched. */
   get searches(): boolean {
-    return this.flow.shown !== undefined && (this.frame.tree.rows.length > LONG_LIST || this.flow.shown.query !== '' || this.hearsText || this.frame.searches)
-  }
-
-  /** How the rows of the shown sheet go on, once the next ones were asked for. */
-  get end(): End | undefined {
-    const { shown } = this.flow
-    return shown?.end?.of === shown?.frame ? shown?.end : undefined
+    return this.flow.shown !== undefined && (this.frame.tree.rows.length > LONG_LIST || this.flow.shown.query !== '' || this.findsRows || this.frame.searches)
   }
 
   /** Whether the spot can have more rows for the shown sheet, and wasn't asked for them yet. */
   get hasMore(): boolean {
-    return this.loadsMore && !this.end && !this.frame.isForm && this.frame.tree.rows.length > 0 && (!this.flow.shown?.query || this.hearsText)
-  }
-
-  private get loadsMore(): boolean {
-    return this.toml?.hears.includes(MORE_EVENT) === true
+    const { shown } = this.flow
+    return this.toml?.loadsMore === true && shown?.list?.goesOn === true && (!shown.query || this.findsRows)
   }
 
   /** Whether the spot itself finds the rows for what a person types. */
-  get hearsText(): boolean {
-    return this.toml?.hears.includes(TEXT_EVENT) === true
+  get findsRows(): boolean {
+    return this.toml?.findsRows === true
   }
 
   /** Shows `sheet` as it last was, or once its answer is there; one that takes longer shows with nothing on it first. */
@@ -137,82 +126,82 @@ export class Sheets {
     if (!this.frame.isForm) void this.show()
   }
 
-  /** What the spot says that `sheet` shows now: what it finds for the text of its search, or what `show` prints. */
-  private async ask({ query, route }: Sheet): Promise<Answer> {
+  /** What the spot answers for the rows that `sheet` starts with: what it finds for the text of its search, or what `show` prints. */
+  private async first({ query, route }: Sheet): Promise<Answer> {
     if (query && !this.toml) await this.reading.catch(() => undefined)
-    if (query && this.hearsText) return this.page.remote.call(this.id, TEXT_EVENT, { 'openspot.value': query, 'openspot.route': route })
+    if (query && this.findsRows) return this.page.remote.call(this.id, TEXT_EVENT, { 'openspot.value': query, 'openspot.route': route })
     return this.page.remote.call(this.id, 'show', { 'openspot.event': 'openspot.sheet.open', 'openspot.route': route, ...(query ? { 'openspot.query': query } : {}) })
   }
 
-  /** `frame` of `sheet` with the rows that come after its last one, or itself when there are none; throws why they didn't come. */
-  private async followed({ query, route }: Sheet, frame: Frame): Promise<Frame> {
-    const last = frame.tree.rows.at(-1)
-    if (!last) return frame
-    const answer = await this.page.remote.call(this.id, MORE_EVENT, { 'openspot.after': nameOf(last.block), 'openspot.route': route, ...(query ? { 'openspot.value': query } : {}) })
-    if (answer.kind === 'error') throw new Error(answer.text)
-    const next = answer.kind === 'frame' ? frame.followed(answer.text) : frame
-    return next.tree.rows.length > frame.tree.rows.length ? next : frame
+  /** What asks for the next rows of `sheet`, as it is searched now. */
+  private next({ query, route }: Sheet): NextRows {
+    return (after) => this.page.remote.call(this.id, MORE_EVENT, { 'openspot.after': after, 'openspot.route': route, ...(query ? { 'openspot.value': query } : {}) })
   }
 
-  /** `frame` with as many rows as `sheet` shows now, as far as `REFILLS` goes, so a person who scrolled keeps their place. */
-  private async refilled(sheet: Sheet, frame: Frame): Promise<Frame> {
-    const count = sheet.frame?.tree.rows.length ?? 0
-    let filled = frame
-    for (let asked = 0; this.loadsMore && asked < REFILLS && filled.tree.rows.length < count; asked++) {
-      const next = await this.followed(sheet, filled).catch(() => filled)
-      if (next === filled) break
-      filled = next
-    }
-    return filled
-  }
-
-  /** Adds the next rows to the shown sheet, unless they were asked for; `again` asks once more after they didn't come. */
-  async more(again = false): Promise<void> {
-    const { shown: sheet } = this.flow
-    if (again && sheet && this.end?.error) sheet.end = undefined
-    if (!sheet?.frame || !this.hasMore) return
-    const { frame } = sheet
-    const coming: End = { of: frame, isComing: true }
-    const draw = () => sheet === this.flow.shown && this.page.motion.cut(() => this.page.draw())
-    sheet.end = coming
-    draw()
-    const next = await this.followed(sheet, frame).catch(messageOf)
-    if (sheet.end !== coming || sheet.frame !== frame) return
-    if (typeof next === 'string') sheet.end = { of: frame, error: next }
-    else {
-      sheet.frame = next
-      sheet.end = next === frame ? { of: frame } : undefined
-    }
-    draw()
-  }
-
-  /** Draws `sheet` again from what the spot says now, with as many rows as it shows, or with the first ones of a new search when it `isNew`. */
-  async show(sheet = this.flow.shown, isNew = false): Promise<void> {
-    if (!sheet) return
-    const isNewest = sheet.asks.next()
+  /** The list that `sheet` starts with now, or the answer that says why there is none. Nothing when it can't be drawn, or a newer ask took over. */
+  private async started(sheet: Sheet, isNewest: () => boolean): Promise<LongList | Fault | undefined> {
     const [answer, fault] = await Promise.all([
-      this.ask(sheet),
+      this.first(sheet),
       this.toml ? undefined : this.reading.then(() => undefined, messageOf),
     ])
-    if (!isNewest()) return
+    if (!isNewest()) return undefined
     this.shownAt = Date.now()
-    sheet.error = undefined
-    if (fault) sheet.error = fault
-    else if (answer.kind === 'error') {
-      if (sheet.frame === undefined) sheet.error = answer.text
-      else if (sheet === this.flow.shown) this.page.toasts.show({ words: answer.text, isBad: true, link: answer.link })
-    } else {
-      const isEmpty = answer.kind === 'nothing'
-      const frame = isEmpty && !sheet.query && !sheet.route && this.toml && titled(this.toml).length ? actionsSheet(this.toml) : new Frame(isEmpty ? 'frame=\n' : answer.text)
-      this.page.kept.keep(this.id, { ...sheet, frame })
-      const filled = isNew ? frame : await this.refilled(sheet, frame)
-      if (!isNewest()) return
-      sheet.frame = filled
-    }
+    sheet.error = fault
+    if (fault) return undefined
+    if (answer.kind === 'error') return answer
+    const isEmpty = answer.kind === 'nothing'
+    const frame = isEmpty && !sheet.query && !sheet.route && this.toml && titled(this.toml).length ? actionsSheet(this.toml) : new Frame(isEmpty ? 'frame=\n' : answer.text)
+    this.page.kept.keep(this.id, { frame, query: sheet.query, route: sheet.route })
+    return new LongList(frame)
+  }
+
+  /** Draws `sheet` again from what the spot says now, with as many rows as it shows. */
+  async show(sheet = this.flow.shown): Promise<void> {
+    if (!sheet) return
+    const isNewest = sheet.asks.next()
+    const read = await this.started(sheet, isNewest)
+    if (read instanceof LongList) {
+      const list = this.toml?.loadsMore ? await read.filled(sheet.list, this.next(sheet)) : read
+      if (isNewest()) sheet.list = list
+    } else if (read && !sheet.list) sheet.error = read.text
+    else if (read && sheet === this.flow.shown) this.page.toasts.show({ words: read.text, isBad: true, link: read.link })
+    if (isNewest() && sheet === this.flow.shown) this.page.draw()
+  }
+
+  /** Shows what the spot finds for the text of `sheet`, from the first row and with no motion, or why it couldn't look. */
+  private async showFound(sheet: Sheet): Promise<void> {
+    const isNewest = sheet.asks.next()
+    const read = await this.started(sheet, isNewest)
+    if (!isNewest()) return
+    if (read instanceof LongList) sheet.list = read
+    else if (read && sheet.list) sheet.list.error = read.text
+    else if (read) sheet.error = read.text
     if (sheet !== this.flow.shown) return
-    if (!isNew) return this.page.draw()
     this.page.root.querySelector('.w-sheet .w-body')?.scrollTo({ top: 0 })
     this.page.motion.cut(() => this.page.draw())
+  }
+
+  /** Adds the next rows to the shown sheet, unless they were asked for. */
+  async more(): Promise<void> {
+    const { shown: sheet } = this.flow
+    if (!sheet?.list || !this.hasMore) return
+    const { list } = sheet
+    const draw = () => sheet === this.flow.shown && this.page.motion.cut(() => this.page.draw())
+    const coming = list.next(this.next(sheet))
+    draw()
+    const next = await coming
+    if (sheet.list !== list) return
+    sheet.list = next
+    draw()
+  }
+
+  /** Asks once more for the rows of the shown sheet that didn't come. */
+  async retry(): Promise<void> {
+    const { shown: sheet } = this.flow
+    if (!sheet?.list?.error) return
+    if (sheet.list.isOutdated) return this.showFound(sheet)
+    sheet.list.error = undefined
+    return this.more()
   }
 
   back(): void {
@@ -230,10 +219,10 @@ export class Sheets {
     const { shown: sheet } = this.flow
     if (!sheet) return
     sheet.query = query
-    if (!this.hearsText) return this.page.motion.cut(() => this.page.draw())
+    if (!this.findsRows) return this.page.motion.cut(() => this.page.draw())
     const isLast = sheet.asks.next()
-    if (sheet.frame) sheet.end = { of: sheet.frame }
+    sheet.list = sheet.list?.outdated()
     await new Promise((resolve) => setTimeout(resolve, TYPING))
-    if (isLast() && sheet === this.flow.shown) await this.show(sheet, true)
+    if (isLast() && sheet === this.flow.shown) await this.showFound(sheet)
   }
 }

@@ -17,7 +17,7 @@ export class KeptSheets {
   }
 
   /** Keeps what `sheet` shows, and each sheet that its answer carries for another route. */
-  keep(spot: string, { frame, query, route }: Sheet): void {
+  keep(spot: string, { frame, query, route }: Pick<Sheet, 'frame' | 'query' | 'route'>): void {
     const head = frame?.tree.root
     if (!frame || !head) return
     if (!query) this.set(spot, route, frame)

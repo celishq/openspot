@@ -114,7 +114,7 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public var lastRun: String? {
-        all.last?.run
+        all.last { $0.pin == nil }?.run
     }
 
     public var selectedItem: SpotItem? {

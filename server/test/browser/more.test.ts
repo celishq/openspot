@@ -14,15 +14,17 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a long lis
   let count: number
   let asked: string[]
   let fails: boolean
+  let pinned: { item: string; title: string; pin: string }[]
   let hold: Promise<void> | undefined
 
   const orders = (after: number, text = '') => Array.from({ length: count }, (_, at) => count - at)
     .filter((order) => order < after && `buyer${order % 100}@example.com`.includes(text)).slice(0, PAGE)
     .map((order) => ({ item: `${order}`, title: `Order ${order}`, action: 'pay' }))
   const handlers: Handlers = {
-    show: () => [{ frame: '', title: 'Orders' }, ...orders(Number.POSITIVE_INFINITY)],
+    show: () => [{ frame: '', title: 'Orders' }, ...orders(Number.POSITIVE_INFINITY), ...pinned],
     'openspot.sheet.text': ({ 'openspot.value': text }) => {
       asked.push(`text ${text}`)
+      if (fails) throw new Error('The database is away.')
       return orders(Number.POSITIVE_INFINITY, String(text))
     },
     'openspot.sheet.more': async ({ 'openspot.after': after, 'openspot.value': text }) => {
@@ -47,7 +49,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a long lis
     browser = await engine.launch()
   })
   beforeEach(async () => {
-    ;[count, asked, fails, hold] = [10_000, [], false, undefined]
+    ;[count, asked, fails, pinned, hold] = [10_000, [], false, [], undefined]
     await page?.close()
     page = await browser.newPage({ viewport: { width: 1000, height: 700 } })
     page.setDefaultTimeout(5000)
@@ -124,6 +126,26 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a long lis
     release()
     await page.waitForTimeout(100)
     expect([await rows(), asked]).toEqual([50, ['more 9951', 'text buyer7@']])
+  })
+
+  it('asks for the rows after the last one that scrolls, and keeps a pinned one under them', async () => {
+    pinned = [{ item: 'add', title: 'Add an order', pin: 'bottom' }]
+    await open()
+    await scroll(1e6)
+    await until(101)
+    expect([asked, await page.locator('.w-body .w-row').last().textContent()]).toEqual([['more 9951'], expect.stringContaining('Add an order')])
+  })
+
+  it('says why a search failed in place of the old rows, and tries again', async () => {
+    await open()
+    fails = true
+    await search().fill('buyer7@')
+    await page.getByText('The database is away.').waitFor()
+    expect(await rows()).toBe(0)
+    fails = false
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await page.getByText('Order 9907', { exact: true }).waitFor()
+    expect([asked, await search().inputValue()]).toEqual([['text buyer7@', 'text buyer7@'], 'buyer7@'])
   })
 
   it('says why the next rows did not come, and tries again', async () => {
