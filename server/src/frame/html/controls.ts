@@ -22,7 +22,7 @@ const INPUTS: Record<string, string> = { secret: 'password', url: 'url', date: '
 /** The keyboard that a phone shows for a type of field. */
 const KEYBOARDS: Record<string, string> = { number: 'decimal', duration: 'decimal', url: 'url' }
 
-/** The types of field that only the Mac app can fill in. */
+/** The types of field that only the Mac app can fill in; a form of the page takes files all the same. */
 const MAC_ONLY = new Set(['file', '[file]', 'shortcut', 'hotkey', 'attachment'])
 
 const flag = (name: string, on: boolean) => (on ? ` ${name}` : '')

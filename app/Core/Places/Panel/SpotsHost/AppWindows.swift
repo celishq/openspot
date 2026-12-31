@@ -13,6 +13,7 @@ public protocol AppWindows: AnyObject {
     func showAccessDrag(into access: MacAccess?)
     func toast(_ note: ToastNote, of spot: String)
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void)
+    func chooseFiles(_ pick: FilePick, then take: @escaping ([String]) -> Void)
     func showSubmenu(beside row: CGRect, of menu: ActionMenuFrame, in home: MenuHome)
     func hideSubmenu()
     func openTimeline(spot: String?)
@@ -36,4 +37,6 @@ extension AppWindows {
     public func toast(_ note: ToastNote, of spot: String) {}
 
     public func openTimeline(spot: String?) {}
+
+    public func chooseFiles(_ pick: FilePick, then take: @escaping ([String]) -> Void) {}
 }

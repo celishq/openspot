@@ -3,6 +3,7 @@ import type { Page } from '../page.ts'
 import { nameOf, Stops } from '../spot/stops.ts'
 import { ActionsPress } from './actions-press.ts'
 import type { Arrow } from './arrow.ts'
+import { FileDrop } from './file-drop.ts'
 import { Keyboard, type Keys } from './keyboard.ts'
 import { Menu } from './menu.ts'
 
@@ -10,7 +11,7 @@ import { Menu } from './menu.ts'
 const TYPING = 300
 
 /** The attributes that a press may have in place of a `data-act`: each is the name of an act, and holds what the act is given. */
-const GIVEN = ['entry', 'copy', 'turn', 'hide', 'show', 'whole', 'open', 'press', 'sort']
+const GIVEN = ['entry', 'copy', 'turn', 'hide', 'show', 'whole', 'open', 'press', 'sort', 'resend', 'remove']
 const PRESSED = ['[data-act]:not(form)', ...GIVEN.map((name) => `[data-${name}]`)].join()
 
 /** Everything that a person may do on the page, by name, and the presses, the keys and the controls that do it. */
@@ -42,6 +43,8 @@ export class Acts implements Keys {
     'open-chosen': () => this.openChosen(),
 
     press: (name, from) => (foundBy(from) === undefined ? this.page.spot?.pressed(name) : this.openFound(foundBy(from) ?? '', name)),
+    resend: (id) => this.page.spot?.sheets.flow.shown?.files?.send(Number(id)),
+    remove: (id) => this.page.spot?.sheets.flow.shown?.files?.remove(Number(id)),
     retry: () => void this.page.spot?.sheets.retry(),
     sort: (key) => void this.page.spot?.sheets.sortBy(key),
     turn: (by) => this.page.isOnSheet && this.page.spot?.sheets.turn(Number(by)),
@@ -78,6 +81,7 @@ export class Acts implements Keys {
       event.preventDefault()
       this.submit(event.target as HTMLFormElement)
     })
+    new FileDrop(root, (field, files) => this.page.spot?.addFiles(field, files)).listen()
     root.addEventListener('input', ({ target }) => this.typed(target as HTMLInputElement))
     root.addEventListener('change', ({ target }) => (target as HTMLInputElement).matches('[type=range]') && !(target as HTMLElement).closest('form') && this.page.spot?.changed(target as HTMLInputElement))
   }

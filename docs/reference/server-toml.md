@@ -19,6 +19,7 @@ A mistake stops the build and names it, such as a key it doesn't know, a role th
 | `[roles.anyone]`    | What everyone can run, with no signature. It takes only `can`.                             |
 | `[settings.<spot>]` | The settings that the server gives a spot. Each `secret` setting of the spot must be here, from a variable. |
 | `[databases]`       | Each database by a name of your choice, such as `shop = { env = "SHOP" }`: the variable or the Hyperdrive that holds it. See [Use a database](../server/databases.md). |
+| `[files]`           | Each bucket of files by a name of your choice, such as `receipts = { env = "RECEIPTS" }`: the variable that holds its address. See [Keep files](../server/files.md). |
 | `timezone`          | The time zone of [each schedule](../server/by-itself.md#say-when), and of the times on the sheets of jobs and automatic runs, such as `Europe/Berlin`. It's UTC without it. |
 | `[log]`             | `to` is where [the log](#the-log) goes: `stdout`, or an `https` address.                   |
 
@@ -44,13 +45,14 @@ Each word of a spot takes its inputs and an `env`:
 | `settings`                 | Each setting by its name, but no secret. The server's value wins over the person's, and that over the default. |
 | `setting.get(name)`        | One setting, a secret too. It waits.                                                |
 | `` sql.<binding>`…` ``      | Asks a database in `[bindings]`, and gives its rows. It waits. See [Write a query](../server/databases.md#write-a-query). |
+| `files.<binding>`          | Keeps, lists, reads, links and deletes files in a bucket in `[bindings]`. Each waits. See [Work with files](../server/files.md#work-with-files). |
 | `<binding>.<action>(inputs)` | Runs an action of a spot in `[bindings]`, and gives its outputs or `null`. It waits. |
 | `limit()`                  | `false` past 5 calls a minute to the spot from one IP address, and always `true` in a job and at a set time. It waits, and needs `LIMIT` in [wrangler.toml](#wranglertoml). |
 | `job.start(name, inputs, { title, once })` | Starts a job, and gives the item that opens it. The same `once` starts [the same job](../server/by-itself.md#run-when-a-service-calls). It waits. |
 | `runs.recent()`            | The item that opens [the automatic runs](../server/by-itself.md#see-what-it-did), for a person who may see them, or nothing. It waits. |
 | `job.waiting()`            | The item that opens what waits, or nothing. It waits.                               |
 
-`job` is there only for a spot that exports `jobs`, and `runs` only for one with `schedule` or `webhook`. `sql` is there only for a spot that binds a database. A binding can't have the name of another key of `env`.
+`job` is there only for a spot that exports `jobs`, and `runs` only for one with `schedule` or `webhook`. `sql` is there only for a spot that binds a database, and `files` only for one that binds a bucket. A binding can't have the name of another key of `env`.
 
 A job takes its inputs and a `job`:
 
@@ -95,6 +97,7 @@ binding above but the ones for channels. `--listen <host>:<port>` says where it 
 | `GET /spots`                | The spots that the caller can run, as items. `data.sizes` holds the sizes of the card, and `data.searched=true` marks a spot that a search asks. The header `openspot-member` names the member who signed, percent-encoded. |
 | `GET /spots/<id>/spot.toml` | The `spot.toml` of one, less its bindings and the settings that the server gives. |
 | `POST /spots/<id>`          | The frame of one word, as [the protocol](protocol.md#a-spot-on-a-server) says. |
+| `POST /spots/<id>/files`    | A link that takes [a file](../server/files.md#take-a-file-from-people) for an action, to a member who can run it. The body holds `arg`, the action, `input`, and the `name`, `size` and `type` of the file. The answer is JSON: `url` and `headers` for a `PUT` of the file, and `file`, the text to give the action as that input. |
 | `/spots/<id>/webhook`, by any method | What the spot answers [a service](../server/by-itself.md#run-when-a-service-calls). It needs no signature of ours. |
 
 A signature follows [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md). A refusal is JSON, such as

@@ -1,3 +1,4 @@
+import { Upload } from '../files/upload.ts'
 import { Refusal } from '../refusal.ts'
 import type { Declared, Types } from './values.ts'
 
@@ -10,7 +11,7 @@ const KINDS: Record<string, { fits: (value: unknown) => boolean; words: string }
   bool: { fits: (value) => typeof value === 'boolean', words: 'true or false' },
   date: { fits: (value) => typeof value === 'string' && DAY.test(value) && !Number.isNaN(Date.parse(value)), words: 'a date, such as 2026-11-22 or 2026-11-22T09:00:00Z' },
   url: { fits: (value) => typeof value === 'string' && URL.canParse(value), words: 'a URL, such as https://example.com' },
-  file: { fits: (value) => typeof value === 'string' && value.startsWith('/'), words: 'a path that starts with /' },
+  file: { fits: (value) => Upload.of(value) !== undefined, words: 'a file that was sent to this server' },
 }
 
 const refused = (why: string) => new Refusal(why, 400)

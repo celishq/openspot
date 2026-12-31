@@ -17,6 +17,7 @@ This folder is an npm package with its own checks and its own version. It takes 
 | `server.ts` | the routes, over one `SpotServer`: its spots, who may run them and its log |
 | `access/` | who signed a call, their roles, and what those let them run |
 | `spots/` | a spot, and each call of it with its inputs and settings |
+| `files/` | what a spot keeps files through, `env.files`, the link that takes a file from a person, and the rules of a bucket |
 | `databases/` | what a spot asks a database through, `env.sql`, and the driver of Postgres |
 | `automatic/` | the runs that no person calls: when they are due, what they ran as, and how they ended |
 | `sheets/` | what the server draws itself: the sheets of the jobs and of the automatic runs |
@@ -41,5 +42,5 @@ npm run icons                     # writes the icons again from Lucide
 ```
 
 `test/houses` runs a whole server in Cloudflare's runtime, and on this machine alone. The tests of the steps of a job, of a schedule and of a webhook run in both, and restart
-the server in between. The tests of a database need the Postgres that `POSTGRES_URL` names, and are skipped without one. Some fixtures are copies of
+the server in between. The tests of a database and of files need a Postgres and a storage that speaks S3, and are skipped without them. `npm run test:deps` starts both in Docker, from `compose.yaml`, and runs every test; `docker compose down` stops them. Some fixtures are copies of
 files of the app, so the server answers what the app answers. When one differs, `scripts/check-server.sh` of the repo says how to copy it again.

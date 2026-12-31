@@ -84,6 +84,13 @@ extension SpotsModel {
         takeHubDrop()
     }
 
+    func keepPanelAfterDrop() {
+        incomingDrop.watch?.cancel()
+        endIncomingDrop()
+        incomingDrop.isSettling = true
+        host.present()
+    }
+
     private func endIncomingDrop() {
         if incomingDrop.isOverHub { incomingDrop.isOverHub = false }
         incomingDrop.paths = []
@@ -141,7 +148,7 @@ extension SpotsModel {
         panelOpener = .drag
         if sessions.park.isParked { sessions.park.state = .shown }
         followDrag()
-        guard openSheetID != nil else { return }
+        guard openSheetID != nil, form?.draft.fileField == nil else { return }
         closeSheet(moving: false)
     }
 

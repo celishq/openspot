@@ -17,6 +17,17 @@ it('gives the address itself of a database that asks for encryption, and keeps i
   }
 })
 
+it('reaches the host of a bucket alone, encrypted for https, and keeps its keys out of the config', () => {
+  const bucketAt = (RECEIPTS?: string) => selfHostedConfig({ members: {}, roles: {}, settings: {}, files: { receipts: 'RECEIPTS' } }, { RECEIPTS })
+  const own = bucketAt('http://key:secret@10.0.0.6:9000/receipts')
+  expect(own).toContain('(name = "RECEIPTS", fromEnvironment = "RECEIPTS")')
+  expect(own).toContain('(name = "RECEIPTS_BUCKET", service = "bucket RECEIPTS_BUCKET")')
+  expect(own).toContain('external = (address = "10.0.0.6:9000", http = ())')
+  expect(own).not.toContain('secret')
+  expect(bucketAt('https://key:secret@id.r2.cloudflarestorage.com/receipts')).toContain('external = (address = "id.r2.cloudflarestorage.com:443", https = (options = (), tlsOptions = (trustBrowserCas = true)))')
+  for (const address of [undefined, 'https://id.r2.cloudflarestorage.com/receipts', 'https://key:secret@s3.example.com', 'https://key:a/b@s3.example.com/receipts']) expect(() => bucketAt(address)).toThrow('The bucket receipts has no address. Set RECEIPTS to one such as')
+})
+
 it('says which variable holds no address of a Postgres', () => {
   for (const address of [undefined, 'shop', 'mysql://alice@localhost/shop']) expect(() => configOf(address)).toThrow('The database shop has no address. Set SHOP to one such as postgres://user:password@host:5432/shop.')
 })

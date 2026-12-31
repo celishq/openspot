@@ -96,7 +96,7 @@ struct SettingsFormSheet: View {
         case .secret:
             SecureField(field.label, text: Binding(get: { value }, set: { set($0) }))
                 .textFieldStyle(.roundedBorder)
-        case .text, .multiline, .slider:
+        case .text, .multiline, .slider, .file:
             TextField(field.label, text: Binding(get: { value }, set: { set($0) }), prompt: field.placeholder.map { Text($0) }, axis: field.type == .multiline ? .vertical : .horizontal)
                 .textFieldStyle(.roundedBorder)
         }

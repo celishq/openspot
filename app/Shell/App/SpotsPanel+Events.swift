@@ -4,7 +4,7 @@ import OpenspotCore
 extension SpotsPanel {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         guard event.modifierFlags.isDisjoint(with: [.option, .control]), let key = event.actionKey else { return super.performKeyEquivalent(with: event) }
-        if key == ActionKey(name: "v", isCommand: true), model?.isShown == true, model?.pasteSpot() == true { return true }
+        if key == ActionKey(name: "v", isCommand: true), model?.isShown == true, model?.pasteSpot() == true || model?.pasteFormFiles() == true { return true }
         if super.performKeyEquivalent(with: event) { return true }
         guard isKeyWindow, firstResponder is NSText, let item = EditMenu.item(of: key), let action = item.action,
               let target = NSApp.target(forAction: action, to: nil, from: item) as? NSResponder,

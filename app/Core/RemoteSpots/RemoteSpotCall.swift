@@ -16,24 +16,13 @@ struct RemoteSpotCall: Sendable {
         self.spot = spot
         self.remote = remote
         self.message = message
-        let authorization = Authorization(caller: spot, account: account, servers: servers)
-        self.authorization = AuthorizedHost(text: remote.host).map(authorization.covers) == true ? authorization : nil
+        authorization = remote.authorization(for: spot, account: account, servers: servers)
     }
 
     func exchange(through fetch: Fetch, in session: URLSession, limit: TimeInterval) async -> Exchange {
         let start = ContinuousClock.now
-        let (sent, answer) = await remote.server.answer("\(Server.spotsPath)/\(remote.id)", method: "POST", headers: ["Content-Type": "text/plain; charset=utf-8"], body: message.body, through: fetch.waiting(limit), in: session, limit: Fetch.mostLimit, authorize: authorization)
+        let reply = await remote.answer(to: message.body, through: fetch.waiting(limit), in: session, limit: Fetch.mostLimit, authorize: authorization)
         let took = (ContinuousClock.now - start) / .seconds(1)
-        let requestLine = { (outcome: String) in "POST \(sent.absoluteString) · \(outcome) · \(String(format: "%.2f", took)) s" }
-        switch answer {
-        case .answered(200, _, _, let body):
-            return Exchange(requestLine: requestLine("200"), frame: .success(body))
-        case .answered(let status, _, _, let body):
-            return Exchange(requestLine: requestLine("\(status)"), frame: .failure(.failed(1, remote.server.refusal(status: status, body: body))))
-        case .failed(.noAccount, let why), .failed(.refused, let why):
-            return Exchange(requestLine: nil, frame: .failure(.failed(1, why)))
-        case .failed(_, let why):
-            return Exchange(requestLine: requestLine(why), frame: .failure(.failed(1, why)))
-        }
+        return Exchange(requestLine: reply.outcome.map { "POST \(reply.sent.absoluteString) · \($0) · \(String(format: "%.2f", took)) s" }, frame: reply.body)
     }
 }

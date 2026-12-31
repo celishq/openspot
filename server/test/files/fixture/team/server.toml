@@ -1,0 +1,8 @@
+[roles.member]
+can = ["orders"]
+
+[roles.anyone]
+can = ["orders.attach"]
+
+[files]
+receipts = { env = "RECEIPTS" }

@@ -9,6 +9,7 @@ public struct ItemForm: Equatable, Sendable {
             case choice
             case `switch`
             case slider
+            case file
         }
 
         public let name: String
@@ -21,6 +22,7 @@ public struct ItemForm: Equatable, Sendable {
         public let picks: Set<String>?
         public let range: ClosedRange<Double>?
         public let isReadOnly: Bool
+        public let pick: FilePick?
 
         public init(
             name: String,
@@ -32,7 +34,8 @@ public struct ItemForm: Equatable, Sendable {
             options: [SpotPart.Option] = [],
             picks: Set<String>? = nil,
             range: ClosedRange<Double>? = nil,
-            isReadOnly: Bool = false
+            isReadOnly: Bool = false,
+            pick: FilePick? = nil
         ) {
             self.name = name
             self.label = label
@@ -44,6 +47,11 @@ public struct ItemForm: Equatable, Sendable {
             self.picks = picks
             self.range = range
             self.isReadOnly = isReadOnly
+            self.pick = pick
+        }
+
+        public var isMany: Bool {
+            pick?.isMany == true
         }
 
         public var takesFocus: Bool {
@@ -51,7 +59,7 @@ public struct ItemForm: Equatable, Sendable {
         }
 
         public var isStop: Bool {
-            takesFocus || type == .choice || type == .switch
+            takesFocus || type == .choice || type == .switch || type == .file && !isReadOnly
         }
     }
 

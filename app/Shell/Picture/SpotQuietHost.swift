@@ -28,6 +28,7 @@ final class SpotQuietHost: SpotsHost {
     var isPointerOverDrop: Bool { false }
     var draggedPaths: [String] { [] }
     var isMouseDown: Bool { false }
+    func mediaType(of path: String) -> String { "" }
     var pastedPaths: [String] { [] }
     func copy(_ file: URL) {}
     func prepare(_ items: [SpotItem], glyphs: [String]) async {}

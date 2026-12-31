@@ -319,7 +319,15 @@ describe('the build', () => {
   it('refuses a binding to a database that server.toml does not name, or to a spot and a database at once', () => {
     const bound = (binding: string) => (toml: string) => `${toml}\n[bindings]\nshop = { ${binding} }\n`
     refused(bound('database = "shop"')).toThrow("the binding shop names the database shop, which [databases] of server.toml doesn't.")
-    refused(bound('database = "shop", spot = "cities"'), `${ANYONE}[databases]\nshop = { env = "SHOP" }\n`).toThrow('the binding shop names a spot and a database. Make it two.')
+    refused(bound('database = "shop", spot = "cities"'), `${ANYONE}[databases]\nshop = { env = "SHOP" }\n`).toThrow('the binding shop names two things. Make it two.')
+  })
+
+  it('refuses an action that takes a file unless one bucket of server.toml gets it', () => {
+    const take = (bindings: string) => (toml: string) => `${toml}\n${bindings}[actions.attach]\ntitle = "Attach"\ninputs.receipt = "file"\n`
+    const toml = `${ANYONE}[files]\nreceipts = { env = "RECEIPTS" }\nexports = { env = "EXPORTS" }\n`
+    refused(take('')).toThrow('attach takes a file, and no bucket gets it.')
+    refused(take('[bindings]\nreceipts = { files = "receipts" }\n')).toThrow("the binding receipts names the bucket receipts, which [files] of server.toml doesn't.")
+    refused(take('[bindings]\nreceipts = { files = "receipts" }\nexports = { files = "exports" }\n'), toml).toThrow('attach takes a file, so bind one bucket, and not 2.')
   })
 
   it('serves a spot that no role opens to no one', async () => {
@@ -331,7 +339,7 @@ describe('the build', () => {
   it('refuses a server.toml with a key, a member or a grant that does not fit, and names it', () => {
     const id = 'a'.repeat(64)
     const faults: [string, string][] = [
-      ['[role.owner]\ncan = ["*"]\n', 'the file takes url, members, roles, settings, databases, timezone, log, and got role.'],
+      ['[role.owner]\ncan = ["*"]\n', 'the file takes url, members, roles, settings, databases, files, timezone, log, and got role.'],
       ['[members]\nana = "ana"\n', 'the member ana is not an account id'],
       ['[roles.owner]\nmembers = ["ana"]\ncan = ["*"]\n', 'the role owner names ana'],
       ['[roles.owner]\nmembers = "ana"\n', 'members of owner is not a list of texts'],

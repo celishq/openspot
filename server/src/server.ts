@@ -7,12 +7,14 @@ import { bodyWithin } from './body.ts'
 import { channels } from './channels/web-door.ts'
 import { Call } from './spots/call.ts'
 import { errorOf, fieldsOf, frameOf } from './frame/lines.ts'
+import { Buckets } from './files/buckets.ts'
+import { uploadLink } from './files/upload-link.ts'
 import type { Env } from './env.ts'
 import { ServerSheets } from './sheets/server-sheets.ts'
 import type { ServerBuild } from './server-build.ts'
 import { SpotServer } from './spot-server.ts'
 import { SEARCH } from './spots/spot-toml.ts'
-import { pageFor } from './page/files.ts'
+import { pageFor } from './page/page-assets.ts'
 
 const BODY_LIMIT = 65_536
 
@@ -27,6 +29,7 @@ const authorizing = (host: string) => `\n[uses.network]\n${JSON.stringify(host)}
  * of one. A spot that no role of the caller names answers 404, as if it weren't there, and a word of one they see, 403. A signature that
  * doesn't hold answers 401, except for what is open to anyone. An error with a numeric `status` that a spot throws answers that status.
  * `/spots/<id>/webhook` takes any call of a service with no signature of ours, for a spot that hears it.
+ * `POST /spots/<id>/files` gives a member the link that takes a file straight to the bucket of the spot, before the action that gets it.
  * A call under `/channels` goes to the web door of the channels, and `GET /` gives the page that runs the spots in a browser.
  * Its first call, or a cron trigger, sets the clocks of the spots that run by themselves.
  */
@@ -46,7 +49,7 @@ export function server(build: ServerBuild) {
 
   async function answer(sent: Request, env: Env, wait: (work: Promise<unknown>) => void): Promise<Response> {
     const { pathname } = new URL(sent.url)
-    const page = pageFor(sent)
+    const page = pageFor(sent, new Buckets(build.config.files, env).origins)
     if (page) return page
     const [, area, ...parts] = pathname.split('/')
     if (area === 'channels') return channels(sent, env, parts.filter(Boolean))
@@ -54,9 +57,9 @@ export function server(build: ServerBuild) {
     const hooked = webhookOf(pathname, at)
     if (hooked) return answerWebhook(at, hooked, sent, wait)
     const text = (body: string, more?: Record<string, string>) => new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', ...more } })
-    const [, id, file] = /^\/spots(?:\/([^/]+)(\/spot\.toml)?)?$/.exec(pathname) ?? []
-    const isRead = sent.method === 'GET' && (pathname === '/spots' || file !== undefined)
-    const isCall = sent.method === 'POST' && id !== undefined && file === undefined
+    const [, id, file] = /^\/spots(?:\/([^/]+)(\/spot\.toml|\/files)?)?$/.exec(pathname) ?? []
+    const isRead = sent.method === 'GET' && (pathname === '/spots' || file === '/spot.toml')
+    const isCall = sent.method === 'POST' && id !== undefined && file !== '/spot.toml'
     if (!isRead && !isCall) return refusal(404, `Nothing answers ${sent.method} ${pathname}.`)
     const read = isCall ? await bodyWithin(sent, BODY_LIMIT) : undefined
     if (isCall && !read) return refusal(413, `The body is over ${BODY_LIMIT / 1024} KB.`)
@@ -70,6 +73,7 @@ export function server(build: ServerBuild) {
     if (!Object.hasOwn(spots, id) || !access.sees(caller, id)) return (fault ?? new Refusal(`This server has no spot ${id}.`, 404)).answer()
     const spot = spots[id]
     if (isRead) return text(access.isOpen(id) ? spot.facts.toml : spot.facts.toml + authorizing(new URL(at.originOf(request)).host))
+    if (file === '/files') return fault ? fault.answer() : uploadLink(at, caller, spot, await request.text())
     const fields = fieldsOf(await request.text())
     const word = fields.find((field) => field.key === 'arg')?.value
     if (!word) return refusal(400, 'The body names no word. Start it with arg=, such as arg=show.')

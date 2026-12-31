@@ -297,6 +297,7 @@ public final class SpotsModel {
     public var form: FormSession? {
         didSet {
             formPane.take(form?.draft, rows: formRows)
+            if form?.id != oldValue?.id { formPane.sends.endAll() }
             if form == nil, oldValue != nil, formPane.saving != nil { formPane.saving = nil }
             takeMode()
         }

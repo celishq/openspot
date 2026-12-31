@@ -20,6 +20,13 @@ final class FileDialog: NSObject, NSOpenSavePanelDelegate {
         if spot != nil { window.delegate = self }
     }
 
+    private convenience init(_ pick: FilePick, at path: String? = nil) {
+        let types = pick.types.compactMap { UTType($0) } + pick.endings.compactMap { UTType(filenameExtension: $0) }
+        self.init(files: pick.takesFiles, folders: pick.takesFolders, types: types)
+        window.allowsMultipleSelection = pick.isMany
+        window.directoryURL = (path ?? pick.start).map { URL(fileURLWithPath: $0) }
+    }
+
     static func folder() async -> URL? {
         await FileDialog(files: false, folders: true).pick()
     }
@@ -33,10 +40,11 @@ final class FileDialog: NSObject, NSOpenSavePanelDelegate {
     }
 
     static func pick(_ pick: FilePick, at path: String? = nil) async -> URL? {
-        let types = pick.types.compactMap { UTType($0) } + pick.endings.compactMap { UTType(filenameExtension: $0) }
-        let dialog = FileDialog(files: pick.takesFiles, folders: pick.takesFolders, types: types)
-        dialog.window.directoryURL = (path ?? pick.start).map { URL(fileURLWithPath: $0) }
-        return await dialog.pick()
+        await FileDialog(pick, at: path).pick()
+    }
+
+    static func files(of pick: FilePick) async -> [URL] {
+        await FileDialog(pick).answer()
     }
 
     static func files(for spot: Spot) async -> [URL] {

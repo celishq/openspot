@@ -10,7 +10,7 @@ extension SpotRun {
                     call.message.inputs.append(.init(key: Self.valueInput, value: value))
                 }
                 do {
-                    call.message.inputs = try action.check.checked(call.message.inputs, keepingUndeclared: true)
+                    call.message.inputs = try action.check.checked(call.message.inputs, keepingUndeclared: true, takingUploads: spot.remoteSpot != nil)
                 } catch SpotError.missing(_, let input, let article) where call.isPressed {
                     refuse(call, SpotError.fault("\(SpotError.missing(action.title ?? action.id, input: input, article: article).reason) To ask people for it, \(spot.name) prints a form when it's missing."))
                     return true

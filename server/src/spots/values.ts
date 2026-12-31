@@ -6,6 +6,9 @@ export type Declared = { type: string; required?: boolean; default?: unknown; op
 /** Each declared input of an action, or setting of a spot, by its name. */
 export type Types = Record<string, Declared>
 
+/** Whether an input of `type` takes a file, or a list of them. */
+export const isFile = (type: string) => type === 'file' || type === '[file]'
+
 function oneOf(text: string, type: string): unknown {
   if (type === 'bool') return text === 'true' || (text === 'false' ? false : text)
   if (type !== 'number' && type !== 'duration') return text

@@ -86,3 +86,11 @@ describe('a frame that a page shows', () => {
     expect([list.tree.rows.length, list.menu.ofSpot.length]).toEqual([2, 0])
   })
 })
+
+it('gives a field that takes files a row for each, with how far it is or why it failed', () => {
+  const text = 'form=attach\n\nfield=receipt\ntype=file\ntitle=Receipt\n\nfield=photos\ntype=[file]\ntitle=Photos\n'
+  const added = [{ id: 1, name: '<a>.pdf', size: 1_250_000, state: { is: 'coming' as const, sent: 0.5 } }, { id: 2, name: 'b.pdf', size: 900, state: { is: 'sent' as const, text: 'upload:x/b.pdf' } }, { id: 3, name: 'c.pdf', size: 5, state: { is: 'failed' as const, why: 'It was not sent.' } }]
+  expect(form(text)).toMatch(/data-file="receipt"[^>]*><[\s\S]*Choose files…[\s\S]*data-file="photos"[^>]* multiple/)
+  const drawn = html.form(new Frame(text), {}, undefined, { photos: added })
+  for (const words of ['&lt;a&gt;.pdf', '50% of 1.3 MB', '900 bytes', 'It was not sent.', 'data-resend="3"', 'Add more files…']) expect(drawn).toContain(words)
+})

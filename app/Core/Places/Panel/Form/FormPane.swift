@@ -11,13 +11,14 @@ public final class FormPane {
     public private(set) var hint = HintWords("")
     public internal(set) var saving: String?
     public internal(set) var settings: FormSession?
+    @ObservationIgnored public let sends = FileSends()
     @ObservationIgnored var pendingAsk: UUID?
 
     nonisolated deinit {}
 
     func take(_ draft: FormDraft?, rows: [KeyRow]) {
         let field = draft?.pickedField
-        let nextRect = draft.map { draft in field.map { SpotTokens.choiceRect(options: $0.options.count) } ?? SpotTokens.formRect(draft.form) }
+        let nextRect = draft.map { draft in field.map { SpotTokens.choiceRect(options: $0.options.count) } ?? SpotTokens.formRect(draft.form, filesHeight: draft.files.height) }
         if nextRect != rect { rect = nextRect }
         let nextHasChoices = draft?.choices != nil
         if nextHasChoices != hasChoices { hasChoices = nextHasChoices }

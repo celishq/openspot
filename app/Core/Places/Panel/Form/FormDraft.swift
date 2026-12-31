@@ -8,6 +8,7 @@ public struct FormDraft: Equatable, Sendable {
     public private(set) var picking: String?
     public private(set) var picked: [String: Set<String>] = [:]
     public private(set) var menuTitles: [String: String] = [:]
+    public private(set) var files = FormFiles()
 
     public init(form: ItemForm, prefill: String = "") {
         self.form = form
@@ -60,6 +61,7 @@ public struct FormDraft: Equatable, Sendable {
         switch focusedField?.type {
         case .choice: return focusedField?.options.isEmpty == false ? .choose : .save
         case .switch: return .turn
+        case .file: return .choose
         case .text, .secret: return focus.stops.count > 2 ? .next : .save
         case .multiline: return nil
         default: return .save
@@ -178,14 +180,30 @@ public struct FormDraft: Equatable, Sendable {
         if let field = form.fields.first(where: { $0.name == name && $0.type == .choice }) { retitle(field) }
     }
 
+    var fileField: ItemForm.Field? {
+        focusedField?.type == .file ? focusedField : form.fields.first { $0.type == .file && !$0.isReadOnly }
+    }
+
+    mutating func change<Answer>(files work: (inout FormFiles) -> Answer) -> Answer {
+        let before = files
+        let answer = work(&files)
+        for field in form.fields where before.of(field.name) != files.of(field.name) {
+            values[field.name] = files.texts(of: field.name).joined(separator: "\n")
+        }
+        return answer
+    }
+
     public var missing: ItemForm.Field? {
         form.fields.first { field in
-            field.required == true && (values[field.name] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            field.required == true && files.of(field.name).isEmpty && (values[field.name] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
     }
 
     public var inputs: [TextBlock.Field] {
-        values.sorted { $0.key < $1.key }.map { .init(key: $0.key, value: $0.value) }
+        values.sorted { $0.key < $1.key }.flatMap { name, value in
+            let texts = files.texts(of: name)
+            return (texts.isEmpty ? [value] : texts).map { TextBlock.Field(key: name, value: $0) }
+        }
     }
 
     private mutating func takeChoice() {

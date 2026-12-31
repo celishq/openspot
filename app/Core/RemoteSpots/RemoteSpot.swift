@@ -1,6 +1,12 @@
 import Foundation
 
 public struct RemoteSpot: Equatable, Hashable, Sendable {
+    struct Reply: Sendable {
+        let sent: URL
+        let outcome: String?
+        let body: Result<String, SpotError>
+    }
+
     public let server: Server
     public let id: String
 
@@ -26,6 +32,21 @@ public struct RemoteSpot: Equatable, Hashable, Sendable {
 
     public var host: String {
         server.host
+    }
+
+    func authorization(for spot: Spot, account: Account?, servers: ServerChoice) -> Authorization? {
+        let authorization = Authorization(caller: spot, account: account, servers: servers)
+        return AuthorizedHost(text: host).map(authorization.covers) == true ? authorization : nil
+    }
+
+    func answer(_ path: String = "", to body: String, through fetch: Fetch, in session: URLSession, limit: Int = Fetch.byteLimit, authorize: Authorization?) async -> Reply {
+        let (sent, answer) = await server.answer("\(Server.spotsPath)/\(id)\(path)", method: "POST", headers: ["Content-Type": "text/plain; charset=utf-8"], body: body, through: fetch, in: session, limit: limit, authorize: authorize)
+        return switch answer {
+        case .answered(200, _, _, let text): Reply(sent: sent, outcome: "200", body: .success(text))
+        case .answered(let status, _, _, let text): Reply(sent: sent, outcome: "\(status)", body: .failure(.failed(1, server.refusal(status: status, body: text))))
+        case .failed(.noAccount, let why), .failed(.refused, let why): Reply(sent: sent, outcome: nil, body: .failure(.failed(1, why)))
+        case .failed(_, let why): Reply(sent: sent, outcome: why, body: .failure(.failed(1, why)))
+        }
     }
 
     func manifestText(through fetch: Fetch, authorize: Authorization?) async throws -> String {

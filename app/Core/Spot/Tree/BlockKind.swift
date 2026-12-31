@@ -222,8 +222,10 @@ public struct BlockKind: Sendable, Equatable {
             return faults + ["the field \(block.value("field") ?? "") has caret=\(line). Use the number of a line, from 1, on a field with variant=multiline"]
         },
         field: { block, name, label in
-            let type: ItemForm.Field.Kind = block.value(variantKey) == ItemForm.Field.Kind.multiline.rawValue ? .multiline : .text
-            return ItemForm.Field(name: name, label: label, type: type, value: block.value("value"), required: block.flag("required"), placeholder: block.value("placeholder"), isReadOnly: block.flag("readonly") ?? false)
+            let isMultiline = block.value(variantKey) == ItemForm.Field.Kind.multiline.rawValue
+            let takes = isMultiline ? nil : block.value(typeKey).flatMap(ValueType.init(name:)).flatMap { $0.kind == .file ? $0 : nil }
+            let type: ItemForm.Field.Kind = isMultiline ? .multiline : takes == nil ? .text : .file
+            return ItemForm.Field(name: name, label: label, type: type, value: block.value("value"), required: block.flag("required"), placeholder: block.value("placeholder"), isReadOnly: block.flag("readonly") ?? false, pick: takes.map { FilePick(takes: [], isMany: $0.isList) })
         }
     )
 

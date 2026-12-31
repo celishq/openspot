@@ -1,5 +1,6 @@
 import type { Caller } from '../access/access.ts'
 import type { Reach } from '../access/reach.ts'
+import { Upload } from '../files/upload.ts'
 import type { Field } from '../frame/lines.ts'
 import type { Entry } from '../log.ts'
 import { Refusal, refusalOf } from '../refusal.ts'
@@ -37,7 +38,7 @@ export class Call {
     }
     try {
       if (!this.server.access.allows(this.caller, spot.id, reach)) throw new Refusal(`You can't run ${spot.id}.${action} on this server.`, 403)
-      const checked = spot.checked(action, input)
+      const checked = await this.withFiles(spot, action, spot.checked(action, input))
       if (!(await this.isFirst(spot, reach))) throw new Refusal('This request was used already. Look at what it did, then try again.', 409)
       const outputs = await spot.run(action, checked, spotEnv(this, spot, reach, fields))
       write('done')
@@ -46,6 +47,16 @@ export class Call {
       write(refusalOf(error) ? 'refused' : 'failed', error instanceof Error ? error.message : String(error))
       throw error
     }
+  }
+
+  /** The `input` of `action` with each file that the caller sent as its name, its bytes and its type; throws a refusal for one that isn't there. */
+  private async withFiles(spot: Spot, action: string, input: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const names = spot.fileInputs(action).filter((name) => input[name] !== undefined)
+    const bucket = names.length ? this.server.buckets.forUploadsTo(spot) : undefined
+    if (!bucket) return input
+    const found = (text: unknown) => Upload.of(text)?.sent(bucket, spot.id)
+    const files = names.map(async (name) => [name, Array.isArray(input[name]) ? await Promise.all(input[name].map(found)) : await found(input[name])])
+    return { ...input, ...Object.fromEntries(await Promise.all(files)) }
   }
 
   /** Whether `reach` is no copy of an action that the member signed before; what a spot calls, and what changes nothing, is none. */

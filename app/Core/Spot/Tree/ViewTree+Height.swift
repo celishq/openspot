@@ -102,6 +102,10 @@ extension ViewTree {
         return title + SpotTokens.textLineGap + CGFloat(detailLines) * (CGFloat(type.detail) + SpotTokens.textLeading)
     }
 
+    static func lines(ofDetail text: String, in room: CGFloat) -> Int {
+        lines(of: text, width: { TextWidth.measure?(String($0), .detail) ?? CGFloat($0.count) * CGFloat(SpotTokens.layout.type.detail) * letterShare }, room: room, limit: nil)
+    }
+
     static func lines(of text: String, width measure: (Substring) -> CGFloat, room: CGFloat?, limit: Int?) -> Int {
         guard let room, room > 0 else { return 1 }
         let letter = measure(" ")

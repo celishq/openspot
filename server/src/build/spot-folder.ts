@@ -6,7 +6,7 @@ import { AUTOMATIC } from '../automatic/words.ts'
 import type { SpotFacts } from '../spots/spot.ts'
 import { RESERVED } from '../spots/spot-env.ts'
 import { SEARCH, SpotToml, TEXT_EVENT } from '../spots/spot-toml.ts'
-import type { Types } from '../spots/values.ts'
+import { isFile, type Types } from '../spots/values.ts'
 import { table } from '../toml.ts'
 import { servedToml } from './served-toml.ts'
 
@@ -51,16 +51,16 @@ export class SpotFolder {
   }
 
   /**
-   * What the server needs to know of it: `given` names the settings that the server gives it, `ids` each spot it may bind, `databases` each database, and `isOpen`
+   * What the server needs to know of it: `given` names the settings that the server gives it, `ids` each spot it may bind, `places` each database and each bucket of files, and `isOpen`
    * says whether anyone may run it. Throws when it asks for more than a server gives.
    */
-  facts(given: string[], ids: string[], databases: string[], isOpen: boolean): SpotFacts {
+  facts(given: string[], ids: string[], places: { databases: string[]; buckets: string[] }, isOpen: boolean): SpotFacts {
     this.checkUses(isOpen)
     if (this.toml.tables.public !== undefined) this.fail('public is no key. Name the spot in can of [roles.anyone] of server.toml.')
     if (this.toml.loadsMore && !this.toml.findsRows) this.fail(`it loads more rows, so a search of those already loaded misses the rest. Add "${TEXT_EVENT}" = true to [on], and answer it with the rows that it finds.`)
     this.checkAutomatic()
     const { title = this.id, detail, icon, sizes, tables, schedule, automatic } = this.toml
-    return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(sizes === undefined ? {} : { sizes }), ...(this.toml.hears.includes(SEARCH) ? { isSearched: true } : {}), ...(schedule.length ? { schedule: [...new Set(schedule)] } : {}), ...(automatic.length ? { automatic } : {}), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), databases: this.databases(databases), toml: servedToml(this.text, tables, given) }
+    return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(sizes === undefined ? {} : { sizes }), ...(this.toml.hears.includes(SEARCH) ? { isSearched: true } : {}), ...(schedule.length ? { schedule: [...new Set(schedule)] } : {}), ...(automatic.length ? { automatic } : {}), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), databases: this.placesOf(this.toml.databases, 'database', '[databases]', places.databases), ...this.files(places.buckets), toml: servedToml(this.text, tables, given) }
   }
 
   private bindings(ids: string[]): Record<string, string> {
@@ -70,12 +70,23 @@ export class SpotFolder {
     }))
   }
 
-  private databases(names: string[]): Record<string, string> {
-    for (const [name, database] of Object.entries(this.toml.databases)) {
-      if (Object.hasOwn(this.toml.bindings, name)) this.fail(`the binding ${name} names a spot and a database. Make it two.`)
-      if (!names.includes(database)) this.fail(`the binding ${name} names the database ${database}, which [databases] of server.toml doesn't.`)
+  /** What its bindings name of one `kind`, each of which `table` of `server.toml` has among `names`. */
+  private placesOf(bound: Record<string, string>, kind: string, table: string, names: string[]): Record<string, string> {
+    for (const [name, place] of Object.entries(bound)) {
+      if ([this.toml.bindings, this.toml.databases, this.toml.files].filter((each) => Object.hasOwn(each, name)).length > 1) this.fail(`the binding ${name} names two things. Make it two.`)
+      if (!names.includes(place)) this.fail(`the binding ${name} names the ${kind} ${place}, which ${table} of server.toml doesn't.`)
     }
-    return this.toml.databases
+    return bound
+  }
+
+  /** The buckets that it binds: one at most when people send it files, so each file has one place to go. */
+  private files(names: string[]): { files?: Record<string, string> } {
+    const files = this.placesOf(this.toml.files, 'bucket', '[files]', names)
+    const count = Object.keys(files).length
+    const action = Object.keys(this.inputs).find((name) => Object.values(this.inputs[name]).some(({ type }) => isFile(type)))
+    if (action && count === 0) this.fail(`${action} takes a file, and no bucket gets it. Name one of [files] of server.toml in [bindings], such as receipts = { files = "receipts" }.`)
+    if (action && count > 1) this.fail(`${action} takes a file, so bind one bucket, and not ${count}.`)
+    return count ? { files } : {}
   }
 
   private checkAutomatic(): void {

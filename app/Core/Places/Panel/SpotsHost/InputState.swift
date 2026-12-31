@@ -4,6 +4,7 @@ import Foundation
 public protocol InputState: AnyObject {
     var isPointerOverDrop: Bool { get }
     var draggedPaths: [String] { get }
+    func mediaType(of path: String) -> String
     var isMouseDown: Bool { get }
     var pastedPaths: [String] { get }
     var frontApp: MacApp? { get }

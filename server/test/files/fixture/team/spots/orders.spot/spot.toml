@@ -1,0 +1,21 @@
+main = "orders.js"
+title = "Orders"
+
+[bindings]
+receipts = { files = "receipts" }
+
+[actions.attach]
+title = "Attach a receipt"
+inputs.order = { type = "text", required = true }
+inputs.receipt = { type = "file", required = true }
+
+[actions.import]
+title = "Import orders"
+inputs.sheets = { type = "[file]", required = true }
+
+[actions.report]
+title = "Write the report"
+
+[actions.remove]
+title = "Remove a file"
+inputs.path = "text"
