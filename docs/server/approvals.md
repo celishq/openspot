@@ -46,21 +46,10 @@ and for each person who can answer. It opens the request, with Approve and Rejec
 
 ## Turn jobs on
 
-Add this to `wrangler.toml` once, for all your spots:
+Run this once, before you deploy your first spot with jobs. It adds the storage and the workflow that they need to `wrangler.toml`:
 
-```toml
-[[workflows]]
-name = "team-spots-jobs"
-binding = "JOBS"
-class_name = "Job"
-
-[[durable_objects.bindings]]
-name = "JOB_RECORDS"
-class_name = "JobRecords"
-
-[[migrations]]
-tag = "v2"
-new_sqlite_classes = ["JobRecords"]
+```sh norun
+npx openspot-server wrangler
 ```
 
 ## Say who approves

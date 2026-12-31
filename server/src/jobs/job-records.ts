@@ -14,6 +14,8 @@ export type JobRecord = Omit<Reach, 'call'> & {
   name: string
   title: string
   asker: string
+  /** The automatic run that started it. */
+  run?: string
   input: string
   state: State
   started: number
@@ -30,6 +32,8 @@ export type JobRecord = Omit<Reach, 'call'> & {
 /** What a person answers to a job that waits. */
 export type Answer = { by: string; says: 'approve' | 'reject' | 'withdraw'; round: number; reason?: string }
 
+const STATE = "json_extract(job, '$.state')"
+const RUN = "json_extract(job, '$.run')"
 const ENDED = 30 * 24 * 60 * 60_000
 const refusal = (error: string): Refused => ({ status: 409, error })
 const isOpen = ({ state }: JobRecord) => state === 'running' || state === 'waiting'
@@ -41,14 +45,22 @@ export class JobRecords extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, spot TEXT NOT NULL, changed INTEGER NOT NULL, job TEXT NOT NULL)')
+    ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS jobs_by_change ON jobs (changed)')
+    ctx.storage.sql.exec(`CREATE INDEX IF NOT EXISTS jobs_by_state ON jobs (spot, ${STATE}, changed)`)
+    ctx.storage.sql.exec(`CREATE INDEX IF NOT EXISTS jobs_by_run ON jobs (${RUN}) WHERE ${RUN} IS NOT NULL`)
   }
 
-  /** Keeps a new job, and answers it; the one that the same member has open for the same input instead, when there is one. */
-  async start(given: Pick<JobRecord, 'id' | 'spot' | 'name' | 'title' | 'action' | 'through' | 'asker' | 'input'>, now = Date.now()): Promise<{ job: JobRecord; isNew: boolean }> {
-    this.ctx.storage.sql.exec('DELETE FROM jobs WHERE changed < ? AND json_extract(job, \'$.state\') NOT IN (\'running\', \'waiting\')', now - ENDED)
-    const same = this.read(given.id) ?? this.all(given.spot).find((job) => isOpen(job) && job.name === given.name && job.asker === given.asker && job.input === given.input)
+  /** Keeps a new job, and answers it; the one of the same id instead, or, unless the job `isOnce`, the one that the same member has open for the same input. */
+  async start(given: Pick<JobRecord, 'id' | 'spot' | 'name' | 'title' | 'action' | 'through' | 'asker' | 'run' | 'input'>, isOnce = false, now = Date.now()): Promise<{ job: JobRecord; isNew: boolean }> {
+    this.ctx.storage.sql.exec(`DELETE FROM jobs WHERE changed < ? AND ${STATE} NOT IN ('running', 'waiting')`, now - ENDED)
+    const same = this.read(given.id) ?? (isOnce ? [] : this.all(`spot = ? AND ${STATE} IN ('running', 'waiting')`, given.spot)).find((job) => job.name === given.name && job.asker === given.asker && job.input === given.input)
     if (same) return { job: same, isNew: false }
     return { job: this.write({ ...given, state: 'running', started: now, changed: now, round: 0 }), isNew: true }
+  }
+
+  /** Forgets the job `id`, which never started. */
+  async forget(id: string): Promise<void> {
+    this.ctx.storage.sql.exec('DELETE FROM jobs WHERE id = ?', id)
   }
 
   /** The job `id`, if there is one. */
@@ -63,9 +75,19 @@ export class JobRecords extends DurableObject<Env> {
     return (await this.held.hold(id, time, undefined)) ?? this.read(id)
   }
 
-  /** The jobs of `spot`, the newest first. */
-  async list(spot: string): Promise<JobRecord[]> {
-    return this.all(spot)
+  /** The jobs of `spot` that wait for a person, the newest first. */
+  async waiting(spot: string): Promise<JobRecord[]> {
+    return this.all(`spot = ? AND ${STATE} = 'waiting'`, spot)
+  }
+
+  /** The jobs of `spot` that don't wait and changed after `since`, the newest first: those of `asker`, and those that asked a person to approve. */
+  async recent(spot: string, asker: string, since: number): Promise<JobRecord[]> {
+    return this.all(`spot = ? AND changed > ? AND ${STATE} != 'waiting' AND (json_extract(job, '$.asker') = ? OR json_extract(job, '$.approval') IS NOT NULL)`, spot, since, asker)
+  }
+
+  /** The jobs that the automatic runs `runs` started, the newest first. */
+  async startedBy(runs: string[]): Promise<JobRecord[]> {
+    return this.all(`${RUN} IN (SELECT value FROM json_each(?))`, JSON.stringify(runs))
   }
 
   /** Has the job `id` wait until `due` for one who may run `approval`, who sees `shown`. */
@@ -102,8 +124,8 @@ export class JobRecords extends DurableObject<Env> {
     return row && JSON.parse(row.job)
   }
 
-  private all(spot: string): JobRecord[] {
-    return [...this.ctx.storage.sql.exec<{ job: string }>('SELECT job FROM jobs WHERE spot = ? ORDER BY changed DESC', spot)].map(({ job }) => JSON.parse(job))
+  private all(where: string, ...values: (string | number)[]): JobRecord[] {
+    return [...this.ctx.storage.sql.exec<{ job: string }>(`SELECT job FROM jobs WHERE ${where} ORDER BY changed DESC`, ...values)].map(({ job }) => JSON.parse(job))
   }
 
   private write(job: JobRecord): JobRecord {

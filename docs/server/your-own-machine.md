@@ -75,7 +75,7 @@ WantedBy=multi-user.target
 
 ## Back it up
 
-The server keeps its jobs, and the newest key of each account, in `data/`. Stop the server before you copy that folder.
+The server keeps its jobs, the next time and the last runs of each spot that [runs by itself](by-itself.md), and the newest key of each account, in `data/`. Stop the server before you copy that folder.
 
 ## Know what differs
 

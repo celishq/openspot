@@ -260,6 +260,27 @@ describe('the build', () => {
     refused((toml) => toml.replace('[on]\n', '[on]\n"openspot.sheet.more" = true\n"openspot.sheet.text" = true\n')).not.toThrow()
   })
 
+  it('keeps the words that a spot hears by itself out of the spot.toml it serves, so a Mac never runs them too', async () => {
+    const original = readFileSync(join(citiesSpot, 'spot.toml'), 'utf8')
+    const get = async (change: (toml: string) => string) => (await (await load(folder(change))).fetch(new Request('http://localhost:8792/spots/cities/spot.toml'), {} as never)).text()
+    expect(await get((toml) => toml.replace('[on]\n', '[on]\nschedule = ["0 2 * * *"]\n'))).toBe(original)
+    expect(await get((toml) => toml.replace('[on]\n', '[on]\nschedule = [\n  "0 2 * * *",\n  "0 4 * * *",\n]\n'))).toBe(original)
+    refused((toml) => toml.replace(/\[on\]\n[^[]*/, 'on = { schedule = ["0 2 * * *"] }\n')).toThrow()
+  })
+
+  it('refuses a webhook that is anything but true', () => {
+    refused((toml) => toml.replace('[on]\n', '[on]\nwebhook = "signed"\n')).toThrow('webhook of [on] takes true')
+    refused((toml) => toml.replace('[on]\n', '[on]\nwebhook = true\n')).not.toThrow()
+  })
+
+  it('refuses a schedule that is no cron or never comes, and an action named as a word that a spot hears by itself', () => {
+    const on = (lines: string) => (toml: string) => toml.replace('[on]\n', `[on]\nschedule = ${lines}\n`)
+    refused(on('["2 am"]')).toThrow('2 am is no line of cron')
+    refused(on('["0 0 30 2 *"]')).toThrow('the schedule 0 0 30 2 * never comes.')
+    refused(on('"0 2 * * *"')).not.toThrow()
+    refused((toml) => `${toml}\n[actions.webhook]\n`).toThrow("an action can't be named webhook")
+  })
+
   it('refuses a binding of a spot that is not there, or named as something env holds', () => {
     refused((toml) => `${toml}\n[bindings]\nclock = { spot = "clock" }\n`).toThrow('the binding clock names no spot of this server')
     refused((toml) => `${toml}\n[bindings]\ncaller = { spot = "cities" }\n`).toThrow("a binding can't be named caller")
@@ -310,7 +331,7 @@ describe('the build', () => {
   it('refuses a server.toml with a key, a member or a grant that does not fit, and names it', () => {
     const id = 'a'.repeat(64)
     const faults: [string, string][] = [
-      ['[role.owner]\ncan = ["*"]\n', 'the file takes url, members, roles, settings, databases, log, and got role.'],
+      ['[role.owner]\ncan = ["*"]\n', 'the file takes url, members, roles, settings, databases, timezone, log, and got role.'],
       ['[members]\nana = "ana"\n', 'the member ana is not an account id'],
       ['[roles.owner]\nmembers = ["ana"]\ncan = ["*"]\n', 'the role owner names ana'],
       ['[roles.owner]\nmembers = "ana"\n', 'members of owner is not a list of texts'],
@@ -318,6 +339,11 @@ describe('the build', () => {
       ['url = "spots.example.com"\n', 'url takes an address'],
       ['[databases]\nshop = "postgres://ana:secret@localhost/shop"\n', 'the database shop is not { env = "NAME" }. Its address holds a password, so keep it in a variable.'],
       ['[databases]\nshop = { env = "SHOP", default = "x" }\n', 'the database shop takes env, and got default.'],
+      ['timezone = "Berlin"\n', 'timezone takes the name of a time zone, such as Europe/Berlin, and got Berlin.'],
+      ['[roles.night]\nmembers = ["spot:city"]\n', 'the role night names spot:city, and this server has no such spot.'],
+      [`[members]\n"spot:cities" = "${id}"\n`, 'no member can be named spot:cities, which names a spot.'],
+      ['[roles.night]\ncan = ["cities.schedule"]\n', 'cities has no action schedule'],
+      ['[roles.anyone]\ncan = ["cities.schedule"]\n', 'would show its automatic runs to everybody'],
       ['[log]\nto = "file:/var/log/spots"\n', 'to of [log] takes stdout or an https address, and got file:/var/log/spots.'],
       ['[log]\nto = { env = "LOG_TO", default = "disk" }\n', 'got disk'],
       ['[roles.anyone]\ncan = ["city"]\n', 'has no spot city'],

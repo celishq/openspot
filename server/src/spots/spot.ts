@@ -1,3 +1,4 @@
+import { AUTOMATIC } from '../automatic/words.ts'
 import type { Size } from '../frame/html/card.ts'
 import type { Field } from '../frame/lines.ts'
 import type { JobSteps } from '../jobs/job.ts'
@@ -9,7 +10,7 @@ import { textsOf, type Types, typed } from './values.ts'
 export type Handlers = Record<string, (input: Record<string, unknown>, env: SpotEnv) => unknown>
 
 /** The words that a spot hears beside its actions and the events of `openspot.`. */
-const WORDS = ['show', 'search', 'every', 'press', 'drag', 'command', 'schedule']
+const WORDS = ['show', 'search', 'every', 'press', 'drag', 'command', ...AUTOMATIC]
 
 /** A spot's durable work, by name: each takes the input it was started with, and what it does its parts through. */
 export type Jobs = Record<string, (input: Record<string, unknown>, job: JobSteps) => unknown>
@@ -25,6 +26,10 @@ export type SpotFacts = {
   detail?: string
   icon?: string
   sizes?: Size[]
+  /** The lines of cron at which it runs by itself. */
+  schedule?: string[]
+  /** The words that it hears by itself. */
+  automatic?: string[]
   /** Whether a search asks it. */
   isSearched?: boolean
 }
@@ -52,6 +57,11 @@ export class Spot {
   /** The names of its jobs. */
   get jobs(): string[] {
     return Object.keys(this.work)
+  }
+
+  /** The words that it hears by itself. */
+  get automatic(): string[] {
+    return this.facts.automatic ?? []
   }
 
   /** Runs its job `name` with `input`, each part through `steps`. */

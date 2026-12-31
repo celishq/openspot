@@ -67,7 +67,7 @@ export function jobOf(build: ServerBuild): new (ctx: ExecutionContext, env: Env)
           if (names.has(name)) throw new NonRetryableError(`The job ${job.name} has two parts named ${name}.`)
           names.add(name)
           const done = await step.do(name, { retries: RETRIES }, async () => {
-            const env = spotEnv(new Call(this.server, this.callerOf(job), 'job'), spot, { call: `${job.id}.${name}`, action: job.action })
+            const env = spotEnv(new Call(this.server, this.callerOf(job)), spot, { call: `${job.id}.${name}`, action: job.action })
             try {
               return JSON.stringify((await work(env)) ?? null)
             } catch (error) {

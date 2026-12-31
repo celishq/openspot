@@ -5,11 +5,12 @@ import { Access } from '../access/access.ts'
 import type { Config } from '../config.ts'
 import { configOf, tomlOf } from './server-toml.ts'
 import { SpotFolder } from './spot-folder.ts'
+import { SCHEDULE } from '../automatic/words.ts'
 
 /** The path of a module of this package, as its source or as its build, whichever runs. */
 const moduleOf = (name: string) => fileURLToPath(new URL(`../${name}${extname(import.meta.url)}`, import.meta.url))
 
-const [source, inbox, account, records, job, postgres] = ['server', 'channels/inbox', 'access/known-account', 'jobs/job-records', 'jobs/job', 'databases/postgres'].map(moduleOf)
+const [source, inbox, account, records, job, runs, postgres] = ['server', 'channels/inbox', 'access/known-account', 'jobs/job-records', 'jobs/job', 'automatic/automatic-runs', 'databases/postgres'].map(moduleOf)
 
 /** The folder of a server: what its `server.toml` says, with each file of `more` that exists over it, and the spots of its `spots/` by their ids. */
 export class ServerFolder {
@@ -22,9 +23,24 @@ export class ServerFolder {
     this.config = configOf(tomlOf([join(path, 'server.toml'), ...more]), this.spots)
   }
 
+  /** Whether a spot of it has jobs. */
+  get hasJobs(): boolean {
+    return Object.values(this.spots).some((spot) => spot.hasJobs)
+  }
+
+  /** Whether a spot of it runs by itself. */
+  get hasRuns(): boolean {
+    return Object.values(this.spots).some(({ automatic }) => automatic.length > 0)
+  }
+
+  /** Whether a spot of it runs at set times. */
+  get hasSchedule(): boolean {
+    return Object.values(this.spots).some(({ automatic }) => automatic.includes(SCHEDULE))
+  }
+
   /**
-   * Writes the worker that serves it into `out`, and returns its path. `index.ts` beside it, the Worker's main, adds the Durable Objects and the
-   * workflow of the jobs. The driver of the databases is there only for a server that has one, since it needs `nodejs_compat`.
+   * Writes the worker that serves it into `out`, and returns its path. `index.ts` beside it, the Worker's main, adds the Durable Objects, the
+   * workflow of the jobs and the clock of the spots. The driver of the databases is there only for a server that has one, since it needs `nodejs_compat`.
    */
   writeWorker(out: string): string {
     const { config, spots } = this
@@ -54,11 +70,13 @@ export class ServerFolder {
     writeFileSync(join(out, 'index.ts'), [
       `import { build } from ${JSON.stringify('./worker.ts')}`,
       `import { jobOf } from ${JSON.stringify(job)}`,
+      `import { automaticRunsClass } from ${JSON.stringify(runs)}`,
       `export { default } from ${JSON.stringify('./worker.ts')}`,
       `export { Inbox } from ${JSON.stringify(inbox)}`,
       `export { KnownAccount } from ${JSON.stringify(account)}`,
       `export { JobRecords } from ${JSON.stringify(records)}`,
       'export const Job = jobOf(build)',
+      'export const AutomaticRuns = automaticRunsClass(build)',
       '',
     ].join('\n'))
     return worker

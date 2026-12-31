@@ -1,0 +1,11 @@
+main = "orders.js"
+title = "Orders"
+
+[on]
+webhook = true
+
+[settings]
+key = { type = "secret", title = "Key" }
+
+[bindings]
+shelf = { spot = "shelf" }

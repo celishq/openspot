@@ -1,6 +1,7 @@
 import { authorization } from '../../src/nostr/http.ts'
 import { Key } from '../../src/nostr/key.ts'
 import { describe, expect, it } from 'vitest'
+import { Access } from '../../src/access/access.ts'
 import type { Env } from '../../src/env.ts'
 import { server } from '../../src/server.ts'
 import { type Person, person, rekeyed, request } from '../../src/testing/person.ts'
@@ -79,6 +80,19 @@ describe('a call', () => {
 
   it('answers nothing for a word that the spot has no function for', async () => {
     expect(await run('open', 'press')).toEqual([200, ''])
+  })
+})
+
+describe('a spot that runs by itself', () => {
+  const access = new Access({ members: {}, roles: { night: { members: ['spot:report'], can: ['shelf.put'] }, each: { members: ['spot:*'], can: ['open'] } }, settings: {} })
+
+  it('runs everything of its own, and of another spot only what a role names for it or for every spot', () => {
+    const [report, hooks] = [access.spot('report'), access.member('spot:hooks')]
+    expect(report).toEqual({ name: 'spot:report', spot: 'report', roles: ['night', 'each'] })
+    expect(hooks?.roles).toEqual(['each'])
+    expect(['schedule', 'clear'].map((action) => access.allows(report, 'report', { action }))).toEqual([true, true])
+    expect(['put', 'clear'].map((action) => access.allows(report, 'shelf', { action }))).toEqual([true, false])
+    expect(hooks && [access.allows(hooks, 'shelf', { action: 'put' }), access.allows(hooks, 'open', { action: 'show' })]).toEqual([false, true])
   })
 })
 

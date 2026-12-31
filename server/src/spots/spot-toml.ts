@@ -1,3 +1,4 @@
+import { SCHEDULE, WEBHOOK } from '../automatic/words.ts'
 import { parse, type TomlTable, type TomlValue } from 'smol-toml'
 import { isTable, mapped, table } from '../toml.ts'
 import { type Size, SIZES } from '../frame/html/card.ts'
@@ -41,6 +42,10 @@ export class SpotToml {
   readonly settings: Types
   /** The events that it hears. */
   readonly hears: string[]
+  /** The lines of cron at which it runs by itself. */
+  readonly schedule: string[]
+  /** The words that it hears by itself. */
+  readonly automatic: string[]
   /** The file of its program. */
   readonly main?: string
   /** The spot that each binding names, or none for a binding that names none, less those of a database. */
@@ -63,6 +68,9 @@ export class SpotToml {
     })
     this.settings = mapped(table(settings), declaredOf)
     this.hears = Object.keys(table(on))
+    const { schedule, webhook } = table(on)
+    this.schedule = Array.isArray(schedule) ? schedule.map(String) : schedule === undefined ? [] : [String(schedule)]
+    this.automatic = [...(this.schedule.length ? [SCHEDULE] : []), ...(webhook === true ? [WEBHOOK] : [])]
     this.main = textOf(main)
     const bound = Object.entries(table(bindings)).map(([name, value]) => ({ name, spot: textOf(table(value).spot), database: textOf(table(value).database) }))
     this.bindings = Object.fromEntries(bound.filter(({ spot, database }) => spot !== undefined || database === undefined).map(({ name, spot }) => [name, spot]))

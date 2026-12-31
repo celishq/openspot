@@ -1,12 +1,14 @@
 import { Refusal, refusalOf } from './refusal.ts'
 import { MEMBER } from './access/member-header.ts'
+import { armAll } from './automatic/spot-runs.ts'
+import { answerWebhook, webhookOf } from './automatic/webhook.ts'
 import { signedCaller } from './access/signed-caller.ts'
 import { bodyWithin } from './body.ts'
 import { channels } from './channels/web-door.ts'
 import { Call } from './spots/call.ts'
 import { errorOf, fieldsOf, frameOf } from './frame/lines.ts'
 import type { Env } from './env.ts'
-import { SpotJobs } from './jobs/spot-jobs.ts'
+import { ServerSheets } from './sheets/server-sheets.ts'
 import type { ServerBuild } from './server-build.ts'
 import { SpotServer } from './spot-server.ts'
 import { SEARCH } from './spots/spot-toml.ts'
@@ -24,15 +26,33 @@ const authorizing = (host: string) => `\n[uses.network]\n${JSON.stringify(host)}
  * 64 KB, and the frame's lines as the answer. `GET /spots` lists the spots as items, and names the member who signed in its header, and `GET /spots/<id>/spot.toml` gives the `spot.toml`
  * of one. A spot that no role of the caller names answers 404, as if it weren't there, and a word of one they see, 403. A signature that
  * doesn't hold answers 401, except for what is open to anyone. An error with a numeric `status` that a spot throws answers that status.
+ * `/spots/<id>/webhook` takes any call of a service with no signature of ours, for a spot that hears it.
  * A call under `/channels` goes to the web door of the channels, and `GET /` gives the page that runs the spots in a browser.
+ * Its first call, or a cron trigger, sets the clocks of the spots that run by themselves.
  */
 export function server(build: ServerBuild) {
+  let isArmed = false
+
+  /** Sets the clock of each spot that runs at set times. */
+  async function arm(env: Env): Promise<void> {
+    isArmed = true
+    try {
+      await armAll(build, env)
+    } catch (error) {
+      isArmed = false
+      console.error(`The schedules didn't start: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
   async function answer(sent: Request, env: Env, wait: (work: Promise<unknown>) => void): Promise<Response> {
     const { pathname } = new URL(sent.url)
     const page = pageFor(sent)
     if (page) return page
     const [, area, ...parts] = pathname.split('/')
     if (area === 'channels') return channels(sent, env, parts.filter(Boolean))
+    const at = new SpotServer(build, env, wait)
+    const hooked = webhookOf(pathname, at)
+    if (hooked) return answerWebhook(at, hooked, sent, wait)
     const text = (body: string, more?: Record<string, string>) => new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', ...more } })
     const [, id, file] = /^\/spots(?:\/([^/]+)(\/spot\.toml)?)?$/.exec(pathname) ?? []
     const isRead = sent.method === 'GET' && (pathname === '/spots' || file !== undefined)
@@ -41,7 +61,6 @@ export function server(build: ServerBuild) {
     const read = isCall ? await bodyWithin(sent, BODY_LIMIT) : undefined
     if (isCall && !read) return refusal(413, `The body is over ${BODY_LIMIT / 1024} KB.`)
     const request = read ? new Request(sent.url, { method: sent.method, headers: sent.headers, body: read }) : sent
-    const at = new SpotServer(build, env, wait)
     const { access, spots } = at
     const { caller, signed, fault } = await signedCaller(request, at)
     if (id === undefined) {
@@ -57,8 +76,7 @@ export function server(build: ServerBuild) {
     const call = new Call(at, caller, request.headers.get('cf-connecting-ip') ?? 'unknown')
     try {
       const input = spot.inputs(word, fields)
-      const ofJob = spot.jobs.length ? await new SpotJobs(at, caller, spot).answer(word, input) : undefined
-      return text(frameOf(ofJob ?? await call.run(spot, input, { call: signed ?? crypto.randomUUID(), action: word }, fields)))
+      return text(frameOf((await new ServerSheets(at, caller, spot).answer(word, input)) ?? await call.run(spot, input, { call: signed ?? crypto.randomUUID(), action: word }, fields)))
     } catch (error) {
       const why = refusalOf(error)
       return why ? ((why.status === 403 && fault) || why).answer() : text(errorOf(error))
@@ -67,6 +85,7 @@ export function server(build: ServerBuild) {
 
   return {
     async fetch(request: Request, env: Env, context?: Pick<ExecutionContext, 'waitUntil'>): Promise<Response> {
+      if (!isArmed) context?.waitUntil(arm(env))
       try {
         return await answer(request, env, (work) => context?.waitUntil(work))
       } catch (error) {
@@ -74,6 +93,10 @@ export function server(build: ServerBuild) {
         if (why) return why.answer()
         throw error
       }
+    },
+    /** Sets the clocks of the spots, which a cron trigger asks for, so a deploy needs no visitor. */
+    async scheduled(_: unknown, env: Env): Promise<void> {
+      await arm(env)
     },
   }
 }

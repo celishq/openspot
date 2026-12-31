@@ -65,16 +65,16 @@ npx wrangler hyperdrive create shop --caching-disabled --connection-string="post
 ```
 
 Without `--caching-disabled`, a list can still show an order as it was before the refund. Add the `id` that the command prints to
-`wrangler.toml`, with the flag that the driver needs:
+`wrangler.toml`:
 
 ```toml
-compatibility_flags = ["nodejs_compat"]
-
 [[hyperdrive]]
 binding = "SHOP"
 id = "<the id>"
 localConnectionString = "postgres://user:password@localhost:5432/shop"
 ```
+
+Then run `npx openspot-server wrangler`, which adds the flag that the driver needs.
 
 `localConnectionString` is the database that `npx wrangler dev` uses, so give it one for tests.
 

@@ -10,6 +10,10 @@ class_name = "KnownAccount"
 name = "JOB_RECORDS"
 class_name = "JobRecords"
 
+[[durable_objects.bindings]]
+name = "RUNS"
+class_name = "AutomaticRuns"
+
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["KnownAccount", "JobRecords"]
+new_sqlite_classes = ["KnownAccount", "JobRecords", "AutomaticRuns"]

@@ -40,6 +40,7 @@ export function selfHostedConfig(config: Config, env: NodeJS.ProcessEnv): string
   const bindings = [
     '(name = "ACCOUNTS", durableObjectNamespace = "KnownAccount")',
     '(name = "JOB_RECORDS", durableObjectNamespace = "JobRecords")',
+    '(name = "RUNS", durableObjectNamespace = "AutomaticRuns")',
     `(name = "JOBS", wrapped = (moduleName = "cloudflare-internal:workflows-api", innerBindings = [(name = "fetcher", service = ${WORKFLOW})]))`,
     `(name = "LIMIT", service = ${service('limits', 'RateLimit', { namespace: '1', limit: 5, period: 60 })})`,
     ...variablesOf(config).map((name) => `(name = ${text(name)}, fromEnvironment = ${text(name)})`),
@@ -55,6 +56,7 @@ const config :Workerd.Config = (
       durableObjectNamespaces = [
         (className = "KnownAccount", uniqueKey = "KnownAccount", enableSql = true),
         (className = "JobRecords", uniqueKey = "JobRecords", enableSql = true),
+        (className = "AutomaticRuns", uniqueKey = "AutomaticRuns", enableSql = true),
       ],
       durableObjectStorage = (localDisk = "data"),
       workflowsEngine = (

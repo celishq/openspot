@@ -1,4 +1,6 @@
-import { type Block, sheetOf, waitingRow } from '../src/jobs/job-sheet.ts'
+import type { Block } from '../src/sheets/block.ts'
+import { sheetOf, waitingRow } from '../src/sheets/job-sheet.ts'
+import { TimeZone } from '../src/time-zone.ts'
 import type { Approval } from '../src/jobs/approval.ts'
 import type { JobRecord } from '../src/jobs/job-records.ts'
 
@@ -62,7 +64,7 @@ function refunds({ word, route, inputs }: Call): Block[] | string {
   }
   if (word === 'approve') {
     jobs[0] = { ...request, state: 'done', judge: 'you' }
-    return sheetOf(jobs[0], { isTheirs: false } as Approval)
+    return sheetOf(jobs[0], { isTheirs: false } as Approval, new TimeZone())
   }
   if (word === 'search') {
     const waits = jobs.filter(({ state }) => state === 'waiting' && isSought(inputs['openspot.query'], '10482'))
@@ -74,7 +76,7 @@ function refunds({ word, route, inputs }: Call): Block[] | string {
   }
   const [id, order, amount, why] = REFUNDS.find(([each]) => route === `refund/${each}`) ?? []
   if (id) return [{ frame: '', title: `Refund of ${amount}`, detail: 'Paid back' }, fact('order', 'Order', `#${order}`), fact('who', 'Customer', customerOf(String(order))), fact('why', 'Why', String(why))]
-  if (route.startsWith('job/')) return sheetOf(jobs[0], { isTheirs: true } as Approval)
+  if (route.startsWith('job/')) return sheetOf(jobs[0], { isTheirs: true } as Approval, new TimeZone())
   return [
     ...waitingRow(jobs.filter((job) => job.state === 'waiting')),
     row('new', 'Refund an order', 'Up to $100', { icon: 'creditcard', action: 'refund' }),
