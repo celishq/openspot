@@ -59,6 +59,7 @@ function shop(can: string[], stripe: () => unknown = () => [{ item: 'pro', title
 
 const ALL = ['accounts', 'orders', 'stripe']
 const ALICE = { 'openspot.route': 'alice%40example.com' }
+const NONE = { fields: [], children: [] }
 const rowsOf = (frame: Frame) => frame.tree.rows.map(({ block, section }) => `${section ?? ''}: ${value(block, 'title')}`)
 const offers = (frame: Frame, at: number) => frame.menu.ofItem(frame.tree.rows[at].block).map(id)
 
@@ -89,7 +90,7 @@ describe('the page of an entity', () => {
     expect(rowsOf(frame)).toEqual(['Accounts: Since May', 'Orders: #1', 'Stripe: Pro'])
     expect([0, 1, 2].map((at) => offers(frame, at))).toEqual([[], ['orders--refund'], []])
     expect(frame.menu.ofSpot.map(id)).toEqual(['stripe--cancel-all', 'accounts--delete'])
-    expect(frame.acts.map(id)).toEqual(['stripe--cancel-all', 'accounts--delete'])
+    expect(frame.footButtons.map(id)).toEqual(['stripe--cancel-all', 'accounts--delete'])
   })
 
   it('shows and does only what the roles of the caller allow', async () => {
@@ -118,6 +119,14 @@ describe('the page of an entity', () => {
     expect(rowsOf(await frame('customer', 'show', ALICE)).at(-1)).toBe('Stripe: Pro')
   })
 
+  it.each(['al~ice@example.com', 'a/b@example.com'])('opens for the key %s, from its list and from a row of another spot', async (key) => {
+    const { frame } = shop(ALL)
+    const found = value((await frame('customer', 'search', { 'openspot.query': key })).tree.rows[0].block, 'action')
+    const route = /^route push "([^"]*)"/.exec(found ?? '')?.[1] ?? ''
+    expect(value((await frame('customer', 'show', { 'openspot.route': route })).tree.root ?? NONE, 'title')).toBe(key)
+    expect(value((await frame('orders', 'show', { 'openspot.route': `~customer/${encodeURIComponent(key)}` })).tree.root ?? NONE, 'title')).toBe(key)
+  })
+
   it('says so when no spot knows the key', async () => {
     expect(rowsOf(await shop(ALL, () => []).frame('customer', 'show', { 'openspot.route': 'new%40person.io' }))).toEqual([': No spot knows this customer'])
   })
@@ -133,8 +142,8 @@ describe('the page of an entity', () => {
   it('opens a sheet of a spot in its place, whose actions still run there', async () => {
     const { frame, call, asked } = shop(ALL)
     const page = await frame('customer', 'show', ALICE)
-    expect(value(page.tree.rows[1].block, 'action')).toBe('route push "alice%40example.com~orders~1"')
-    const route = { 'openspot.route': 'alice%40example.com~orders~1' }
+    expect(value(page.tree.rows[1].block, 'action')).toBe('route push "alice%40example.com/orders/1"')
+    const route = { 'openspot.route': 'alice%40example.com/orders/1' }
     const order = await frame('customer', 'show', route)
     expect(value(order.tree.root!, 'title')).toBe('Order 1')
     expect(order.menu.ofSpot.map(id)).toEqual(['orders--refund'])
@@ -161,10 +170,10 @@ describe('a row about an entity in any other spot', () => {
     expect(value(orders.menu.ofItem(orders.tree.rows[0].block)[1], 'confirm')).toBe('Cancelling all.')
     await call('orders', 'customer--stripe--cancel-all', { 'openspot.item': '1', 'openspot.item.data.entity.customer': 'alice@example.com' })
     expect(asked.at(-1)).toEqual(['cancel-all', expect.objectContaining({ customer: 'alice@example.com' })])
-    const page = await frame('orders', 'show', { 'openspot.route': '~customer~alice%40example.com' })
+    const page = await frame('orders', 'show', { 'openspot.route': '~customer/alice%40example.com' })
     expect(rowsOf(page)).toEqual(['Accounts: Since May', 'Orders: #1', 'Stripe: Pro'])
-    expect(value(page.tree.rows[1].block, 'action')).toBe('route push "~customer~alice%40example.com~orders~1"')
-    await call('orders', 'customer--orders--refund', { 'openspot.route': '~customer~alice%40example.com', 'openspot.item': 'orders--1', amount: '3' })
+    expect(value(page.tree.rows[1].block, 'action')).toBe('route push "~customer/alice%40example.com/orders/1"')
+    await call('orders', 'customer--orders--refund', { 'openspot.route': '~customer/alice%40example.com', 'openspot.item': 'orders--1', amount: '3' })
     expect(asked.at(-1)).toEqual(['refund', { 'openspot.item': '1', customer: 'alice@example.com', amount: 3 }])
   })
 })

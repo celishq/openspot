@@ -3,7 +3,7 @@ import type { Inputs } from '../remote-spots.ts'
 import { itemInputs } from './press.ts'
 
 /** The rows of a sheet that a person selected for one action. They stay selected while a search hides them. */
-export class Selection {
+export class RowSelection {
   private readonly rows = new Map<string, Block>()
 
   get size(): number {
@@ -30,6 +30,16 @@ export class Selection {
 
   add(rows: Block[]): void {
     for (const row of rows) this.rows.set(id(row), row)
+  }
+
+  /** Reads each row again from what the list shows now. When those are all that there are, one that is gone is selected no more. */
+  meet(shown: Block[], isAll: boolean): void {
+    const now = new Map(shown.map((row) => [id(row), row]))
+    for (const name of [...this.rows.keys()]) {
+      const row = now.get(name)
+      if (row) this.rows.set(name, row)
+      else if (isAll) this.rows.delete(name)
+    }
   }
 
   /** Takes out every row; whether there was one. */

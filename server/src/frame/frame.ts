@@ -64,7 +64,7 @@ export class Frame {
   }
 
   /** The buttons of the spot that stand at the foot of a sheet, besides its menu. */
-  get acts(): Block[] {
+  get footButtons(): Block[] {
     return this.menu.ofSpot.filter((block) => value(block, 'pin') === 'bottom')
   }
 

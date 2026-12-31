@@ -4,6 +4,7 @@ import { Frame } from '../../src/frame/frame.ts'
 import { sheet } from '../../src/frame/html/sheet.ts'
 import { Sort } from '../../src/frame/sort.ts'
 import { ColumnWidths } from '../../src/page/spot/column-widths.ts'
+import { TableLayout } from '../../src/page/spot/table-layout.ts'
 
 /** The room between a sheet and its list, at both sides. */
 const SHEET_SIDES = 26
@@ -13,7 +14,11 @@ const BOX = 'frame=\n\nbox=orders\nrole=list\ncolumn.id=Order\ncolumn.customer=C
 const ROWS = '\nitem=1\nparent=orders\ntitle=#1 · Alice\ndetail=Paid\ndata.id=#1\ndata.customer=Alice\ndata.status=Paid\ndata.total=$9\ndata.country=Japan\n\nitem=add\nparent=orders\ntitle=Add an order\npin=top\n'
 const frameOf = (keys = '') => new Frame(`${BOX}${keys}${ROWS}`)
 const widths = (perLetter = 10) => new ColumnWidths((text) => text.length * perLetter)
-const tableOf = (frame: Frame, width: number, of = widths()) => of.table(frame.columns!, frame.laid.rows, width)
+const tableOf = ({ columns, laid }: Frame, width: number, of = widths()) => {
+  if (!columns) return undefined
+  of.read(columns.all, laid.rows)
+  return new TableLayout(columns, of).table(width)
+}
 
 describe('the columns of a list', () => {
   it('are those its box names, in its order, with its numbers', () => {

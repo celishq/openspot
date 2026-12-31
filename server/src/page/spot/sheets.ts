@@ -181,9 +181,12 @@ export class Sheets {
     if (sheet === this.flow.shown) this.page.draw()
   }
 
+  /** Shows `list` on `sheet`, whose selected rows follow it. */
   private take(list: LongList, sheet: Sheet): void {
     sheet.list = list
     sheet.sorting.land()
+    const isAll = !(sheet.query && this.findsRows) && !(this.toml?.loadsMore && list.goesOn)
+    sheet.selection.meet(list.frame.selectable, isAll)
   }
 
   /** Keeps the rows that `sheet` shows and their order, and says why no others came: in a toast, or in place of the rows when it shows none for its text. */

@@ -95,7 +95,7 @@ export class OpenSpot {
     const row = frame.tree.rows.find(({ block }) => word(block) === 'item' && value(block, 'selectable') !== 'false')?.block
     const command = row && commandOf(values(row, 'action')[0] ?? id(row))
     const opens = command?.does === 'push' ? 'Open' : command?.does === 'run' ? toml?.actions[command.action]?.title : undefined
-    return { opens, acts: (row !== undefined && this.menu(row).length > 0) || this.menu().length > 0, selected: frame.selects ? flow.shown.selection.size : undefined }
+    return { opens, hasMenu: (row !== undefined && this.menu(row).length > 0) || this.menu().length > 0, selected: frame.selects ? flow.shown.selection.size : undefined }
   }
 
   /** Whether the shown sheet came out of another. */

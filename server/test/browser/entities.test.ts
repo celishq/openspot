@@ -30,7 +30,8 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
       delete: ({ customer }) => void deleted.push(customer),
     },
     orders: {
-      show: (input) => input['openspot.route'] ? [{ frame: '' }, { item: 'd', title: 'Detail of the lamp', selectable: 'false' }] : [{ frame: '' }, { item: '1', title: 'Lamp', 'entity.customer': 'alice@example.com' }],
+      'openspot.sheet.text': ({ 'openspot.value': text }) => [{ frame: '' }, ...(text === 'nothing' ? [] : [{ item: '1', title: 'Lamp' }])],
+      show: (input) => input['openspot.route'] ? [{ frame: '' }, { item: 'd', title: 'Detail of the lamp', selectable: 'false' }] : [{ frame: '' }, { item: '1', title: 'Lamp', icon: 'cube', 'entity.customer': 'alice@example.com' }, { button: 'refund', title: 'Refund…', scope: 'item' }],
       mine: async () => {
         await new Promise<void>((resolve) => { answer = resolve })
         return [{ frame: '', title: 'Purchases' }, { item: '1', action: 'route push lamp', title: refunds.length ? 'Lamp, refunded' : 'Lamp' }, { button: 'refund', title: 'Refund…', scope: 'item' }]
@@ -38,6 +39,14 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
       refund: ({ amount, 'openspot.item': item }) => (amount === undefined ? [{ form: 'refund', title: 'Refund' }, { field: 'amount', title: 'Amount', type: 'number' }, { button: 'refund', title: 'Pay Back' }] : void refunds.push([item, amount])),
     },
   }
+
+  /** Where the words of each part of the open sheet start. */
+  const startsOf = (parts: string) => page.locator(`.w-sheet :is(${parts})`).evaluateAll((all) => all.map((part) => {
+    const { document } = globalThis as unknown as { document: { createRange: () => { selectNodeContents: (of: unknown) => void; getBoundingClientRect: () => { x: number } } } }
+    const words = document.createRange()
+    words.selectNodeContents(part)
+    return [(part as unknown as { textContent: string }).textContent, Math.round(words.getBoundingClientRect().x)]
+  }))
 
   beforeAll(async () => {
     const served = Object.fromEntries(Object.entries(TOMLS).map(([name, toml]): [string, Served] => {
@@ -99,12 +108,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
     await page.getByText('Alice').click()
     await page.getByText('Loading…').waitFor()
     await rested(page)
-    const starts = await page.locator('.w-sheet .f-section, .w-sheet .f-row .f-title').evaluateAll((all) => all.map((part) => {
-      const { document } = globalThis as unknown as { document: { createRange: () => { selectNodeContents: (of: unknown) => void; getBoundingClientRect: () => { x: number } } } }
-      const words = document.createRange()
-      words.selectNodeContents(part)
-      return [(part as unknown as { textContent: string }).textContent, Math.round(words.getBoundingClientRect().x)]
-    }))
+    const starts = await startsOf('.f-section, .f-row .f-title')
     await page.keyboard.press('Enter')
     expect(starts).toEqual(starts.map(([words]) => [words, starts[0][1]]))
     await expect.poll(async () => { answer(); return page.getByText('Lamp').isVisible() }).toBe(true)
@@ -113,8 +117,28 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
     await page.keyboard.press('Escape')
     await rested(page)
     expect(deleted).toEqual([])
-    await page.locator('.w-acts').getByRole('button', { name: 'Delete Account…' }).click()
+    const [foot, row] = await Promise.all(['.w-foot-buttons .w-button', '.w-sheet .w-row'].map((part) => page.locator(part).first().boundingBox()))
+    expect(foot?.x).toBe(row?.x)
+    await page.locator('.w-foot-buttons').getByRole('button', { name: 'Delete Account…' }).click()
     await expect.poll(() => deleted).toEqual(['alice@example.com'])
+  })
+
+  it('starts what a search says, the labels of a form and the title of a row with an icon on the lines of its header and its search', async () => {
+    await page.goto(`${site.origin}/#/orders`)
+    await page.locator('.w-row').first().waitFor()
+    await rested(page)
+    const [[, title], [, row]] = await startsOf('h1, .w-row .f-title')
+    expect(row).toBe(title)
+    const text = await page.locator('.w-search').evaluate((field) => Math.round((field as unknown as { getBoundingClientRect: () => { x: number } }).getBoundingClientRect().x) + 13)
+    await page.locator('.w-search').fill('nothing')
+    await page.getByText('No results').waitFor()
+    expect(await startsOf('.w-empty')).toEqual([['No results', text]])
+    await page.locator('.w-search').fill('')
+    await page.getByText('Lamp').click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Refund…' }).click()
+    await page.getByLabel('Amount').waitFor()
+    await rested(page)
+    expect(await startsOf('.w-label')).toEqual([['Amount', text]])
   })
 
   it('opens from a row of another spot, and Escape goes back to it', async () => {
