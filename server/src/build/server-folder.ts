@@ -45,12 +45,13 @@ export class ServerFolder {
   writeWorker(out: string): string {
     const { config, spots } = this
     const databases = Object.keys(config.databases ?? {})
+    const places = { databases, buckets: Object.keys(config.files ?? {}) }
     const access = new Access(config)
     const served = Object.values(spots).map((spot, index) => ({
       id: spot.id,
       file: `spot${index}`,
       main: spot.main,
-      facts: spot.facts(Object.keys(config.settings[spot.id]), Object.keys(spots), databases, access.isOpen(spot.id)),
+      facts: spot.facts(Object.keys(config.settings[spot.id]), Object.keys(spots), places, access.isOpen(spot.id)),
     }))
     rmSync(out, { recursive: true, force: true })
     mkdirSync(out, { recursive: true })

@@ -4,7 +4,7 @@ import type { Field } from '../frame/lines.ts'
 import type { JobSteps } from '../jobs/job.ts'
 import { checkedInputs } from './inputs.ts'
 import type { SpotEnv } from './spot-env.ts'
-import { textsOf, type Types, typed } from './values.ts'
+import { isFile, textsOf, type Types, typed } from './values.ts'
 
 /** A spot's function for each word: it takes the inputs and the call's env. */
 export type Handlers = Record<string, (input: Record<string, unknown>, env: SpotEnv) => unknown>
@@ -15,12 +15,13 @@ const WORDS = ['show', 'search', 'every', 'press', 'drag', 'command', ...AUTOMAT
 /** A spot's durable work, by name: each takes the input it was started with, and what it does its parts through. */
 export type Jobs = Record<string, (input: Record<string, unknown>, job: JobSteps) => unknown>
 
-/** What a `spot.toml` says of a spot that a server runs: the inputs of each action, its settings, the id of each spot and the name of each database it binds, its words, the sizes of its card and the `spot.toml` as served. */
+/** What a `spot.toml` says of a spot that a server runs: the inputs of each action, its settings, the id of each spot and the name of each database and each bucket it binds, its words, the sizes of its card and the `spot.toml` as served. */
 export type SpotFacts = {
   inputs: Record<string, Types>
   settings: Types
   bindings: Record<string, string>
   databases?: Record<string, string>
+  files?: Record<string, string>
   toml: string
   title: string
   detail?: string
@@ -78,6 +79,16 @@ export class Spot {
   /** Whether a call may name `word`: an action it declares, or a word or an event that every spot may hear. */
   answers(word: string): boolean {
     return this.actions.includes(word) || WORDS.includes(word) || word.startsWith('openspot.')
+  }
+
+  /** Whether `word` takes a file as its input `name`. */
+  takesFile(word: string, name: string): boolean {
+    return this.fileInputs(word).includes(name)
+  }
+
+  /** The inputs of `word` that take a file, or a list of them. */
+  fileInputs(word: string): string[] {
+    return Object.entries(this.typesOf(word)).filter(([, { type }]) => isFile(type)).map(([name]) => name)
   }
 
   /** The `input` of `word` as the log may keep it: without each input declared private or a secret. */

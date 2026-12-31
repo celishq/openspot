@@ -80,10 +80,10 @@ function settingsOf(spot: string, value: TomlValue | undefined, { settings }: Sp
   return given
 }
 
-/** The variable that holds the database `name`; its address holds a password, so the file never does. */
-function databaseOf(name: string, value: TomlValue): string {
-  const { env } = isTable(value) ? tableOf(value, `the database ${name}`, ['env']) : {}
-  return typeof env === 'string' && /^\w+$/.test(env) ? env : fail(`the database ${name} is not { env = "NAME" }. Its address holds a password, so keep it in a variable.`)
+/** The variable that holds the address of the database or the bucket `name`, as `kind` says; the address holds a password, so the file never does. */
+const placeOf = (kind: string) => (name: string, value: TomlValue): string => {
+  const { env } = isTable(value) ? tableOf(value, `the ${kind} ${name}`, ['env']) : {}
+  return typeof env === 'string' && /^\w+$/.test(env) ? env : fail(`the ${kind} ${name} is not { env = "NAME" }. Its address holds a password, so keep it in a variable.`)
 }
 
 /** The name of the time zone that `value` is. */
@@ -99,7 +99,7 @@ function checkedOf(value: TomlValue | undefined, name: string, fits: (text: stri
 
 /** What the tables of a `server.toml` say, checked against its `spots`; throws with why on a key, a name or a value that doesn't fit. */
 export function configOf(toml: TomlTable, spots: Record<string, SpotFolder>): Config {
-  const { url, members, roles, settings, databases, timezone, log } = tableOf(toml, 'the file', ['url', 'members', 'roles', 'settings', 'databases', 'timezone', 'log'])
+  const { url, members, roles, settings, databases, files, timezone, log } = tableOf(toml, 'the file', ['url', 'members', 'roles', 'settings', 'databases', 'files', 'timezone', 'log'])
   const named = mapped(tableOf(members, '[members]'), memberOf)
   const given = tableOf(settings, '[settings]', Object.keys(spots))
   return {
@@ -107,7 +107,8 @@ export function configOf(toml: TomlTable, spots: Record<string, SpotFolder>): Co
     members: named,
     roles: mapped(tableOf(roles, '[roles]'), (name, role) => roleOf(name, role, named, spots)),
     settings: Object.fromEntries(Object.entries(spots).map(([id, names]) => [id, settingsOf(id, given[id], names)])),
-    databases: mapped(tableOf(databases, '[databases]'), databaseOf),
+    databases: mapped(tableOf(databases, '[databases]'), placeOf('database')),
+    ...(files === undefined ? {} : { files: mapped(tableOf(files, '[files]'), placeOf('bucket')) }),
     ...(timezone === undefined ? {} : { timezone: zoneOf(timezone) }),
     log: checkedOf(tableOf(log, '[log]', ['to']).to, 'to of [log]', Log.takes, 'stdout or an https address'),
   }

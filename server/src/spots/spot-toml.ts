@@ -48,10 +48,12 @@ export class SpotToml {
   readonly automatic: string[]
   /** The file of its program. */
   readonly main?: string
-  /** The spot that each binding names, or none for a binding that names none, less those of a database. */
+  /** The spot that each binding names, or none for a binding that names none, less those of a database or a bucket. */
   readonly bindings: Record<string, string | undefined>
   /** The database that each binding of one names. */
   readonly databases: Record<string, string>
+  /** The bucket that each binding of one names. */
+  readonly files: Record<string, string>
   /** What it and its actions ask to use, such as `network`. */
   readonly uses: string[]
 
@@ -72,9 +74,10 @@ export class SpotToml {
     this.schedule = Array.isArray(schedule) ? schedule.map(String) : schedule === undefined ? [] : [String(schedule)]
     this.automatic = [...(this.schedule.length ? [SCHEDULE] : []), ...(webhook === true ? [WEBHOOK] : [])]
     this.main = textOf(main)
-    const bound = Object.entries(table(bindings)).map(([name, value]) => ({ name, spot: textOf(table(value).spot), database: textOf(table(value).database) }))
-    this.bindings = Object.fromEntries(bound.filter(({ spot, database }) => spot !== undefined || database === undefined).map(({ name, spot }) => [name, spot]))
+    const bound = Object.entries(table(bindings)).map(([name, value]) => ({ name, spot: textOf(table(value).spot), database: textOf(table(value).database), files: textOf(table(value).files) }))
+    this.bindings = Object.fromEntries(bound.filter(({ spot, database, files }) => spot !== undefined || (database === undefined && files === undefined)).map(({ name, spot }) => [name, spot]))
     this.databases = Object.fromEntries(bound.flatMap(({ name, database }) => (database === undefined ? [] : [[name, database]])))
+    this.files = Object.fromEntries(bound.flatMap(({ name, files }) => (files === undefined ? [] : [[name, files]])))
     this.uses = [this.tables, ...Object.values(table(actions)).map(table)].flatMap(({ uses }) => (Array.isArray(uses) ? uses.map(String) : Object.keys(table(uses))))
   }
 

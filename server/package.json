@@ -103,7 +103,9 @@
     "demo": "node demo/serve.ts",
     "icons": "node scripts/lucide.ts",
     "lint": "biome lint",
+    "deps": "docker compose up --detach --wait",
     "test": "npm run page && vitest run",
+    "test:deps": "npm run deps && npm run page && node --env-file=test/deps.env node_modules/vitest/vitest.mjs run",
     "browser": "npm run page && vitest run --config vitest.browser.config.ts",
     "verify": "npm run typecheck && npm run lint && npm test && npm run build"
   },

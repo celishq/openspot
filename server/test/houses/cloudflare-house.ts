@@ -13,13 +13,15 @@ export class CloudflareHouse implements House {
   readonly refunds: { body: string; key: string | null }[] = []
   isStripeDown = false
   private readonly folder: string
+  private readonly env: Record<string, string>
   private readonly temp = mkdtempSync(join(tmpdir(), 'openspot-house-'))
   private readonly data = join(this.temp, 'data')
   private runtime?: Miniflare
   private count = 0
 
-  constructor(folder: string, _: Record<string, string> = {}) {
+  constructor(folder: string, env: Record<string, string> = {}) {
     this.folder = folder
+    this.env = env
   }
 
   /** Starts the server, or starts it again, with `toml` over its `server.toml`, on `port` when one is given. A cron trigger wakes it, as after a deploy. */
@@ -38,11 +40,12 @@ export class CloudflareHouse implements House {
       compatibilityDate: '2026-06-01',
       host: 'localhost',
       port,
-      bindings: { STRIPE_KEY: 'key', LOG_TO: 'stdout', SERVER_URL: `http://localhost:${port || 8792}` },
+      bindings: { ...this.env, STRIPE_KEY: 'key', LOG_TO: 'stdout', SERVER_URL: `http://localhost:${port || 8792}` },
       durableObjects: { ACCOUNTS: { className: 'KnownAccount', useSQLite: true }, JOB_RECORDS: { className: 'JobRecords', useSQLite: true }, RUNS: { className: 'AutomaticRuns', useSQLite: true } },
       workflows: { JOBS: { name: 'jobs', className: 'Job' } },
       ratelimits: { LIMIT: { namespace_id: '1', simple: { limit: 5, period: 60 } } },
-      outboundService: async (asked: { url: string; headers: Headers; text: () => Promise<string> }) => {
+      outboundService: async (asked: { method: string; url: string; headers: Headers; text: () => Promise<string> }) => {
+        if (new URL(asked.url).hostname === '127.0.0.1') return this.local({ method: asked.method, url: asked.url, headers: asked.headers, text: () => asked.text() })
         if (!asked.url.endsWith('/refunds')) return Response.json({ amount: 8000 })
         this.refunds.push({ body: await asked.text(), key: asked.headers.get('idempotency-key') })
         return this.isStripeDown ? new Response('', { status: 503 }) : Response.json({ status: 'succeeded' })
@@ -50,6 +53,13 @@ export class CloudflareHouse implements House {
     } as never), resourcePersistencePath: this.data })
     await this.runtime.ready
     await (await this.runtime.getWorker()).scheduled({ cron: '*/5 * * * *' })
+  }
+
+  /** What another program on this computer answers. */
+  private async local({ method, url, headers, text }: { method: string; url: string; headers: Headers; text: () => Promise<string> }): Promise<Response> {
+    const sent = Object.fromEntries([...headers].filter(([name]) => ['content-type', 'x-amz-copy-source'].includes(name)))
+    const answer = await fetch(url, { method, headers: sent, ...(['GET', 'HEAD'].includes(method) ? {} : { body: await text() }) })
+    return new Response(answer.status === 204 || method === 'HEAD' ? null : await answer.arrayBuffer(), { status: answer.status, headers: Object.fromEntries(answer.headers) })
   }
 
   async call(path: string, given?: Parameters<House['call']>[1]): ReturnType<House['call']> {

@@ -16,6 +16,7 @@ export default defineConfig({
       { test: { name: 'automatic', include: ['test/automatic/{schedule,webhook,run-sheets}.test.ts'], testTimeout: 30_000, hookTimeout: 30_000 } },
       { test: { name: 'jobs', include: ['test/jobs/*.test.ts'], testTimeout: 30_000, hookTimeout: 30_000 } },
       { test: { name: 'self-hosted', include: ['test/self-hosted/*.test.ts'], testTimeout: 30_000, hookTimeout: 30_000 } },
+      { test: { name: 'files', include: ['test/files/*.test.ts'], testTimeout: 30_000, hookTimeout: 30_000 } },
       workers('objects', './test/objects', OBJECTS),
       workers('channels', './test/channels', ['test/channels/*.test.ts']),
     ],

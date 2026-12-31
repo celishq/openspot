@@ -1,0 +1,17 @@
+# What the tests of the server ask beside itself: a Postgres, and a storage that speaks S3. Start it with npm run deps.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: secret
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: pg_isready -U postgres
+      interval: 2s
+      retries: 30
+  storage:
+    image: rustfs/rustfs:1.1.0
+    environment:
+      RUSTFS_ACCESS_KEY: openspot
+      RUSTFS_SECRET_KEY: open/spot+secret
+    ports: ["127.0.0.1:9000:9000"]

@@ -4,3 +4,4 @@ src/page/assets.ts
 .wrangler/
 *.tgz
 .temp/
+.env
