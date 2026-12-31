@@ -17,6 +17,9 @@ close = false
 inputs.amount = "number"
 inputs.reason = "text"
 
+[actions.approve]
+title = "Approve a refund"
+
 [actions.refund-last]
 title = "Refund Last Order…"
 icon = "arrow.uturn.backward"

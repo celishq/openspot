@@ -1,5 +1,10 @@
-[roles.anyone]
+[roles.support]
+members = ["sam"]
 can = ["accounts", "marketing", "orders", "stripe"]
+
+[roles.lead]
+members = ["lee"]
+can = ["accounts", "marketing", "orders", "orders.approve", "stripe"]
 
 [entities.customer]
 title = "Customers"
