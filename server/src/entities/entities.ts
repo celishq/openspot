@@ -215,10 +215,10 @@ export class Entities {
   }
 
   /** The section of one part, whose rows hide the buttons `others` of the other parts; none for a spot that knows nothing. */
-  private section({ offer: { spot }, blocks, error }: Part, head: Block | undefined, others: string[]): Block[] {
+  private section({ offer: { spot, action }, blocks, error }: Part, head: Block | undefined, others: string[]): Block[] {
     const box = `part-${spot.id}`
-    const title = (head && value(head, 'title')) ?? spot.facts.title
-    const said = (words: string, detail?: string, loading?: string) => [block('box', box, { parent: 'parts', title }), block('item', `${box}-said`, { parent: box, title: words, detail, loading, selectable: 'false' })]
+    const title = (head && value(head, 'title')) ?? action.title ?? spot.facts.title
+    const said = (words: string, detail?: string, loading?: string) => [block('box', box, { parent: 'parts', title, loading }), block('item', `${box}-said`, { parent: box, title: words, detail, loading, selectable: 'false' })]
     if (error !== undefined) return said(`${spot.facts.title} didn’t answer`, error)
     if (!blocks) return said('Loading…', undefined, 'true')
     const items = blocks.filter((each) => word(each) === 'item')

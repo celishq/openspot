@@ -8,7 +8,7 @@ These keys work in the browser. The Mac app doesn't know them yet, and shows the
 
 ## Select rows
 
-`select: "many"` on a list puts a circle before each row, and Return selects the row. `⇧↓` selects more, `⌘A` selects all, and Esc clears.
+`select: "many"` on a list puts a circle before each row, and Return selects the row. `⇧↓` selects more, `⌘A` selects all, and Esc clears. A right click on a row outside the selection acts on that row alone.
 
 ```js norun
 { box: "adsets", role: "list", select: "many", fixed: "action", "column.name": "Name", "column.cpm": "CPM", "column.action": "Action" }

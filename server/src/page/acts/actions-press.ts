@@ -1,4 +1,4 @@
-import type { Point } from './menu.ts'
+import type { Point } from './menu-place.ts'
 
 /** How long a finger rests on a part before its actions show, in milliseconds, and how far it may move meanwhile, in points. */
 const REST = 450

@@ -6,10 +6,13 @@ import type { Handlers, Served } from '../../src/spots/spot.ts'
 import { SpotToml } from '../../src/spots/spot-toml.ts'
 import { rested } from './rested.ts'
 import { Site } from './site.ts'
+import { seen, watch } from './watched.ts'
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const TOMLS = {
   accounts: 'title = "Accounts"\n[actions.account]\ntakes = ["customer"]\noffers = ["facts"]\ninputs.customer = "text"\n',
-  orders: 'title = "Orders"\n[actions.mine]\ntakes = ["customer"]\noffers = ["facts"]\ninputs.customer = "text"\n[actions.refund]\nclose = false\ninputs.amount = "number"\n',
+  orders: 'title = "Orders"\n[on]\n"openspot.sheet.text" = true\n"openspot.sheet.more" = true\n[actions.mine]\ntitle = "Bought"\ntakes = ["customer"]\noffers = ["facts"]\ninputs.customer = "text"\n[actions.refund]\nclose = false\ninputs.amount = "number"\n',
 }
 
 describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page of an entity in %s', (_, engine) => {
@@ -25,10 +28,10 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
       account: () => [{ frame: '', name: 'Alice' }, { item: 'since', title: 'Since May' }],
     },
     orders: {
-      show: () => [{ frame: '' }, { item: '1', title: 'Lamp', 'entity.customer': 'alice@example.com' }],
+      show: (input) => input['openspot.route'] ? [{ frame: '' }, { item: 'd', title: 'Detail of the lamp', selectable: 'false' }] : [{ frame: '' }, { item: '1', title: 'Lamp', 'entity.customer': 'alice@example.com' }],
       mine: async () => {
         await new Promise<void>((resolve) => { answer = resolve })
-        return [{ item: '1', title: refunds.length ? 'Lamp, refunded' : 'Lamp' }, { button: 'refund', title: 'Refund…', scope: 'item' }]
+        return [{ frame: '', title: 'Purchases' }, { item: '1', action: 'route push lamp', title: refunds.length ? 'Lamp, refunded' : 'Lamp' }, { button: 'refund', title: 'Refund…', scope: 'item' }]
       },
       refund: ({ amount, 'openspot.item': item }) => (amount === undefined ? [{ form: 'refund', title: 'Refund' }, { field: 'amount', title: 'Amount', type: 'number' }, { button: 'refund', title: 'Pay Back' }] : void refunds.push([item, amount])),
     },
@@ -68,6 +71,24 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
     await page.getByRole('button', { name: 'Pay Back' }).click()
     await expect.poll(async () => { answer(); return page.getByText('Lamp, refunded').isVisible() }).toBe(true)
     expect(refunds).toEqual([['1', 5]])
+  })
+
+  it('keeps every word of its page as it comes back from a sheet, with no word of loading', async () => {
+    await page.goto(`${site.origin}/#/customer`)
+    await page.getByText('Alice').click()
+    await page.getByText('Bought').waitFor()
+    await expect.poll(async () => { answer(); return page.getByText('Lamp').isVisible() }).toBe(true)
+    await page.getByText('Lamp').click()
+    await page.getByText('Detail of the lamp').waitFor()
+    await rested(page)
+    await page.keyboard.press('Escape')
+    await page.getByText('Since May').waitFor()
+    await rested(page)
+    await watch(page, '.w-sheet .w-body')
+    await pause(700)
+    answer()
+    await pause(300)
+    expect(await seen(page)).toEqual(['AccountsSince MayPurchasesLamp'])
   })
 
   it('opens from a row of another spot, and Escape goes back to it', async () => {

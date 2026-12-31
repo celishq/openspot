@@ -1,5 +1,5 @@
 import type { Answer } from '../../frame/answer.ts'
-import { type Block, id, labelOf, value, values } from '../../frame/blocks.ts'
+import { type Block, id, labelOf, value, values, word } from '../../frame/blocks.ts'
 import { commandOf } from '../../frame/command.ts'
 import { Frame } from '../../frame/frame.ts'
 import { filesTaken } from '../../frame/html/file-field.ts'
@@ -14,6 +14,7 @@ import { roomFor, tableWidth } from '../sizes.ts'
 import type { State } from '../view.ts'
 import { AddedFiles } from './added-files.ts'
 import type { Fields } from './fields.ts'
+import type { Hints } from './hints.ts'
 import type { KeptSheets } from './kept-sheets.ts'
 import type { OpenState } from './opened.ts'
 import { aboutOf, filled, inputsOf, menuOf, type Press } from './press.ts'
@@ -80,7 +81,16 @@ export class OpenSpot {
 
   get state(): OpenState {
     const { id, title, icon, sheets: { flow, searches, findsRows } } = this
-    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches, findsRows, table: flow.shown?.table(tableWidth(innerWidth), roomFor(innerWidth)), selected: this.frame.selects ? flow.shown?.selection.ids : undefined }
+    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches, findsRows, table: flow.shown?.table(tableWidth(innerWidth), roomFor(innerWidth)), selected: this.selected, hints: this.hints }
+  }
+
+  private get hints(): Hints | undefined {
+    const { frame, sheets: { flow, toml } } = this
+    if (!flow.shown?.frame || frame.isForm) return undefined
+    const row = frame.tree.rows.find(({ block }) => word(block) === 'item' && value(block, 'selectable') !== 'false')?.block
+    const command = row && commandOf(values(row, 'action')[0] ?? id(row))
+    const opens = command?.does === 'push' ? 'Open' : command?.does === 'run' ? toml?.actions[command.action]?.title : undefined
+    return { opens, acts: (row !== undefined && this.menu(row).length > 0) || this.menu().length > 0, selected: frame.selects ? flow.shown.selection.size : undefined }
   }
 
   /** Whether the shown sheet came out of another. */
@@ -92,9 +102,14 @@ export class OpenSpot {
     return this.sheets.frame
   }
 
-  /** The menu of `item`, or of the rows selected in its place, or of the spot, with a line for each column that its list can be sorted by. */
-  menu(item?: Block): MenuLine[] {
-    const selection = this.sheets.flow.shown?.selection
+  /** The ids of the selected rows, where they can be. */
+  get selected(): ReadonlySet<string> | undefined {
+    return this.frame.selects ? this.sheets.flow.shown?.selection.ids : undefined
+  }
+
+  /** The menu of `item`, or unless it's asked for alone of the rows selected in its place, or of the spot, with a line for each column that its list can be sorted by. */
+  menu(item?: Block, isAlone = false): MenuLine[] {
+    const selection = isAlone ? undefined : this.sheets.flow.shown?.selection
     const rows = item && selection?.size ? selection.blocks : item ? [item] : []
     const about = item && selection?.size ? selection.inputs : undefined
     const lines = menuOf(this.frame, this.sheets.toml, (press) => void this.press({ ...press, about }), { rows, isRoot: !this.sheets.flow.shown?.route })

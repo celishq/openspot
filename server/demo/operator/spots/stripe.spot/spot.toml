@@ -4,6 +4,7 @@ icon = "creditcard"
 detail = "Subscriptions"
 
 [actions.subscriptions]
+title = "Subscriptions"
 takes = ["customer"]
 offers = ["facts"]
 inputs.customer = { type = "text", required = true }

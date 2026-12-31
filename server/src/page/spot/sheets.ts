@@ -21,6 +21,9 @@ const SOON = 150
 /** How long a person stops typing before the spot is asked, in milliseconds. */
 const TYPING = 150
 
+/** How long the next rows take before the list says that they are coming, in milliseconds. */
+const SLOW = 300
+
 const EMPTY = new Frame('')
 
 /** Why a spot had nothing to show. */
@@ -210,9 +213,12 @@ export class Sheets {
     if (!sheet?.list || !this.hasMore) return
     const { list } = sheet
     const draw = () => sheet === this.flow.shown && this.page.motion.cut(() => this.page.draw())
-    const coming = list.next(this.next(sheet))
-    draw()
-    const next = await coming
+    const slow = setTimeout(() => {
+      list.isSlow = true
+      draw()
+    }, SLOW)
+    const next = await list.next(this.next(sheet))
+    clearTimeout(slow)
     if (sheet.list !== list) return
     sheet.list = next
     draw()

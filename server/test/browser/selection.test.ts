@@ -140,6 +140,67 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
     expect(row?.width).toBe(titles?.width)
   })
 
+  it('covers the rows with its titles as they scroll under them', async () => {
+    await page.setViewportSize({ width: 900, height: 400 })
+    await page.goto(`${site.origin}/#/ads`)
+    await page.locator('.w-row').first().waitFor()
+    await rested(page)
+    const bare = await page.evaluate(`(() => {
+      const body = document.querySelector('.w-body'), titles = document.querySelector('.w-titles'), bad = []
+      for (let top = 0; top < 90; top += 7) {
+        body.scrollTop = top
+        const { x, y, width, height } = titles.getBoundingClientRect(), { left } = body.getBoundingClientRect()
+        for (const at of [left + 20, left + 60]) for (let down = 6; down < height; down += 6) if (!titles.contains(document.elementFromPoint(at, y + down))) bad.push([top, at, down])
+      }
+      return bad
+    })()`)
+    expect(bare).toEqual([])
+  })
+
+  it('says its keys below the sheet, and how many rows are selected', async () => {
+    await open()
+    const hint = page.locator('.w-hints')
+    expect(await hint.innerText()).toMatch(/Select more/)
+    const [sheet, line] = await Promise.all([page.locator('.w-sheet').boundingBox(), hint.boundingBox()])
+    expect(line?.y).toBeGreaterThanOrEqual((sheet?.y ?? 0) + (sheet?.height ?? 0))
+    expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual(700)
+    await page.keyboard.press('Enter')
+    await hint.getByText('1 selected').waitFor()
+    await hint.getByText('Actions').click()
+    await ask().waitFor()
+  })
+
+  it('opens its menu under the row, marks that row, and moves its ring with the pointer', async () => {
+    await open()
+    const row = page.locator('.w-row').first()
+    await row.click({ button: 'right', position: { x: 200, y: 20 } })
+    await ask().waitFor()
+    const [of, menu] = await Promise.all([row.boundingBox(), page.locator('.w-menu').evaluate((each) => { const { offsetLeft, offsetTop } = each as unknown as { offsetLeft: number; offsetTop: number }; return { x: offsetLeft, y: offsetTop } })])
+    expect(Math.round(menu.y - (of?.y ?? 0) - (of?.height ?? 0))).toBe(8)
+    expect(Math.round(menu.x - (of?.x ?? 0))).toBe(200)
+    expect(await page.locator('.w-marked').count()).toBe(1)
+    await page.getByRole('menuitem', { name: 'Stop' }).hover()
+    expect(await page.locator('.w-at').innerText()).toMatch(/^Stop/)
+    await page.keyboard.press('Enter')
+    await expect.poll(() => ran).toEqual([['stop', '0']])
+  })
+
+  it('acts on the row alone that a right click finds outside the selection, and on the selection from inside it', async () => {
+    await open()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Shift+ArrowDown')
+    await page.locator('.w-row').nth(2).click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Stop' }).click()
+    await expect.poll(() => ran).toEqual([['stop', '2']])
+    await page.keyboard.press('Control+a')
+    await page.keyboard.press('Escape')
+    await page.locator('.w-row').nth(0).click()
+    await page.locator('.w-row').nth(1).click()
+    await page.locator('.w-row').nth(1).click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Stop' }).click()
+    await expect.poll(() => ran.at(-1)).toEqual(['stop', ['0', '1']])
+  })
+
   it('takes one of several choices where a field needs any', async () => {
     await open()
     await page.locator('.w-row').first().click({ button: 'right' })

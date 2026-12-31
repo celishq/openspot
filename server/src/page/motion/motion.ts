@@ -10,7 +10,7 @@ const SHAKE = 250
 const TURNS = [0, 6, -4.8, 3, -1.5, 0]
 
 const SHEET = '.w-sheet'
-const PARTS = `${SHEET}, ${SHEET} [data-key]:not(.w-busy), .w-card, .w-landing, .w-result`
+const PARTS = `${SHEET}, ${SHEET} [data-key]:not(.w-busy), .w-hints, .w-card, .w-landing, .w-result`
 
 /** Where `part` is seen: a sheet as far as its glass goes. */
 const seen = (part: Element) => (part.matches(SHEET) ? new Glass(part as HTMLElement).box : boxOf(part))

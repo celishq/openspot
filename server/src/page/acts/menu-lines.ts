@@ -18,8 +18,8 @@ export interface MenuLine {
   run: () => void
 }
 
-/** A menu longer than this is searched, even when no line needs it. */
-const LONG = 8
+/** A menu of as many lines is searched, as in the app, even when no line needs it. */
+const LONG = 3
 
 const wordsOf = (text: string) => text.toLowerCase().split(/[\s…]+/).filter(Boolean)
 
@@ -44,7 +44,7 @@ function given(line: MenuLine, query: string): MenuLine | undefined {
 }
 
 /** Whether a menu of `lines` has a search, so a person can type a number or a line that doesn't show. */
-export const isSearched = (lines: MenuLine[]) => lines.length > LONG || lines.some(({ asks, isRare }) => asks || isRare)
+export const isSearched = (lines: MenuLine[]) => lines.length >= LONG || lines.some(({ asks, isRare }) => asks || isRare)
 
 /** What a menu of `lines` shows for `query`: without one, all but the rare; else those that take its number, then those that it names, the one of that code first. */
 export function linesFor(lines: MenuLine[], query: string): MenuLine[] {

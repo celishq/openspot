@@ -79,6 +79,10 @@ export class Acts implements Keys {
     new Keyboard(modifier, this).listen()
     root.addEventListener('scroll', () => this.page.reach(), { capture: true, passive: true })
     root.addEventListener('click', ({ target }) => target instanceof Element && this.pressed(target))
+    root.addEventListener('pointermove', ({ target, pointerType }) => {
+      const line = pointerType === 'mouse' && (target as Element).closest<HTMLElement>('[data-entry]')
+      if (line) this.menu.point(Number(line.dataset.entry))
+    })
     root.addEventListener('focusin', ({ target }) => (target as HTMLElement).closest('.w-sheet') && this.page.spot?.chose(nameOf(target as HTMLElement)))
     root.addEventListener('submit', (event) => {
       event.preventDefault()
