@@ -16,7 +16,7 @@ const SETTLES = 2000
 
 /** The record of every job of the server that has `env`. */
 export function jobRecordsOf({ JOB_RECORDS }: Env): DurableObjectStub<JobRecords> {
-  if (!JOB_RECORDS) throw new Error('This server has no JOB_RECORDS. Add the Durable Object to its wrangler.toml.')
+  if (!JOB_RECORDS) throw new Error('This server has no JOB_RECORDS. Run npx openspot-server wrangler, then deploy it again.')
   return JOB_RECORDS.get(JOB_RECORDS.idFromName('jobs'))
 }
 
@@ -39,7 +39,7 @@ export class SpotJobs {
   async start(name: string, input: Record<string, unknown>, { call, action, through }: Reach, { title = titleOf(name), once, run }: { title?: string; once?: string; run?: string } = {}): Promise<Block[]> {
     const { JOBS } = this.server.env
     if (!this.spot.jobs.includes(name)) throw new Error(`${this.spot.id} has no job ${name}.`)
-    if (!JOBS) throw new Error('This server has no JOBS. Add the workflow to its wrangler.toml.')
+    if (!JOBS) throw new Error('This server has no JOBS. Run npx openspot-server wrangler, then deploy it again.')
     if (this.caller.name === undefined) throw new Refusal('Only a member can start this.', 403)
     if (once !== undefined && (typeof once !== 'string' || !once)) throw new Error('once takes a text, such as the id of an event.')
     const id = once === undefined ? call.replace(/[^\w-]/g, '-') : `once-${bytesToHex(sha256(utf8ToBytes(JSON.stringify([this.spot.id, name, once]))))}`

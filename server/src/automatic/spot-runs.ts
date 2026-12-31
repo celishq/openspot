@@ -18,7 +18,7 @@ const SHOWN = 20
 
 /** The automatic runs of `spot` on the server that has `env`. */
 export function runsOf({ RUNS }: Env, spot: string): DurableObjectStub<AutomaticRuns> {
-  if (!RUNS) throw new Error('This server has no RUNS. Add the Durable Object to its wrangler.toml.')
+  if (!RUNS) throw new Error('This server has no RUNS. Run npx openspot-server wrangler, then deploy it again.')
   return RUNS.get(RUNS.idFromName(spot))
 }
 

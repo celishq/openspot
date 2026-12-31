@@ -5,6 +5,7 @@ import { Access } from '../access/access.ts'
 import type { Config } from '../config.ts'
 import { configOf, tomlOf } from './server-toml.ts'
 import { SpotFolder } from './spot-folder.ts'
+import { SCHEDULE } from '../automatic/words.ts'
 
 /** The path of a module of this package, as its source or as its build, whichever runs. */
 const moduleOf = (name: string) => fileURLToPath(new URL(`../${name}${extname(import.meta.url)}`, import.meta.url))
@@ -20,6 +21,21 @@ export class ServerFolder {
     const names = readdirSync(join(path, 'spots')).filter((name) => name.endsWith('.spot')).sort()
     this.spots = Object.fromEntries(names.map((name) => new SpotFolder(join(path, 'spots', name))).map((spot) => [spot.id, spot]))
     this.config = configOf(tomlOf([join(path, 'server.toml'), ...more]), this.spots)
+  }
+
+  /** Whether a spot of it has jobs. */
+  get hasJobs(): boolean {
+    return Object.values(this.spots).some((spot) => spot.hasJobs)
+  }
+
+  /** Whether a spot of it runs by itself. */
+  get hasRuns(): boolean {
+    return Object.values(this.spots).some(({ automatic }) => automatic.length > 0)
+  }
+
+  /** Whether a spot of it runs at set times. */
+  get hasSchedule(): boolean {
+    return Object.values(this.spots).some(({ automatic }) => automatic.includes(SCHEDULE))
   }
 
   /**

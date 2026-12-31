@@ -13,7 +13,7 @@ This folder is an npm package with its own checks and its own version. It takes 
 
 | In `src/` | Is |
 |---|---|
-| `command.ts` | the `openspot-server` command, which builds a server's folder or starts it on this machine |
+| `command.ts` | the `openspot-server` command, which builds a server's folder, writes its `wrangler.toml`, or starts it on this machine |
 | `server.ts` | the routes, over one `SpotServer`: its spots, who may run them and its log |
 | `access/` | who signed a call, their roles, and what those let them run |
 | `spots/` | a spot, and each call of it with its inputs and settings |

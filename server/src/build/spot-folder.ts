@@ -40,6 +40,11 @@ export class SpotFolder {
     return this.toml.automatic
   }
 
+  /** Whether its program names `jobs`, by what its file says. */
+  get hasJobs(): boolean {
+    return /(^|[\s{,])jobs\s*[:,}(]/m.test(readFileSync(this.main, 'utf8'))
+  }
+
   /** Whether it has a binding to `spot`. */
   binds(spot: string): boolean {
     return Object.values(this.toml.bindings).includes(spot)

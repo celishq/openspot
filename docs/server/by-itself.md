@@ -105,23 +105,14 @@ export default {
 
 ## Turn it on
 
-Add this to `wrangler.toml` once, for all your spots, beside [what jobs need](approvals.md#turn-jobs-on). A server on your own machine needs none of
-it.
+Run this once, before you deploy your first spot that runs by itself. A server on your own machine doesn't need it.
 
-```toml
-[triggers]
-crons = ["*/5 * * * *"]
-
-[[durable_objects.bindings]]
-name = "RUNS"
-class_name = "AutomaticRuns"
-
-[[migrations]]
-tag = "v3"
-new_sqlite_classes = ["AutomaticRuns"]
+```sh norun
+npx openspot-server wrangler
 ```
 
-The line in `crons` stays as it is, whatever your spots do. It only makes sure that the server knows your new times within five minutes of a deploy.
+It adds to `wrangler.toml` the storage that holds each spot's next time and last runs. For set times it also adds a line in `crons`, which
+stays as it is, whatever your spots do. It only makes sure that the server knows your new times within five minutes of a deploy.
 
 ## Say when
 

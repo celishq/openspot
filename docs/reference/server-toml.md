@@ -63,7 +63,11 @@ A job takes its inputs and a `job`:
 
 ## wrangler.toml
 
-`main` is `.temp/index.ts`, and `[build]` runs `npx openspot-server build`, which writes it. The server uses these bindings:
+`npx openspot-server wrangler` writes this file, or adds what your spots need and it lacks: the first four bindings below with their migrations, a cron
+trigger for schedules, and the flag for a database. It changes no other line. Commit the file, since its migrations tell Cloudflare what your live server
+holds. `main` is `.temp/index.ts`, and `[build]` runs `npx openspot-server build`, which writes it, and fails when something is missing.
+
+The server uses these bindings:
 
 | Binding       | Kind                          | Needed for                                                     |
 | ------------- | ----------------------------- | -------------------------------------------------------------- |

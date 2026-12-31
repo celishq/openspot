@@ -40,25 +40,6 @@ npm install openspot-server wrangler
 can = ["hello"]
 ```
 
-`wrangler.toml` tells Cloudflare how to build and run the server. Change only its `name`:
-
-```toml
-name = "team-spots"
-main = ".temp/index.ts"
-compatibility_date = "2026-06-01"
-
-[build]
-command = "npx openspot-server build"
-
-[[durable_objects.bindings]]
-name = "ACCOUNTS"
-class_name = "KnownAccount"
-
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["KnownAccount"]
-```
-
 ## Write the spot
 
 A spot on a server is a spot [in JavaScript](../further/javascript.md), with a `spot.toml` like any other.
@@ -83,7 +64,16 @@ export default {
 
 ## Try it
 
-Start the server on your Mac:
+`wrangler.toml` tells Cloudflare how to build and run the server. Write it with this command:
+
+```sh norun
+npx openspot-server wrangler
+```
+
+It names the server after your folder, and you can change the `name`. When a new spot needs more from Cloudflare, such as a clock,
+`wrangler dev` and `wrangler deploy` stop and ask you to run the command again. It only adds lines, and never changes yours.
+
+Then start the server on your Mac:
 
 ```sh norun
 npx wrangler dev
