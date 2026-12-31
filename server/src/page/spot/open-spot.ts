@@ -16,7 +16,7 @@ import { AddedFiles } from './added-files.ts'
 import type { Fields } from './fields.ts'
 import type { KeptSheets } from './kept-sheets.ts'
 import type { OpenState } from './opened.ts'
-import { aboutOf, inputsOf, menuOf, type Press } from './press.ts'
+import { aboutOf, filled, inputsOf, menuOf, type Press } from './press.ts'
 import { send } from './send-file.ts'
 import { Sheet } from './sheet.ts'
 import { Sheets } from './sheets.ts'
@@ -114,7 +114,7 @@ export class OpenSpot {
       if (command.does === 'nothing') return this.page.toasts.show({ words: `${labelOf(block)} works only in the Mac app.`, isBad: true })
       if (command.does === 'back') this.sheets.pop(command.toRoot)
       else if (command.does === 'push') {
-        await this.sheets.enter(new Sheet({ route: command.route, title: command.title ?? labelOf(block), query: command.query ?? '' }), command.replaces)
+        await this.sheets.enter(new Sheet({ route: filled(command.route, press.item), title: command.title ?? labelOf(block), query: command.query ?? '' }), command.replaces)
       } else if (!(await this.act(command.action, given, block, aboutOf(press)))) return
     }
   }

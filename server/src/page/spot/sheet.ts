@@ -19,6 +19,8 @@ export class Sheet {
   readonly title?: string
   /** The inputs that say what the press that asked for its form acts on. */
   readonly about?: Inputs
+  /** Whether it waits for every part of a page that several spots make, since the slow ones are all that lack. */
+  isWhole = false
   /** The rows that the person selected in its list. */
   readonly selection = new Selection()
   /** What it shows, once that came. */

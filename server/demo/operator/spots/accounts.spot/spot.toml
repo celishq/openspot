@@ -1,0 +1,24 @@
+main = "accounts.js"
+title = "Account"
+icon = "person"
+detail = "Who has an account"
+
+[on]
+"openspot.sheet.text" = true
+"openspot.sheet.more" = true
+search = true
+
+[actions.account]
+takes = ["customer"]
+offers = ["facts"]
+inputs.customer = { type = "text", required = true }
+
+[actions.delete]
+title = "Delete Account…"
+icon = "trash"
+takes = ["customer"]
+offers = ["actions"]
+close = false
+destructive = true
+inputs.customer = { type = "text", required = true }
+inputs.email = "text"

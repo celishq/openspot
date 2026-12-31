@@ -9,6 +9,7 @@ import { Call } from './spots/call.ts'
 import { errorOf, fieldsOf, frameOf } from './frame/lines.ts'
 import { Buckets } from './files/buckets.ts'
 import { uploadLink } from './files/upload-link.ts'
+import { Entities } from './entities/entities.ts'
 import type { Env } from './env.ts'
 import { ServerSheets } from './sheets/server-sheets.ts'
 import type { ServerBuild } from './server-build.ts'
@@ -66,9 +67,18 @@ export function server(build: ServerBuild) {
     const request = read ? new Request(sent.url, { method: sent.method, headers: sent.headers, body: read }) : sent
     const { access, spots } = at
     const { caller, signed, fault } = await signedCaller(request, at)
+    const call = new Call(at, caller, request.headers.get('cf-connecting-ip') ?? 'unknown')
+    const entities = new Entities(call, signed ?? crypto.randomUUID())
+    const entity = id === undefined ? undefined : entities.of(id)
+    if (entity) {
+      if (isRead) return text(entities.toml(entity) + (new Entities(new Call(at, access.caller()), '').of(entity.name) ? '' : authorizing(new URL(at.originOf(request)).host)))
+      if (file === '/files') return refusal(404, 'Send this file from the spot that takes it.')
+      return answered(() => request.text().then((body) => entities.answer(entity, fieldsOf(body))), text, fault)
+    }
     if (id === undefined) {
-      const listed = Object.values(spots).filter((spot) => access.sees(caller, spot.id))
-      return fault ? fault.answer() : text(frameOf([{ frame: '' }, ...listed.map(({ id: item, facts: { title, detail, icon, sizes, isSearched } }) => ({ item, title, detail, icon, 'data.sizes': sizes?.join(','), 'data.searched': (isSearched && access.allows(caller, item, { action: SEARCH })) || undefined }))]), caller.name === undefined ? {} : { [MEMBER]: encodeURIComponent(caller.name) })
+      const named = entities.seen.map(({ name: item, facts: { title, detail, icon } }) => ({ item, title, detail, icon, 'data.searched': true }))
+      const listed = Object.values(spots).filter((spot) => access.sees(caller, spot.id) && !entities.holds(spot))
+      return fault ? fault.answer() : text(frameOf([{ frame: '' }, ...named, ...listed.map(({ id: item, facts: { title, detail, icon, sizes, isSearched } }) => ({ item, title, detail, icon, 'data.sizes': sizes?.join(','), 'data.searched': (isSearched && access.allows(caller, item, { action: SEARCH })) || undefined }))]), caller.name === undefined ? {} : { [MEMBER]: encodeURIComponent(caller.name) })
     }
     if (!Object.hasOwn(spots, id) || !access.sees(caller, id)) return (fault ?? new Refusal(`This server has no spot ${id}.`, 404)).answer()
     const spot = spots[id]
@@ -77,10 +87,18 @@ export function server(build: ServerBuild) {
     const fields = fieldsOf(await request.text())
     const word = fields.find((field) => field.key === 'arg')?.value
     if (!word) return refusal(400, 'The body names no word. Start it with arg=, such as arg=show.')
-    const call = new Call(at, caller, request.headers.get('cf-connecting-ip') ?? 'unknown')
-    try {
+    return answered(async () => {
+      const guest = await entities.guests(fields)
+      if (guest !== undefined) return guest
       const input = spot.inputs(word, fields)
-      return text(frameOf((await new ServerSheets(at, caller, spot).answer(word, input)) ?? await call.run(spot, input, { call: signed ?? crypto.randomUUID(), action: word }, fields)))
+      return entities.joined(frameOf((await new ServerSheets(at, caller, spot).answer(word, input)) ?? await call.run(spot, input, { call: signed ?? crypto.randomUUID(), action: word }, fields)))
+    }, text, fault)
+  }
+
+  /** The frame that `run` gives as the answer of a call, or why it gave none: with the `fault` of the signature when the caller may not. */
+  async function answered(run: () => Promise<string>, text: (body: string) => Response, fault?: Refusal): Promise<Response> {
+    try {
+      return text(await run())
     } catch (error) {
       const why = refusalOf(error)
       return why ? ((why.status === 403 && fault) || why).answer() : text(errorOf(error))

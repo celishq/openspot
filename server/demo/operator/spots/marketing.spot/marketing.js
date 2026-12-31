@@ -92,7 +92,7 @@ function apply(input, code, isSure) {
   const { all, now, next, why, run } = change(code), some = all(chosen(input)), risk = why(some)
   if (!isSure && (some.length > 1 || risk)) return [
     { form: "apply", title: some.length === 1 ? some[0].name : `Change ${some.length} ad sets`, wait: "Changing" },
-    ...[risk, ...some.map((ad) => `${ad.name}: ${now(ad)} → ${next}`)].filter(Boolean).map((value, at) => ({ text: `line-${at}`, value })),
+    { field: "changes", title: risk ?? "What changes", variant: "multiline", readonly: true, value: some.map((ad) => `${ad.name}: ${now(ad)} → ${next}`).join("\n") },
     { field: "code", title: "Code", value: code, required: true },
     { button: "apply", title: some.length === 1 ? "Change" : `Change ${some.length}` },
   ]

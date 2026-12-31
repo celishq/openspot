@@ -1,6 +1,7 @@
 import type { Answer } from '../../frame/answer.ts'
+import { value } from '../../frame/blocks.ts'
 import { Frame } from '../../frame/frame.ts'
-import { MORE_EVENT, type SpotToml, TEXT_EVENT } from '../../spots/spot-toml.ts'
+import { MORE_EVENT, PARTS, type SpotToml, TEXT_EVENT } from '../../spots/spot-toml.ts'
 import type { SheetStep } from '../motion/sheet-step.ts'
 import { Latest } from '../latest.ts'
 import { messageOf } from '../message.ts'
@@ -127,10 +128,10 @@ export class Sheets {
   }
 
   /** What the spot answers for the rows that `sheet` starts with: what it finds for the text of its search, or what `show` prints. */
-  private async first({ query, inputs }: Sheet): Promise<Answer> {
+  private async first({ route, query, inputs, isWhole }: Sheet): Promise<Answer> {
     if (query && !this.toml) await this.reading.catch(() => undefined)
     if (query && this.findsRows) return this.page.remote.call(this.id, TEXT_EVENT, { ...inputs, 'openspot.value': query })
-    return this.page.remote.call(this.id, 'show', { ...inputs, 'openspot.event': 'openspot.sheet.open', ...(query ? { 'openspot.query': query } : {}) })
+    return this.page.remote.call(this.id, 'show', { ...inputs, 'openspot.event': 'openspot.sheet.open', ...(!isWhole && (route.startsWith('~') || this.toml?.hears.includes(PARTS)) ? { [PARTS]: 'true' } : {}), ...(query ? { 'openspot.query': query } : {}) })
   }
 
   /** What asks for the next rows of `sheet`, as it is searched and sorted now. */
@@ -165,6 +166,18 @@ export class Sheets {
       if (isNewest()) this.take(list, sheet)
     } else if (isNewest()) this.fail(sheet, read)
     if (isNewest() && sheet === this.flow.shown) this.page.draw()
+    if (isNewest() && this.isPartial(sheet)) void this.whole(sheet)
+  }
+
+  private isPartial({ frame }: Sheet): boolean {
+    return frame?.tree.root !== undefined && value(frame.tree.root, 'partial') === 'true'
+  }
+
+  /** Asks for `sheet` once more, and waits for the parts that were slow. */
+  private async whole(sheet: Sheet): Promise<void> {
+    sheet.isWhole = true
+    await this.show(sheet)
+    sheet.isWhole = false
   }
 
   private take(list: LongList, sheet: Sheet): void {

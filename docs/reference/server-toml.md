@@ -20,6 +20,7 @@ A mistake stops the build and names it, such as a key it doesn't know, a role th
 | `[settings.<spot>]` | The settings that the server gives a spot. Each `secret` setting of the spot must be here, from a variable. |
 | `[databases]`       | Each database by a name of your choice, such as `shop = { env = "SHOP" }`: the variable or the Hyperdrive that holds it. See [Use a database](../server/databases.md). |
 | `[files]`           | Each bucket of files by a name of your choice, such as `receipts = { env = "RECEIPTS" }`: the variable that holds its address. See [Keep files](../server/files.md). |
+| `[entities.<name>]` | [What several spots know about](../server/entities.md), such as a customer. |
 | `timezone`          | The time zone of [each schedule](../server/by-itself.md#say-when), and of the times on the sheets of jobs and automatic runs, such as `Europe/Berlin`. It's UTC without it. |
 | `[log]`             | `to` is where [the log](#the-log) goes: `stdout`, or an `https` address.                   |
 

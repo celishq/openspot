@@ -1,0 +1,28 @@
+main = "orders.js"
+title = "Orders"
+icon = "shippingbox"
+detail = "Every order, and its refund"
+
+[on]
+"openspot.sheet.text" = true
+"openspot.sheet.more" = true
+
+[actions.customer-orders]
+takes = ["customer"]
+offers = ["facts"]
+inputs.customer = { type = "text", required = true }
+
+[actions.refund]
+close = false
+inputs.amount = "number"
+inputs.reason = "text"
+
+[actions.refund-last]
+title = "Refund Last Order…"
+icon = "arrow.uturn.backward"
+takes = ["customer"]
+offers = ["actions"]
+close = false
+inputs.customer = { type = "text", required = true }
+inputs.amount = "number"
+inputs.reason = "text"

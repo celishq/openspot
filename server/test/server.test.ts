@@ -339,7 +339,7 @@ describe('the build', () => {
   it('refuses a server.toml with a key, a member or a grant that does not fit, and names it', () => {
     const id = 'a'.repeat(64)
     const faults: [string, string][] = [
-      ['[role.owner]\ncan = ["*"]\n', 'the file takes url, members, roles, settings, databases, files, timezone, log, and got role.'],
+      ['[role.owner]\ncan = ["*"]\n', 'the file takes url, members, roles, settings, databases, files, entities, timezone, log, and got role.'],
       ['[members]\nana = "ana"\n', 'the member ana is not an account id'],
       ['[roles.owner]\nmembers = ["ana"]\ncan = ["*"]\n', 'the role owner names ana'],
       ['[roles.owner]\nmembers = "ana"\n', 'members of owner is not a list of texts'],

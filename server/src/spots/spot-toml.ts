@@ -4,8 +4,8 @@ import { isTable, mapped, table } from '../toml.ts'
 import { type Size, SIZES } from '../frame/html/card.ts'
 import type { Declared, Types } from './values.ts'
 
-/** An action as a `spot.toml` declares it: its words, what a press of it says and waits for, and its inputs. */
-export type Action = { title?: string; detail?: string; icon?: string; confirm?: string; destructive: boolean; inputs: Types }
+/** An action as a `spot.toml` declares it: its words, what a press of it says and waits for, its inputs, the kinds of thing it takes, and where it shows for one. */
+export type Action = { title?: string; detail?: string; icon?: string; confirm?: string; destructive: boolean; inputs: Types; takes?: string[]; offers?: string[] }
 
 /** The word that asks a spot what it finds for a text. */
 export const SEARCH = 'search'
@@ -14,7 +14,13 @@ export const SEARCH = 'search'
 export const TEXT_EVENT = 'openspot.sheet.text'
 export const MORE_EVENT = 'openspot.sheet.more'
 
+/** What says that a sheet may come without its slow parts, of a spot that is put together from several. */
+export const PARTS = 'openspot.parts'
+
 const textOf = (value: TomlValue | undefined) => (typeof value === 'string' ? value : undefined)
+
+/** The texts of the list `value` under `key`, when it's one. */
+const listed = (key: string, value: TomlValue | undefined) => (Array.isArray(value) ? { [key]: value.map(String) } : {})
 
 const isSize = (value: TomlValue): value is Size => typeof value === 'string' && Object.hasOwn(SIZES, value)
 
@@ -66,7 +72,7 @@ export class SpotToml {
     this.sizes = sizesOf(size)
     this.actions = mapped(table(actions), (_, value) => {
       const action = table(value)
-      return { title: textOf(action.title), detail: textOf(action.detail), icon: textOf(action.icon), confirm: textOf(action.confirm), destructive: action.destructive === true, inputs: mapped(table(action.inputs), declaredOf) }
+      return { title: textOf(action.title), detail: textOf(action.detail), icon: textOf(action.icon), confirm: textOf(action.confirm), destructive: action.destructive === true, inputs: mapped(table(action.inputs), declaredOf), ...listed('takes', action.takes), ...listed('offers', action.offers) }
     })
     this.settings = mapped(table(settings), declaredOf)
     this.hears = Object.keys(table(on))

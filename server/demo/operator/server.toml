@@ -1,2 +1,9 @@
 [roles.anyone]
-can = ["customers", "marketing"]
+can = ["accounts", "marketing", "orders", "stripe"]
+
+[entities.customer]
+title = "Customers"
+detail = "Find a customer, and help them"
+icon = "person"
+key = "email"
+list = "accounts"

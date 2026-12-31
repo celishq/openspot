@@ -120,10 +120,15 @@ textarea.w-text { height: 120px; flex: 1 1 auto; padding: 11px var(--f-padding);
 /* A table wider than its sheet scrolls under its first column, and under the last where that is fixed. */
 .w-body:has(.w-scrolls) { overflow-x: auto; }
 .w-scrolls :is(.w-titles, .w-press) > .w-cell:first-of-type { position: sticky; z-index: 1; left: -4px; align-self: stretch; margin-left: calc(-1 * var(--f-padding)); padding-left: calc(var(--f-padding) + 4px); }
-.w-scrolls.w-fixed :is(.w-titles, .w-press) > .w-cell:last-of-type { position: sticky; z-index: 1; right: -4px; align-self: stretch; margin-right: calc(-1 * var(--f-padding)); margin-left: -8px; padding: 0 calc(var(--f-padding) + 4px) 0 8px; box-shadow: -1px 0 var(--w-line); }
+.w-scrolls.w-fixed :is(.w-titles, .w-press) > .w-cell:last-of-type { position: sticky; z-index: 1; right: -4px; align-self: stretch; margin-right: calc(-1 * var(--f-padding)); margin-left: -8px; padding-inline: 8px var(--f-padding); box-shadow: -1px 0 var(--w-line); }
 .w-scrolls .w-press > .w-cell:is(:first-of-type, :last-of-type) { background: linear-gradient(var(--w-on, var(--f-tile)), var(--w-on, var(--f-tile))), var(--w-raised); }
 .w-scrolls .w-press > .w-cell:is(:first-of-type, :last-of-type) { padding-top: 6px; margin-block: -6px; }
 .w-scrolls .w-titles > .w-cell { background: var(--w-raised); }
+@media (hover: hover) {
+  .w-scrolls .w-row:hover { --w-on: color-mix(in srgb, var(--f-ink) 5%, var(--f-tile)); background: var(--w-on); }
+  .w-scrolls .w-row.w-selected:hover { --w-on: color-mix(in srgb, var(--f-accent) 22%, var(--f-tile)); }
+  .w-scrolls .w-row > .w-press:hover { background: none; }
+}
 .w-scrolls { flex: none; }
 .w-scrolls .w-row > .w-press { position: relative; overflow: clip; }
 @media (hover: hover) { .w-body .w-scrolls .w-row > .w-press:focus { outline: none; } .w-scrolls .w-row > .w-press:focus::after { content: ''; position: absolute; z-index: 3; inset: 0; border: 2px solid var(--f-accent); border-radius: inherit; pointer-events: none; } }
