@@ -31,6 +31,12 @@ export function sheet({ laid: tree, columns }: Frame, { query = '', findsRows = 
   return `<div class="f-root w-plain">${tree.rows.length || !nodes.length ? rows(tree) : ''}${parts}</div>`
 }
 
+/** The buttons at the foot of `frame`, as a sheet shows them under what scrolls. */
+export function acts({ acts: buttons }: Frame): string {
+  const drawn = buttons.map((block) => `<button type="button" class="w-button${value(block, 'destructive') === 'true' ? ' w-bad' : ''}" data-press="${escaped(id(block))}"><span class="f-title">${escaped(labelOf(block))}</span></button>`)
+  return drawn.length ? `<footer class="w-acts">${drawn.join('')}</footer>` : ''
+}
+
 /** The form that `frame` is, each field with what `typed` holds of it or the files `added` to it, `error` under them when the last save was refused, and Save. */
 export function form({ tree: { root: head, nodes, children } }: Frame, typed: Record<string, string[]> = {}, error?: string, added: Record<string, AddedFile[]> = {}): string {
   if (!head) return ''

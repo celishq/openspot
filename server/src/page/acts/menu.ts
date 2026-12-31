@@ -97,11 +97,11 @@ export class Menu {
     return next !== undefined
   }
 
-  /** Shows the actions of what the arrows are on. */
+  /** Shows the actions of what the arrows are on, or were on before a press of the key hint took the focus. */
   show(): void {
     const { chosen, root } = this.page
     const active = document.activeElement
-    const row = active?.matches('.w-search') ? this.page.spot?.firstRow : undefined
+    const row = active?.matches('.w-search') ? this.page.spot?.firstRow : active?.closest('.w-sheet') ? undefined : this.page.spot?.chosenRow
     const part = chosen ?? row ?? (active?.closest('.w-sheet') ? active : root.querySelector('.w-sheet'))
     if (part) this.showOf(part)
   }

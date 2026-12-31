@@ -63,9 +63,14 @@ export class Frame {
     return this.selects ? this.tree.rows.map(({ block }) => block).filter((block) => word(block) === 'item' && value(block, 'selectable') !== 'false' && !value(block, 'pin')) : []
   }
 
-  /** The row or the part `name`, if it has one. */
+  /** The buttons of the spot that stand at the foot of a sheet, besides its menu. */
+  get acts(): Block[] {
+    return this.menu.ofSpot.filter((block) => value(block, 'pin') === 'bottom')
+  }
+
+  /** The row, the part or the button of the spot `name`, if it has one. */
   find(name: string): Block | undefined {
-    return this.tree.rows.find(({ block }) => id(block) === name)?.block ?? this.tree.nodes.get(name)?.block
+    return this.tree.rows.find(({ block }) => id(block) === name)?.block ?? this.tree.nodes.get(name)?.block ?? this.menu.ofSpot.find((block) => id(block) === name)
   }
 
   /** It with the rows of the frame `text` after its own, in its list. */

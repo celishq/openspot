@@ -13,6 +13,9 @@ import { block, Loan, NAMED, pushed, textOf } from './loan.ts'
 const SOON = 400
 const LONG = 10_000
 
+/** How many actions stand as buttons on a page; the rest are in its menu. */
+const BUTTONS = 3
+
 /** What stands between the parts of a route: the key of an entity, the spot whose sheet it opens, and the route there. */
 const PART = '~'
 
@@ -140,9 +143,9 @@ export class Entities {
     return this.lent(spot, key ?? '', action, this.loan(spot, key).returned(fields, action, route, key === undefined ? {} : { [entity.name]: key }))
   }
 
-  /** The buttons of what every spot does with `entity`, in the menu of a row or of a page. */
+  /** The buttons of what every spot does with `entity`, in the menu of a row or of a page, whose first ones also stand at its foot. */
   private acts(entity: Entity, scope: 'item' | 'spot'): Block[] {
-    return this.offers(entity, 'actions').map(({ spot, name, action: { title = name, icon, confirm, destructive } }) => block('button', this.loan(spot).named(name), { title, icon, confirm, scope, close: 'false', destructive: destructive ? 'true' : undefined }))
+    return this.offers(entity, 'actions').map(({ spot, name, action: { title = name, icon, confirm, destructive } }, at) => block('button', this.loan(spot).named(name), { title, icon, confirm, scope, pin: scope === 'spot' && at < BUTTONS ? 'bottom' : undefined, close: 'false', destructive: destructive ? 'true' : undefined }))
   }
 
   /** The rows `read` of a list or a search, each of which opens the page of the one that it's about. */

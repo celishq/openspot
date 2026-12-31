@@ -57,7 +57,7 @@ inputs.customer = { type = "text", required = true }
 ```
 
 - `facts` is a section of the page. The action prints items and their buttons. With no item, it has no section. The `title` of its `frame`, or else of the action, names the section, and its `name` names the customer.
-- `actions` is a row in the `⌘K` menu, on the page and on every row about a customer.
+- `actions` is a row in the `⌘K` menu, on the page and on every row about a customer. The first three also show as buttons at the foot of the page. Actions that are `destructive` come last, in red.
 
 In the browser, the page shows at once, and a slow spot adds its section later, so give its action a `title`: the section then has its name from the start. When a spot fails, its section says why, and the others stay.
 

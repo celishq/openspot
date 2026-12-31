@@ -22,6 +22,10 @@ describe('what a menu shows', () => {
     ['nothing', []],
   ])('for “%s”', (query, lines) => expect(shown(query)).toEqual(lines))
 
+  it('shows its rare lines when it has no other', () => {
+    expect(linesFor([{ ...line('Sort by Spend'), isRare: true }], '').map(({ label }) => label)).toEqual(['Sort by Spend'])
+  })
+
   it('runs a line with the number typed for it', () => {
     linesFor(LINES, 'BC=75')[0].run()
     expect(ran).toEqual(['Bid Cap… 75'])

@@ -4,6 +4,7 @@ import { commandOf } from '../../frame/command.ts'
 import { Frame } from '../../frame/frame.ts'
 import { filesTaken } from '../../frame/html/file-field.ts'
 import { finds } from '../../frame/html/list.ts'
+import type { Table } from '../../frame/html/table.ts'
 import type { MenuLine } from '../acts/menu-lines.ts'
 import type { Motion } from '../motion/motion.ts'
 import { messageOf } from '../message.ts'
@@ -81,7 +82,11 @@ export class OpenSpot {
 
   get state(): OpenState {
     const { id, title, icon, sheets: { flow, searches, findsRows } } = this
-    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches, findsRows, table: flow.shown?.table(tableWidth(innerWidth), roomFor(innerWidth)), selected: this.selected, hints: this.hints }
+    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches, findsRows, table: this.table, selected: this.selected, hints: this.hints }
+  }
+
+  private get table(): Table | undefined {
+    return this.sheets.flow.shown?.table(tableWidth(innerWidth), roomFor(innerWidth))
   }
 
   private get hints(): Hints | undefined {
@@ -107,14 +112,14 @@ export class OpenSpot {
     return this.frame.selects ? this.sheets.flow.shown?.selection.ids : undefined
   }
 
-  /** The menu of `item`, or unless it's asked for alone of the rows selected in its place, or of the spot, with a line for each column that its list can be sorted by. */
+  /** The menu of `item`, or unless it's asked for alone of the rows selected in its place, or of the spot, with a line for each column that its list can be sorted by. A table with no other act has no menu, since its titles sort it. */
   menu(item?: Block, isAlone = false): MenuLine[] {
     const selection = isAlone ? undefined : this.sheets.flow.shown?.selection
     const rows = item && selection?.size ? selection.blocks : item ? [item] : []
     const about = item && selection?.size ? selection.inputs : undefined
     const lines = menuOf(this.frame, this.sheets.toml, (press) => void this.press({ ...press, about }), { rows, isRoot: !this.sheets.flow.shown?.route })
     const { all = [], sort } = this.frame.columns ?? {}
-    if (!sort) return lines
+    if (!sort || (!lines.length && this.table)) return lines
     return [...lines, ...all.map(({ key, title }) => ({ label: `Sort by ${title}`, isRare: true, icon: sort.key !== key ? 'arrow.up.arrow.down' : sort.isDown ? 'arrow.down' : 'arrow.up', run: () => void this.sheets.sortBy(key) }))]
   }
 
@@ -271,6 +276,12 @@ export class OpenSpot {
   /** The row that a person acts on while they type in the search: the first that shows. */
   get firstRow(): HTMLElement | undefined {
     return this.page.root.querySelector<HTMLElement>('.w-sheet .w-body .w-row') ?? undefined
+  }
+
+  /** The row that a person last had, or else the first of those selected. */
+  get chosenRow(): HTMLElement | undefined {
+    const name = this.chosen ?? [...(this.selected ?? [])][0]
+    return name === undefined ? undefined : this.page.root.querySelector<HTMLElement>(`.w-sheet .w-row > [data-press="${CSS.escape(name)}"]`) ?? undefined
   }
 
   /** Selects the row `name` or takes it out, or only selects it when it `adds`; whether it's a row that can be. */

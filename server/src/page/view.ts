@@ -79,7 +79,7 @@ const toast = ({ id: key, words, isBad, link, waits }: Toast) =>
 function menu({ lines, width, place: { x, top, bottom, side }, query, at }: NonNullable<State['menu']>): string {
   const isFound = isSearched(lines)
   const hasIcons = lines.some((line) => line.icon)
-  const drawn = linesFor(lines, query).map((line, index) => `<button type="button" role="menuitem" data-entry="${index}"${isFound ? ' tabindex="-1"' : ''} class="${[line.isBad ? 'w-bad' : '', isFound && index === at ? 'w-at' : ''].filter(Boolean).join(' ')}">${hasIcons ? `<i class="w-sign">${icon(line.icon)}</i>` : ''}<span class="w-says">${escaped(line.label)}</span>${line.code ? `<kbd>${escaped(line.code)}</kbd>` : ''}</button>`)
+  const drawn = linesFor(lines, query).map((line, index) => `<button type="button" role="menuitem" data-entry="${index}"${isFound ? ' tabindex="-1"' : ''} class="${[line.isBad ? 'w-bad' : '', isFound && index === at ? 'w-at' : ''].filter(Boolean).join(' ')}">${hasIcons ? `<i class="w-sign">${icon(line.icon)}</i>` : ''}<span class="w-entry-words">${escaped(line.label)}</span>${line.code ? `<kbd>${escaped(line.code)}</kbd>` : ''}</button>`)
   const none = drawn.length ? '' : `<p class="w-none">No action matches “${escaped(query)}”</p>`
   const field = isFound ? `<form data-act="entry-at"><input type="search" class="w-ask" data-ask aria-label="Search actions" placeholder="Search actions" value="${escaped(query)}" autocomplete="off"></form>` : ''
   const edge = bottom === undefined ? `top:${top}px;max-height:calc(100% - ${(top ?? 0) + 8}px)` : `bottom:${bottom}px;max-height:calc(100% - ${bottom + 8}px)`

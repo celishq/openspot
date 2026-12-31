@@ -46,10 +46,10 @@ function given(line: MenuLine, query: string): MenuLine | undefined {
 /** Whether a menu of `lines` has a search, so a person can type a number or a line that doesn't show. */
 export const isSearched = (lines: MenuLine[]) => lines.length >= LONG || lines.some(({ asks, isRare }) => asks || isRare)
 
-/** What a menu of `lines` shows for `query`: without one, all but the rare; else those that take its number, then those that it names, the one of that code first. */
+/** What a menu of `lines` shows for `query`: without one, all but the rare, unless it has no other; else those that take its number, then those that it names, the one of that code first. */
 export function linesFor(lines: MenuLine[], query: string): MenuLine[] {
   const text = query.trim()
-  if (!text) return lines.filter(({ isRare }) => !isRare)
+  if (!text) return lines.some(({ isRare }) => !isRare) ? lines.filter(({ isRare }) => !isRare) : lines
   const named = lines.filter((line) => names(line, text))
   return [...lines.flatMap((line) => given(line, text) ?? []), ...named.filter((line) => isCode(line, text)), ...named.filter((line) => !isCode(line, text))]
 }

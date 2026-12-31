@@ -167,8 +167,15 @@ b.w-hint { padding-left: 7px; font-weight: 600; }
 .f-section { margin: 0; }
 .f-bar i { transition: width var(--w-move), left var(--w-move); }
 .f-ring .f-arc { transition: stroke-dasharray var(--w-move), stroke-dashoffset var(--w-move); }
+/* What a page does stands under what scrolls, as wide as the sheet. */
+.w-acts { flex: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.w-acts .w-button { flex: 1 1 auto; width: auto; min-height: 32px; font-weight: 400; }
+.w-acts .w-bad { color: var(--w-destroys); }
+@media (hover: hover) { .w-acts .w-button:focus { outline: 2px solid var(--f-accent); outline-offset: -2px; } }
+/* The picture of a row stands on the line of its titles. */
+.w-sheet .f-row .f-row-icon { margin-left: -2px; }
 /* A row that only says a fact is a plain line, so a filled one is one to press. */
-.w-sheet .f-row:not(.w-row) { background: none; height: auto; min-height: 28px; padding: 4px 0; }
+.w-sheet .f-row:not(.w-row) { background: none; height: auto; min-height: 28px; padding: 4px var(--f-padding); }
 .w-sheet .f-row:not(.w-row, :has(.f-row-icon)) .f-words { flex: 1; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; }
 .w-sheet .f-row:not(.w-row, :has(.f-row-icon)) .f-words:has(.f-detail) .f-title { flex: none; color: var(--f-secondary); }
 .w-sheet .f-row:not(.w-row, :has(.f-row-icon)) .f-detail { color: inherit; font-size: 13px; white-space: normal; text-align: right; overflow-wrap: anywhere; }

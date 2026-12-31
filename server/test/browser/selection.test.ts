@@ -167,7 +167,8 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
     await page.keyboard.press('Enter')
     await hint.getByText('1 selected').waitFor()
     await hint.getByText('Actions').click()
-    await ask().waitFor()
+    await page.getByRole('menuitem', { name: 'Stop' }).click()
+    await expect.poll(() => ran).toEqual([['stop', '0']])
   })
 
   it('opens its menu under the row, marks that row, and moves its ring with the pointer', async () => {
@@ -199,6 +200,16 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
     await page.locator('.w-row').nth(1).click({ button: 'right' })
     await page.getByRole('menuitem', { name: 'Stop' }).click()
     await expect.poll(() => ran.at(-1)).toEqual(['stop', ['0', '1']])
+  })
+
+  it('shows the words of its menu as soon as the menu, and has no menu for what only sorts', async () => {
+    await open()
+    await page.locator('.w-row').nth(2).click({ button: 'right' })
+    const waits = await page.locator('.w-menu *').evaluateAll((all) => all.flatMap((part) => (part as unknown as { getAnimations: () => { effect: { getTiming: () => { delay: number } } }[] }).getAnimations().map(({ effect }) => effect.getTiming().delay)))
+    expect(waits).toEqual([])
+    await page.keyboard.press('Escape')
+    await page.locator('.w-head').click({ button: 'right' })
+    expect(await page.locator('.w-menu').count()).toBe(0)
   })
 
   it('takes one of several choices where a field needs any', async () => {

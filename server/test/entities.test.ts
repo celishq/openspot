@@ -89,6 +89,7 @@ describe('the page of an entity', () => {
     expect(rowsOf(frame)).toEqual(['Accounts: Since May', 'Orders: #1', 'Stripe: Pro'])
     expect([0, 1, 2].map((at) => offers(frame, at))).toEqual([[], ['orders--refund'], []])
     expect(frame.menu.ofSpot.map(id)).toEqual(['stripe--cancel-all', 'accounts--delete'])
+    expect(frame.acts.map(id)).toEqual(['stripe--cancel-all', 'accounts--delete'])
   })
 
   it('shows and does only what the roles of the caller allow', async () => {

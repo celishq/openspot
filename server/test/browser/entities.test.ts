@@ -11,7 +11,7 @@ import { seen, watch } from './watched.ts'
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const TOMLS = {
-  accounts: 'title = "Accounts"\n[actions.account]\ntakes = ["customer"]\noffers = ["facts"]\ninputs.customer = "text"\n',
+  accounts: 'title = "Accounts"\n[actions.account]\ntakes = ["customer"]\noffers = ["facts"]\ninputs.customer = "text"\n[actions.delete]\ntitle = "Delete Account…"\ntakes = ["customer"]\noffers = ["actions"]\nclose = false\ndestructive = true\ninputs.customer = "text"\n',
   orders: 'title = "Orders"\n[on]\n"openspot.sheet.text" = true\n"openspot.sheet.more" = true\n[actions.mine]\ntitle = "Bought"\ntakes = ["customer"]\noffers = ["facts"]\ninputs.customer = "text"\n[actions.refund]\nclose = false\ninputs.amount = "number"\n',
 }
 
@@ -20,12 +20,14 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
   let browser: Browser
   let page: Page
   let refunds: unknown[]
+  let deleted: unknown[]
   let answer: () => void
 
   const handlers: Record<keyof typeof TOMLS, Handlers> = {
     accounts: {
       show: () => [{ frame: '' }, { item: 'a', title: 'Alice', 'entity.customer': 'alice@example.com' }],
-      account: () => [{ frame: '', name: 'Alice' }, { item: 'since', title: 'Since May' }],
+      account: () => [{ frame: '', name: 'Alice' }, { item: 'since', title: 'Since May', selectable: false }],
+      delete: ({ customer }) => void deleted.push(customer),
     },
     orders: {
       show: (input) => input['openspot.route'] ? [{ frame: '' }, { item: 'd', title: 'Detail of the lamp', selectable: 'false' }] : [{ frame: '' }, { item: '1', title: 'Lamp', 'entity.customer': 'alice@example.com' }],
@@ -48,6 +50,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
   })
   beforeEach(async () => {
     refunds = []
+    deleted = []
     answer = () => undefined
     await page?.close()
     page = await browser.newPage()
@@ -89,6 +92,29 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
     answer()
     await pause(300)
     expect(await seen(page)).toEqual(['AccountsSince MayPurchasesLamp'])
+  })
+
+  it('has its actions as buttons at its foot, starts its lines on one edge, and leaves Return to its rows', async () => {
+    await page.goto(`${site.origin}/#/customer`)
+    await page.getByText('Alice').click()
+    await page.getByText('Loading…').waitFor()
+    await rested(page)
+    const starts = await page.locator('.w-sheet .f-section, .w-sheet .f-row .f-title').evaluateAll((all) => all.map((part) => {
+      const { document } = globalThis as unknown as { document: { createRange: () => { selectNodeContents: (of: unknown) => void; getBoundingClientRect: () => { x: number } } } }
+      const words = document.createRange()
+      words.selectNodeContents(part)
+      return [(part as unknown as { textContent: string }).textContent, Math.round(words.getBoundingClientRect().x)]
+    }))
+    await page.keyboard.press('Enter')
+    expect(starts).toEqual(starts.map(([words]) => [words, starts[0][1]]))
+    await expect.poll(async () => { answer(); return page.getByText('Lamp').isVisible() }).toBe(true)
+    await page.keyboard.press('Enter')
+    await page.getByText('Detail of the lamp').waitFor()
+    await page.keyboard.press('Escape')
+    await rested(page)
+    expect(deleted).toEqual([])
+    await page.locator('.w-acts').getByRole('button', { name: 'Delete Account…' }).click()
+    await expect.poll(() => deleted).toEqual(['alice@example.com'])
   })
 
   it('opens from a row of another spot, and Escape goes back to it', async () => {
