@@ -16,7 +16,8 @@ export class Site {
       const headers = Object.fromEntries(Object.entries(request.headers).map(([name, value]) => [name, String(value)]))
       const answer = await this.worker?.fetch(new Request(this.origin + request.url, { method: request.method, headers, body: chunks.length ? Buffer.concat(chunks) : undefined }), { ...env, SERVER_URL: this.origin } as never)
       response.writeHead(answer?.status ?? 500, Object.fromEntries(answer?.headers ?? []))
-      response.end(Buffer.from((await answer?.arrayBuffer()) ?? new ArrayBuffer(0)))
+      for await (const chunk of (answer?.body ?? []) as AsyncIterable<Uint8Array>) response.write(chunk)
+      response.end()
     })
   }
 

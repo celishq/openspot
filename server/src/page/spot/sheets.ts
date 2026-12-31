@@ -1,5 +1,4 @@
 import type { Answer } from '../../frame/answer.ts'
-import { value } from '../../frame/blocks.ts'
 import { Frame } from '../../frame/frame.ts'
 import { MORE_EVENT, PARTS, type SpotToml, TEXT_EVENT } from '../../spots/spot-toml.ts'
 import type { SheetStep } from '../motion/sheet-step.ts'
@@ -128,10 +127,11 @@ export class Sheets {
   }
 
   /** What the spot answers for the rows that `sheet` starts with: what it finds for the text of its search, or what `show` prints. */
-  private async first({ route, query, inputs, isWhole }: Sheet): Promise<Answer> {
+  private async first({ route, query, inputs }: Sheet, soon: (answer: Answer) => void): Promise<Answer> {
     if (query && !this.toml) await this.reading.catch(() => undefined)
     if (query && this.findsRows) return this.page.remote.call(this.id, TEXT_EVENT, { ...inputs, 'openspot.value': query })
-    return this.page.remote.call(this.id, 'show', { ...inputs, 'openspot.event': 'openspot.sheet.open', ...(!isWhole && (route.startsWith('~') || this.toml?.hears.includes(PARTS)) ? { [PARTS]: 'true' } : {}), ...(query ? { 'openspot.query': query } : {}) })
+    const isInParts = route.startsWith('~') || this.toml?.hears.includes(PARTS)
+    return this.page.remote.call(this.id, 'show', { ...inputs, 'openspot.event': 'openspot.sheet.open', ...(isInParts ? { [PARTS]: 'true' } : {}), ...(query ? { 'openspot.query': query } : {}) }, isInParts ? soon : undefined)
   }
 
   /** What asks for the next rows of `sheet`, as it is searched and sorted now. */
@@ -141,10 +141,13 @@ export class Sheets {
 
   /** The list that `sheet` starts with now, or the answer that says why there is none. Nothing when it can't be drawn, or a newer ask took over. */
   private async started(sheet: Sheet, isNewest: () => boolean): Promise<LongList | Fault | undefined> {
+    let isDone = false
+    const soon = (answer: Answer) => void this.reading.then(() => !isDone && isNewest() && this.early(sheet, answer), () => undefined)
     const [answer, fault] = await Promise.all([
-      this.first(sheet),
+      this.first(sheet, soon),
       this.toml ? undefined : this.reading.then(() => undefined, messageOf),
     ])
+    isDone = true
     if (!isNewest()) return undefined
     this.shownAt = Date.now()
     sheet.error = fault
@@ -166,18 +169,13 @@ export class Sheets {
       if (isNewest()) this.take(list, sheet)
     } else if (isNewest()) this.fail(sheet, read)
     if (isNewest() && sheet === this.flow.shown) this.page.draw()
-    if (isNewest() && this.isPartial(sheet)) void this.whole(sheet)
   }
 
-  private isPartial({ frame }: Sheet): boolean {
-    return frame?.tree.root !== undefined && value(frame.tree.root, 'partial') === 'true'
-  }
-
-  /** Asks for `sheet` once more, and waits for the parts that were slow. */
-  private async whole(sheet: Sheet): Promise<void> {
-    sheet.isWhole = true
-    await this.show(sheet)
-    sheet.isWhole = false
+  /** Shows what came of `sheet` before its slow parts, over what it shows by now. */
+  private early(sheet: Sheet, { kind, text }: Answer): void {
+    if (kind !== 'frame') return
+    sheet.frame = sheet.frame?.refreshed(text) ?? new Frame(text)
+    if (sheet === this.flow.shown) this.page.draw()
   }
 
   private take(list: LongList, sheet: Sheet): void {

@@ -107,11 +107,13 @@ describe('the page of an entity', () => {
     expect(rowsOf(frame)).toEqual(['Accounts: Since May', 'Orders: #1', 'Stripe: Stripe didn’t answer'])
   })
 
-  it('comes without its slow parts when the caller asks for it in parts', async () => {
-    const { frame } = shop(ALL, () => new Promise((resolve) => setTimeout(() => resolve([{ item: 'pro', title: 'Pro' }]), 1500)))
-    const page = await frame('customer', 'show', { ...ALICE, 'openspot.parts': 'true' })
-    expect(rowsOf(page).at(-1)).toBe('Stripe: Loading…')
-    expect(value(page.tree.root!, 'partial')).toBe('true')
+  it('comes first without its slow parts when the caller asks for it in parts, and asks each spot once', async () => {
+    let plans = 0
+    const { frame, call } = shop(ALL, () => ++plans && new Promise((resolve) => setTimeout(() => resolve([{ item: 'pro', title: 'Pro' }]), 1500)))
+    const [first, last] = (await (await call('customer', 'show', { ...ALICE, 'openspot.parts': 'true' })).text()).split('\n---\n').map((text) => new Frame(text))
+    expect(rowsOf(first)).toEqual(['Accounts: Since May', 'Orders: #1', 'Stripe: Loading…'])
+    expect(rowsOf(last)).toEqual(['Accounts: Since May', 'Orders: #1', 'Stripe: Pro'])
+    expect(plans).toBe(1)
     expect(rowsOf(await frame('customer', 'show', ALICE)).at(-1)).toBe('Stripe: Pro')
   })
 
@@ -137,6 +139,15 @@ describe('the page of an entity', () => {
     expect(order.menu.ofSpot.map(id)).toEqual(['orders--refund'])
     await call('customer', 'orders--refund', { ...route, amount: '5' })
     expect(asked.at(-1)?.[1]).toMatchObject({ 'openspot.route': '1', amount: 5 })
+  })
+})
+
+describe('a page that is asked for again', () => {
+  it('keeps the slow part that it shows until that comes, with no word that it loads', () => {
+    const shown = new Frame('frame=\n\nbox=parts\nrole=list\n\nitem=a\nparent=parts\ntitle=Paid\nhides=cancel\n\nitem=b\nparent=parts\ntitle=Pro\n')
+    const next = shown.refreshed('frame=\n\nbox=parts\nrole=list\n\nitem=a\nparent=parts\ntitle=Refunded\n\nitem=said\nparent=parts\ntitle=Loading…\nloading=true\n\nbutton=cancel\ntitle=Cancel\nscope=item\n')
+    expect(rowsOf(next)).toEqual([': Refunded', ': Pro'])
+    expect(offers(next, 0)).toEqual([])
   })
 })
 

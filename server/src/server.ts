@@ -6,15 +6,15 @@ import { signedCaller } from './access/signed-caller.ts'
 import { bodyWithin } from './body.ts'
 import { channels } from './channels/web-door.ts'
 import { Call } from './spots/call.ts'
-import { errorOf, fieldsOf, frameOf } from './frame/lines.ts'
+import { errorOf, type Field, fieldsOf, frameOf } from './frame/lines.ts'
 import { Buckets } from './files/buckets.ts'
 import { uploadLink } from './files/upload-link.ts'
-import { Entities } from './entities/entities.ts'
+import { Entities, type Soon } from './entities/entities.ts'
 import type { Env } from './env.ts'
 import { ServerSheets } from './sheets/server-sheets.ts'
 import type { ServerBuild } from './server-build.ts'
 import { SpotServer } from './spot-server.ts'
-import { SEARCH } from './spots/spot-toml.ts'
+import { PARTS, SEARCH } from './spots/spot-toml.ts'
 import { pageFor } from './page/page-assets.ts'
 
 const BODY_LIMIT = 65_536
@@ -22,6 +22,18 @@ const BODY_LIMIT = 65_536
 const refusal = (status: number, error: string) => new Refusal(error, status).answer()
 
 /** What the `spot.toml` of a spot that isn't open says more, so the app signs its calls to `host`. */
+const isInParts = (fields: Field[]) => fields.some(({ key, value }) => key === `input.${PARTS}` && value === 'true')
+
+/** A body with the frame `first`, then the one that replaces it once `last` has come. */
+const framesOf = (first: string, last: Promise<string>) => new ReadableStream<Uint8Array>({
+  async start(body) {
+    const write = (text: string) => body.enqueue(new TextEncoder().encode(text))
+    write(`${first}\n---\n`)
+    write(await last)
+    body.close()
+  },
+})
+
 const authorizing = (host: string) => `\n[uses.network]\n${JSON.stringify(host)} = { why = "Runs this spot as you.", authorize = true }\n`
 
 /**
@@ -57,7 +69,7 @@ export function server(build: ServerBuild) {
     const at = new SpotServer(build, env, wait)
     const hooked = webhookOf(pathname, at)
     if (hooked) return answerWebhook(at, hooked, sent, wait)
-    const text = (body: string, more?: Record<string, string>) => new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', ...more } })
+    const text = (body: BodyInit, more?: Record<string, string>) => new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', ...more } })
     const [, id, file] = /^\/spots(?:\/([^/]+)(\/spot\.toml|\/files)?)?$/.exec(pathname) ?? []
     const isRead = sent.method === 'GET' && (pathname === '/spots' || file === '/spot.toml')
     const isCall = sent.method === 'POST' && id !== undefined && file !== '/spot.toml'
@@ -73,7 +85,7 @@ export function server(build: ServerBuild) {
     if (entity) {
       if (isRead) return text(entities.toml(entity) + (new Entities(new Call(at, access.caller()), '').of(entity.name) ? '' : authorizing(new URL(at.originOf(request)).host)))
       if (file === '/files') return refusal(404, 'Send this file from the spot that takes it.')
-      return answered(() => request.text().then((body) => entities.answer(entity, fieldsOf(body))), text, fault)
+      return request.text().then((body) => { const fields = fieldsOf(body); return answered((soon) => entities.answer(entity, fields, soon), text, fault, isInParts(fields)) })
     }
     if (id === undefined) {
       const named = entities.seen.map(({ name: item, facts: { title, detail, icon } }) => ({ item, title, detail, icon, 'data.searched': true }))
@@ -87,18 +99,23 @@ export function server(build: ServerBuild) {
     const fields = fieldsOf(await request.text())
     const word = fields.find((field) => field.key === 'arg')?.value
     if (!word) return refusal(400, 'The body names no word. Start it with arg=, such as arg=show.')
-    return answered(async () => {
-      const guest = await entities.guests(fields)
+    return answered(async (soon) => {
+      const guest = await entities.guests(fields, soon)
       if (guest !== undefined) return guest
       const input = spot.inputs(word, fields)
       return entities.joined(frameOf((await new ServerSheets(at, caller, spot).answer(word, input)) ?? await call.run(spot, input, { call: signed ?? crypto.randomUUID(), action: word }, fields)))
-    }, text, fault)
+    }, text, fault, isInParts(fields))
   }
 
-  /** The frame that `run` gives as the answer of a call, or why it gave none: with the `fault` of the signature when the caller may not. */
-  async function answered(run: () => Promise<string>, text: (body: string) => Response, fault?: Refusal): Promise<Response> {
+  /** The frame that `run` gives as the answer of a call, or why it gave none: with the `fault` of the signature when the caller may not. With `inParts`, a frame that comes before the last one is sent at once. */
+  async function answered(run: (soon?: Soon) => Promise<string>, text: (body: BodyInit) => Response, fault: Refusal | undefined, inParts: boolean): Promise<Response> {
     try {
-      return text(await run())
+      if (!inParts) return text(await run())
+      let soon: Soon = () => undefined
+      const early = new Promise<string>((resolve) => { soon = resolve })
+      const whole = run((frame) => soon(frame))
+      const first = await Promise.race([whole.then((frame) => ({ frame, isWhole: true })), early.then((frame) => ({ frame, isWhole: false }))])
+      return text(first.isWhole ? first.frame : framesOf(first.frame, whole.catch(errorOf)))
     } catch (error) {
       const why = refusalOf(error)
       return why ? ((why.status === 403 && fault) || why).answer() : text(errorOf(error))

@@ -2,6 +2,7 @@ import { type Block, blocks as blocksOf, id, value, word } from '../frame/blocks
 import { type Field, frameOf } from '../frame/lines.ts'
 import { stringify } from 'smol-toml'
 import { refusalOf } from '../refusal.ts'
+import { ServerSheets } from '../sheets/server-sheets.ts'
 import type { Call } from '../spots/call.ts'
 import type { Spot, SpotFacts } from '../spots/spot.ts'
 import { type Action, MORE_EVENT, PARTS, SEARCH, SpotToml, TEXT_EVENT } from '../spots/spot-toml.ts'
@@ -25,6 +26,9 @@ function tomlOf({ facts }: Spot): SpotToml {
 
 /** An action that a spot offers for an entity. */
 type Offer = { spot: Spot; name: string; action: Action }
+
+/** Takes a frame that a later one replaces. */
+export type Soon = (frame: string) => void
 
 /** What one spot knows of an entity: its rows, or why they didn't come; nothing yet when it's slow. */
 type Part = { offer: Offer; blocks?: Block[]; error?: string }
@@ -93,8 +97,8 @@ export class Entities {
     return new Loan(spot.id, (route) => [encodeURIComponent(key), spot.id, route].join(PART), tomlOf(spot))
   }
 
-  /** What `word` answers on the sheets of `entity` for the lines `fields` of a call. */
-  async answer(entity: Entity, fields: Field[]): Promise<string> {
+  /** What `word` answers on the sheets of `entity` for the lines `fields` of a call. `soon` gets what there is of a page whose parts are slow. */
+  async answer(entity: Entity, fields: Field[], soon?: Soon): Promise<string> {
     const read = (key: string) => fields.find((field) => field.key === key)?.value ?? ''
     const word = read('arg')
     const [first, owner, ...rest] = read('input.openspot.route').split(PART)
@@ -109,12 +113,14 @@ export class Entities {
     if (spot) return this.lent(spot, key, word, this.loan(spot, key).returned(fields, word, route, { [entity.name]: key }))
     if (word === MORE_EVENT) return ''
     const text = read('input.openspot.value').toLowerCase().trim()
-    const page = await this.page(entity, key, fields, read(`input.${PARTS}`) === 'true')
-    return textOf(text ? page.filter((each) => id(each) === '' || each.fields[0].key !== 'item' || each.fields.some((field) => ['title', 'detail'].includes(field.key) && field.value.toLowerCase().includes(text))) : page)
+    const shown = (page: Block[]) => textOf(text ? page.filter((each) => id(each) === '' || each.fields[0].key !== 'item' || each.fields.some((field) => ['title', 'detail'].includes(field.key) && field.value.toLowerCase().includes(text))) : page)
+    return shown(await this.page(entity, key, fields, soon && ((page) => soon(shown(page)))))
   }
 
   private async run(spot: Spot, action: string, fields: Field[]): Promise<string> {
-    return frameOf(await this.call.run(spot, spot.inputs(action, fields), { call: `${this.id}/${spot.id}.${action}`, action }, fields))
+    const { server, caller } = this.call
+    const input = spot.inputs(action, fields)
+    return frameOf((await new ServerSheets(server, caller, spot).answer(action, input)) ?? await this.call.run(spot, input, { call: `${this.id}/${spot.id}.${action}`, action }, fields))
   }
 
   private async lent(spot: Spot, key: string, word: string, fields: Field[]): Promise<string> {
@@ -168,16 +174,27 @@ export class Entities {
     return textOf([...(key === undefined || isThere ? [] : [block('item', key, { title: key, detail: `Open this ${entity.name}`, icon: entity.facts.icon, action: pushed(encodeURIComponent(key), { title: key }), [`data.${entity.field}`]: key })]), ...rows])
   }
 
-  /** The page of the one with `key`: a section for each spot that knows it, and in the menu what each spot does with it. With `inParts`, it doesn't wait for a slow spot, and says so by `partial`. */
-  private async page(entity: Entity, key: string, fields: Field[], inParts: boolean): Promise<Block[]> {
-    const parts = await Promise.all(this.offers(entity, 'facts').map((offer) => this.part(entity, offer, key, fields, inParts ? SOON : LONG, inParts)))
+  /**
+   * The page of the one with `key`: a section for each spot that knows it, and in the menu what each spot does with it.
+   * Each spot is asked once. When one is slow, `soon` gets the page as it stands until then.
+   */
+  private async page(entity: Entity, key: string, fields: Field[], soon?: (page: Block[]) => void): Promise<Block[]> {
+    const parts: Part[] = this.offers(entity, 'facts').map((offer) => ({ offer }))
+    const work = Promise.all(parts.map(async (part, at) => { parts[at] = await this.part(entity, part.offer, key, fields) }))
+    const early = soon && setTimeout(() => soon(this.pageOf(entity, key, parts)), SOON)
+    await work
+    clearTimeout(early)
+    return this.pageOf(entity, key, parts)
+  }
+
+  /** The page of the one with `key`, from what came of its `parts`. */
+  private pageOf(entity: Entity, key: string, parts: Part[]): Block[] {
     const heads = parts.map(({ blocks = [] }) => blocks.find((each) => each.fields[0].key === 'frame'))
     const name = heads.map((head) => head && value(head, 'name')).find(Boolean)
     const buttons = parts.flatMap(({ offer, blocks = [] }) => blocks.filter((each) => word(each) === 'button').map((each) => ({ of: offer, block: each })))
     const sections = parts.flatMap((part, at) => this.section(part, heads[at], buttons.filter(({ of, block: each }) => of !== part.offer && value(each, 'scope') !== 'spot').map(({ block: each }) => id(each))))
-    const isPartial = parts.some(({ blocks, error }) => !blocks && error === undefined)
     return [
-      block('frame', '', { title: name ?? key, detail: name === undefined ? undefined : key, icon: entity.facts.icon, partial: isPartial ? 'true' : undefined }),
+      block('frame', '', { title: name ?? key, detail: name === undefined ? undefined : key, icon: entity.facts.icon }),
       block('box', 'parts', { role: 'list' }),
       ...(sections.length ? sections : [block('item', 'none', { parent: 'parts', title: `No spot knows this ${entity.name}`, selectable: 'false' })]),
       ...buttons.map(({ block: each }) => (value(each, 'scope') === undefined ? { ...each, fields: [...each.fields, { key: 'scope', value: 'item' }] } : each)),
@@ -185,11 +202,11 @@ export class Entities {
     ]
   }
 
-  private async part(entity: Entity, offer: Offer, key: string, fields: Field[], limit: number, isSoon: boolean): Promise<Part> {
+  private async part(entity: Entity, offer: Offer, key: string, fields: Field[]): Promise<Part> {
     const { spot, name } = offer
     const loan = this.loan(spot, key)
     let timer: ReturnType<typeof setTimeout> | undefined
-    const late = new Promise<Part>((resolve) => { timer = setTimeout(() => resolve(isSoon ? { offer } : { offer, error: 'It took too long.' }), limit) })
+    const late = new Promise<Part>((resolve) => { timer = setTimeout(() => resolve({ offer, error: 'It took too long.' }), LONG) })
     const work = this.run(spot, name, loan.returned(fields, name, '', { [entity.name]: key })).then((text): Part => ({ offer, blocks: loan.lent(text) }), (error): Part => {
       if (!refusalOf(error)) console.error(error)
       return { offer, error: error instanceof Error ? error.message : String(error) }
@@ -201,9 +218,9 @@ export class Entities {
   private section({ offer: { spot }, blocks, error }: Part, head: Block | undefined, others: string[]): Block[] {
     const box = `part-${spot.id}`
     const title = (head && value(head, 'title')) ?? spot.facts.title
-    const said = (words: string, detail?: string) => [block('box', box, { parent: 'parts', title }), block('item', `${box}-said`, { parent: box, title: words, detail, selectable: 'false' })]
+    const said = (words: string, detail?: string, loading?: string) => [block('box', box, { parent: 'parts', title }), block('item', `${box}-said`, { parent: box, title: words, detail, loading, selectable: 'false' })]
     if (error !== undefined) return said(`${spot.facts.title} didn’t answer`, error)
-    if (!blocks) return said('Loading…')
+    if (!blocks) return said('Loading…', undefined, 'true')
     const items = blocks.filter((each) => word(each) === 'item')
     if (!items.length) return []
     return [block('box', box, { parent: 'parts', title }), ...items.map((each) => {
@@ -231,15 +248,14 @@ export class Entities {
   }
 
   /** What a call to any other spot answers when it's about an entity that a row of that spot led to; nothing when it isn't. */
-  async guests(fields: Field[]): Promise<string | undefined> {
+  async guests(fields: Field[], soon?: Soon): Promise<string | undefined> {
     const read = (key: string) => fields.find((field) => field.key === key)?.value ?? ''
     const [isGuest, name, ...rest] = read('input.openspot.route').split(PART)
     const target = Loan.read(read('arg'))
     const entity = this.of(isGuest === '' && name ? name : (target?.owner ?? ''))
     if (!entity) return undefined
     const loan = this.guest(entity)
-    const parts = read(`input.${PARTS}`)
-    return this.shown(await this.answer(entity, loan.returned(fields, target?.owner === entity.name ? target.action : read('arg'), isGuest === '' && name ? rest.join(PART) : '', parts ? { [PARTS]: parts } : {})), loan)
+    return this.shown(await this.answer(entity, loan.returned(fields, target?.owner === entity.name ? target.action : read('arg'), isGuest === '' && name ? rest.join(PART) : ''), soon && ((text) => soon(this.shown(text, loan)))), loan)
   }
 
   private guest(entity: Entity): Loan {
