@@ -93,8 +93,8 @@ You can't approve your own request. To take it back, open it and choose Withdraw
 
 ## What works in a browser
 
-The page shows a spot's card, lists, forms and buttons. It has no peek and no channels. A part that needs a Mac, such as a file
-to choose, says so.
+The page shows a spot's card, lists, forms and buttons. It has no peek and no channels. A part that needs a Mac
+says so.
 
 ## See also
 

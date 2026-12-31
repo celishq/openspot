@@ -28,6 +28,11 @@ public struct RemoteSpot: Equatable, Hashable, Sendable {
         server.host
     }
 
+    func authorization(for spot: Spot, account: Account?, servers: ServerChoice) -> Authorization? {
+        let authorization = Authorization(caller: spot, account: account, servers: servers)
+        return AuthorizedHost(text: host).map(authorization.covers) == true ? authorization : nil
+    }
+
     func manifestText(through fetch: Fetch, authorize: Authorization?) async throws -> String {
         try await server.read("\(Server.spotsPath)/\(id)/\(Manifest.fileName)", through: fetch, authorize: authorize)
     }

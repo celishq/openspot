@@ -43,6 +43,12 @@ final class FileDialog: NSObject, NSOpenSavePanelDelegate {
         await FileDialog(files: spot.takesFiles, folders: spot.takesFolders, of: spot).answer()
     }
 
+    static func files(folders: Bool, many: Bool) async -> [URL] {
+        let dialog = FileDialog(files: true, folders: folders)
+        dialog.window.allowsMultipleSelection = many
+        return await dialog.answer()
+    }
+
     private func pick() async -> URL? {
         let previous = NSWorkspace.shared.frontmostApplication.flatMap { $0.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : $0 }
         NSApp.activate()

@@ -15,6 +15,10 @@ extension SpotsModel {
         return [
             KeyRow("return", words: act?.words) { [self] _ in
                 guard let act, var next = self.form?.draft else { return nil }
+                if act == .choose, let field = next.focusedField, field.type == .file {
+                    chooseFormFiles(for: field.name)
+                    return true
+                }
                 if next.press(act) { submitForm() } else if next != self.form?.draft { self.form?.draft = next }
                 return true
             },
@@ -30,6 +34,11 @@ extension SpotsModel {
             KeyRow("down", command: true, act: change { $0.jump(by: 1) }),
             KeyRow("left", act: change { $0.turn(by: -1) }),
             KeyRow("right", act: change { $0.turn(by: 1) }),
+            KeyRow("backspace") { [self] _ in
+                guard let field = self.form?.draft.focusedField, field.type == .file, let last = self.form?.draft.files[field.name]?.last else { return nil }
+                removeFormFile(last.id)
+                return true
+            },
             KeyRow("escape", words: draft.escapeWords) { [self] _ in
                 guard var next = self.form?.draft else { return nil }
                 if next.escape() { cancelForm() } else if next != self.form?.draft { self.form?.draft = next }

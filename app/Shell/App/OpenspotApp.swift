@@ -355,4 +355,18 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
             take(files.map(\.path))
         }
     }
+
+    func chooseFormFiles(folders: Bool, many: Bool, then take: @escaping ([String]) -> Void) {
+        guard !isChoosingFiles else { return }
+        let isOnPanel = model.isShown && !model.isWarming
+        if isOnPanel { panel?.hide() }
+        NSApp.activate(ignoringOtherApps: true)
+        isChoosingFiles = true
+        Task {
+            let files = await FileDialog.files(folders: folders, many: many)
+            isChoosingFiles = false
+            if isOnPanel { showWindow() }
+            take(files.map(\.path))
+        }
+    }
 }

@@ -51,7 +51,7 @@ extension Manifest {
             throw SpotError.fault("\(owner) has no \(kind.word) \(unknown). Its \(kind.word)s are: \(parameters.map(\.name).joined(separator: ", ")).")
         }
 
-        func checked(_ given: [TextBlock.Field], keepingUndeclared: Bool = false) throws -> [TextBlock.Field] {
+        func checked(_ given: [TextBlock.Field], keepingUndeclared: Bool = false, takingUploads: Bool = false) throws -> [TextBlock.Field] {
             if !keepingUndeclared { try refuse(unknown: given.map(\.key)) }
             var checked: [TextBlock.Field] = []
             for parameter in parameters where parameter.type.kind == .attachment {
@@ -66,7 +66,8 @@ extension Manifest {
                     if parameter.isRequired { throw SpotError.missing(owner, input: parameter.name, article: parameter.type.article) }
                     continue
                 }
-                if let fault = parameter.fault(in: values) { throw SpotError.fault("\(owner) \(kind.failure): \(fault).") }
+                let isUploaded = takingUploads && parameter.type.kind == .file && values.allSatisfy(FileUpload.isText)
+                if !isUploaded, let fault = parameter.fault(in: values) { throw SpotError.fault("\(owner) \(kind.failure): \(fault).") }
                 checked += values.map { .init(key: parameter.name, value: $0) }
             }
             let names = Set(parameters.flatMap(Self.names))

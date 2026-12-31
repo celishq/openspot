@@ -64,18 +64,18 @@ extension SpotTokens {
     }
 
 
-    public static func formRect(_ form: ItemForm) -> CGRect {
-        let height = sheetFieldDrop + formFieldsHeight(form) + formFieldGap + listRow + padding
+    public static func formRect(_ form: ItemForm, fileRows: Int = 0) -> CGRect {
+        let height = sheetFieldDrop + formFieldsHeight(form, fileRows: fileRows) + formFieldGap + listRow + padding
         return CGRect(x: halo, y: halo, width: panelWidth, height: height)
     }
 
-    public static func formFieldsHeight(_ form: ItemForm) -> CGFloat {
+    public static func formFieldsHeight(_ form: ItemForm, fileRows: Int = 0) -> CGFloat {
         let fields = form.fields.reduce(CGFloat(0)) { sum, field in
             sum + formLabelHeight + formLabelGap + (field.type == .multiline ? formTextHeight : listRow)
         }
         let gaps = CGFloat(max(form.fields.count - 1, 0)) * formFieldGap
         let room = sheetMaxHeight - sheetFieldDrop - formFieldGap - listRow - padding
-        return min(fields + gaps, room)
+        return min(fields + gaps + CGFloat(fileRows) * (listRow + formLabelGap), room)
     }
 
     public static func choiceRect(options: Int) -> CGRect {

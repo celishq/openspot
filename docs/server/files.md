@@ -94,7 +94,7 @@ npx openspot-server files --from https://spots.example.com
 - The command also has the bucket delete what people sent and no spot kept, a day later.
 - It changes no other rule of the bucket, and you can run it again.
 - It needs keys that can change the rules of the bucket. Your server doesn't, so give it keys that only read and write files.
-- The Mac app needs no such rule.
+- The Mac app needs no such rule. It sends a file only to an `https` address, or to `localhost`.
 
 If your storage can't take these rules from a command, add them yourself: `PUT` from the address of your server with the header `content-type`,
 and an end after 1 day for each file whose path starts with `~uploads/`.

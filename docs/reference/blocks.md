@@ -573,6 +573,21 @@ title=Low quality
 - In a form, Return acts on the part in focus: it moves on from a field, opens a menu, flips a switch, or saves on Save.
   `⌘` Return saves from any part. A form of one field saves on Return, and the arrow keys move between parts.
 
+### Take a file
+
+In a form, a `field` with `type=file` lets people choose, paste or drop a file, and `type=[file]` several. A script on the Mac gets the path of
+each. For a spot on a server, Openspot sends the file first, and the server gives the spot its name, size and type.
+
+```ini
+form=attach
+title=Attach a receipt
+
+field=receipt
+type=file
+title=Receipt
+required=true
+```
+
 ### Edit a text file
 
 A `field` with `type=file` and `variant=multiline` shows the text of the file whose whole path is its `value`, and

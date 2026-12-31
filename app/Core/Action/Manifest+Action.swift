@@ -217,6 +217,8 @@ extension Manifest.Parameter {
         case .choice:
             let options = options.map { SpotPart.Option(id: $0, title: $0) }
             return ItemForm.Field(name: name, label: label, type: .choice, value: defaultValue ?? options.first?.id, options: options)
+        case .file:
+            return ItemForm.Field(name: name, label: label, type: .file, value: defaultValue, required: isRequired ? true : nil, placeholder: detail, isMany: type.isList)
         default:
             return ItemForm.Field(name: name, label: label, value: defaultValue, required: isRequired ? true : nil, placeholder: detail)
         }

@@ -168,6 +168,18 @@ final class FakeHost: SpotsHost {
 
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void) {}
 
+    var chosenPaths: [String] = []
+    var fileAsks: [[Bool]] = []
+
+    func chooseFormFiles(folders: Bool, many: Bool, then take: @escaping ([String]) -> Void) {
+        fileAsks.append([folders, many])
+        take(chosenPaths)
+    }
+
+    func mediaType(of path: String) -> String {
+        path.hasSuffix(".txt") ? "text/plain" : "application/octet-stream"
+    }
+
     var submenus: [CGRect?] = []
     var submenuHomes: [MenuHome] = []
 

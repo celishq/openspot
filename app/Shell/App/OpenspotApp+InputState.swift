@@ -1,5 +1,6 @@
 import AppKit
 import OpenspotCore
+import UniformTypeIdentifiers
 
 extension OpenspotApp: InputState {
     func takesDrop(at point: NSPoint) -> Bool {
@@ -16,6 +17,10 @@ extension OpenspotApp: InputState {
 
     var draggedPaths: [String] {
         SpotPanelDrop.paths
+    }
+
+    func mediaType(of path: String) -> String {
+        UTType(filenameExtension: URL(fileURLWithPath: path).pathExtension)?.preferredMIMEType ?? "application/octet-stream"
     }
 
     var isMouseDown: Bool {
