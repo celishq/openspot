@@ -126,7 +126,10 @@ describe.skipIf(!hasStorage).each([['Chromium', chromium], ['WebKit', webkit]] a
     await page.getByText('again/again.txt').waitFor()
   })
 
-  it('asks for a file that it needs', async () => {
+  it('asks for a file that it needs at once, also while another one is on its way', async () => {
+    await page.route((url) => url.origin === bucket.address.origin, () => {})
+    await page.getByLabel('Photos').setInputFiles(text('stuck.txt', 'stuck'))
+    await page.getByText('0% of 5 bytes').waitFor()
     await save()
     await page.getByText('Receipt: Choose a file.').waitFor()
   })

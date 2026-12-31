@@ -1,4 +1,5 @@
-import { Bucket } from '../../src/files/bucket.ts'
+import type { Bucket } from '../../src/files/bucket.ts'
+import { Buckets } from '../../src/files/buckets.ts'
 
 /** The address of a bucket of the storage that `compose.yaml` runs. */
 const addressOf = (name: string) => `${process.env.STORAGE_URL}/${name}`
@@ -10,7 +11,7 @@ export const hasStorage = Boolean(process.env.STORAGE_URL)
 export async function newBucket(): Promise<{ address: string; bucket: Bucket }> {
   const name = `test-${crypto.randomUUID()}`
   const address = addressOf(name)
-  const bucket = Bucket.in({ RECEIPTS: address }, 'receipts', 'RECEIPTS')
+  const bucket = new Buckets({ receipts: 'RECEIPTS' }, { RECEIPTS: address }).named('receipts')
   await bucket.send('PUT', '')
   return { address, bucket }
 }

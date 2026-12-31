@@ -48,12 +48,8 @@ struct FileUpload: Sendable {
 
     private func link(name: String, size: Int, type: String, through fetch: Fetch, in session: URLSession) async throws -> Link {
         let body = TextBlock(fields: [("arg", action), ("input", input), ("name", name), ("size", String(size)), ("type", type)].map { .init(key: $0.0, value: $0.1) }).text
-        switch await remote.server.answer("\(Server.spotsPath)/\(remote.id)/files", method: "POST", headers: ["Content-Type": "text/plain; charset=utf-8"], body: body, through: fetch, in: session, authorize: authorization).answer {
-        case .answered(200, _, _, let answer):
-            guard let link = try? JSONDecoder().decode(Link.self, from: Data(answer.utf8)) else { throw SpotError.failed(1, "\(remote.host) gave no address for the file.") }
-            return link
-        case .answered(let status, _, _, let answer): throw SpotError.failed(1, remote.server.refusal(status: status, body: answer))
-        case .failed(_, let why): throw SpotError.failed(1, why)
-        }
+        let answer = try await remote.answer("/files", to: body, through: fetch, in: session, authorize: authorization).body.get()
+        guard let link = try? JSONDecoder().decode(Link.self, from: Data(answer.utf8)) else { throw SpotError.failed(1, "\(remote.host) gave no address for the file.") }
+        return link
     }
 }

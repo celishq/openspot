@@ -14,7 +14,7 @@ export function pageFor(request: Request, storages: string[] = []): Response | u
   const path = new URL(request.url).pathname
   if (request.method !== 'GET' || !Object.hasOwn(FILES, path)) return undefined
   const [type, { text, tag: own }] = FILES[path]
-  const tag = storages.length ? own.replace(/"$/, ` ${storages.join(' ')}"`) : own
+  const tag = storages.length ? own.replace(/"$/, `+${storages.join('+')}"`) : own
   const isKept = request.headers.get('if-none-match')?.split(',').some((each) => each.trim().replace(/^W\//, '') === tag)
   return new Response(isKept ? null : text, {
     status: isKept ? 304 : 200,

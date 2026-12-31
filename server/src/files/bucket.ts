@@ -1,4 +1,4 @@
-import { type Asked, BucketAddress } from './bucket-address.ts'
+import type { Asked, BucketAddress } from './bucket-address.ts'
 
 /** A file of a bucket, as a list gives it: its path, its bytes and when it last changed. */
 export type Kept = { path: string; size: number; changed: string }
@@ -10,9 +10,6 @@ const plain = (xml: string) => xml.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi,
 /** What the first `tag` of `xml` holds. */
 const textIn = (xml: string, tag: string) => plain(new RegExp(`<${tag}>([^<]*)</${tag}>`).exec(xml)?.[1] ?? '')
 
-/** The variable that holds a way to the bucket of `variable` inside a self-hosted server, whose network reaches no private address. */
-export const wayTo = (variable: string) => `${variable}_BUCKET`
-
 /** A bucket of a server, which speaks S3, such as one of R2. */
 export class Bucket {
   readonly address: BucketAddress
@@ -23,14 +20,6 @@ export class Bucket {
     this.name = name
     this.address = address
     this.way = way
-  }
-
-  /** The bucket `name`, whose address `variable` of `env` holds; throws when it holds none. */
-  static in(env: object, name: string, variable: string): Bucket {
-    const given = env as Record<string, unknown>
-    const address = BucketAddress.of(given[variable] as string | undefined)
-    if (!address) throw new Error(`The bucket ${name} has no address. Set ${variable} to one such as https://<key>:<secret>@<host>/${name}, with each / and + of the secret as %2F and %2B.`)
-    return new Bucket(name, address, given[wayTo(variable)] as { fetch: typeof fetch } | undefined)
   }
 
   /** The bytes and the type of the file `path`, when there is one. */

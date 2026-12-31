@@ -75,7 +75,7 @@ private struct SheetContentView: View {
                         onFocus: { model.focusFormField($0) },
                         onSave: { model.submitForm() },
                         saving: model.formPane.saving,
-                        pane: model.formPane,
+                        sends: model.formPane.sends,
                         onChoose: { model.chooseFormFiles(for: $0) },
                         onResend: { model.resendFormFile($0) },
                         onRemove: { model.removeFormFile($0) }

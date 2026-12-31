@@ -2,7 +2,6 @@ import type { Caller } from '../access/access.ts'
 import { SpotRuns } from '../automatic/spot-runs.ts'
 import type { Reach } from '../access/reach.ts'
 import { type Sql, sqlOf } from '../databases/sql.ts'
-import { Bucket } from '../files/bucket.ts'
 import { type Files, filesOf } from '../files/spot-files.ts'
 import type { Field } from '../frame/lines.ts'
 import { SpotJobs } from '../jobs/spot-jobs.ts'
@@ -41,10 +40,10 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 /** The env that `spot` gets in `call`, when it was reached by `reach` with the caller's own settings in `fields`. */
 export function spotEnv(call: Call, spot: Spot, reach: Reach, fields: Field[] = []): SpotEnv {
   const { id, facts, jobs } = spot
-  const { server: { config, spots, env, engine }, caller, ip } = call
+  const { server: { config, spots, env, engine, buckets }, caller, ip } = call
   const settings = new CallSettings(facts.settings, config.settings[id] ?? {}, fields, env)
   const databases = Object.entries(facts.databases ?? {})
-  const buckets = Object.entries(facts.files ?? {})
+  const files = Object.entries(facts.files ?? {})
   let count = 0
   const next = () => `${reach.call}.${++count}`
   const actionsOf = (other: Spot) => Object.fromEntries(other.actions.map((action) => [action, async (input: Record<string, unknown> = {}) => {
@@ -60,7 +59,7 @@ export function spotEnv(call: Call, spot: Spot, reach: Reach, fields: Field[] = 
     settings: settings.values,
     setting: { get: async (name: string) => settings.get(name) },
     ...(databases.length ? { sql: Object.fromEntries(databases.map(([name, database]) => [name, sqlOf(name, config.databases?.[database] ?? database, env, engine)])) } : {}),
-    ...(buckets.length ? { files: Object.fromEntries(buckets.map(([name, bucket]) => [name, filesOf(name, id, () => Bucket.in(env, bucket, config.files?.[bucket] ?? ''))])) } : {}),
+    ...(files.length ? { files: Object.fromEntries(files.map(([name, bucket]) => [name, filesOf(name, id, () => buckets.named(bucket))])) } : {}),
     ...(spot.automatic.length ? { runs: { recent: () => new SpotRuns(call.server, caller, spot).recent() } } : {}),
     ...(jobs.length ? { job: { start: (name, input, more) => own.start(name, input, { ...reach, call: next() }, { ...more, ...(caller.spot === undefined ? {} : { run: reach.call }) }), waiting: () => own.waiting() } satisfies Given['job'] } : {}),
   }

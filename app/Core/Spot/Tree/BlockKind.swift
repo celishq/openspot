@@ -225,7 +225,7 @@ public struct BlockKind: Sendable, Equatable {
             let isMultiline = block.value(variantKey) == ItemForm.Field.Kind.multiline.rawValue
             let takes = isMultiline ? nil : block.value(typeKey).flatMap(ValueType.init(name:)).flatMap { $0.kind == .file ? $0 : nil }
             let type: ItemForm.Field.Kind = isMultiline ? .multiline : takes == nil ? .text : .file
-            return ItemForm.Field(name: name, label: label, type: type, value: block.value("value"), required: block.flag("required"), placeholder: block.value("placeholder"), isReadOnly: block.flag("readonly") ?? false, isMany: takes?.isList == true)
+            return ItemForm.Field(name: name, label: label, type: type, value: block.value("value"), required: block.flag("required"), placeholder: block.value("placeholder"), isReadOnly: block.flag("readonly") ?? false, pick: takes.map { FilePick(takes: [], isMany: $0.isList) })
         }
     )
 

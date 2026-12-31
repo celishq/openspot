@@ -7,13 +7,14 @@ import { bodyWithin } from './body.ts'
 import { channels } from './channels/web-door.ts'
 import { Call } from './spots/call.ts'
 import { errorOf, fieldsOf, frameOf } from './frame/lines.ts'
-import { storagesOf, uploadLink } from './files/upload-link.ts'
+import { Buckets } from './files/buckets.ts'
+import { uploadLink } from './files/upload-link.ts'
 import type { Env } from './env.ts'
 import { ServerSheets } from './sheets/server-sheets.ts'
 import type { ServerBuild } from './server-build.ts'
 import { SpotServer } from './spot-server.ts'
 import { SEARCH } from './spots/spot-toml.ts'
-import { pageFor } from './page/files.ts'
+import { pageFor } from './page/page-assets.ts'
 
 const BODY_LIMIT = 65_536
 
@@ -48,7 +49,7 @@ export function server(build: ServerBuild) {
 
   async function answer(sent: Request, env: Env, wait: (work: Promise<unknown>) => void): Promise<Response> {
     const { pathname } = new URL(sent.url)
-    const page = pageFor(sent, storagesOf(build.config, env))
+    const page = pageFor(sent, new Buckets(build.config.files, env).origins)
     if (page) return page
     const [, area, ...parts] = pathname.split('/')
     if (area === 'channels') return channels(sent, env, parts.filter(Boolean))

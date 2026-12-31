@@ -34,13 +34,13 @@ it('says why a file failed, and sends it again', async () => {
   files.add('receipt', [file('a')], false)
   await started('a')
   ends.a.hears(0.5)
-  expect(files.shown.receipt[0].sent).toBe(0.5)
+  expect(files.shown.receipt[0].state).toEqual({ is: 'coming', sent: 0.5 })
   ends.a.fail('It was not sent.')
   await files.settled()
-  expect(files.failed).toMatchObject({ name: 'a', error: 'It was not sent.' })
+  expect(files.failed).toMatchObject({ name: 'a', state: { is: 'failed', why: 'It was not sent.' } })
   delete ends.a
   files.send(files.shown.receipt[0].id)
-  expect([files.failed, files.shown.receipt[0].sent]).toEqual([undefined, 0])
+  expect([files.failed, files.shown.receipt[0].state]).toEqual([undefined, { is: 'coming', sent: 0 }])
   await started('a')
   ends.a.done()
   await files.settled()
@@ -56,4 +56,16 @@ it('stops a file that was removed, or whose form is gone', async () => {
   expect([ends.a.hears(0.1), ends.b.hears(0.1)]).toEqual([false, true])
   isThere = false
   expect(ends.b.hears(0.2)).toBe(false)
+})
+
+it('waits no longer for a file that was removed while it was stuck', async () => {
+  const { files, ends, started } = given()
+  files.add('photos', [file('stuck'), file('b')], true)
+  await started('b')
+  const settled = files.settled()
+  ends.b.done()
+  await vi.waitFor(() => expect(files.coming.map(({ name }) => name)).toEqual(['stuck']))
+  files.remove(files.shown.photos[0].id)
+  await settled
+  expect(files.inputs).toEqual({ photos: ['upload:photos/b'] })
 })

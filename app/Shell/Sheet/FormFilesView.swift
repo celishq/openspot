@@ -5,7 +5,7 @@ struct FormFilesView: View {
     let field: ItemForm.Field
     let value: String
     let files: [FormFile]
-    let pane: FormPane
+    let sends: FileSends
     let onChoose: () -> Void
     let onResend: (FormFile.ID) -> Void
     let onRemove: (FormFile.ID) -> Void
@@ -52,20 +52,20 @@ struct FormFilesView: View {
                 Text(file.name)
                     .font(SpotType.body)
                     .foregroundStyle(SpotTheme.ink)
+                    .lineLimit(1)
                     .truncationMode(.middle)
                 Group {
                     if let failure = file.failure {
                         Text(failure)
                             .foregroundStyle(SpotTheme.bad)
-                            .help(failure)
+                            .fixedSize(horizontal: false, vertical: true)
                     } else {
-                        FormFileSize(file: file, pane: pane)
+                        FormFileSize(file: file, sends: sends)
                             .modifier(SpotSecondaryText())
                     }
                 }
                 .font(SpotType.detail)
             }
-            .lineLimit(1)
             Spacer(minLength: 0)
             if file.failure != nil {
                 mark("arrow.clockwise", label: "Try again to send \(file.name)") { onResend(file.id) }
@@ -73,10 +73,10 @@ struct FormFilesView: View {
             mark("xmark", label: "Remove \(file.name)") { onRemove(file.id) }
         }
         .padding(.horizontal, SpotTokens.padding)
-        .frame(height: SpotTokens.listRow)
+        .frame(height: SpotTokens.formFileHeight(file))
         .background(SpotTheme.ink.opacity(SpotTheme.fill), in: shape)
         .overlay(alignment: .bottom) {
-            if file.state == .coming { FormFileBar(id: file.id, pane: pane) }
+            if file.state == .coming { FormFileBar(id: file.id, sends: sends) }
         }
         .clipShape(shape)
     }
@@ -97,23 +97,23 @@ struct FormFilesView: View {
 
 private struct FormFileSize: View {
     let file: FormFile
-    let pane: FormPane
+    let sends: FileSends
 
     var body: some View {
         let size = file.size.formatted(.byteCount(style: .file))
-        Text(file.state == .coming ? "\(Int((pane.shares[file.id] ?? 0) * 100))% of \(size)" : size)
+        Text(file.state == .coming ? "\(Int((sends.share(of: file.id)) * 100))% of \(size)" : size)
             .monospacedDigit()
     }
 }
 
 private struct FormFileBar: View {
     let id: FormFile.ID
-    let pane: FormPane
+    let sends: FileSends
 
     var body: some View {
         SpotTheme.accent
             .frame(height: SpotTokens.focusGap)
-            .scaleEffect(x: pane.shares[id] ?? 0, anchor: .leading)
+            .scaleEffect(x: sends.share(of: id), anchor: .leading)
             .accessibilityHidden(true)
     }
 }

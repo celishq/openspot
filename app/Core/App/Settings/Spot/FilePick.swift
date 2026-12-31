@@ -8,6 +8,17 @@ public struct FilePick: Equatable, Sendable {
     ]
 
     public let takes: [String]
+    public let isMany: Bool
+
+    public init(takes: [String], isMany: Bool = false) {
+        self.takes = takes
+        self.isMany = isMany
+    }
+
+    public var withoutFolders: FilePick {
+        let files = takes.filter { $0 != Self.folder }
+        return FilePick(takes: files.isEmpty ? ["*"] : files, isMany: isMany)
+    }
 
     public var isApps: Bool {
         takes.contains(Self.app)

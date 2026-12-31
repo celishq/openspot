@@ -69,9 +69,6 @@ export function control(block: Block, given = values(block, 'value')): string {
   return `<input type="${kind}" class="f-field w-text"${named}${KEYBOARDS[type] ? ` inputmode="${KEYBOARDS[type]}"` : ''} placeholder="${placeholder}" value="${escaped(text)}" autocomplete="off">`
 }
 
-/** Whether the field `block` of a form takes files, less one that shows the text of a file, which only the Mac app has. */
-export const takesFiles = (block: Block): boolean => ['file', '[file]'].includes(value(block, 'type') ?? '') && fieldLook(block) !== 'multiline'
-
 /** Whether the control of `block` fills its room, so its title stands over it and not beside it. */
 export function fills(block: Block): boolean {
   const look = fieldLook(block) ?? 'text'

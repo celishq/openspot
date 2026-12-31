@@ -34,11 +34,11 @@ final class FormFilesTests: PanelCase {
         serve("\(spotURL)/files", 200, #"{"url":"\#(storage)","headers":{"content-type":"text/plain"},"file":"upload:1/a.txt"}"#)
     }
 
-    private func openForm(_ type: String = "file", value: String = "") async throws {
+    private func openForm(_ type: String = "file", value: String = "", after: String = "") async throws {
         let spot = spots.appendingPathComponent("receipts.spot")
         try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
         try "main = '\(spotURL)'\ntitle = 'Receipts'\n[uses]\nnetwork = 'Runs on a server.'\n[on]\n'openspot.sheet.open' = true\n[actions.attach]\ninputs.receipt = { type = '\(type)', required = true }\n".write(to: spot.appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
-        serve(spotURL, 200, "form=attach\ntitle=Attach\n\nfield=receipt\ntype=\(type)\ntitle=Receipt\nrequired=true\n\(value)")
+        serve(spotURL, 200, "form=attach\ntitle=Attach\n\nfield=receipt\ntype=\(type)\ntitle=Receipt\nrequired=true\n\(value)\(after)")
         model.runs.fetch = Fetch(configuration: FakeWeb.configuration)
         await openPanel()
         model.press("receipts")
@@ -46,7 +46,7 @@ final class FormFilesTests: PanelCase {
     }
 
     private var files: [FormFile] {
-        model.form?.draft.files["receipt"] ?? []
+        model.form?.draft.files.of("receipt") ?? []
     }
 
     func testAChosenFileGoesToItsLinkAndTheActionGetsItsText() async throws {
@@ -59,7 +59,7 @@ final class FormFilesTests: PanelCase {
         model.chooseFormFiles(for: "receipt")
         try await wait("the sent file") { self.files.map(\.state) == [.sent("upload:1/a.txt")] }
 
-        XCTAssertEqual(host.fileAsks, [[false, false]])
+        XCTAssertEqual(host.picks, [FilePick(takes: ["*"])])
         XCTAssertGreaterThan(try XCTUnwrap(model.formRect?.height), height)
         XCTAssertEqual(try body(of: try XCTUnwrap(asked("\(spotURL)/files").last)), "arg=attach\ninput=receipt\nname=a.txt\nsize=5\ntype=text/plain\n")
         let put = try XCTUnwrap(asked("https://storage.example.com/one").last)
@@ -77,8 +77,10 @@ final class FormFilesTests: PanelCase {
         try await openForm()
         model.addFormFiles([try file("a.txt")], to: "receipt")
         try await wait("the failure") { self.files.first?.failure == "You can't run receipts.attach on this server." }
-        XCTAssertEqual(host.notes, ["a.txt wasn't sent. You can't run receipts.attach on this server."])
+        XCTAssertEqual(host.notes, [])
+        XCTAssertGreaterThan(SpotTokens.formFileHeight(files[0]), SpotTokens.listRow)
         model.submitForm()
+        XCTAssertEqual(host.notes, ["a.txt wasn't sent. Try again, or remove it."])
         XCTAssertNil(model.formPane.saving)
 
         FakeWeb.answers.withLock { $0["\(self.spotURL)/files"] = nil }
@@ -90,6 +92,46 @@ final class FormFilesTests: PanelCase {
         model.removeFormFile(try XCTUnwrap(files.first?.id))
         XCTAssertNil(model.formPane.saving)
         XCTAssertNotNil(model.form)
+    }
+
+    func testAnEmptyFieldIsToldAtOnceWhileAFileIsOnItsWay() async throws {
+        try await openForm(after: "\nfield=order\ntitle=Order\nrequired=true\n")
+        model.addFormFiles([try file("a.txt")], to: "receipt")
+        try await wait("the send") { self.files.first?.state == .coming }
+
+        model.submitForm()
+
+        XCTAssertNil(model.formPane.saving)
+        XCTAssertEqual(host.notes, ["Enter a value for Order."])
+    }
+
+    func testAFileAddedWhileASaveWaitsGoesWithIt() async throws {
+        try await openForm("[file]")
+        model.addFormFiles([try file("a.txt")], to: "receipt")
+        try await wait("the send") { self.files.first?.state == .coming }
+        model.submitForm()
+        XCTAssertEqual(model.formPane.saving, "Sending files…")
+
+        model.addFormFiles([try file("b.txt")], to: "receipt")
+
+        try await wait("the second file") { self.files.map(\.name) == ["a.txt", "b.txt"] }
+        XCTAssertEqual(model.formPane.saving, "Sending files…")
+    }
+
+    func testAFileThatFailsWithThePanelHiddenIsTold() async throws {
+        serve("\(spotURL)/files", 403, #"{"error":"You can't run receipts.attach on this server."}"#)
+        try await openForm()
+        model.isShown = false
+        model.addFormFiles([try file("a.txt")], to: "receipt")
+        try await wait("the failure") { self.files.first?.failure != nil }
+        XCTAssertEqual(host.notes, ["a.txt wasn't sent. You can't run receipts.attach on this server."])
+    }
+
+    func testAFormOfAnActionOffersOnlyTheFilesThatItTakes() throws {
+        let manifest = Manifest(text: "main = 'a.sh'\n[actions.take]\ntakes = ['image']\ninputs.photos = { type = '[file]', required = true }", folder: "/spots/take")
+        let field = try XCTUnwrap(manifest.actions.first?.itemForm().fields.first)
+        XCTAssertEqual(field.pick, FilePick(takes: ["image"], isMany: true))
+        XCTAssertEqual([FilePick(takes: ["image", "folder"]), FilePick(takes: [])].map(\.withoutFolders.takesFolders), [false, false])
     }
 
     func testAStorageThatRefusesAFileAndAnAddressThatIsNotHttpsFail() async throws {
@@ -147,6 +189,6 @@ final class FormFilesTests: PanelCase {
         model.chooseFormFiles(for: "file")
 
         try await wait("the path") { self.model.form?.draft.values["file"] == path }
-        XCTAssertEqual(host.fileAsks, [[true, false]])
+        XCTAssertEqual(host.picks, [FilePick(takes: [])])
     }
 }

@@ -32,6 +32,7 @@ extension Manifest {
         public let isDestructive: Bool
         public let timeout: TimeInterval?
         let takes: [Thing.ContentType]?
+        let takenWords: [String]
         public let files: DropKinds?
         private(set) var shortcut: String?
         let close: Bool?
@@ -117,6 +118,7 @@ extension Manifest {
             offers = appValues["offers"] ?? []
             self.uses = uses
             self.takes = takes
+            self.takenWords = takenWords ?? []
             files = inputs.contains { $0.type.kind == .file && $0.type.isList || $0.type.kind == .pipe && $0.isRequired } ? DropKinds(takenWords ?? ["*"]) : nil
             shortcut = appValues["shortcut"]?.first
             close = appValues["close"]?.first.flatMap(Bool.init)
@@ -203,12 +205,12 @@ extension Manifest.Action {
     }
 
     public func itemForm(values: [String: String] = [:], title: String? = nil) -> ItemForm {
-        ItemForm(title: title ?? self.title ?? id, fields: inputs.filter { $0.type.kind != .pipe }.map { $0.formField(value: values[$0.name]) })
+        ItemForm(title: title ?? self.title ?? id, fields: inputs.filter { $0.type.kind != .pipe }.map { $0.formField(value: values[$0.name], takes: takenWords) })
     }
 }
 
 extension Manifest.Parameter {
-    func formField(value: String?) -> ItemForm.Field {
+    func formField(value: String?, takes: [String]) -> ItemForm.Field {
         let defaultValue = value ?? defaultValue
         let label = title ?? name.prefix(1).uppercased() + name.dropFirst()
         switch type.kind {
@@ -218,7 +220,7 @@ extension Manifest.Parameter {
             let options = options.map { SpotPart.Option(id: $0, title: $0) }
             return ItemForm.Field(name: name, label: label, type: .choice, value: defaultValue ?? options.first?.id, options: options)
         case .file:
-            return ItemForm.Field(name: name, label: label, type: .file, value: defaultValue, required: isRequired ? true : nil, placeholder: detail, isMany: type.isList)
+            return ItemForm.Field(name: name, label: label, type: .file, value: defaultValue, required: isRequired ? true : nil, placeholder: detail, pick: FilePick(takes: takes, isMany: type.isList))
         default:
             return ItemForm.Field(name: name, label: label, value: defaultValue, required: isRequired ? true : nil, placeholder: detail)
         }

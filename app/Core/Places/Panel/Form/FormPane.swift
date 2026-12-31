@@ -11,36 +11,14 @@ public final class FormPane {
     public private(set) var hint = HintWords("")
     public internal(set) var saving: String?
     public internal(set) var settings: FormSession?
-    public private(set) var shares: [FormFile.ID: Double] = [:]
-    @ObservationIgnored var waitsForFiles = false
-    @ObservationIgnored private var sends: [FormFile.ID: Task<Void, Never>] = [:]
+    @ObservationIgnored public let sends = FileSends()
     @ObservationIgnored var pendingAsk: UUID?
 
     nonisolated deinit {}
 
-    func send(_ id: FormFile.ID, _ task: Task<Void, Never>) {
-        sends[id] = task
-    }
-
-    func hear(_ share: Double, of id: FormFile.ID) {
-        let whole = (share * 100).rounded(.down) / 100
-        guard sends[id] != nil, shares[id] != whole else { return }
-        shares[id] = whole
-    }
-
-    func endSend(of id: FormFile.ID) {
-        sends.removeValue(forKey: id)?.cancel()
-        if shares[id] != nil { shares[id] = nil }
-    }
-
-    func endSends() {
-        waitsForFiles = false
-        for id in sends.keys { endSend(of: id) }
-    }
-
     func take(_ draft: FormDraft?, rows: [KeyRow]) {
         let field = draft?.pickedField
-        let nextRect = draft.map { draft in field.map { SpotTokens.choiceRect(options: $0.options.count) } ?? SpotTokens.formRect(draft.form, fileRows: draft.fileRows) }
+        let nextRect = draft.map { draft in field.map { SpotTokens.choiceRect(options: $0.options.count) } ?? SpotTokens.formRect(draft.form, filesHeight: draft.files.height) }
         if nextRect != rect { rect = nextRect }
         let nextHasChoices = draft?.choices != nil
         if nextHasChoices != hasChoices { hasChoices = nextHasChoices }

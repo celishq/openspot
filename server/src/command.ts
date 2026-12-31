@@ -5,8 +5,8 @@ import { parseArgs } from 'node:util'
 import { ServerFolder } from './build/server-folder.ts'
 import { WranglerToml } from './build/wrangler-toml.ts'
 import { textOf } from './config.ts'
-import { Bucket } from './files/bucket.ts'
 import { BucketRules } from './files/bucket-rules.ts'
+import { Buckets } from './files/buckets.ts'
 import { SelfHostedServer } from './self-hosted/self-hosted-server.ts'
 
 const USAGE = `Usage: openspot-server build
@@ -50,12 +50,13 @@ const COMMANDS: Record<string, (given: Given) => Promise<void> | void> = {
   },
   files: async ({ from }) => {
     readVariables()
-    const { config: { url, files = {} } } = new ServerFolder(folder)
+    const { config: { url, files } } = new ServerFolder(folder)
     const address = from ?? (url && textOf(url, process.env))
-    if (!Object.keys(files).length) throw new Error('server.toml names no bucket. Add one to [files], such as receipts = { env = "RECEIPTS" }.')
+    const buckets = new Buckets(files, process.env)
+    if (!buckets.names.length) throw new Error('server.toml names no bucket. Add one to [files], such as receipts = { env = "RECEIPTS" }.')
     if (!address || !URL.canParse(address)) throw new Error('Which address do people open the server at? Run npx openspot-server files --from https://spots.example.com, or set url in server.toml.')
-    for (const [name, variable] of Object.entries(files)) {
-      const added = await new BucketRules(Bucket.in(process.env, name, variable)).add(new URL(address).origin)
+    for (const name of buckets.names) {
+      const added = await new BucketRules(buckets.named(name)).add(new URL(address).origin)
       console.log(added.length ? `The bucket ${name} is ready: ${added.join(', and ')}.` : `The bucket ${name} was ready already.`)
     }
   },

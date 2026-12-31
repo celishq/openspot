@@ -2,7 +2,7 @@ import type { Answer } from '../../frame/answer.ts'
 import { type Block, labelOf, value, values } from '../../frame/blocks.ts'
 import { commandOf } from '../../frame/command.ts'
 import { Frame } from '../../frame/frame.ts'
-import { takesFiles } from '../../frame/html/controls.ts'
+import { filesTaken } from '../../frame/html/file-field.ts'
 import type { MenuLine } from '../acts/menu.ts'
 import type { Motion } from '../motion/motion.ts'
 import { messageOf } from '../message.ts'
@@ -198,28 +198,31 @@ export class OpenSpot {
     if (!sheet || !action || !block) return
     sheet.error = undefined
     sheet.files ??= new AddedFiles((field, file) => this.page.remote.link(this.id, action, field, file), () => this.page.drawSoon(), () => this.sheets.flow.sheets.includes(sheet), send)
-    sheet.files.add(name, files, value(block, 'type') === '[file]')
+    sheet.files.add(name, files, filesTaken(block) === 'many')
   }
 
-  /** Whether the form of `sheet` has each file that it needs, all of them sent; it waits for those on their way, and says what is missing. */
+  /** Whether the form of `sheet` has each file that it needs, all of them sent; it waits for those on their way. */
   private async hasFiles(sheet: Sheet, form: HTMLFormElement): Promise<boolean> {
+    if (this.isWaiting || this.lacksFile(sheet, form)) return false
+    if (!sheet.files?.coming.length) return true
+    this.isWaiting = true
+    this.page.draw({ waits: 'Sending…' })
+    await sheet.files.settled()
+    this.isWaiting = false
+    this.page.draw({ waits: undefined })
+    return this.sheets.flow.shown === sheet && !this.lacksFile(sheet, form)
+  }
+
+  /** Whether the form of `sheet` needs a file that nobody added, or has one that failed, which it then says. */
+  private lacksFile(sheet: Sheet, form: HTMLFormElement): boolean {
     const { files } = sheet
-    if (files?.coming.length) {
-      if (this.isWaiting) return false
-      this.isWaiting = true
-      this.page.draw({ waits: 'Sending…' })
-      await files.settled()
-      this.isWaiting = false
-      this.page.draw({ waits: undefined })
-      if (this.sheets.flow.shown !== sheet) return false
-    }
-    const lacking = [...this.frame.tree.nodes.values()].find(({ block, id: name }) => takesFiles(block) && value(block, 'required') === 'true' && !files?.has(name))
-    if (!lacking && !files?.failed) return true
+    const lacking = [...this.frame.tree.nodes.values()].find(({ block, id: name }) => filesTaken(block) && value(block, 'required') === 'true' && !files?.has(name))
+    if (!lacking && !files?.failed) return false
     sheet.error = lacking ? `${labelOf(lacking.block)}: Choose a file.` : `${files?.failed?.name} was not sent. Try again, or remove it.`
     this.page.draw()
     this.page.motion.shake()
     if (lacking) form.querySelector<HTMLElement>(`[data-file="${CSS.escape(lacking.id)}"]`)?.focus()
-    return false
+    return true
   }
 
   /** Keeps what a person typed in `control`, and runs its action when it stands outside a form. */

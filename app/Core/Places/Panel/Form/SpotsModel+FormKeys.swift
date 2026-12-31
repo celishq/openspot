@@ -35,7 +35,7 @@ extension SpotsModel {
             KeyRow("left", act: change { $0.turn(by: -1) }),
             KeyRow("right", act: change { $0.turn(by: 1) }),
             KeyRow("backspace") { [self] _ in
-                guard let field = self.form?.draft.focusedField, field.type == .file, let last = self.form?.draft.files[field.name]?.last else { return nil }
+                guard let field = self.form?.draft.focusedField, field.type == .file, let last = self.form?.draft.files.of(field.name).last else { return nil }
                 removeFormFile(last.id)
                 return true
             },

@@ -343,29 +343,24 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     }
 
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void) {
-        guard !isChoosingFiles else { return }
         let back = model.isShown && !model.isWarming ? mac.front.previous : NSWorkspace.shared.frontmostApplication
+        choose({ await FileDialog.files(for: spot) }, after: { back?.activate() }, then: take)
+    }
+
+    func chooseFiles(_ pick: FilePick, then take: @escaping ([String]) -> Void) {
+        let isOnPanel = model.isShown && !model.isWarming
+        choose({ await FileDialog.files(of: pick) }, after: { [self] in if isOnPanel { showWindow() } }, then: take)
+    }
+
+    private func choose(_ ask: @escaping () async -> [URL], after: @escaping () -> Void, then take: @escaping ([String]) -> Void) {
+        guard !isChoosingFiles else { return }
         if model.isShown { panel?.hide() }
         NSApp.activate(ignoringOtherApps: true)
         isChoosingFiles = true
         Task {
-            let files = await FileDialog.files(for: spot)
+            let files = await ask()
             isChoosingFiles = false
-            back?.activate()
-            take(files.map(\.path))
-        }
-    }
-
-    func chooseFormFiles(folders: Bool, many: Bool, then take: @escaping ([String]) -> Void) {
-        guard !isChoosingFiles else { return }
-        let isOnPanel = model.isShown && !model.isWarming
-        if isOnPanel { panel?.hide() }
-        NSApp.activate(ignoringOtherApps: true)
-        isChoosingFiles = true
-        Task {
-            let files = await FileDialog.files(folders: folders, many: many)
-            isChoosingFiles = false
-            if isOnPanel { showWindow() }
+            after()
             take(files.map(\.path))
         }
     }

@@ -21,7 +21,7 @@ it('reaches the host of a bucket alone, encrypted for https, and keeps its keys 
   const bucketAt = (RECEIPTS?: string) => selfHostedConfig({ members: {}, roles: {}, settings: {}, files: { receipts: 'RECEIPTS' } }, { RECEIPTS })
   const own = bucketAt('http://key:secret@10.0.0.6:9000/receipts')
   expect(own).toContain('(name = "RECEIPTS", fromEnvironment = "RECEIPTS")')
-  expect(own).toContain('(name = "RECEIPTS_BUCKET", service = "bucket RECEIPTS")')
+  expect(own).toContain('(name = "RECEIPTS_BUCKET", service = "bucket RECEIPTS_BUCKET")')
   expect(own).toContain('external = (address = "10.0.0.6:9000", http = ())')
   expect(own).not.toContain('secret')
   expect(bucketAt('https://key:secret@id.r2.cloudflarestorage.com/receipts')).toContain('external = (address = "id.r2.cloudflarestorage.com:443", https = (options = (), tlsOptions = (trustBrowserCas = true)))')

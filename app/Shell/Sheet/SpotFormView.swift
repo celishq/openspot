@@ -11,7 +11,7 @@ struct SpotFormView: View {
     var onFocus: (String?) -> Void = { _ in }
     var onSave: () -> Void = {}
     var saving: String?
-    let pane: FormPane
+    let sends: FileSends
     var onChoose: (String) -> Void = { _ in }
     var onResend: (FormFile.ID) -> Void = { _ in }
     var onRemove: (FormFile.ID) -> Void = { _ in }
@@ -52,7 +52,7 @@ struct SpotFormView: View {
                 }
                 .scrollIndicators(.never)
                 .scrollBounceBehavior(.basedOnSize)
-                .frame(height: SpotTokens.formFieldsHeight(draft.form, fileRows: draft.fileRows) + 2 * ringRoom)
+                .frame(height: SpotTokens.formFieldsHeight(draft.form, filesHeight: draft.files.height) + 2 * ringRoom)
                 .padding(-ringRoom)
                 .onChange(of: focused) { _, stop in
                     guard let name = stop?.field else { return }
@@ -193,7 +193,7 @@ struct SpotFormView: View {
             }
             .frame(height: SpotTokens.listRow)
         case .file:
-            FormFilesView(field: field, value: draft.values[field.name] ?? "", files: draft.files[field.name] ?? [], pane: pane, onChoose: { onChoose(field.name) }, onResend: onResend, onRemove: onRemove)
+            FormFilesView(field: field, value: draft.values[field.name] ?? "", files: draft.files.of(field.name), sends: sends, onChoose: { onChoose(field.name) }, onResend: onResend, onRemove: onRemove)
         }
     }
 

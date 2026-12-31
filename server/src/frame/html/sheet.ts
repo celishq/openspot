@@ -1,10 +1,11 @@
+import type { AddedFile } from '../added-file.ts'
 import { id, labelOf, value } from '../blocks.ts'
 import type { Frame } from '../frame.ts'
 import type { Node, Tree } from '../tree.ts'
 import { liveButton } from './button.ts'
-import { control, fills, liveField, takesFiles } from './controls.ts'
+import { control, fills, liveField } from './controls.ts'
 import { escaped } from './escaped.ts'
-import { type AddedFile, fileField } from './files.ts'
+import { fileField, filesTaken } from './file-field.ts'
 import { list } from './list.ts'
 import { type Controls, part, type Place, root } from './part.ts'
 import { CARD_RADIUS, PADDING } from './sizes.ts'
@@ -34,7 +35,7 @@ export function form({ tree: { root: head, nodes, children } }: Frame, typed: Re
   const parts = children.map((key) => nodes.get(key)).filter((node): node is Node => node !== undefined)
   const save = nodes.get(id(head))
   const fields = parts.filter((node) => node.kind === 'field' || node.kind === 'choice').map(({ block, id: name }) => {
-    if (takesFiles(block)) return fileField(block, labelOf(block), added[name] ?? [])
+    if (filesTaken(block)) return fileField(block, labelOf(block), added[name] ?? [])
     const beside = fills(block) ? '' : ' w-beside'
     return `<label class="w-field${beside}" data-key="${escaped(name)}"><span class="w-label">${escaped(labelOf(block))}</span>${control(block, typed[name])}</label>`
   })

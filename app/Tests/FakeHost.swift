@@ -169,10 +169,10 @@ final class FakeHost: SpotsHost {
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void) {}
 
     var chosenPaths: [String] = []
-    var fileAsks: [[Bool]] = []
+    var picks: [FilePick] = []
 
-    func chooseFormFiles(folders: Bool, many: Bool, then take: @escaping ([String]) -> Void) {
-        fileAsks.append([folders, many])
+    func chooseFiles(_ pick: FilePick, then take: @escaping ([String]) -> Void) {
+        picks.append(pick)
         take(chosenPaths)
     }
 

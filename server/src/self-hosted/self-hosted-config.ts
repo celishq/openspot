@@ -1,5 +1,5 @@
 import { type Config, variablesOf } from '../config.ts'
-import { Bucket, wayTo } from '../files/bucket.ts'
+import { Buckets } from '../files/buckets.ts'
 import { PostgresAddress } from '../databases/postgres-address.ts'
 
 /** The compatibility date of the Workers runtime that the server is written for. */
@@ -26,12 +26,12 @@ function databaseEntry(name: string, variable: string, env: NodeJS.ProcessEnv): 
   }
 }
 
-/** The entry of the bucket `name`, whose address is the variable `variable` of `env`: a way to its host alone, which can be a private one. */
-function bucketEntry(name: string, variable: string, env: NodeJS.ProcessEnv): Entry {
-  const { address } = Bucket.in(env, name, variable)
-  const service = text(`bucket ${variable}`)
+/** The entry of the bucket `name` of `buckets`: a way to its host alone, which can be a private one. */
+function bucketEntry(name: string, buckets: Buckets): Entry {
+  const { address } = buckets.named(name)
+  const service = text(`bucket ${buckets.wayTo(name)}`)
   return {
-    binding: `(name = ${text(wayTo(variable))}, service = ${service})`,
+    binding: `(name = ${text(buckets.wayTo(name))}, service = ${service})`,
     service: `(name = ${service}, external = (address = ${text(address.host)}, ${address.isEncrypted ? 'https = (options = (), tlsOptions = (trustBrowserCas = true))' : 'http = ()'}))`,
   }
 }
@@ -47,8 +47,9 @@ const WORKFLOW = service('workflows', 'WorkflowBinding', { workflow: 'jobs' })
  * and each database and bucket, whose address `env` holds; throws for one that it doesn't. The text can hold a password.
  */
 export function selfHostedConfig(config: Config, env: NodeJS.ProcessEnv): string {
-  const entries = (places: Record<string, string> | undefined, entry: typeof databaseEntry) => [...new Map(Object.entries(places ?? {}).map(([name, variable]) => [variable, entry(name, variable, env)])).values()]
-  const places = [...entries(config.databases, databaseEntry), ...entries(config.files, bucketEntry)]
+  const buckets = new Buckets(config.files, env)
+  const entries = [...Object.entries(config.databases ?? {}).map(([name, variable]) => databaseEntry(name, variable, env)), ...buckets.names.map((name) => bucketEntry(name, buckets))]
+  const places = [...new Map(entries.map((entry) => [entry.binding, entry])).values()]
   const bindings = [
     '(name = "ACCOUNTS", durableObjectNamespace = "KnownAccount")',
     '(name = "JOB_RECORDS", durableObjectNamespace = "JobRecords")',

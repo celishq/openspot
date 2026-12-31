@@ -22,7 +22,7 @@ public struct ItemForm: Equatable, Sendable {
         public let picks: Set<String>?
         public let range: ClosedRange<Double>?
         public let isReadOnly: Bool
-        public let isMany: Bool
+        public let pick: FilePick?
 
         public init(
             name: String,
@@ -35,7 +35,7 @@ public struct ItemForm: Equatable, Sendable {
             picks: Set<String>? = nil,
             range: ClosedRange<Double>? = nil,
             isReadOnly: Bool = false,
-            isMany: Bool = false
+            pick: FilePick? = nil
         ) {
             self.name = name
             self.label = label
@@ -47,7 +47,11 @@ public struct ItemForm: Equatable, Sendable {
             self.picks = picks
             self.range = range
             self.isReadOnly = isReadOnly
-            self.isMany = isMany
+            self.pick = pick
+        }
+
+        public var isMany: Bool {
+            pick?.isMany == true
         }
 
         public var takesFocus: Bool {

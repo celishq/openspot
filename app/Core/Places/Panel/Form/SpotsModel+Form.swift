@@ -47,13 +47,9 @@ extension SpotsModel {
     public func submitForm() {
         guard let form, formPane.saving == nil else { return }
         asOnePress {
-            if let failed = form.draft.failedFile { return toast(.failure("\(failed.name) wasn't sent. Try again, or remove it.")) }
-            if form.draft.isSending {
-                formPane.waitsForFiles = true
-                formPane.saving = "Sending files…"
-                return
-            }
+            if let failed = form.draft.files.failed { return toast(.failure("\(failed.name) wasn't sent. Try again, or remove it.")) }
             if let missing = form.draft.missing { return toast(.failure(missing.type == .file ? "Choose a file for \(missing.label)." : "Enter a value for \(missing.label).")) }
+            if form.draft.files.isSending { return holdSave() }
             send(form, form.draft)
         }
     }

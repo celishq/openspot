@@ -8,7 +8,7 @@ public struct FormDraft: Equatable, Sendable {
     public private(set) var picking: String?
     public private(set) var picked: [String: Set<String>] = [:]
     public private(set) var menuTitles: [String: String] = [:]
-    public private(set) var files: [String: [FormFile]] = [:]
+    public private(set) var files = FormFiles()
 
     public init(form: ItemForm, prefill: String = "") {
         self.form = form
@@ -180,65 +180,28 @@ public struct FormDraft: Equatable, Sendable {
         if let field = form.fields.first(where: { $0.name == name && $0.type == .choice }) { retitle(field) }
     }
 
-    public var fileRows: Int {
-        files.values.reduce(0) { $0 + $1.count }
-    }
-
-    public var failedFile: FormFile? {
-        files.values.joined().first { $0.failure != nil }
-    }
-
-    public var isSending: Bool {
-        files.values.joined().contains { $0.state == .coming }
-    }
-
     var fileField: ItemForm.Field? {
         focusedField?.type == .file ? focusedField : form.fields.first { $0.type == .file && !$0.isReadOnly }
     }
 
-    func file(_ id: FormFile.ID) -> (field: String, file: FormFile)? {
-        files.lazy.compactMap { field, files in files.first { $0.id == id }.map { (field, $0) } }.first
-    }
-
-    mutating func add(_ new: [FormFile], to name: String) -> (added: [FormFile], gone: [FormFile.ID]) {
-        guard let field = form.fields.first(where: { $0.name == name && $0.type == .file }) else { return ([], []) }
-        let old = files[name] ?? []
-        let added = field.isMany ? new : Array(new.prefix(1))
-        take(field.isMany ? old + added : added, for: name)
-        return (added, field.isMany ? [] : old.map(\.id))
-    }
-
-    mutating func remove(file id: FormFile.ID) {
-        guard let (field, _) = file(id) else { return }
-        take((files[field] ?? []).filter { $0.id != id }, for: field)
-    }
-
-    mutating func replace(file id: FormFile.ID, with file: FormFile) -> Bool {
-        guard let (field, _) = self.file(id) else { return false }
-        take((files[field] ?? []).map { $0.id == id ? file : $0 }, for: field)
-        return true
-    }
-
-    mutating func note(_ state: FormFile.State, of id: FormFile.ID) {
-        guard var (field, file) = file(id) else { return }
-        file.state = state
-        take((files[field] ?? []).map { $0.id == id ? file : $0 }, for: field)
-    }
-
-    private mutating func take(_ files: [FormFile], for name: String) {
-        self.files[name] = files.isEmpty ? nil : files
-        values[name] = files.compactMap(\.text).joined(separator: "\n")
+    mutating func change<Answer>(files work: (inout FormFiles) -> Answer) -> Answer {
+        let before = files
+        let answer = work(&files)
+        for field in form.fields where before.of(field.name) != files.of(field.name) {
+            values[field.name] = files.texts(of: field.name).joined(separator: "\n")
+        }
+        return answer
     }
 
     public var missing: ItemForm.Field? {
         form.fields.first { field in
-            field.required == true && (values[field.name] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            field.required == true && files.of(field.name).isEmpty && (values[field.name] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
     }
 
     public var inputs: [TextBlock.Field] {
         values.sorted { $0.key < $1.key }.flatMap { name, value in
-            let texts = files[name]?.compactMap(\.text) ?? []
+            let texts = files.texts(of: name)
             return (texts.isEmpty ? [value] : texts).map { TextBlock.Field(key: name, value: $0) }
         }
     }
