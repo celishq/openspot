@@ -4,6 +4,7 @@ import type { Table } from '../../frame/html/table.ts'
 import { Latest } from '../latest.ts'
 import type { Inputs } from '../remote-spots.ts'
 import { textWidth } from '../text-width.ts'
+import type { AddedFiles } from './added-files.ts'
 import { ColumnWidths } from './column-widths.ts'
 import { LongList } from './long-list.ts'
 import { Sorting } from './sorting.ts'
@@ -23,6 +24,8 @@ export class Sheet {
   readonly sorting = new Sorting()
   private readonly widths = new ColumnWidths(textWidth)
   typed: Record<string, string[]> = {}
+  /** The files that a person added to its form. */
+  files?: AddedFiles
   error?: string
   /** The name of the row or the button that a person last had here. */
   chosen?: string

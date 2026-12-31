@@ -103,6 +103,18 @@ textarea.w-text { height: 120px; flex: 1 1 auto; padding: 11px var(--f-padding);
 @media (hover: hover) { .w-titles button:hover { color: var(--f-ink); } }
 .w-asked { animation: w-breathe 0.8s 0.3s ease-in-out infinite alternate; }
 .w-body:has(.w-titles) { scroll-padding-top: 30px; }
+.w-files { height: auto; }
+.w-added, .w-choose { position: relative; display: flex; align-items: center; gap: 8px; min-height: var(--f-row); padding: 0 var(--f-padding); border-radius: var(--f-inner); background: var(--f-tile); }
+.w-added { flex-wrap: wrap; padding-right: 6px; overflow: hidden; }
+.w-added .f-title { flex: 1 1 0; min-width: 0; }
+.w-failed { flex: 0 0 100%; padding: 0 7px 10px 0; font-size: 11px; line-height: 15px; }
+.w-remove { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--f-secondary); }
+.w-remove svg { width: 12px; height: 12px; }
+.w-sending { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 0; }
+.w-choose { cursor: pointer; }
+.w-choose svg { width: 14px; height: 14px; }
+.w-choose input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.w-choose:has(:focus-visible), .w-dropping .w-choose { outline: 2px solid var(--f-accent); outline-offset: -2px; }
 .w-options { max-height: 100%; overflow-y: auto; }
 .f-section { margin: 0; }
 .f-bar i { transition: width var(--w-move), left var(--w-move); }

@@ -12,6 +12,9 @@ import type { Session } from './sign-in/session.ts'
 /** The inputs of a call, by name; a list gives each of its values. */
 export type Inputs = Record<string, string | string[]>
 
+/** What takes one file: where it goes, the headers that go with it, and the text that an action takes for it. */
+export type FileLink = { url: string; headers: Record<string, string>; file: string }
+
 /** What a spot answered to be drawn: its frame, if it printed one, or why it failed. */
 export type Drawn = { frame?: Frame; error?: string }
 
@@ -66,6 +69,12 @@ export class RemoteSpots {
     } catch (error) {
       return { kind: 'error', text: messageOf(error) }
     }
+  }
+
+  /** Where `file` goes to be the input `field` of the action `word` of the spot `id`. */
+  async link(id: string, word: string, field: string, file: File): Promise<FileLink> {
+    const lines = Object.entries({ arg: word, input: field, name: file.name, size: String(file.size), type: file.type })
+    return JSON.parse(await this.ask('POST', `/spots/${encodeURIComponent(id)}/files`, linesOf(lines.map(([key, value]) => ({ key, value })))))
   }
 
   private async ask(method: string, path: string, body?: string): Promise<string> {

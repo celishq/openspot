@@ -2,6 +2,7 @@ import type { Answer } from '../../frame/answer.ts'
 import { type Block, labelOf, value, values } from '../../frame/blocks.ts'
 import { commandOf } from '../../frame/command.ts'
 import { Frame } from '../../frame/frame.ts'
+import { takesFiles } from '../../frame/html/controls.ts'
 import type { MenuLine } from '../acts/menu.ts'
 import type { Motion } from '../motion/motion.ts'
 import { messageOf } from '../message.ts'
@@ -10,10 +11,12 @@ import type { Inputs, RemoteSpots } from '../remote-spots.ts'
 import type { Toasts } from '../toasts.ts'
 import { tableWidth } from '../sizes.ts'
 import type { State } from '../view.ts'
+import { AddedFiles } from './added-files.ts'
 import type { Fields } from './fields.ts'
 import type { KeptSheets } from './kept-sheets.ts'
 import type { OpenState } from './opened.ts'
 import { inputsOf, itemInputs, menuOf, type Press } from './press.ts'
+import { send } from './send-file.ts'
 import { Sheet } from './sheet.ts'
 import { Sheets } from './sheets.ts'
 
@@ -28,6 +31,8 @@ export interface Surroundings {
   /** Whether something runs, so no press starts another. */
   readonly isBusy: boolean
   draw: (change?: Partial<State>) => void
+  /** Draws once for all that asks before the next frame of the screen. */
+  drawSoon: () => void
   /** Brings the first sheet of the open spot out of its card. */
   grows: () => void
   /** Hears that an action of the spot `id` was done. */
@@ -41,6 +46,8 @@ export class OpenSpot {
   readonly icon: string
   private readonly page: Surroundings
   readonly sheets: Sheets
+  /** Whether a form waits for its files to be sent before it goes. */
+  private isWaiting = false
 
   constructor(page: Surroundings, { id, title, icon }: RemoteSpot) {
     this.page = page
@@ -149,10 +156,10 @@ export class OpenSpot {
       return false
     }
     if (answer.kind === 'form') {
-      if (isForm) Object.assign(from, { frame: new Frame(answer.text), typed: {}, error: undefined })
+      if (isForm) Object.assign(from, { frame: new Frame(answer.text), typed: {}, files: undefined, error: undefined })
       else this.sheets.push(new Sheet({ route: from.route, title, frame: new Frame(answer.text), item }))
       this.page.draw()
-      this.page.root.querySelector<HTMLElement>('.w-form [data-field]')?.focus()
+      this.page.root.querySelector<HTMLElement>('.w-form :is([data-field], [data-file])')?.focus()
       return true
     }
     if (isForm) this.sheets.pop()
@@ -179,7 +186,40 @@ export class OpenSpot {
       this.page.motion.shake()
       return lacking.focus()
     }
-    await this.act(action, { ...itemInputs(sheet.item), ...this.page.fields.inputsOf(form) }, this.frame.tree.root, sheet.item)
+    if (!(await this.hasFiles(sheet, form))) return
+    await this.act(action, { ...itemInputs(sheet.item), ...this.page.fields.inputsOf(form), ...sheet.files?.inputs }, this.frame.tree.root, sheet.item)
+  }
+
+  /** Adds `files` to the field `name` of the shown form, and starts to send them. */
+  addFiles(name: string, files: File[]): void {
+    const { shown: sheet } = this.sheets.flow
+    const action = sheet?.frame?.isForm && sheet.frame.tree.root?.fields[0].value
+    const block = this.frame.tree.nodes.get(name)?.block
+    if (!sheet || !action || !block) return
+    sheet.error = undefined
+    sheet.files ??= new AddedFiles((field, file) => this.page.remote.link(this.id, action, field, file), () => this.page.drawSoon(), () => this.sheets.flow.sheets.includes(sheet), send)
+    sheet.files.add(name, files, value(block, 'type') === '[file]')
+  }
+
+  /** Whether the form of `sheet` has each file that it needs, all of them sent; it waits for those on their way, and says what is missing. */
+  private async hasFiles(sheet: Sheet, form: HTMLFormElement): Promise<boolean> {
+    const { files } = sheet
+    if (files?.coming.length) {
+      if (this.isWaiting) return false
+      this.isWaiting = true
+      this.page.draw({ waits: 'Sending…' })
+      await files.settled()
+      this.isWaiting = false
+      this.page.draw({ waits: undefined })
+      if (this.sheets.flow.shown !== sheet) return false
+    }
+    const lacking = [...this.frame.tree.nodes.values()].find(({ block, id: name }) => takesFiles(block) && value(block, 'required') === 'true' && !files?.has(name))
+    if (!lacking && !files?.failed) return true
+    sheet.error = lacking ? `${labelOf(lacking.block)}: Choose a file.` : `${files?.failed?.name} was not sent. Try again, or remove it.`
+    this.page.draw()
+    this.page.motion.shake()
+    if (lacking) form.querySelector<HTMLElement>(`[data-file="${CSS.escape(lacking.id)}"]`)?.focus()
+    return false
   }
 
   /** Keeps what a person typed in `control`, and runs its action when it stands outside a form. */

@@ -119,7 +119,7 @@ export class Page implements Surroundings {
   }
 
   /** Draws once for all that asks for it before the next frame of the screen. */
-  private drawSoon(): void {
+  drawSoon(): void {
     if (this.isDue) return
     this.isDue = true
     requestAnimationFrame(() => this.isDue && this.draw())

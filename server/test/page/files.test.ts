@@ -24,3 +24,12 @@ it('sends a file again only when it changed since the browser kept it', async ()
   }
   expect((await seen('"older"')).status).toBe(200)
 })
+
+it('lets the page send files to the storage of each bucket, and changes its tag with it', async () => {
+  const own = server({ config: { members: {}, roles: {}, settings: {}, files: { receipts: 'RECEIPTS', copy: 'RECEIPTS', gone: 'GONE' } }, served: {} })
+  const answer = await own.fetch(new Request('http://localhost/'), { RECEIPTS: 'https://key:secret@s3.example.com/receipts' } as never)
+  expect(answer.headers.get('content-security-policy')).toContain("connect-src 'self' https://s3.example.com; ")
+  const tag = answer.headers.get('etag') ?? ''
+  expect([tag.includes('secret'), tag === (await get('/')).headers.get('etag')]).toEqual([false, false])
+  expect((await own.fetch(new Request('http://localhost/', { headers: { 'if-none-match': tag } }), { RECEIPTS: 'https://key:secret@s3.example.com/receipts' } as never)).status).toBe(304)
+})
