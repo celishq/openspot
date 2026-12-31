@@ -1,4 +1,3 @@
-import type { Block } from '../../frame/blocks.ts'
 import type { Frame } from '../../frame/frame.ts'
 import type { Table } from '../../frame/html/table.ts'
 import { Latest } from '../latest.ts'
@@ -7,6 +6,7 @@ import { textWidth } from '../text-width.ts'
 import type { AddedFiles } from './added-files.ts'
 import { ColumnWidths } from './column-widths.ts'
 import { LongList } from './long-list.ts'
+import { Selection } from './selection.ts'
 import { Sorting } from './sorting.ts'
 
 /** Counts the sheets of every spot, so a sheet of one never passes for one of another. */
@@ -17,7 +17,10 @@ export class Sheet {
   readonly id = ++count
   readonly route: string
   readonly title?: string
-  readonly item?: Block
+  /** The inputs that say what the press that asked for its form acts on. */
+  readonly about?: Inputs
+  /** The rows that the person selected in its list. */
+  readonly selection = new Selection()
   /** What it shows, once that came. */
   list?: LongList
   query: string
@@ -31,10 +34,10 @@ export class Sheet {
   chosen?: string
   readonly asks = new Latest()
 
-  constructor({ route, title, item, frame, query = '' }: { route: string; title?: string; item?: Block; frame?: Frame; query?: string }) {
+  constructor({ route, title, about, frame, query = '' }: { route: string; title?: string; about?: Inputs; frame?: Frame; query?: string }) {
     this.route = route
     this.title = title
-    this.item = item
+    this.about = about
     this.frame = frame
     this.query = query
   }
@@ -53,10 +56,10 @@ export class Sheet {
     return { 'openspot.route': this.route, ...(asked ? { 'openspot.sort': asked.text } : {}) }
   }
 
-  /** The columns of its list that fit when it's `width` wide, with the one that its spot is asked to sort by now. */
-  table(width: number): Table | undefined {
+  /** The columns of its list when it's `width` wide, or up to `most` when they need it, with the one that its spot is asked to sort by now. */
+  table(width: number, most?: number): Table | undefined {
     const { frame } = this
-    const table = frame?.columns && this.widths.table(frame.columns, frame.laid.rows, width)
+    const table = frame?.columns && this.widths.table(frame.columns, frame.laid.rows, width, { most, selects: frame.selects })
     return table && { ...table, asked: this.sorting.pending?.key }
   }
 }

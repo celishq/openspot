@@ -34,9 +34,9 @@ describe('the columns of a list', () => {
 })
 
 describe('a table', () => {
-  it.each(cases.fits)('shows $shown of $columns columns in a list $width wide', ({ columns, width, shown }) => {
+  it.each(cases.fits)('is a table of all $columns columns when $shown fit in a list $width wide', ({ columns, width, shown }) => {
     const frame = columns === 5 ? frameOf() : new Frame('frame=\n\nbox=a\nrole=list\ncolumn.id=Order\n\nitem=1\nparent=a\ndata.id=1\n')
-    expect(tableOf(frame, width + SHEET_SIDES)?.columns.length ?? 0).toBe(shown)
+    expect(tableOf(frame, width + SHEET_SIDES)?.columns.length ?? 0).toBe(shown ? columns : 0)
   })
 
   it('keeps the width of a column when the rows that need it leave', () => {

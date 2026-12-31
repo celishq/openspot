@@ -1,4 +1,4 @@
-import { type Block, blocks, grouped, id, PART_WORDS, patched, values, word } from './blocks.ts'
+import { type Block, blocks, grouped, id, PART_WORDS, patched, value, values, word } from './blocks.ts'
 import { Columns } from './columns.ts'
 import { counted, countsDown } from './countdown.ts'
 import { linesOf } from './lines.ts'
@@ -16,6 +16,8 @@ export class Frame {
   readonly menu: Menu
   /** The columns of its list, when that names some and isn't a part of a wider layout. */
   readonly columns?: Columns
+  /** Whether a press of a row of its list selects it, for an action on several. */
+  readonly selects: boolean
   /** Whether a part of it counts down. */
   readonly countsDown: boolean
   private readonly text: string
@@ -32,6 +34,7 @@ export class Frame {
     const list = [...this.tree.nodes.values()].find(({ kind }) => kind === 'items')
     const columns = list && list.parent === undefined ? new Columns(list.block) : undefined
     this.columns = columns?.all.length ? columns : undefined
+    this.selects = list !== undefined && value(list.block, 'select') === 'many'
     this.countsDown = countsDown(this.read)
   }
 
@@ -53,6 +56,11 @@ export class Frame {
   /** Whether a button or a press of it runs `action`. */
   offers(action: string): boolean {
     return this.holds('action', action) || this.holds('button', action)
+  }
+
+  /** The rows of its list that a person may select. */
+  get selectable(): Block[] {
+    return this.selects ? this.tree.rows.map(({ block }) => block).filter((block) => word(block) === 'item' && value(block, 'selectable') !== 'false' && !value(block, 'pin')) : []
   }
 
   /** The row or the part `name`, if it has one. */

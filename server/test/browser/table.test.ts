@@ -151,6 +151,8 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
     await open(390)
     await row(0).click({ button: 'right' })
     await picture('menu')
+    expect(await page.getByRole('menuitem').count()).toBe(0)
+    await page.getByRole('searchbox', { name: 'Search actions' }).fill('sort')
     await page.getByRole('menuitem', { name: 'Sort by Total' }).click()
     await expect.poll(() => asked.at(-1)).toBe('show -total')
     await expect.poll(() => row(0).textContent()).toContain('$2')

@@ -15,6 +15,9 @@ const SIDE = 16
 /** How wide a sheet with a table is in a window `room` wide. */
 export const tableWidth = (room: number) => Math.min(WIDE_SHEET, room - 2 * SIDE)
 
+/** How wide a sheet may get for a table that needs more, in a window `room` wide. */
+export const roomFor = (room: number) => room - 2 * SIDE
+
 /** Gives the styles of a page each width that the code knows too. */
 export function setSizes(style: { setProperty: (name: string, value: string) => void }): void {
   for (const [name, width] of Object.entries({ sheet: SHEET, 'wide-sheet': WIDE_SHEET, panel: PANEL, 'edit-room': EDIT })) style.setProperty(`--w-${name}`, `${width}px`)

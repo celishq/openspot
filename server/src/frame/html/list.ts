@@ -14,7 +14,11 @@ export interface LiveList {
   perLine?: number
   table?: Table
   amount?: Column
+  /** The ids of the rows that are selected, in a list whose rows can be. */
+  selected?: ReadonlySet<string>
 }
+
+const MARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M20 6 9 17l-5-5"/></svg>'
 
 /** What a row shows at its end: a number, the bars of a series, or the check of an item. */
 export function endOf(block: Block): string {
@@ -34,12 +38,14 @@ function row({ block }: Row, live?: LiveList): string {
   const amount = live?.amount && cell(block, live.amount)
   const inside = live?.table ? cells(block, live.table) : `${header({ picture, title, detail })}<span class="f-grow"></span>${amount ? `<span class="w-amount">${escaped(amount)}</span>` : ''}${endOf(block)}`
   const key = live ? ` data-key="row:${escaped(id(block))}"` : ''
+  const selects = live?.selected !== undefined && !value(block, 'pin')
   if (!live || kind !== 'item' || value(block, 'selectable') === 'false') return `<div class="f-row"${key} role="listitem">${inside}</div>`
-  return `<div class="f-row w-row"${key} role="listitem"><button type="button" class="w-press" data-press="${escaped(id(block))}">${inside}</button></div>`
+  const isSelected = live.selected?.has(id(block)) === true
+  return `<div class="f-row w-row${isSelected ? ' w-selected' : ''}"${key} role="listitem"><button type="button" class="w-press" data-press="${escaped(id(block))}"${selects ? ` aria-pressed="${isSelected}"` : ''}>${selects ? `<i class="w-check" aria-hidden="true">${isSelected ? MARK : ''}</i>` : ''}${inside}</button></div>`
 }
 
 /** Whether every word of `query` starts a word of the item, or is in its title. */
-function finds({ block }: Row, query: string): boolean {
+export function finds({ block }: Row, query: string): boolean {
   const text = block.fields.filter(({ key }) => ['item', 'title', 'detail', 'keywords'].includes(key)).map((one) => one.value).join(' ').toLowerCase()
   return query.toLowerCase().split(/\s+/).every((word) => text.includes(word))
 }
@@ -59,5 +65,8 @@ export function list(rows: Row[], live?: LiveList): string {
   if (live && !drawn.length) return `<p class="w-empty" data-key="empty">${live.query ? 'No results' : 'Nothing here yet'}</p>`
   const css = live?.perLine ? [`grid-template-columns:repeat(${live.perLine},minmax(0,1fr))`] : []
   const inside = `<div${attrs(['f-rows', live?.perLine ? 'w-grid' : live?.table ? 'w-table' : ''], css)} role="list">${drawn.join('')}</div>`
-  return live?.table ? `<div class="w-columns" style="--w-columns:${escaped(live.table.template)}">${titles(live.table)}${inside}</div>` : inside
+  const marks = live?.selected ? ['w-selects'] : []
+  if (!live?.table) return marks.length ? `<div${attrs(marks, [])}>${inside}</div>` : inside
+  const { template, isTight, scrolls, isFixed, across } = live.table
+  return `<div${attrs(['w-columns', ...marks, isTight ? 'w-tight' : '', scrolls ? 'w-scrolls' : '', isFixed ? 'w-fixed' : ''].filter(Boolean), [`--w-columns:${template}`, scrolls ? `width:${across}px` : ''])}>${titles(live.table)}${inside}</div>`
 }

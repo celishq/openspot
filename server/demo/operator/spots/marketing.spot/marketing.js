@@ -75,7 +75,9 @@ const shared = (some) => ads.filter((ad) => some.some(({ campaign }) => campaign
 function change(code) {
   const [, word, text] = /^(BC|CC|B|LC|X)(?:=(\d*\.?\d+))?$/.exec(String(code).trim().toUpperCase()) ?? refuse("Type a code, such as BC=75, CC=75, BC=0.23, LC, B=500 or X.")
   const value = Number(text)
-  if (["LC", "X"].includes(word) !== (text === undefined) || value === 0) refuse(`${word} ${text === undefined ? "needs a number over 0" : "takes no number"}.`)
+  const isAlone = ["LC", "X"].includes(word)
+  if (isAlone && text !== undefined) refuse(`${word} takes no number.`)
+  if (!isAlone && !(value > 0)) refuse(`${word} needs a number over 0, such as ${word}=75.`)
   const bid = (next, why) => ({ all: (some) => some, now: (ad) => ad.bid, next, why: () => why, run: (ad) => { ad.bid = next } })
   if (word === "LC") return bid("Lowest cap")
   if (word === "BC" && value < 1) return bid(`ROAS ${Math.round(value * 100)}%`)

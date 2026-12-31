@@ -16,11 +16,13 @@ export interface Shown {
   query?: string
   findsRows?: boolean
   table?: Table
+  /** The ids of the rows that a person selected, in a list that takes a selection. */
+  selected?: ReadonlySet<string>
 }
 
 /** `frame` drawn as a sheet of a web page. */
-export function sheet({ laid: tree, columns }: Frame, { query = '', findsRows = false, table }: Shown = {}): string {
-  const rows = (of: Tree, perLine?: number) => list(of.rows, { query: query.trim(), findsRows, perLine, ...(perLine ? {} : { table, amount: columns?.amount }) })
+export function sheet({ laid: tree, columns }: Frame, { query = '', findsRows = false, table, selected }: Shown = {}): string {
+  const rows = (of: Tree, perLine?: number) => list(of.rows, { query: query.trim(), findsRows, perLine, ...(perLine ? {} : { table, amount: columns?.amount, selected }) })
   const live: Controls = { button: liveButton, field: ({ block }) => liveField(block), rows: (of, look) => rows(of, look.arrangement === 'grid' ? look.columns ?? 1 : undefined) }
   const place: Place = { active: new Set(['sheet']), radius: CARD_RADIUS, live }
   if (tree.written) return root(tree, place, { top: { steps: PADDING / 4 }, right: { steps: PADDING / 4 }, bottom: { steps: PADDING / 4 }, left: { steps: PADDING / 4 } })

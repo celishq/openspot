@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { ServerFolder } from '../../src/build/server-folder.ts'
 
 /** Serves the tools of a made-up shop to this computer alone. What a person changes lasts until it stops. */
-const PORT = Number(process.env.PORT ?? 8797)
+const PORT = Number(process.env.PORT ?? 8795)
 const origin = `http://localhost:${PORT}`
 
 const { default: worker } = await import(new ServerFolder(fileURLToPath(new URL('.', import.meta.url))).writeWorker(fileURLToPath(new URL(join('..', '..', '.temp', 'operator'), import.meta.url))))

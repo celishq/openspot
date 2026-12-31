@@ -36,12 +36,14 @@ function choice(block: Block, given: string[], named: string): string {
   const isMany = value(block, 'type')?.startsWith('[') === true
   if (isMany || look === 'list' || look === 'swatches') {
     const swatches = look === 'swatches'
-    const each = options.map((option) => {
-      const input = `<input type="${isMany ? 'checkbox' : 'radio'}"${named} value="${escaped(option.value)}"${flag('checked', given.includes(option.value))} aria-label="${escaped(option.title)}">`
+    const isAsked = isMany && named.includes(' required')
+    const names = isAsked ? named.replace(' required', '') : named
+    const each = options.map((option, at) => {
+      const input = `<input type="${isMany ? 'checkbox' : 'radio'}"${names}${flag('required', isAsked && !at && !given.length)} value="${escaped(option.value)}"${flag('checked', given.includes(option.value))} aria-label="${escaped(option.title)}">`
       return swatches ? `<label class="w-swatch" style="--w-colour:${colourOf(option.colour) ?? 'var(--f-ink)'}">${input}<i></i></label>`
         : `<label class="f-row w-option">${input}${icon(option.icon, 'f-row-icon')}<span class="f-title f-truncate">${escaped(option.title)}</span></label>`
     })
-    return `<div class="${swatches ? 'f-swatches' : 'f-rows w-options'}" role="${isMany ? 'group' : 'radiogroup'}">${each.join('')}</div>`
+    return `<div class="${swatches ? 'f-swatches' : 'f-rows w-options'}" role="${isMany ? 'group' : 'radiogroup'}"${isAsked ? ' data-asked' : ''}>${each.join('')}</div>`
   }
   const chosen = given.at(-1)
   const none = options.some((option) => option.value === chosen) ? '' : `<option value="" selected>${escaped(value(block, 'placeholder') ?? 'Choose…')}</option>`

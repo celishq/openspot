@@ -3,12 +3,12 @@ import type { Page } from '../page.ts'
 import { menuOf } from '../spot/press.ts'
 import type { State } from '../view.ts'
 import { type Arrow, lineAfter } from './arrow.ts'
-
-/** A line of the menu: what it says, and what choosing it does. */
-export type MenuLine = { label: string; icon?: string; isBad?: boolean; run: () => void }
+import { isSearched, linesFor, type MenuLine } from './menu-lines.ts'
 
 /** A point of the window. */
 export type Point = { x: number; y: number }
+
+const HAS_MOUSE = matchMedia('(hover: hover)').matches
 
 /** The widest menu, in points. */
 const WIDEST = 320
@@ -19,7 +19,9 @@ function menuOn(from: Element, lines: MenuLine[], at?: Point): State['menu'] {
   const { x, y } = at ?? { x: right, y: bottom + 4 }
   const isOnLeft = at !== undefined && x + WIDEST < innerWidth
   const side = isOnLeft ? `left:${x}px;transform-origin:top left` : `right:${innerWidth - x}px`
-  return { lines, place: `${side};top:${Math.max(8, Math.min(y, innerHeight - lines.length * 32 - 20))}px` }
+  const tall = linesFor(lines, '').length * 32 + (isSearched(lines) ? 40 : 0) + 20
+  const top = Math.max(8, Math.min(y, innerHeight - tall))
+  return { lines, place: `${side};top:${top}px;max-height:${innerHeight - top - 8}px`, query: '', at: 0 }
 }
 
 /** The menu of the page: the actions of a card, a result, a row or the open spot, which a person asks for. */
@@ -34,12 +36,31 @@ export class Menu {
   private open(from: Element, lines: MenuLine[], at?: Point): boolean {
     if (!lines.length) return false
     this.page.draw({ menu: menuOn(from, lines, at) })
-    this.page.root.querySelector<HTMLElement>('.w-menu button')?.focus()
+    this.page.root.querySelector<HTMLElement>(HAS_MOUSE && isSearched(lines) ? '.w-ask' : '.w-menu button')?.focus({ preventScroll: true })
     return true
   }
 
-  /** Goes from one line of the menu to the next. */
+  /** Shows the lines that `query` finds. */
+  type(query: string): void {
+    const { menu } = this.page.state
+    if (menu) this.page.draw({ menu: { ...menu, query, at: 0 } })
+  }
+
+  /** Runs the `at`th line that shows, or the one that the arrows are on. */
+  run(at = this.page.state.menu?.at ?? 0): void {
+    const { menu } = this.page.state
+    if (menu) linesFor(menu.lines, menu.query)[at]?.run()
+  }
+
+  /** Goes from one line of the menu to the next; the focus stays in its search. */
   step(arrow: Arrow): boolean {
+    const { menu } = this.page.state
+    if (menu && document.activeElement?.matches('.w-ask')) {
+      const { length } = linesFor(menu.lines, menu.query)
+      if (length) this.page.draw({ menu: { ...menu, at: lineAfter(menu.at, arrow, length) } })
+      this.page.root.querySelector('.w-at')?.scrollIntoView({ block: 'nearest' })
+      return true
+    }
     const all = [...this.page.root.querySelectorAll<HTMLElement>('.w-menu button')]
     const at = all.indexOf(document.activeElement as HTMLElement)
     const next = at < 0 ? all[0] : all[lineAfter(at, arrow, all.length)]
@@ -51,7 +72,8 @@ export class Menu {
   show(): void {
     const { chosen, root } = this.page
     const active = document.activeElement
-    const part = chosen ?? (active?.closest('.w-sheet') ? active : root.querySelector('.w-sheet'))
+    const row = active?.matches('.w-search') ? this.page.spot?.firstRow : undefined
+    const part = chosen ?? row ?? (active?.closest('.w-sheet') ? active : root.querySelector('.w-sheet'))
     if (part) this.showOf(part)
   }
 
@@ -77,7 +99,7 @@ export class Menu {
     if (id === undefined) return this.showCard(card, at)
     const name = pressOf(card)
     const found = find.found(id, name)
-    return found !== undefined && this.open(card, menuOf(found.frame, remote.tomls.get(id), (press) => void this.page.open(id, `found:${id}:${name}`, press), { item: found.block, isRoot: false }), at)
+    return found !== undefined && this.open(card, menuOf(found.frame, remote.tomls.get(id), (press) => void this.page.open(id, `found:${id}:${name}`, press), { rows: [found.block], isRoot: false }), at)
   }
 
   /** Shows the actions of a spot on its `card`: Open, then its own, once the spot has said what they are. */
