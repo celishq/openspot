@@ -514,10 +514,14 @@ public final class SpotRuns {
     }
 
     func answered(by work: @escaping @Sendable () async throws -> String) -> (stream: AsyncThrowingStream<String, Error>, halt: () -> Void) {
+        answered { _ in try await work() }
+    }
+
+    func answered(by work: @escaping @Sendable (_ soon: @escaping @Sendable (String) -> Void) async throws -> String) -> (stream: AsyncThrowingStream<String, Error>, halt: () -> Void) {
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: String.self)
         let task = Task {
             do {
-                let text = try await work()
+                let text = try await work { continuation.yield($0) }
                 if !text.isEmpty { continuation.yield(text) }
                 continuation.finish()
             } catch {

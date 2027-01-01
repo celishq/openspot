@@ -198,10 +198,14 @@ public struct Frame: Equatable, Sendable {
         barValue = shown?.block
         barKind = shown?.kind
         hasBar = !barred.isEmpty
-        if !tree.isWritten, !unplaced.isEmpty {
-            let itemsBlock = blocks.first(where: BlockKind.items.holds) ?? (items.isEmpty ? nil : Self.itemsBlock)
-            tree = tree.unwritten(showing: unplaced + [itemsBlock].compactMap(\.self), root: Self.sheetRoot, kinds: kinds)
+        let foot = SheetFoot.blocks(of: blocks)
+        if tree.isWritten {
+            if !foot.isEmpty { tree = ViewTree(blocks: blocks + foot, root: head?.value(ViewNode.classKey) == nil ? Self.sheetRoot : head, kinds: kinds, isWritten: true) }
+        } else if !unplaced.isEmpty || !foot.isEmpty {
+            let itemsBlock = blocks.first(where: BlockKind.items.holds) ?? (items.isEmpty && foot.isEmpty ? nil : Self.itemsBlock)
+            tree = tree.unwritten(showing: unplaced + [itemsBlock].compactMap(\.self) + foot, root: Self.sheetRoot, kinds: kinds, presses: !foot.isEmpty)
         }
+        if !foot.isEmpty { partIDs = tree.partIDs(shownIn: Self.sheetPlaces) + tree.rowButtonIDs }
     }
 
     static func isSearch(_ block: TextBlock) -> Bool {

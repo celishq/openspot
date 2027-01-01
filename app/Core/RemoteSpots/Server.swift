@@ -33,10 +33,10 @@ public struct Server: Equatable, Hashable, Sendable {
         return why.isEmpty ? "\(host) answered \(status)." : why
     }
 
-    func answer(_ path: String, method: String, headers: [String: String] = [:], body: String? = nil, through fetch: Fetch, in session: URLSession, limit: Int = Fetch.byteLimit, authorize: Authorization? = nil) async -> (sent: URL, answer: FetchAnswer) {
+    func answer(_ path: String, method: String, headers: [String: String] = [:], body: String? = nil, through fetch: Fetch, in session: URLSession, limit: Int = Fetch.byteLimit, authorize: Authorization? = nil, soon: (@Sendable (String) -> Void)? = nil) async -> (sent: URL, answer: FetchAnswer) {
         let declared = url.appendingPathComponent(path)
         let sent = fetch.choice.reached(declared)
-        return (sent, await fetch.answer(sent.absoluteString, method: method, headers: headers, body: body, in: session, limit: limit, authorize: authorize, declared: declared))
+        return (sent, await fetch.answer(sent.absoluteString, method: method, headers: headers, body: body, in: session, limit: limit, authorize: authorize, declared: declared, soon: soon))
     }
 
     func read(_ path: String, through fetch: Fetch, authorize: Authorization?) async throws -> String {

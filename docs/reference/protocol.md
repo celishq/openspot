@@ -393,6 +393,12 @@ setting.zone=UTC
 - The server lists its spots in `GET /spots`. It lists a private spot there, and serves its `spot.toml`, only to a signed
   read of an account whose role opens the spot, and answers 404 to anyone else.
 
+### A page in parts
+
+With `"openspot.parts" = true` in `[on]`, a `show` of the sheet gets `input.openspot.parts=true`. The server may then answer
+with two frames: first what it has, where each group and item that still comes says `loading=true`, then `---` and the whole
+page. Openspot shows the first at once. A page that already shows keeps its old items where the first frame says `loading`.
+
 ## The shell helper
 
 `. "$OPENSPOT_SH"` reads stdin once and gives you these functions. After that, read stdin only with `value` or

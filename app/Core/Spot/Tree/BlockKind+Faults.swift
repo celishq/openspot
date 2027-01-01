@@ -3,13 +3,15 @@ import Foundation
 extension BlockKind {
     static let selectableKey = "selectable"
     static let recordingKey = "recording"
+    static let loadingKey = "loading"
+    static let pinKey = "pin"
     static let shakeKey = "shake"
     static let caretKey = "caret"
     static let sharedKeys: Set<String> = [ViewNode.parentKey, ViewNode.classKey]
     private static let selectedKeys: Set<String> = [BlockAct.key, "wait", "close"]
-    static let boxKeys: Set<String> = [BoxRole.key, recentsKey, hotkeysKey, opensPeekKey, reorderKey, newKey, selectableKey, BlockAct.key]
+    static let boxKeys: Set<String> = [BoxRole.key, recentsKey, hotkeysKey, opensPeekKey, reorderKey, newKey, selectableKey, BlockAct.key, "title", loadingKey]
     static let itemKeys: Set<String> = [
-        "title", "detail", "icon", "color", "badge", "checked", "keywords", "pin", "hides", "file", "url", "text", "text.file", "app", "placeholder",
+        "title", "detail", "icon", "color", "badge", "checked", "keywords", pinKey, loadingKey, "hides", "file", "url", "text", "text.file", "app", "placeholder",
         BlockAct.key, "wait", "close", selectableKey, selectedKey
     ]
     static let numberKeys: Set<String> = ["title", "detail", "value", Countdown.untilKey, "max", "unit", "display", variantKey, TextBlock.addKey, "keep", "color", selectableKey]

@@ -128,7 +128,8 @@ A `box` lays out its children in the order you print them.
 | Key          | Value            | Default | Is                                                |
 | ------------ | ---------------- | ------- | ------------------------------------------------- |
 | `role`       | `list`, `peek`, `stack` or `guide` | none | What the box is, as below.           |
-| `title`      | text             | none    | On a guide, its heading.                          |
+| `title`      | text             | none    | On a guide, its heading. On a group in a list, the title of its section. |
+| `loading`    | `true`           | none    | On a group in a list, says that its items [still come](protocol.md#a-page-in-parts). |
 | `detail`     | text             | none    | On a guide, the line under its heading.           |
 | `recents`    | bool             | `true`  | On a list, `true` puts the last pressed first, and `false` keeps your order. |
 | `hotkeys`    | `true`           | none    | On a list, keeps your order, and `⌘1` to `⌘9` press the first nine selectable blocks. The numbers show while `⌘` is held. An item that hides `press` takes none. |
@@ -245,6 +246,7 @@ An `item` is one entry of a list. A press runs `press`, or its `action`.
 | `checked`     | bool                                                 | `false` | `true` shows a checkmark.             |
 | `keywords`    | text, once for each word                             | none    | A word that finds it but doesn't show. |
 | `pin`         | `top` or `bottom`                                    | none    | The edge it stays at while the rest scroll. |
+| `loading`     | `true`                                               | none    | The item stands for one that [still comes](protocol.md#a-page-in-parts). |
 | `hides`       | a button id, once for each                           | none    | A button of the `⌘K` menu it doesn't offer. |
 | `file`        | a path that starts with `/`                          | none    | The file it stands for, which Tab hands on. A drag runs `drag`. |
 | `url`, `text` | a URL, or text                                       | none    | The value it stands for, which Tab hands on with its title. Openspot works out its kind, such as a colour. |
@@ -479,6 +481,8 @@ A `button` is a verb people press. [`[actions]`](spot-toml.md#actionsid) declare
 | `scope`       | `item` or `spot`                        | none                 | The `⌘K` menu it joins: the selected block's or the spot's. |
 | `confirm`     | text                                    | none                 | What the toast says while a press waits; see [Confirm](spot-toml.md#confirm). |
 | `placeholder` | text                                    | none                 | The words it shows while people type its text. With it, the button is a command that takes typed text, such as `45`. |
+| `pin`         | `bottom`                                | none                 | On a button with `scope=spot`, shows it at the sheet's foot too. |
+| `destructive` | bool                                    | `false`              | `true` shows its words in red. |
 | `data.<key>`  | text                                    | none                 | Your own key, which a press sends to its action after the data of the selected item. |
 
 ```ini
@@ -509,6 +513,8 @@ confirm=Clearing all.
   the button's own `data.*`, so give it what names its item. Return on the item still runs the item's `action`.
 - A button is an action of the `⌘K` menu when it has a `scope`, sits in the list or a peek, or is in a frame with no
   layout. Anywhere else, it draws where the layout puts it.
+- A button with `scope=spot` and `pin=bottom` also stands at the foot of the sheet, under the list. `↓` from the last item
+  reaches it. Openspot never selects it by itself.
 - `button=press` names Return, with its `title` in the footer, or Return of the item or number its `parent` names.
 - In a `form=`, a button whose id is the form's action gives Save its `title`, such as `Copy Command`. `⌘` Return still
   sends the form. With `close=true`, the panel closes as the form is sent, so a paste goes to the app in front. The action

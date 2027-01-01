@@ -205,7 +205,8 @@ public struct CommandAction: Equatable, Sendable {
             after: AfterPress(close: block.flag("close")),
             confirm: block.value("confirm"),
             placeholder: block.value("placeholder"),
-            wait: block.value("wait")
+            wait: block.value("wait"),
+            isDestructive: block.flag(Manifest.Action.destructiveKey) ?? false
         )
         carried = block.carried
         switch BlockAct(block: block) {

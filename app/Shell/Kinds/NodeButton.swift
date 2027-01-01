@@ -196,8 +196,17 @@ private struct ButtonDrawing: View {
         }
     }
 
+    @ViewBuilder
+    private func inked(_ title: some View, isActive: Bool) -> some View {
+        if part.isDestructive, !isActive {
+            title.foregroundStyle(SpotTheme.confirm)
+        } else {
+            title
+        }
+    }
+
     private func centered(isActive: Bool) -> some View {
-        keyed(words(part.label, font: SpotType.body.weight(.medium)))
+        inked(keyed(words(part.label, font: SpotType.body.weight(.medium))), isActive: isActive)
             .padding(.horizontal, SpotTokens.padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .spotFill(isSolid: isActive, strength: SpotTheme.selectedFill, in: shape)

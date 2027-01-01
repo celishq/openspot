@@ -579,6 +579,7 @@ Each key runs the word of the same name, or `show` where [Events](protocol.md#ev
 | `"openspot.attachment.pick"`   | A regex of the front app's bundle ID, or `"browsers"` | When Tab picks your source's attachment; see [Give a value](../connect/a-source.md#give-a-value). |
 | `"openspot.cache.<name>"`      | An age: a number with `s`, `m`, `h` or `d`, such as `"1d"` | When a read finds the cache missing or older; see [Keep a copy that goes old](../remember/cache.md). |
 | `"<binding>.<event>"`          | `true`                     | When a spot you bind sends the event.                      |
+| `"openspot.parts"`             | `true`                     | Nothing. Your server may answer a sheet with [a page in parts](protocol.md#a-page-in-parts). |
 | `skip-while-hidden`            | A list of events of `[on]` | Nothing. Each event it names comes [only while the spot shows](protocol.md#when-an-event-reaches-your-spot). |
 
 In a spot with the use `attachment`, `"openspot.panel.open"` takes only `true`.

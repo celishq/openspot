@@ -39,8 +39,8 @@ public struct RemoteSpot: Equatable, Hashable, Sendable {
         return AuthorizedHost(text: host).map(authorization.covers) == true ? authorization : nil
     }
 
-    func answer(_ path: String = "", to body: String, through fetch: Fetch, in session: URLSession, limit: Int = Fetch.byteLimit, authorize: Authorization?) async -> Reply {
-        let (sent, answer) = await server.answer("\(Server.spotsPath)/\(id)\(path)", method: "POST", headers: ["Content-Type": "text/plain; charset=utf-8"], body: body, through: fetch, in: session, limit: limit, authorize: authorize)
+    func answer(_ path: String = "", to body: String, through fetch: Fetch, in session: URLSession, limit: Int = Fetch.byteLimit, authorize: Authorization?, soon: (@Sendable (String) -> Void)? = nil) async -> Reply {
+        let (sent, answer) = await server.answer("\(Server.spotsPath)/\(id)\(path)", method: "POST", headers: ["Content-Type": "text/plain; charset=utf-8"], body: body, through: fetch, in: session, limit: limit, authorize: authorize, soon: soon)
         return switch answer {
         case .answered(200, _, _, let text): Reply(sent: sent, outcome: "200", body: .success(text))
         case .answered(let status, _, _, let text): Reply(sent: sent, outcome: "\(status)", body: .failure(.failed(1, server.refusal(status: status, body: text))))

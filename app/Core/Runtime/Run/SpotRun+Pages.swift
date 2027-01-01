@@ -5,6 +5,7 @@ extension SpotRun {
         let state: SpotState?
         var rows: ItemList
         let panel: SheetParts?
+        var text: String?
         var isCarried = false
     }
 
@@ -25,7 +26,7 @@ extension SpotRun {
         let route = shown.route
         if heldPage == nil {
             forget(route: route)
-            pageStates.append((route, PageState(state: state, rows: rows, panel: panel)))
+            pageStates.append((route, PageState(state: state, rows: rows, panel: panel, text: pageText)))
         }
         if let show = running(Self.showKey) { stop(show) }
         showsAgain = false
@@ -41,6 +42,7 @@ extension SpotRun {
         )
         if inPlace, kept == nil {
             heldPage = blank
+            pageText = nil
         } else {
             heldPage = nil
             take(kept ?? blank, titled: blank.state, focusing: inPlace ? panel?.selected : nil)
@@ -58,10 +60,18 @@ extension SpotRun {
     private func take(_ page: PageState, titled blank: SpotState? = nil, focusing part: String? = nil) {
         if let next = page.state ?? blank { state = next }
         list = page.rows
+        pageText = page.text
         var next = page.panel
         next?.show(in: runs.variants(of: spot.id))
         if let part { next?.focus(part) }
         panel = next
+    }
+
+    func page(from frame: String, to purpose: Purpose) async -> String {
+        guard spot.triggers.sendsParts, case .ask(.show) = purpose else { return frame }
+        let early = EarlyPage(frame)
+        if early.isWhole { pageText = frame }
+        return early.isWhole ? frame : pageText.map(early.over) ?? frame
     }
 
     func ready(_ sheets: [CarriedSheet]) async -> [ReadySheet] {

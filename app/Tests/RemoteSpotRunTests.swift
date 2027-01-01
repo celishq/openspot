@@ -73,6 +73,68 @@ final class RemoteSpotRunTests: SpotRunsCase {
         XCTAssertFalse(sent.contains("token"), sent)
     }
 
+    private func serveInParts(_ url: String, _ early: String, then whole: String) {
+        FakeWeb.answers.withLock { $0[url] = .init(status: 200, body: Data("\(early)\n---\n".utf8), headers: ["X-Content-Type-Options": "nosniff"], rest: Data(whole.utf8)) }
+    }
+
+    private static let customer = "frame=\ntitle=Alice\n\nbox=all\nrole=list\n\nbox=orders\nparent=all\ntitle=Orders\n\nitem=lamp\nparent=orders\ntitle=Lamp, paid\n\nbox=plans\nparent=all\ntitle=Plans\n"
+    private static let early = customer + "loading=true\n\nitem=wait\nparent=plans\ntitle=Loading…\nloading=true\nselectable=false\n"
+    private static let whole = customer + "\nitem=pro\nparent=plans\ntitle=Pro\n"
+
+    func testAPageShowsAtOnceAndItsSlowPartFollowsInTheSameAnswer() async throws {
+        let url = address()
+        serveInParts(url, Self.early, then: Self.whole)
+        _ = try remote(url, Self.uses + "[on]\n'openspot.sheet.open' = true\n'openspot.parts' = true\n")
+        let run = try sheet("cities")
+
+        runs.panelOpened()
+        run.open {}
+        try await wait("the early page") { run.list.shown.map(\.title) == ["Lamp, paid", "Loading…"] }
+        XCTAssertEqual(run.list.sectionStarts, ["lamp": "Orders", "wait": "Plans"])
+        XCTAssertTrue(try body(of: sent(to: url)).contains("input.openspot.parts=true\n"))
+        FakeWeb.finish(url)
+
+        try await wait("the whole page") { run.list.shown.map(\.title) == ["Lamp, paid", "Pro"] }
+        XCTAssertEqual(FakeWeb.asked.withLock { $0.count { $0.url?.absoluteString == url } }, 1)
+    }
+
+    func testAPageReadAgainKeepsItsSlowPartUntilTheNewOneComes() async throws {
+        let url = address()
+        serve(url, body: Self.whole)
+        _ = try remote(url, Self.uses + "[on]\n'openspot.sheet.open' = true\n'openspot.parts' = true\n")
+        let run = try sheet("cities")
+        runs.panelOpened()
+        run.open {}
+        try await wait("the whole page") { run.list.shown.count == 2 && !run.isShowing }
+        serveInParts(url, Self.early.replacingOccurrences(of: "paid", with: "refunded"), then: Self.whole)
+
+        run.show(need: .change)
+
+        try await wait("the early page") { run.list.shown.map(\.title) == ["Lamp, refunded", "Pro"] }
+        FakeWeb.finish(url)
+        try await wait("the end") { run.list.shown.first?.title == "Lamp, paid" }
+    }
+
+    func testAPageThatComesBackShowsItsSlowPartAtOnce() async throws {
+        let url = address()
+        serve(url, body: Self.whole)
+        _ = try remote(url, Self.uses + "[on]\n'openspot.sheet.open' = true\n'openspot.parts' = true\n")
+        let run = try sheet("cities")
+        runs.panelOpened()
+        run.open {}
+        try await wait("the whole page") { run.list.shown.count == 2 && !run.isShowing }
+        run.show(FlowSheet(spot: "cities", route: "lamp"))
+        try await wait("the next page") { !run.isShowing && run.list.shown.count == 2 }
+        serveInParts(url, Self.early, then: Self.whole)
+
+        run.show(FlowSheet(spot: "cities"))
+        let asked = FakeWeb.asked.withLock { $0.count { $0.url?.absoluteString == url } }
+        try await wait("the ask") { FakeWeb.asked.withLock { $0.count { $0.url?.absoluteString == url } } >= asked }
+
+        XCTAssertEqual(run.list.shown.map(\.title), ["Lamp, paid", "Pro"])
+        FakeWeb.finish(url)
+    }
+
     func testACallThatTheAppRefusesIsLoggedAndKeptAsAFailure() async throws {
         let url = address()
         _ = try remote(url, Self.uses + "[actions.plan]\ninputs.hour = { type = 'number', required = true }\n[on]\n'openspot.sheet.open' = true\n")

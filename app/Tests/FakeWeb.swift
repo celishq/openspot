@@ -7,9 +7,16 @@ final class FakeWeb: URLProtocol, @unchecked Sendable {
         let status: Int
         let body: Data
         let headers: [String: String]
+        var rest: Data?
     }
 
     static let answers = Mutex<[String: Answer]>([:])
+    private struct Held: @unchecked Sendable {
+        let load: FakeWeb
+        let loop = CFRunLoopGetCurrent()
+    }
+
+    private static let held = Mutex<[String: Held]>([:])
     static let asked = Mutex<[URLRequest]>([])
 
     static var configuration: URLSessionConfiguration {
@@ -28,7 +35,20 @@ final class FakeWeb: URLProtocol, @unchecked Sendable {
         let response = HTTPURLResponse(url: url, statusCode: answer.status, httpVersion: "HTTP/1.1", headerFields: answer.headers)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: answer.body)
+        guard answer.rest == nil else {
+            let held = Held(load: self)
+            return Self.held.withLock { $0[url.absoluteString] = held }
+        }
         client?.urlProtocolDidFinishLoading(self)
+    }
+
+    static func finish(_ url: String) {
+        guard let held = held.withLock({ $0.removeValue(forKey: url) }), let rest = answers.withLock({ $0[url]?.rest }) else { return }
+        CFRunLoopPerformBlock(held.loop, CFRunLoopMode.commonModes.rawValue) {
+            held.load.client?.urlProtocol(held.load, didLoad: rest)
+            held.load.client?.urlProtocolDidFinishLoading(held.load)
+        }
+        CFRunLoopWakeUp(held.loop)
     }
 
     override func stopLoading() {}

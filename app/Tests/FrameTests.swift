@@ -3,12 +3,12 @@ import XCTest
 
 final class FrameTests: XCTestCase {
     func testALoadSkipsAKeyThatItsKindDoesNotTake() {
-        let frame = Frame(text: "frame=\nclass=gap-inner\n\ntext=a\ntitle=Old\nvalue=New\n\nbox=b\ntitle=Group\n")
+        let frame = Frame(text: "frame=\nclass=gap-inner\n\ntext=a\ntitle=Old\nvalue=New\n\nbox=b\nvalue=Group\n")
 
         XCTAssertEqual(frame.tree.node("a")?.title, "New")
         XCTAssertNil(frame.tree.node("a")?.block.value("title"))
-        XCTAssertNil(frame.tree.node("b")?.block.value("title"))
-        XCTAssertEqual(frame.unknownKeys, ["title on a text", "title on a box"])
+        XCTAssertNil(frame.tree.node("b")?.block.value("value"))
+        XCTAssertEqual(frame.unknownKeys, ["title on a text", "value on a box"])
     }
 
     func testAHeadCarriesOtherSheetsEachAsAWholeFrameByItsRoute() {
