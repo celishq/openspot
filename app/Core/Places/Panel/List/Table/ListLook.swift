@@ -8,8 +8,8 @@ public enum ListLook: Equatable, Sendable {
         if case .table(let table) = self { table } else { nil }
     }
 
-    public func row(of run: String) -> CGFloat {
-        table?.row(of: run) ?? SpotTokens.listRow
+    public func row(of item: SpotItem) -> CGFloat {
+        item.isHeading ? SpotTokens.listHeading : table?.row(of: item.run) ?? SpotTokens.listRow
     }
 
     public var gap: CGFloat {

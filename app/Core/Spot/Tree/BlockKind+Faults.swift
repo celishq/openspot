@@ -6,13 +6,14 @@ extension BlockKind {
     static let loadingKey = "loading"
     static let pinKey = "pin"
     static let shakeKey = "shake"
+    static let heading = "heading"
     static let caretKey = "caret"
     static let sharedKeys: Set<String> = [ViewNode.parentKey, ViewNode.classKey]
     private static let selectedKeys: Set<String> = [BlockAct.key, "wait", "close"]
     static let boxKeys: Set<String> = [BoxRole.key, recentsKey, hotkeysKey, opensPeekKey, reorderKey, newKey, selectableKey, BlockAct.key, loadingKey]
     static let itemKeys: Set<String> = [
         "title", "detail", "icon", "color", "badge", "checked", "keywords", pinKey, loadingKey, "hides", "file", "url", "text", "text.file", "app", "placeholder",
-        BlockAct.key, "wait", "close", selectableKey, selectedKey
+        BlockAct.key, "wait", "close", selectableKey, selectedKey, variantKey
     ]
     static let numberKeys: Set<String> = ["title", "detail", "value", Countdown.untilKey, "max", "unit", "display", variantKey, TextBlock.addKey, "keep", "color", selectableKey]
     static let fieldKeys: Set<String> = ["title", "value", typeKey, variantKey, "min", "max", "placeholder", "required", "readonly", caretKey, BlockAct.key, selectableKey]

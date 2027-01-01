@@ -109,7 +109,7 @@ final class ListColumnsTests: XCTestCase {
         XCTAssertEqual(try columns().all[3].lines(of: items[0]), ["$9", "$7", "$5"])
         let list = ItemList(items: items)
         let look = ListLook.table(try XCTUnwrap(widths(of: tall).table(of: columns(), in: 900)))
-        XCTAssertEqual([look.row(of: "1"), look.row(of: "2")], [72, 32])
+        XCTAssertEqual(items.map(look.row), [72, 32])
         XCTAssertEqual(list.scrollingRows.item(at: 71, in: look)?.run, "1")
         XCTAssertEqual(list.scrollingRows.item(at: 75, in: look)?.run, "2")
     }

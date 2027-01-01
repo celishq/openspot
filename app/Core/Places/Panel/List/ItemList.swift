@@ -13,7 +13,7 @@ public struct ItemList: Equatable, Sendable {
     private var bottomCount = 0
     public private(set) var hasFiles = false
     public private(set) var sectionStarts: [String: String] = [:]
-    private var sectionEnds: Set<String> = []
+    private var edges = RowGroup.Edges()
     public private(set) var selected = 0
     public private(set) var perLine = 1
     private var hasHotkeys = false
@@ -111,8 +111,12 @@ public struct ItemList: Equatable, Sendable {
         perLine == 1 ? sectionStarts.count : 0
     }
 
+    private var headingCount: Int {
+        perLine == 1 ? edges.headings : 0
+    }
+
     public var lines: ListLines {
-        ListLines(rows: lineCount, perLine: perLine, setsApart: setsApart, sections: sectionCount)
+        ListLines(rows: lineCount, perLine: perLine, setsApart: setsApart, sections: sectionCount, headings: headingCount)
     }
 
     public func run(at index: Int) -> String? {
@@ -128,7 +132,7 @@ public struct ItemList: Equatable, Sendable {
     }
 
     private var firstSelectable: Int {
-        (query.isEmpty ? shown.firstIndex { $0.isSelectable && $0.startsSelected } : nil) ?? shown.firstIndex(where: \.isSelectable) ?? 0
+        (query.isEmpty ? shown.firstIndex { $0.isSelectable && $0.startsSelected } : nil) ?? shown.firstIndex { $0.isSelectable && !$0.isHeading } ?? shown.firstIndex(where: \.isSelectable) ?? 0
     }
 
     private func selectable(from start: Int, by step: Int, until end: Int? = nil) -> Int? {
@@ -313,7 +317,7 @@ public struct ItemList: Equatable, Sendable {
         guard rows.base == all, rows.search == search else { return replace(ready(rows.items, search: search)) }
         defer { landSort() }
         let run = selectedItem?.run
-        let wasFirst = selected <= firstSelectable
+        let wasFirst = selected <= firstSelectable && !(selectedItem?.isHeading == true && shown.contains { $0.isSelectable && !$0.isHeading })
         isWhole = false
         isLoading = false
         loadingWords = nil
@@ -403,7 +407,7 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public var scrollingRows: RowGroup {
-        RowGroup(.scrolling, items: scrolling, sections: sectionStarts, sectionEnds: sectionEnds)
+        RowGroup(.scrolling, items: scrolling, sections: sectionStarts, edges: edges)
     }
 
     private var scrolling: ArraySlice<SpotItem> {
@@ -515,7 +519,7 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public var isMovable: Bool {
-        reorderAction != nil && query.isEmpty && perLine == 1
+        reorderAction != nil && query.isEmpty && perLine == 1 && headingCount == 0
     }
 
     public func drag(of run: String) -> RowDrag<RowGroup.Line>? {
@@ -551,7 +555,7 @@ public struct ItemList: Equatable, Sendable {
     }
 
     private mutating func number(_ items: [SpotItem]) {
-        let keyed = hasHotkeys ? items.lazy.filter { $0.isSelectable && $0.hides?.contains(ScriptEntry.press.name) != true }.prefix(Self.hotkeyCount) : []
+        let keyed = hasHotkeys ? items.lazy.filter { $0.isSelectable && !$0.isHeading && $0.hides?.contains(ScriptEntry.press.name) != true }.prefix(Self.hotkeyCount) : []
         numbers = Dictionary(uniqueKeysWithValues: keyed.enumerated().map { ($1.run, $0 + 1) })
     }
 
@@ -678,7 +682,8 @@ public struct ItemList: Equatable, Sendable {
         if makesFromSearch, search == .local, !query.isEmpty, found.isEmpty { return Shown(items: [], hasFiles: false) }
         var rows = pinnedAbove
         rows.reserveCapacity(pinnedAbove.count + found.count + pinnedBelow.count)
-        for offset in found where all[offset].pin == nil { rows.append(all[offset]) }
+        let isNarrowed = !query.isEmpty && (search == .local || isSearching)
+        for offset in found where all[offset].pin == nil && !(isNarrowed && all[offset].isHeading) { rows.append(all[offset]) }
         rows += pinnedBelow
         return Shown(items: rows, hasFiles: holdsFiles && rows.contains { $0.file != nil })
     }
@@ -704,7 +709,7 @@ public struct ItemList: Equatable, Sendable {
         topCount = rows.items.isEmpty ? 0 : pinnedAbove.count
         bottomCount = rows.items.isEmpty ? 0 : pinnedBelow.count
         sectionStarts = query.isEmpty ? Self.sectionStarts(of: scrolling) : [:]
-        sectionEnds = sectionStarts.isEmpty ? [] : Set(zip(scrolling, scrolling.dropFirst()).filter { $0.section != $1.section }.map { $0.0.run })
+        edges = RowGroup.Edges(of: scrolling, bySection: !sectionStarts.isEmpty)
         hasFiles = rows.hasFiles
     }
 }
