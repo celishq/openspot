@@ -1,0 +1,15 @@
+frame=
+detail=None open
+
+box=none
+role=guide
+class=card:hidden
+title=No open ports
+detail=Start a server, and it shows here.
+
+button=macos
+class=card:hidden
+title=Show macOS Ports
+icon=gearshape
+scope=spot
+close=false

@@ -32,6 +32,9 @@ final class StoreIntentTests: XCTestCase {
         ("my mac is slow", "processes"),
         ("why is my fan so loud", "processes"),
         ("what drains my battery", "processes"),
+        ("what is running on localhost", "ports"),
+        ("address already in use", "ports"),
+        ("free a port", "ports"),
         ("translate text to spanish", "translate"),
         ("snap a window to the left half", "windows"),
         ("things i want to buy", "wishes")

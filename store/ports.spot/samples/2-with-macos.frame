@@ -1,0 +1,1057 @@
+frame=
+detail=7 open
+
+box=first
+class=hidden square:flex flex-col gap-2
+
+box=first-1
+parent=first
+class=flex-row items-center gap-1.5
+
+text=first-1-port
+parent=first-1
+class=font-title tabular-nums shrink-0
+value=:3000
+
+text=first-1-name
+parent=first-1
+class=font-detail text-secondary truncate text-fit grow
+value=next dev
+
+box=first-2
+parent=first
+class=flex-row items-center gap-1.5
+
+text=first-2-port
+parent=first-2
+class=font-title tabular-nums shrink-0
+value=:4321
+
+text=first-2-name
+parent=first-2
+class=font-detail text-secondary truncate text-fit grow
+value=astro dev
+
+box=first-3
+parent=first
+class=flex-row items-center gap-1.5
+
+text=first-3-port
+parent=first-3
+class=font-title tabular-nums shrink-0
+value=:5173
+
+text=first-3-name
+parent=first-3
+class=font-detail text-secondary truncate text-fit grow
+value=vite
+
+box=first-4
+parent=first
+class=flex-row items-center gap-1.5
+
+text=first-4-port
+parent=first-4
+class=font-title tabular-nums shrink-0
+value=:5432
+
+text=first-4-name
+parent=first-4
+class=font-detail text-secondary truncate text-fit grow
+value=orders-db
+
+text=first-more
+parent=first
+class=font-detail text-secondary
+value=3 more
+
+box=list
+role=list
+recents=false
+
+text=group-1-head
+parent=list
+class=font-section
+value=bakery-site > spring-menu
+
+box=group-1
+parent=list
+
+item=3000-101
+parent=group-1
+title=:3000
+detail=next dev
+keywords=bakery-site > spring-menu
+icon=globe
+data.key=3000-101
+action=open http://localhost:3000
+
+number=3000-101-use
+parent=3000-101
+value=184320
+display=2 h, 180 MB
+
+button=press
+parent=3000-101
+title=Open
+
+button=address-3000-101
+parent=3000-101
+title=Copy Address
+icon=doc.on.doc
+action=clipboard copy --text localhost:3000
+
+button=command-3000-101
+parent=3000-101
+title=Copy Command with Folder
+icon=terminal
+action=clipboard copy --text "cd /Users/anna/Developer/bakery-site && node /Users/anna/Developer/bakery-site/node_modules/.bin/next dev"
+
+button=folder-3000-101
+parent=3000-101
+title=Open Folder
+icon=folder
+action=open "/Users/anna/Developer/bakery-site"
+
+box=3000-101-peek
+role=peek
+parent=3000-101
+class=gap-inner
+
+box=3000-101-Command
+parent=3000-101-peek
+class=flex-row gap-inner
+
+text=3000-101-Command-name
+parent=3000-101-Command
+class=font-detail text-secondary w-20 shrink-0
+value=Command
+
+text=3000-101-Command-value
+parent=3000-101-Command
+class=font-detail grow line-clamp-2
+value=node ~/Developer/bakery-site/node_modules/.bin/next dev
+
+box=3000-101-Folder
+parent=3000-101-peek
+class=flex-row gap-inner
+
+text=3000-101-Folder-name
+parent=3000-101-Folder
+class=font-detail text-secondary w-20 shrink-0
+value=Folder
+
+text=3000-101-Folder-value
+parent=3000-101-Folder
+class=font-detail grow line-clamp-2
+value=~/Developer/bakery-site
+
+box=3000-101-Started by
+parent=3000-101-peek
+class=flex-row gap-inner
+
+text=3000-101-Started by-name
+parent=3000-101-Started by
+class=font-detail text-secondary w-20 shrink-0
+value=Started by
+
+text=3000-101-Started by-value
+parent=3000-101-Started by
+class=font-detail grow line-clamp-2
+value=Terminal
+
+box=3000-101-Running
+parent=3000-101-peek
+class=flex-row gap-inner
+
+text=3000-101-Running-name
+parent=3000-101-Running
+class=font-detail text-secondary w-20 shrink-0
+value=Running
+
+text=3000-101-Running-value
+parent=3000-101-Running
+class=font-detail grow line-clamp-2
+value=2 h
+
+box=3000-101-Uses
+parent=3000-101-peek
+class=flex-row gap-inner
+
+text=3000-101-Uses-name
+parent=3000-101-Uses
+class=font-detail text-secondary w-20 shrink-0
+value=Uses
+
+text=3000-101-Uses-value
+parent=3000-101-Uses
+class=font-detail grow line-clamp-2
+value=2% CPU, 180 MB
+
+box=3000-101-Reach
+parent=3000-101-peek
+class=flex-row gap-inner
+
+text=3000-101-Reach-name
+parent=3000-101-Reach
+class=font-detail text-secondary w-20 shrink-0
+value=Reach
+
+text=3000-101-Reach-value
+parent=3000-101-Reach
+class=font-detail grow line-clamp-2
+value=Only this Mac
+
+item=5173-102
+parent=group-1
+title=:5173
+detail=vite, Network
+keywords=bakery-site > spring-menu
+icon=globe
+data.key=5173-102
+action=open http://localhost:5173
+
+number=5173-102-use
+parent=5173-102
+value=92160
+display=12 min, 90 MB
+
+button=press
+parent=5173-102
+title=Open
+
+button=address-5173-102
+parent=5173-102
+title=Copy Address
+icon=doc.on.doc
+action=clipboard copy --text localhost:5173
+
+button=command-5173-102
+parent=5173-102
+title=Copy Command with Folder
+icon=terminal
+action=clipboard copy --text "cd /Users/anna/Developer/bakery-site && node /Users/anna/Developer/bakery-site/node_modules/.bin/vite --host"
+
+button=folder-5173-102
+parent=5173-102
+title=Open Folder
+icon=folder
+action=open "/Users/anna/Developer/bakery-site"
+
+box=5173-102-peek
+role=peek
+parent=5173-102
+class=gap-inner
+
+box=5173-102-Command
+parent=5173-102-peek
+class=flex-row gap-inner
+
+text=5173-102-Command-name
+parent=5173-102-Command
+class=font-detail text-secondary w-20 shrink-0
+value=Command
+
+text=5173-102-Command-value
+parent=5173-102-Command
+class=font-detail grow line-clamp-2
+value=node ~/Developer/bakery-site/node_modules/.bin/vite --host
+
+box=5173-102-Folder
+parent=5173-102-peek
+class=flex-row gap-inner
+
+text=5173-102-Folder-name
+parent=5173-102-Folder
+class=font-detail text-secondary w-20 shrink-0
+value=Folder
+
+text=5173-102-Folder-value
+parent=5173-102-Folder
+class=font-detail grow line-clamp-2
+value=~/Developer/bakery-site
+
+box=5173-102-Started by
+parent=5173-102-peek
+class=flex-row gap-inner
+
+text=5173-102-Started by-name
+parent=5173-102-Started by
+class=font-detail text-secondary w-20 shrink-0
+value=Started by
+
+text=5173-102-Started by-value
+parent=5173-102-Started by
+class=font-detail grow line-clamp-2
+value=Claude Code
+
+box=5173-102-Running
+parent=5173-102-peek
+class=flex-row gap-inner
+
+text=5173-102-Running-name
+parent=5173-102-Running
+class=font-detail text-secondary w-20 shrink-0
+value=Running
+
+text=5173-102-Running-value
+parent=5173-102-Running
+class=font-detail grow line-clamp-2
+value=12 min
+
+box=5173-102-Uses
+parent=5173-102-peek
+class=flex-row gap-inner
+
+text=5173-102-Uses-name
+parent=5173-102-Uses
+class=font-detail text-secondary w-20 shrink-0
+value=Uses
+
+text=5173-102-Uses-value
+parent=5173-102-Uses
+class=font-detail grow line-clamp-2
+value=1% CPU, 90 MB
+
+box=5173-102-Reach
+parent=5173-102-peek
+class=flex-row gap-inner
+
+text=5173-102-Reach-name
+parent=5173-102-Reach
+class=font-detail text-secondary w-20 shrink-0
+value=Reach
+
+text=5173-102-Reach-value
+parent=5173-102-Reach
+class=font-detail grow line-clamp-2
+value=Open to your network
+
+text=group-2-head
+parent=list
+class=font-section
+value=handbook > main
+
+box=group-2
+parent=list
+
+item=4321-301
+parent=group-2
+title=:4321
+detail=astro dev
+keywords=handbook > main
+icon=globe
+data.key=4321-301
+action=open http://localhost:4321
+
+number=4321-301-use
+parent=4321-301
+value=128000
+display=5 h, 125 MB
+
+button=press
+parent=4321-301
+title=Open
+
+button=address-4321-301
+parent=4321-301
+title=Copy Address
+icon=doc.on.doc
+action=clipboard copy --text localhost:4321
+
+button=command-4321-301
+parent=4321-301
+title=Copy Command with Folder
+icon=terminal
+action=clipboard copy --text "cd /Users/anna/Developer/handbook && node /Users/anna/Developer/handbook/node_modules/.bin/astro dev"
+
+button=folder-4321-301
+parent=4321-301
+title=Open Folder
+icon=folder
+action=open "/Users/anna/Developer/handbook"
+
+box=4321-301-peek
+role=peek
+parent=4321-301
+class=gap-inner
+
+box=4321-301-Command
+parent=4321-301-peek
+class=flex-row gap-inner
+
+text=4321-301-Command-name
+parent=4321-301-Command
+class=font-detail text-secondary w-20 shrink-0
+value=Command
+
+text=4321-301-Command-value
+parent=4321-301-Command
+class=font-detail grow line-clamp-2
+value=node ~/Developer/handbook/node_modules/.bin/astro dev
+
+box=4321-301-Folder
+parent=4321-301-peek
+class=flex-row gap-inner
+
+text=4321-301-Folder-name
+parent=4321-301-Folder
+class=font-detail text-secondary w-20 shrink-0
+value=Folder
+
+text=4321-301-Folder-value
+parent=4321-301-Folder
+class=font-detail grow line-clamp-2
+value=~/Developer/handbook
+
+box=4321-301-Started by
+parent=4321-301-peek
+class=flex-row gap-inner
+
+text=4321-301-Started by-name
+parent=4321-301-Started by
+class=font-detail text-secondary w-20 shrink-0
+value=Started by
+
+text=4321-301-Started by-value
+parent=4321-301-Started by
+class=font-detail grow line-clamp-2
+value=Terminal
+
+box=4321-301-Running
+parent=4321-301-peek
+class=flex-row gap-inner
+
+text=4321-301-Running-name
+parent=4321-301-Running
+class=font-detail text-secondary w-20 shrink-0
+value=Running
+
+text=4321-301-Running-value
+parent=4321-301-Running
+class=font-detail grow line-clamp-2
+value=5 h
+
+box=4321-301-Uses
+parent=4321-301-peek
+class=flex-row gap-inner
+
+text=4321-301-Uses-name
+parent=4321-301-Uses
+class=font-detail text-secondary w-20 shrink-0
+value=Uses
+
+text=4321-301-Uses-value
+parent=4321-301-Uses
+class=font-detail grow line-clamp-2
+value=0% CPU, 125 MB
+
+box=4321-301-Reach
+parent=4321-301-peek
+class=flex-row gap-inner
+
+text=4321-301-Reach-name
+parent=4321-301-Reach
+class=font-detail text-secondary w-20 shrink-0
+value=Reach
+
+text=4321-301-Reach-value
+parent=4321-301-Reach
+class=font-detail grow line-clamp-2
+value=Only this Mac
+
+text=group-3-head
+parent=list
+class=font-section
+value=orders-api > main
+
+box=group-3
+parent=list
+
+item=8080-201
+parent=group-3
+title=:8080
+detail=orders serve
+keywords=orders-api > main
+icon=globe
+data.key=8080-201
+action=open http://localhost:8080
+
+number=8080-201-use
+parent=8080-201
+value=41984
+display=1 d, 41 MB
+
+button=press
+parent=8080-201
+title=Open
+
+button=address-8080-201
+parent=8080-201
+title=Copy Address
+icon=doc.on.doc
+action=clipboard copy --text localhost:8080
+
+button=command-8080-201
+parent=8080-201
+title=Copy Command with Folder
+icon=terminal
+action=clipboard copy --text "cd /Users/anna/Developer/orders-api && /Users/anna/Developer/orders-api/bin/orders serve"
+
+button=folder-8080-201
+parent=8080-201
+title=Open Folder
+icon=folder
+action=open "/Users/anna/Developer/orders-api"
+
+box=8080-201-peek
+role=peek
+parent=8080-201
+class=gap-inner
+
+box=8080-201-Command
+parent=8080-201-peek
+class=flex-row gap-inner
+
+text=8080-201-Command-name
+parent=8080-201-Command
+class=font-detail text-secondary w-20 shrink-0
+value=Command
+
+text=8080-201-Command-value
+parent=8080-201-Command
+class=font-detail grow line-clamp-2
+value=~/Developer/orders-api/bin/orders serve
+
+box=8080-201-Folder
+parent=8080-201-peek
+class=flex-row gap-inner
+
+text=8080-201-Folder-name
+parent=8080-201-Folder
+class=font-detail text-secondary w-20 shrink-0
+value=Folder
+
+text=8080-201-Folder-value
+parent=8080-201-Folder
+class=font-detail grow line-clamp-2
+value=~/Developer/orders-api
+
+box=8080-201-Started by
+parent=8080-201-peek
+class=flex-row gap-inner
+
+text=8080-201-Started by-name
+parent=8080-201-Started by
+class=font-detail text-secondary w-20 shrink-0
+value=Started by
+
+text=8080-201-Started by-value
+parent=8080-201-Started by
+class=font-detail grow line-clamp-2
+value=Terminal
+
+box=8080-201-Running
+parent=8080-201-peek
+class=flex-row gap-inner
+
+text=8080-201-Running-name
+parent=8080-201-Running
+class=font-detail text-secondary w-20 shrink-0
+value=Running
+
+text=8080-201-Running-value
+parent=8080-201-Running
+class=font-detail grow line-clamp-2
+value=1 d
+
+box=8080-201-Uses
+parent=8080-201-peek
+class=flex-row gap-inner
+
+text=8080-201-Uses-name
+parent=8080-201-Uses
+class=font-detail text-secondary w-20 shrink-0
+value=Uses
+
+text=8080-201-Uses-value
+parent=8080-201-Uses
+class=font-detail grow line-clamp-2
+value=0% CPU, 41 MB
+
+box=8080-201-Reach
+parent=8080-201-peek
+class=flex-row gap-inner
+
+text=8080-201-Reach-name
+parent=8080-201-Reach
+class=font-detail text-secondary w-20 shrink-0
+value=Reach
+
+text=8080-201-Reach-value
+parent=8080-201-Reach
+class=font-detail grow line-clamp-2
+value=Only this Mac
+
+text=group-4-head
+parent=list
+class=font-section
+value=Docker
+
+box=group-4
+parent=list
+
+item=5432-4f1c2a
+parent=group-4
+title=:5432
+detail=orders-db, Network
+keywords=postgres:17
+icon=shippingbox
+data.key=5432-4f1c2a
+action=clipboard copy --text localhost:5432
+
+number=5432-4f1c2a-use
+parent=5432-4f1c2a
+value=0
+display=3 d
+
+button=press
+parent=5432-4f1c2a
+title=Copy Address
+
+box=5432-4f1c2a-peek
+role=peek
+parent=5432-4f1c2a
+class=gap-inner
+
+box=5432-4f1c2a-Image
+parent=5432-4f1c2a-peek
+class=flex-row gap-inner
+
+text=5432-4f1c2a-Image-name
+parent=5432-4f1c2a-Image
+class=font-detail text-secondary w-20 shrink-0
+value=Image
+
+text=5432-4f1c2a-Image-value
+parent=5432-4f1c2a-Image
+class=font-detail grow line-clamp-2
+value=postgres:17
+
+box=5432-4f1c2a-Running
+parent=5432-4f1c2a-peek
+class=flex-row gap-inner
+
+text=5432-4f1c2a-Running-name
+parent=5432-4f1c2a-Running
+class=font-detail text-secondary w-20 shrink-0
+value=Running
+
+text=5432-4f1c2a-Running-value
+parent=5432-4f1c2a-Running
+class=font-detail grow line-clamp-2
+value=3 d
+
+box=5432-4f1c2a-Reach
+parent=5432-4f1c2a-peek
+class=flex-row gap-inner
+
+text=5432-4f1c2a-Reach-name
+parent=5432-4f1c2a-Reach
+class=font-detail text-secondary w-20 shrink-0
+value=Reach
+
+text=5432-4f1c2a-Reach-value
+parent=5432-4f1c2a-Reach
+class=font-detail grow line-clamp-2
+value=Open to your network
+
+item=8025-9b7e30
+parent=group-4
+title=:8025
+detail=mailpit
+keywords=axllent/mailpit
+icon=shippingbox
+data.key=8025-9b7e30
+action=open http://localhost:8025
+
+number=8025-9b7e30-use
+parent=8025-9b7e30
+value=0
+display=3 d
+
+button=press
+parent=8025-9b7e30
+title=Open
+
+button=address-8025-9b7e30
+parent=8025-9b7e30
+title=Copy Address
+icon=doc.on.doc
+action=clipboard copy --text localhost:8025
+
+box=8025-9b7e30-peek
+role=peek
+parent=8025-9b7e30
+class=gap-inner
+
+box=8025-9b7e30-Image
+parent=8025-9b7e30-peek
+class=flex-row gap-inner
+
+text=8025-9b7e30-Image-name
+parent=8025-9b7e30-Image
+class=font-detail text-secondary w-20 shrink-0
+value=Image
+
+text=8025-9b7e30-Image-value
+parent=8025-9b7e30-Image
+class=font-detail grow line-clamp-2
+value=axllent/mailpit
+
+box=8025-9b7e30-Running
+parent=8025-9b7e30-peek
+class=flex-row gap-inner
+
+text=8025-9b7e30-Running-name
+parent=8025-9b7e30-Running
+class=font-detail text-secondary w-20 shrink-0
+value=Running
+
+text=8025-9b7e30-Running-value
+parent=8025-9b7e30-Running
+class=font-detail grow line-clamp-2
+value=3 d
+
+box=8025-9b7e30-Reach
+parent=8025-9b7e30-peek
+class=flex-row gap-inner
+
+text=8025-9b7e30-Reach-name
+parent=8025-9b7e30-Reach
+class=font-detail text-secondary w-20 shrink-0
+value=Reach
+
+text=8025-9b7e30-Reach-value
+parent=8025-9b7e30-Reach
+class=font-detail grow line-clamp-2
+value=Only this Mac
+
+text=group-5-head
+parent=list
+class=font-section
+value=Other
+
+box=group-5
+parent=list
+
+item=6379-401
+parent=group-5
+title=:6379
+detail=redis-server
+keywords=Other
+icon=cylinder
+data.key=6379-401
+action=clipboard copy --text localhost:6379
+
+number=6379-401-use
+parent=6379-401
+value=8192
+display=6 d, 8 MB
+
+button=press
+parent=6379-401
+title=Copy Address
+
+button=command-6379-401
+parent=6379-401
+title=Copy Command with Folder
+icon=terminal
+action=clipboard copy --text "cd /opt/tools/var && /opt/tools/bin/redis-server 127.0.0.1:6379"
+
+box=6379-401-peek
+role=peek
+parent=6379-401
+class=gap-inner
+
+box=6379-401-Command
+parent=6379-401-peek
+class=flex-row gap-inner
+
+text=6379-401-Command-name
+parent=6379-401-Command
+class=font-detail text-secondary w-20 shrink-0
+value=Command
+
+text=6379-401-Command-value
+parent=6379-401-Command
+class=font-detail grow line-clamp-2
+value=/opt/tools/bin/redis-server 127.0.0.1:6379
+
+box=6379-401-Folder
+parent=6379-401-peek
+class=flex-row gap-inner
+
+text=6379-401-Folder-name
+parent=6379-401-Folder
+class=font-detail text-secondary w-20 shrink-0
+value=Folder
+
+text=6379-401-Folder-value
+parent=6379-401-Folder
+class=font-detail grow line-clamp-2
+value=/opt/tools/var
+
+box=6379-401-Running
+parent=6379-401-peek
+class=flex-row gap-inner
+
+text=6379-401-Running-name
+parent=6379-401-Running
+class=font-detail text-secondary w-20 shrink-0
+value=Running
+
+text=6379-401-Running-value
+parent=6379-401-Running
+class=font-detail grow line-clamp-2
+value=6 d
+
+box=6379-401-Uses
+parent=6379-401-peek
+class=flex-row gap-inner
+
+text=6379-401-Uses-name
+parent=6379-401-Uses
+class=font-detail text-secondary w-20 shrink-0
+value=Uses
+
+text=6379-401-Uses-value
+parent=6379-401-Uses
+class=font-detail grow line-clamp-2
+value=0% CPU, 8 MB
+
+box=6379-401-Reach
+parent=6379-401-peek
+class=flex-row gap-inner
+
+text=6379-401-Reach-name
+parent=6379-401-Reach
+class=font-detail text-secondary w-20 shrink-0
+value=Reach
+
+text=6379-401-Reach-value
+parent=6379-401-Reach
+class=font-detail grow line-clamp-2
+value=Only this Mac
+
+text=group-6-head
+parent=list
+class=font-section
+value=macOS
+
+box=group-6
+parent=list
+
+item=5000-501
+parent=group-6
+title=:5000
+detail=ControlCenter
+keywords=macOS
+icon=gearshape
+data.key=5000-501
+hides=stop
+action=clipboard copy --text localhost:5000
+
+number=5000-501-use
+parent=5000-501
+value=51200
+display=6 d, 50 MB
+
+button=press
+parent=5000-501
+title=Copy Address
+
+box=5000-501-peek
+role=peek
+parent=5000-501
+class=gap-inner
+
+box=5000-501-Command
+parent=5000-501-peek
+class=flex-row gap-inner
+
+text=5000-501-Command-name
+parent=5000-501-Command
+class=font-detail text-secondary w-20 shrink-0
+value=Command
+
+text=5000-501-Command-value
+parent=5000-501-Command
+class=font-detail grow line-clamp-2
+value=/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter
+
+box=5000-501-Folder
+parent=5000-501-peek
+class=flex-row gap-inner
+
+text=5000-501-Folder-name
+parent=5000-501-Folder
+class=font-detail text-secondary w-20 shrink-0
+value=Folder
+
+text=5000-501-Folder-value
+parent=5000-501-Folder
+class=font-detail grow line-clamp-2
+value=/
+
+box=5000-501-Running
+parent=5000-501-peek
+class=flex-row gap-inner
+
+text=5000-501-Running-name
+parent=5000-501-Running
+class=font-detail text-secondary w-20 shrink-0
+value=Running
+
+text=5000-501-Running-value
+parent=5000-501-Running
+class=font-detail grow line-clamp-2
+value=6 d
+
+box=5000-501-Uses
+parent=5000-501-peek
+class=flex-row gap-inner
+
+text=5000-501-Uses-name
+parent=5000-501-Uses
+class=font-detail text-secondary w-20 shrink-0
+value=Uses
+
+text=5000-501-Uses-value
+parent=5000-501-Uses
+class=font-detail grow line-clamp-2
+value=0% CPU, 50 MB
+
+box=5000-501-Reach
+parent=5000-501-peek
+class=flex-row gap-inner
+
+text=5000-501-Reach-name
+parent=5000-501-Reach
+class=font-detail text-secondary w-20 shrink-0
+value=Reach
+
+text=5000-501-Reach-value
+parent=5000-501-Reach
+class=font-detail grow line-clamp-2
+value=Open to your network
+
+item=7000-501
+parent=group-6
+title=:7000
+detail=ControlCenter
+keywords=macOS
+icon=gearshape
+data.key=7000-501
+hides=stop
+action=clipboard copy --text localhost:7000
+
+number=7000-501-use
+parent=7000-501
+value=51200
+display=6 d, 50 MB
+
+button=press
+parent=7000-501
+title=Copy Address
+
+box=7000-501-peek
+role=peek
+parent=7000-501
+class=gap-inner
+
+box=7000-501-Command
+parent=7000-501-peek
+class=flex-row gap-inner
+
+text=7000-501-Command-name
+parent=7000-501-Command
+class=font-detail text-secondary w-20 shrink-0
+value=Command
+
+text=7000-501-Command-value
+parent=7000-501-Command
+class=font-detail grow line-clamp-2
+value=/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter
+
+box=7000-501-Folder
+parent=7000-501-peek
+class=flex-row gap-inner
+
+text=7000-501-Folder-name
+parent=7000-501-Folder
+class=font-detail text-secondary w-20 shrink-0
+value=Folder
+
+text=7000-501-Folder-value
+parent=7000-501-Folder
+class=font-detail grow line-clamp-2
+value=/
+
+box=7000-501-Running
+parent=7000-501-peek
+class=flex-row gap-inner
+
+text=7000-501-Running-name
+parent=7000-501-Running
+class=font-detail text-secondary w-20 shrink-0
+value=Running
+
+text=7000-501-Running-value
+parent=7000-501-Running
+class=font-detail grow line-clamp-2
+value=6 d
+
+box=7000-501-Uses
+parent=7000-501-peek
+class=flex-row gap-inner
+
+text=7000-501-Uses-name
+parent=7000-501-Uses
+class=font-detail text-secondary w-20 shrink-0
+value=Uses
+
+text=7000-501-Uses-value
+parent=7000-501-Uses
+class=font-detail grow line-clamp-2
+value=0% CPU, 50 MB
+
+box=7000-501-Reach
+parent=7000-501-peek
+class=flex-row gap-inner
+
+text=7000-501-Reach-name
+parent=7000-501-Reach
+class=font-detail text-secondary w-20 shrink-0
+value=Reach
+
+text=7000-501-Reach-value
+parent=7000-501-Reach
+class=font-detail grow line-clamp-2
+value=Open to your network
+
+button=stop
+class=card:hidden
+title=Stop
+icon=xmark.octagon
+scope=item
+shortcut=cmd+backspace
+confirm=Stopping the server.
+close=false
+
+button=macos
+class=card:hidden
+title=Hide macOS Ports
+icon=gearshape
+scope=spot
+close=false
