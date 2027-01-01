@@ -9,7 +9,7 @@ extension BlockKind {
     static let caretKey = "caret"
     static let sharedKeys: Set<String> = [ViewNode.parentKey, ViewNode.classKey]
     private static let selectedKeys: Set<String> = [BlockAct.key, "wait", "close"]
-    static let boxKeys: Set<String> = [BoxRole.key, recentsKey, hotkeysKey, opensPeekKey, reorderKey, newKey, selectableKey, BlockAct.key, "title", loadingKey]
+    static let boxKeys: Set<String> = [BoxRole.key, recentsKey, hotkeysKey, opensPeekKey, reorderKey, newKey, selectableKey, BlockAct.key, loadingKey]
     static let itemKeys: Set<String> = [
         "title", "detail", "icon", "color", "badge", "checked", "keywords", pinKey, loadingKey, "hides", "file", "url", "text", "text.file", "app", "placeholder",
         BlockAct.key, "wait", "close", selectableKey, selectedKey
@@ -39,6 +39,7 @@ extension BlockKind {
         for field in block.fields.dropFirst() where !known.contains(field.key) && !unknown.contains(field.key) {
             if isSelectable || kind.presses, field.key.hasPrefix(TextBlock.dataPrefix) { continue }
             if takesRecording, field.key == recordingKey { continue }
+            if kind.word == items.word, field.key == "title", block.value(ViewNode.parentKey) != nil { continue }
             if kind == .items, field.key.hasPrefix(ListColumns.prefix) { continue }
             unknown.append(field.key)
         }

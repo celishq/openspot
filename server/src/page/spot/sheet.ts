@@ -46,7 +46,7 @@ export class Sheet {
     this.route = route
     this.title = title
     this.about = about
-    this.next = then
+    this.next = next
     this.frame = frame
     this.query = query
   }

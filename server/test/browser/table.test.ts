@@ -44,7 +44,9 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
     'openspot.sheet.text': (input) => list('text', input),
     'openspot.sheet.more': (input) => list('more', input),
     press: () => undefined,
-    status: ({ 'openspot.value': value }) => void (status = String(value)),
+    status: ({ 'openspot.value': value }) => {
+      status = String(value)
+    },
   }
 
   const row = (at: number) => page.locator('.w-body .w-row').nth(at)

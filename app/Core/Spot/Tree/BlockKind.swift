@@ -260,7 +260,7 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let peek = BlockKind(name: "peek", word: "box", picks: { BoxRole(of: $0) == .peek }, keys: boxKeys)
 
-    static let guide = BlockKind(name: "guide", word: "box", picks: { BoxRole(of: $0) == .guide }, keys: boxKeys.union(["detail"]))
+    static let guide = BlockKind(name: "guide", word: "box", picks: { BoxRole(of: $0) == .guide }, keys: boxKeys.union(["title", "detail"]))
 
     private static func range(of block: TextBlock) -> (low: Double, high: Double) {
         (block.number("min") ?? 0, block.number("max") ?? 100)

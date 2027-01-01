@@ -39,15 +39,15 @@ private struct TableFade: ViewModifier {
     func body(content: Content) -> some View {
         content.mask {
             HStack(spacing: 0) {
-                edge(isOn: scroll?.hidesBefore == true, from: .leading, to: .trailing)
+                edge(hides: scroll?.hidesBefore == true ? 1 : 0, from: .leading, to: .trailing)
                 SpotTheme.mask
-                edge(isOn: scroll?.hidesAfter == true, from: .trailing, to: .leading)
+                edge(hides: scroll?.hidesAfter == true ? 1 : 0, from: .trailing, to: .leading)
             }
         }
     }
 
-    private func edge(isOn: Bool, from start: UnitPoint, to end: UnitPoint) -> some View {
-        LinearGradient(colors: [SpotTheme.mask.opacity(isOn ? 0 : 1), SpotTheme.mask], startPoint: start, endPoint: end)
+    private func edge(hides part: Double, from start: UnitPoint, to end: UnitPoint) -> some View {
+        LinearGradient(colors: [SpotTheme.mask.opacity(1 - part), SpotTheme.mask], startPoint: start, endPoint: end)
             .frame(width: SpotTokens.tableFade)
     }
 }
