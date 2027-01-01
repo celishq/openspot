@@ -29,6 +29,9 @@ code = "D"
 close = false
 inputs.days = { type = "number" }
 inputs.sure = "bool"
+[actions.confirm]
+close = false
+inputs.code = "text"
 [actions.fail]
 code = "F"
 close = false
@@ -56,11 +59,13 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
       { button: 'pick', title: 'Pick Days', scope: 'item' },
       { button: 'plan', title: 'Plan…', scope: 'item' },
       { button: 'fail', title: 'Fail…', scope: 'item' },
+      { button: 'confirm', title: 'Confirm…', scope: 'item' },
     ],
     bid: (input) => void ran.push(['bid', input['openspot.items'], input.value]),
     share: (input) => void ran.push(['share', input['openspot.items'], input.value]),
     stop: (input) => void ran.push(['stop', input['openspot.items']]),
     plan: (input) => (input.sure === undefined ? [{ form: 'plan', title: 'Plan' }, { field: 'days', value: `${input.days}` }, { field: 'sure', type: 'switch', value: 'true' }, { button: 'plan', title: 'Save' }] : void ran.push(['plan', input['openspot.items'], input.days])),
+    confirm: (input) => (input.code === undefined ? [{ form: 'confirm', title: 'Confirm' }, { field: 'changes', variant: 'multiline', readonly: true, value: 'Alpha\nBeta' }, { field: 'code', readonly: true, value: 'X' }, { button: 'confirm', title: 'Change 2' }] : void ran.push(['confirm', input['openspot.items'], input.code])),
     fail: () => { throw new Refusal('No such day') },
     pick: (input) => (input.days ? void ran.push(['pick', input.days]) : [{ form: 'pick', title: 'Pick' }, { field: 'days', type: '[choice]', look: 'list', required: true }, { option: 'mon', title: 'Monday', parent: 'days' }, { option: 'tue', title: 'Tuesday', parent: 'days' }, { button: 'pick', title: 'Save' }]),
   }
@@ -158,6 +163,59 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
     await page.keyboard.press('Enter')
     await page.getByRole('button', { name: 'Save' }).click()
     await expect.poll(() => ran).toEqual([['plan', ['0', '1'], 2], ['bid', ['0', '1'], 75]])
+  })
+
+  it('starts a form that only confirms on its button, and no arrow stops at a field that nobody can edit', async () => {
+    await open()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Shift+ArrowDown')
+    await page.keyboard.press('Control+k')
+    await ask().fill('confirm')
+    await page.keyboard.press('Enter')
+    const change = page.getByRole('button', { name: 'Change 2' })
+    const isOn = () => change.evaluate((button) => button.matches(':focus'))
+    await expect.poll(isOn).toBe(true)
+    await page.locator('textarea').click()
+    await page.keyboard.press('ArrowDown')
+    await expect.poll(isOn).toBe(true)
+    await page.keyboard.press('Enter')
+    await expect.poll(() => ran).toEqual([['confirm', ['0', '1'], 'X']])
+  })
+
+  it('asks for the one number of an action in the place of its search, and goes back to the list', async () => {
+    await open()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Shift+ArrowDown')
+    await page.keyboard.press('Control+k')
+    const number = () => page.getByRole('searchbox', { name: 'Bid' })
+    const pick = async () => {
+      await ask().fill('bid')
+      await page.keyboard.press('Enter')
+      await page.getByText('Type a number').waitFor()
+      expect(await number().inputValue()).toBe('')
+    }
+    await pick()
+    await page.keyboard.press('Backspace')
+    await pick()
+    await page.keyboard.type('0.5')
+    await page.getByText('Bid doesn\'t take “0.5”').waitFor()
+    await page.keyboard.press('Enter')
+    expect(ran).toEqual([])
+    await page.keyboard.press('Escape')
+    await pick()
+    await page.getByRole('button', { name: 'Back to the actions' }).click()
+    await pick()
+    await page.keyboard.type('75')
+    await page.keyboard.press('Enter')
+    await expect.poll(() => ran).toEqual([['bid', ['0', '1'], 75]])
+  })
+
+  it('opens the form of an action that has more than a number', async () => {
+    await open()
+    await page.keyboard.press('Control+k')
+    await ask().fill('plan')
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: 'Save' }).waitFor()
   })
 
   it('stops at a code that fails', async () => {

@@ -10,6 +10,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     let onPress: (Int) -> Void
     var onPoint: (Int) -> Void = { _ in }
     var onSearch: @MainActor @Sendable (String) -> Void = { _ in }
+    var onBack: () -> Void = {}
     var onMove: (Int, Int) -> Void = { _, _ in }
     var showsHandles = false
     let selection: () -> Int
@@ -113,7 +114,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     }
 
     private var field: some View {
-        SpotSteadyField(prompt: "Search actions", text: menu.query, isSettled: isSettled, onSearch: onSearch)
+        SpotSteadyField(prompt: menu.prompt, text: menu.query, isSettled: isSettled, onSearch: onSearch, onBack: menu.asking == nil ? nil : onBack)
     }
 
     @ViewBuilder
@@ -133,7 +134,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.menu.rows == rhs.menu.rows && lhs.menu.head == rhs.menu.head && lhs.menu.putsFirst == rhs.menu.putsFirst
-            && (lhs.menu.putsFirst ? lhs.menu.selected : -1) == (rhs.menu.putsFirst ? rhs.menu.selected : -1) && lhs.menu.shown == rhs.menu.shown && lhs.menu.query == rhs.menu.query
+            && (lhs.menu.putsFirst ? lhs.menu.selected : -1) == (rhs.menu.putsFirst ? rhs.menu.selected : -1) && lhs.menu.shown == rhs.menu.shown && lhs.menu.query == rhs.menu.query && lhs.menu.asking == rhs.menu.asking
             && lhs.frame == rhs.frame && lhs.isSettled == rhs.isSettled && lhs.showsHandles == rhs.showsHandles
     }
 }

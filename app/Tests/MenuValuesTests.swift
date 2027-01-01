@@ -15,9 +15,17 @@ final class MenuValuesTests: XCTestCase {
             let shows: [String]
         }
 
+        struct Number: Decodable {
+            let of: String
+            let typed: String
+            let shows: [String]
+            let says: String?
+        }
+
         let actions: [Action]
         let rare: [String]
         let menus: [Menu]
+        let numbers: [Number]
     }
 
     private func cases() throws -> Cases {
@@ -52,6 +60,44 @@ final class MenuValuesTests: XCTestCase {
         let menu = try menu(of: cases)
 
         XCTAssertEqual(cases.menus.map { shown(menu, for: $0.typed) }, cases.menus.map(\.shows))
+    }
+
+    private func asking(_ title: String, in menu: ActionMenu) -> ActionMenu {
+        var menu = menu
+        while menu.selectedRow?.title != title { menu.move(by: 1) }
+        XCTAssertTrue(menu.asksForNumber())
+        return menu
+    }
+
+    func testAnActionThatNeedsOnlyANumberAsksForItInTheMenu() throws {
+        let cases = try cases()
+        for number in cases.numbers {
+            let menu = try asking(number.of, in: menu(of: cases))
+            var typed = menu
+            typed.search(number.typed)
+
+            XCTAssertEqual(shown(menu, for: number.typed), number.shows)
+            XCTAssertEqual(typed.lines.last, number.says.map(MenuLine.miss) ?? .row(0))
+            XCTAssertEqual(menu.prompt, number.of.replacingOccurrences(of: "…", with: ""))
+        }
+    }
+
+    func testLeavingTheNumberShowsTheActionsAgain() throws {
+        let menu = try menu(of: cases())
+        var asking = asking("Target ROAS…", in: menu)
+        asking.search("0.2")
+        asking.leaveNumber()
+
+        XCTAssertEqual(asking.shown, menu.rows)
+        XCTAssertEqual(asking.prompt, "Search actions")
+        XCTAssertEqual(asking.query, "")
+    }
+
+    func testAnActionWithMoreThanANumberOpensItsForm() throws {
+        let spot = spot("[actions.refund]\ntitle = 'Refund…'\ninputs.amount = { type = 'number' }\ninputs.reason = 'text'\n", [CommandAction(id: "refund", title: "Refund…")])
+        var menu = try XCTUnwrap(ActionMenu(spot: spot, items: [SpotItem(title: "One", run: "1")], showsOpen: false))
+
+        XCTAssertFalse(menu.asksForNumber())
     }
 
     func testTheRowOfACodeStandsBeforeTheOthersThatItNames() throws {

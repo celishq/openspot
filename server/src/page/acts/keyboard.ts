@@ -51,6 +51,7 @@ export class Keyboard {
       if (this.keys.run(...shortcut) || key !== 'a') event.preventDefault()
     } else if (key === 'Enter' && (isFinding || active === document.body)) this.keys.run('open-chosen') && event.preventDefault()
     else if (key === 'Enter' && active?.matches('.w-search')) this.keys.run('press-first') && event.preventDefault()
+    else if (key === 'Backspace' && !repeat && active?.matches('.w-asking .w-ask') && !(active as HTMLInputElement).value) this.keys.run('unask') && event.preventDefault()
     else if (key === 'Escape') this.keys.run('leave')
     else if (!isTyping && !isCommand && !altKey && key.length === 1 && key !== ' ') this.type(event)
     else if (ARROWS[key] && !isCommand && (!isTyping || (isFinding && ARROWS[key].dy) || active?.matches('.w-ask') || (active?.closest('.w-sheet') && (!shiftKey || active.matches('.w-search')))) && this.keys.step({ ...ARROWS[key], isMove: shiftKey, isRepeat: repeat })) event.preventDefault()

@@ -4,7 +4,7 @@ const STOPS = '.w-search, :is(.w-press, .w-button, .w-line, .w-round, .f-chip-bu
 
 const isText = (part: Element) => part.matches('textarea, input:not([type=checkbox], [type=radio], [type=range])')
 
-/** What the arrows stop at on the shown sheet, by the lines it lies in: its search, its rows, its buttons and its fields. */
+/** What the arrows stop at on the shown sheet, by the lines it lies in: its search, its rows, its buttons and the fields that a person can edit. */
 export class Stops {
   private readonly root: HTMLElement
 
@@ -18,7 +18,7 @@ export class Stops {
     const { lines } = this
     const active = document.activeElement
     const line = lines.find((each) => each.some((stop) => stop === active))
-    if (!line || !active) return this.rest()
+    if (!line || !active) return this.rest() || this.select(1)
     if (active.matches('textarea, [type=radio]') || (dx && (isText(active) || active.matches('[type=range]')))) return false
     const at = line.indexOf(active as HTMLElement)
     const next = lineAfter(lines.indexOf(line), arrow, lines.length)
@@ -47,7 +47,7 @@ export class Stops {
 
   private get all(): HTMLElement[] {
     const all = [...this.root.querySelectorAll<HTMLElement>('.w-sheet')].flatMap((sheet) => [...sheet.querySelectorAll<HTMLElement>(STOPS)])
-    return all.filter((stop) => !stop.matches(':disabled, [type=radio]:not(:checked)') && stop.getClientRects().length > 0)
+    return all.filter((stop) => !stop.matches(':disabled, [readonly], [type=radio]:not(:checked)') && stop.getClientRects().length > 0)
   }
 
   private get lines(): HTMLElement[][] {

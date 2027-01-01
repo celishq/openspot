@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { isSearched, linesFor, type MenuLine } from '../../src/page/acts/menu-lines.ts'
+import { isSearched, linesFor, type MenuLine, missOf } from '../../src/page/acts/menu-lines.ts'
 
-const cases: { actions: { title: string; code: string; pattern?: string }[]; rare: string[]; menus: { typed: string; shows: string[] }[] } = JSON.parse(readFileSync(new URL('./fixture/menus.json', import.meta.url), 'utf8'))
+const cases: { actions: { title: string; code: string; pattern?: string }[]; rare: string[]; menus: { typed: string; shows: string[] }[]; numbers: { of: string; typed: string; shows: string[]; says?: string }[] } = JSON.parse(readFileSync(new URL('./fixture/menus.json', import.meta.url), 'utf8'))
 
 const ran: string[] = []
 const line = (label: string, code?: string, pattern?: string): MenuLine => ({ label, code, run: () => ran.push(label), ...(pattern === undefined ? {} : { asks: { pattern: pattern || undefined, run: (value) => ran.push(`${label} ${value}`) } }) })
@@ -11,6 +11,13 @@ const shown = (query: string) => linesFor(LINES, query).map(({ label, code }) =>
 
 describe('what a menu shows', () => {
   it.each(cases.menus)('for “$typed”', ({ typed, shows }) => expect(shown(typed)).toEqual(shows))
+
+  it.each(cases.numbers)('for “$typed” as the number of $of', ({ of, typed, shows, says }) => {
+    const asking = LINES.find(({ label }) => label === of)
+    const all = linesFor(LINES, typed, asking)
+    expect(all.map(({ label, code }) => `${label} (${code})`)).toEqual(shows)
+    if (says) expect(missOf(typed, asking)).toBe(says)
+  })
 
   it('finds each line with a word that starts as typed', () => {
     expect(shown('cap')).toEqual(['Bid Cap… (BC)', 'Lowest Cap (LC)'])

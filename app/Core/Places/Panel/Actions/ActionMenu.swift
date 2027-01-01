@@ -13,6 +13,7 @@ public struct ActionMenu: Equatable, Sendable {
         public var icon: Icon?
         var code: String?
         var asks: Manifest.Parameter?
+        var needsOnlyNumber = false
 
         func titled(_ title: String) -> Row {
             var row = self
@@ -48,7 +49,7 @@ public struct ActionMenu: Equatable, Sendable {
     public private(set) var shown: [Row] {
         didSet {
             movable = Self.movable(in: shown)
-            lines = Self.lines(of: shown, hasSearch: isSearchable, query: query)
+            lines = Self.lines(of: shown, hasSearch: isSearchable, miss: miss)
         }
     }
     public private(set) var lines: [MenuLine]
@@ -56,6 +57,7 @@ public struct ActionMenu: Equatable, Sendable {
     public private(set) var movable: Range<Int>?
     private let found: SearchList<Row>
     public private(set) var query = ""
+    public private(set) var asking: Row?
     public private(set) var selected = 0
     public var holdsOption = false
     private var searches = true
@@ -71,7 +73,7 @@ public struct ActionMenu: Equatable, Sendable {
         }
         let own = (showsOwn ? spot.frameActions(for: items) : []).map { action in
             let declared = spot.declared(action)
-            return Row(title: action.title, keyLabel: action.key?.label ?? "", action: action, icon: locked.contains(action.id) ? Self.lock : nil, code: declared?.code, asks: declared?.soleNumber)
+            return Row(title: action.title, keyLabel: action.key?.label ?? "", action: action, icon: locked.contains(action.id) ? Self.lock : nil, code: declared?.code, asks: declared?.soleNumber, needsOnlyNumber: declared?.needsOnlyNumber == true && !action.carried.contains { $0.key == declared?.soleNumber?.name })
         }
         let named = Set((open + own).map(\.title))
         let added = Self.nested(extras.filter { !named.contains($0.title) }.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true, section: $0.section, icon: $0.ownID.flatMap { locked.contains($0) ? Self.lock : nil }) })
@@ -191,10 +193,10 @@ public struct ActionMenu: Equatable, Sendable {
         return first..<last + 1
     }
 
-    private static func lines(of rows: [Row], hasSearch: Bool, query: String = "") -> [MenuLine] {
+    private static func lines(of rows: [Row], hasSearch: Bool, miss: String? = nil) -> [MenuLine] {
         var lines: [MenuLine] = hasSearch ? [.search] : []
         for (index, row) in rows.enumerated() {
-            if query.isEmpty, index > 0 {
+            if miss == nil, index > 0 {
                 let above = rows[index - 1]
                 if let title = row.section.spot {
                     if row.section != above.section || row.owner != above.owner { lines.append(.title(title, above: index)) }
@@ -204,7 +206,7 @@ public struct ActionMenu: Equatable, Sendable {
             }
             lines.append(.row(index))
         }
-        return rows.isEmpty && !query.isEmpty ? lines + [.miss("No action matches “\(query)”")] : lines
+        return rows.isEmpty ? lines + [miss].compactMap { $0.map(MenuLine.miss) } : lines
     }
 
     public var headRoom: CGFloat {
@@ -243,7 +245,7 @@ public struct ActionMenu: Equatable, Sendable {
     public mutating func search(_ text: String) {
         guard text != query else { return }
         query = text
-        shown = text.isEmpty ? rows : Self.found(text, in: rows + unlisted, named: found.matching(SearchQuery(text: text)).filter { $0.children.isEmpty })
+        shown = asking.map { $0.given(number: text) } ?? (text.isEmpty ? rows : Self.found(text, in: rows + unlisted, named: found.matching(SearchQuery(text: text)).filter { $0.children.isEmpty }))
         submenu = nil
         selected = 0
     }
@@ -293,6 +295,23 @@ public struct ActionMenu: Equatable, Sendable {
         if !shown.contains(where: { $0.action == action }) { search("") }
         if let row = unlisted.first(where: { $0.action == action }), !shown.contains(where: { $0.action == action }) { search(row.title) }
         selected = shown.firstIndex { $0.action == action } ?? selected
+    }
+
+    mutating func asksForNumber() -> Bool {
+        guard isSearchable, submenu == nil, let row = selectedRow, row.needsOnlyNumber, row.icon != Self.lock else { return false }
+        ask(row)
+        return true
+    }
+
+    mutating func leaveNumber() {
+        if asking != nil { ask(nil) }
+    }
+
+    mutating func ask(_ row: Row?) {
+        asking = row
+        query = ""
+        selected = 0
+        shown = row == nil ? rows : []
     }
 
     public mutating func press() -> Row? {

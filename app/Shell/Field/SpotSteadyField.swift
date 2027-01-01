@@ -7,6 +7,7 @@ struct SpotSteadyField: View {
     let text: String
     let isSettled: Bool
     let onSearch: @MainActor @Sendable (String) -> Void
+    var onBack: (() -> Void)?
     @FocusState private var isFocused: Bool
 
     private static let textFieldRise: CGFloat = 1
@@ -22,9 +23,26 @@ struct SpotSteadyField: View {
             SpotSearchField(prompt: prompt, text: text, onSearch: onSearch, isFocused: $isFocused)
                 .animation(nil) { $0.spotShown(isSettled) }
         }
+        .padding(.leading, onBack == nil ? 0 : SpotTokens.menuRow - SpotTokens.menuTextInset)
+        .overlay(alignment: .leading) { back }
         .background(SpotTheme.highlight.opacity(SpotTheme.fill), in: SpotRoundShape(surface.inner()))
         .onAppear {
             DispatchQueue.main.async { isFocused = true }
+        }
+    }
+
+    @ViewBuilder
+    private var back: some View {
+        if let onBack {
+            Button(action: onBack) {
+                Image(systemName: "chevron.left")
+                    .font(SpotType.chevron)
+                    .modifier(SpotSecondaryText())
+                    .frame(width: SpotTokens.menuRow, height: SpotTokens.menuRow)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Back to the actions")
         }
     }
 

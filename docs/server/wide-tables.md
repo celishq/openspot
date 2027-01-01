@@ -69,7 +69,9 @@ inputs.value = "number"
 
 To run several actions at once, type their codes with a space between them, such as `BC=75 B=500`. They run in turn, each once the one before is done, and the rest don't run when one fails or its form is closed.
 
-A code is letters. Print a form when the number is missing. Two actions can share a code when a `pattern` of their numbers tells them apart; else the build fails.
+When people pick the action without a number, the menu asks for it in the place of its search. An action with more inputs opens the form that it prints.
+
+A code is letters. Print a form when the number is missing, since a press outside the menu brings none. Two actions can share a code when a `pattern` of their numbers tells them apart; else the build fails.
 
 ## Find a typo
 

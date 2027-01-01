@@ -12,7 +12,7 @@ export default {
   show(input) {
     if (!input["openspot.route"]) return [{ frame: "" }, ...all().filter(({ sub }) => !sub.ends).slice(0, 60).map(({ one, sub, id }) => ({ item: id, title: `${one.name} · ${sub.title}`, detail: `${money(sub.price)} · Renews ${sub.renews}`, icon, "entity.customer": one.email, action: `route push ${id}` })), act({ ends: false }, "item")]
     const { one, sub } = found(input)
-    return [{ frame: "", title: sub.title, icon }, ...facts([["Price", money(sub.price)], [sub.ends ? "Ends" : "Renews", sub.renews], ["Customer", one.name]]), act(sub, "spot")]
+    return [{ frame: "", title: sub.title, icon }, ...facts([["Price", money(sub.price)], [sub.ends ? "Ends" : "Renews", sub.renews], ["Customer", one.name]]), { ...act(sub, "spot"), pin: "bottom" }]
   },
   async subscriptions({ customer: email }) {
     await new Promise((resolve) => setTimeout(resolve, SLOW))
