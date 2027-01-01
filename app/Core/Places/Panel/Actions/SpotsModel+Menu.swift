@@ -134,21 +134,20 @@ extension SpotsModel {
     private func actionMenu(on target: Target, answers: inout HookAnswers, asks: Bool) -> ActionMenu? {
         if let files = target.files {
             let spot = target.entry.spot
-            return ActionMenu(spot: spot, item: nil, showsOpen: false, showsOwn: false, extras: spot.dropActions(files).map { CommandAction.take($0, by: spot.id) }, head: ThingHead(files))
+            return ActionMenu(spot: spot, showsOpen: false, showsOwn: false, extras: spot.dropActions(files).map { CommandAction.take($0, by: spot.id) }, head: ThingHead(files))
         }
         if let chip = target.chip {
             guard let value = chip.value else {
                 let fix: [CommandAction] = if case .failed(let failure) = chip.state, let fix = failure.fix { [.fix(fix.title)] } else { [] }
-                return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: fix, head: ThingHead(chip))
+                return ActionMenu(spot: target.entry.spot, showsOpen: false, showsOwn: false, extras: fix, head: ThingHead(chip))
             }
-            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id) + (hasSettings(target.entry) ? [.settings] : []), head: ThingHead(value))
+            return ActionMenu(spot: target.entry.spot, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id) + (hasSettings(target.entry) ? [.settings] : []), head: ThingHead(value))
         }
         let isOpenList = openSheetID(over: target) == target.entry.id
         return ActionMenu(
             spot: target.entry.spot,
-            item: target.item,
-            rows: target.rows,
-            showsOpen: target.rows.isEmpty && (!isOpenList || target.item != nil),
+            items: target.rows,
+            showsOpen: target.picked.isEmpty && (!isOpenList || target.item != nil),
             extras: extras(on: target),
             offered: offered(on: target, answers: &answers, asks: asks),
             searchOnly: hubActions(on: target) + sorts(on: target),

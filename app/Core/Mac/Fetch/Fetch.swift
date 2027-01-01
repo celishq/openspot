@@ -4,7 +4,6 @@ public struct Fetch: Sendable {
     public static let byteLimit = 2 << 20
     public static let mostLimit = 32 << 20
     private static let chunk = 64 << 10
-    private static let split = Data("\n---\n".utf8)
     public static let use = SpotUseCall(name: "fetch", rule: CallRule(use: .network, used: "reached the network"))
 
     let configuration: URLSessionConfiguration
@@ -76,10 +75,10 @@ public struct Fetch: Sendable {
             chunk.reserveCapacity(Self.chunk)
             for try await byte in bytes {
                 chunk.append(byte)
-                if let soon, byte == Self.split.last, response.statusCode == 200, (body.suffix(Self.split.count) + chunk.suffix(Self.split.count)).suffix(Self.split.count) == Self.split {
+                if let soon, byte == PageInParts.end.last, response.statusCode == 200, PageInParts.ends(body, chunk) {
                     body.append(contentsOf: chunk)
                     chunk.removeAll(keepingCapacity: true)
-                    soon(String(decoding: body.dropLast(Self.split.count - 1), as: UTF8.self))
+                    soon(String(decoding: body.dropLast(PageInParts.end.count - 1), as: UTF8.self))
                     body = Data()
                     continue
                 }

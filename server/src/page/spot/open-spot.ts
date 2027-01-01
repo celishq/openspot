@@ -185,8 +185,9 @@ export class OpenSpot {
       this.page.root.querySelector<HTMLElement>('.w-form :is([data-field], [data-file])')?.focus()
       return true
     }
+    const acted = [about?.['openspot.items'] ?? []].flat().map(String)
     if (isForm) this.sheets.pop()
-    this.sheets.flow.shown?.selection.clear()
+    this.sheets.flow.shown?.selection.drop(acted)
     if (answer.kind === 'frame') {
       const shown = this.sheets.flow.shown
       if (shown) {

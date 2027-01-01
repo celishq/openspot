@@ -38,7 +38,7 @@ final class MenuValuesTests: XCTestCase {
             return "[actions.a\(index)]\ntitle = '\(action.title)'\ncode = '\(action.code)'\(input)\n"
         }
         let actions = cases.actions.enumerated().map { CommandAction(id: "a\($0.offset)", title: $0.element.title) }
-        return try XCTUnwrap(ActionMenu(spot: spot(declared.joined(separator: "\n"), actions), item: SpotItem(title: "One", run: "1"), showsOpen: false, searchOnly: cases.rare.map { CommandAction(id: $0, title: $0) }))
+        return try XCTUnwrap(ActionMenu(spot: spot(declared.joined(separator: "\n"), actions), items: [SpotItem(title: "One", run: "1")], showsOpen: false, searchOnly: cases.rare.map { CommandAction(id: $0, title: $0) }))
     }
 
     private func shown(_ menu: ActionMenu, for typed: String) -> [String] {
@@ -71,6 +71,6 @@ final class MenuValuesTests: XCTestCase {
     func testAMenuWithANumberToTypeHasASearch() throws {
         let spot = spot("[actions.cap]\ntitle = 'Cap…'\ninputs.value = { type = 'number' }\n", [CommandAction(id: "cap", title: "Cap…")])
 
-        XCTAssertTrue(try XCTUnwrap(ActionMenu(spot: spot, item: SpotItem(title: "One", run: "1"), showsOpen: false)).isSearchable)
+        XCTAssertTrue(try XCTUnwrap(ActionMenu(spot: spot, items: [SpotItem(title: "One", run: "1")], showsOpen: false)).isSearchable)
     }
 }

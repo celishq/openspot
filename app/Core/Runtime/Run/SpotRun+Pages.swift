@@ -69,9 +69,10 @@ extension SpotRun {
 
     func page(from frame: String, to purpose: Purpose) async -> String {
         guard spot.triggers.sendsParts, case .ask(.show) = purpose else { return frame }
-        let early = EarlyPage(frame)
-        if early.isWhole { pageText = frame }
-        return early.isWhole ? frame : pageText.map(early.over) ?? frame
+        let route = route
+        let next = await PageInParts.reading(frame, over: pageText)
+        if next.isWhole, self.route == route { pageText = frame }
+        return next.text
     }
 
     func ready(_ sheets: [CarriedSheet]) async -> [ReadySheet] {

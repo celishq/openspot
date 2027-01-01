@@ -126,7 +126,7 @@ extension SpotsModel {
     }
 
     func start(_ action: CommandAction, on target: Target) {
-        let action = action.acting(on: target.rows)
+        let action = action.acting(on: target.picked)
         use(target.entry.spot.id)
         noteRun()
         if action.kind == .fix {

@@ -9,8 +9,15 @@ final class RowSelectionTests: PanelCase {
             let selects: [String]
         }
 
+        struct Act: Decodable {
+            let selects: [String]
+            let on: String?
+            let leaves: [String]
+        }
+
         let rows: [String]
         let cases: [Case]
+        let acts: [Act]
     }
 
     private var calls: URL { folder.appendingPathComponent("calls") }
@@ -166,6 +173,29 @@ final class RowSelectionTests: PanelCase {
         XCTAssertTrue(model.handleFloatKey(ActionKey(name: "escape"), in: "ads"))
         XCTAssertEqual(selected, [])
         XCTAssertTrue(model.runs.floating.contains("ads"))
+    }
+
+    func testAnActionLeavesSelectedWhatItLeavesInTheBrowser() async throws {
+        let run = try await open()
+        for (index, act) in try cases().acts.enumerated() {
+            run.list.clearPicked()
+            for item in run.list.shown where act.selects.contains(item.run) { run.list.turn(item) }
+            let item = run.list.shown.first { $0.run == act.on ?? act.selects[0] }
+            let entry = try XCTUnwrap(model.openEntry)
+            model.openMenu(on: SpotsModel.Target(entry: entry, item: item, of: run, isAlone: act.on != nil))
+            model.searchMenu("BC=75")
+            press(["return"])
+
+            try await wait("call \(index)") { self.called().filter { $0 == "bid" }.count == index + 1 }
+            try await wait("what \(index) leaves") { self.selected == act.leaves }
+        }
+    }
+
+    func testAGridTakesNoSelection() {
+        let text = "frame=\n\nbox=list\nrole=list\nselect=many\nclass=grid grid-cols-3\n\nitem=a\nparent=list\ntitle=A\n"
+
+        XCTAssertFalse(Frame(text: text).picksMany)
+        XCTAssertTrue(FrameCheck(text: text).partFaults.contains { "\($0)".contains("is a grid") })
     }
 
     func testAnUnknownKindOfSelectionIsAFault() {

@@ -9,8 +9,11 @@ public struct RowSelection: Equatable, Sendable {
     }
 
     static func faults(in list: TextBlock) -> [String] {
-        guard let text = list.value(key), text != many else { return [] }
-        return ["the list \(list.fields.first?.value ?? "") has select=\(text), which is no kind of selection. Use select=\(many)"]
+        guard let text = list.value(key) else { return [] }
+        let name = list.fields.first?.value ?? ""
+        guard text == many else { return ["the list \(name) has select=\(text), which is no kind of selection. Use select=\(many)"] }
+let isGrid = Style(classes: list.value(ViewNode.classKey) ?? "").resolved(for: [.sheet]).arrangement == .grid
+        return isGrid ? ["the list \(name) is a grid, whose items can't be selected. Remove select=\(many), or its grid classes"] : []
     }
 
     public func holds(_ run: String) -> Bool {

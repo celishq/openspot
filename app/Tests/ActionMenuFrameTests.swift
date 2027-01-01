@@ -132,7 +132,7 @@ final class ActionMenuFrameTests: XCTestCase {
     func testTheRowUnderAPointSkipsTheFieldOnTheStillEdge() throws {
         let actions = ["One", "Two", "Three"].enumerated().map { CommandAction(id: "a\($0.offset)", title: $0.element) }
         let spot = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list, openTitle: "Open", frameActions: actions)
-        let menu = try XCTUnwrap(ActionMenu(spot: spot, item: SpotItem(title: "One", run: "1")))
+        let menu = try XCTUnwrap(ActionMenu(spot: spot, items: [SpotItem(title: "One", run: "1")]))
         let top = ActionMenuFrame(item: card(column: 0), menu: menu, bounds: bounds)
         let bottom = ActionMenuFrame(item: card(column: 0, row: 6), menu: menu, bounds: bounds)
 
@@ -146,7 +146,7 @@ final class ActionMenuFrameTests: XCTestCase {
     func testTheMissLineOfAMenuOverItsItemLiesAboveTheField() throws {
         let actions = ["One", "Two", "Three"].enumerated().map { CommandAction(id: "a\($0.offset)", title: $0.element) }
         let spot = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list, openTitle: "Open", frameActions: actions)
-        var menu = try XCTUnwrap(ActionMenu(spot: spot, item: SpotItem(title: "One", run: "1")))
+        var menu = try XCTUnwrap(ActionMenu(spot: spot, items: [SpotItem(title: "One", run: "1")]))
         let bottom = ActionMenuFrame(item: card(column: 0, row: 6), menu: menu, bounds: bounds)
         menu.search("setsdf")
 
@@ -182,7 +182,7 @@ final class ActionMenuFrameTests: XCTestCase {
     func testAMenuOfAHeadAloneEndsAtItsWordsWithNoDivider() throws {
         let head = try XCTUnwrap(ThingHead(AttachmentChip(source: "tab", app: nil, icon: .symbol("link"), state: .empty("Nothing to attach"))))
         let spot = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list)
-        let menu = try XCTUnwrap(ActionMenu(spot: spot, item: nil, showsOpen: false, showsOwn: false, head: head))
+        let menu = try XCTUnwrap(ActionMenu(spot: spot, showsOpen: false, showsOwn: false, head: head))
 
         let frame = ActionMenuFrame(item: card(column: 1), menu: menu, bounds: bounds)
 

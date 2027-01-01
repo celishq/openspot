@@ -384,11 +384,7 @@ public struct Spot: Equatable, Sendable {
         self.actions.first { $0.id == action.callName }
     }
 
-    public func frameActions(for item: SpotItem?) -> [CommandAction] {
-        frameActions.filter { ($0.scope == .spot || item != nil) && item?.hides?.contains($0.id) != true }
-    }
-
-    func frameActions(forAll items: [SpotItem]) -> [CommandAction] {
-        frameActions.filter { action in !items.contains { $0.hides?.contains(action.id) == true } }
+    func frameActions(for items: [SpotItem]) -> [CommandAction] {
+        frameActions.filter { action in (action.scope == .spot || !items.isEmpty) && !items.contains { $0.hides?.contains(action.id) == true } }
     }
 }

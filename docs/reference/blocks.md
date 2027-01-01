@@ -196,13 +196,14 @@ detail=postgres
 
 - With `select=many`, each item has a circle before its title, and Return or a click selects the item instead of pressing
   it. `⇧↑` and `⇧↓` select more, `⌘A` selects all that show, and Esc clears the selection. An item that is pinned or has
-  `selectable=false` takes none.
+  `selectable=false` takes none, and neither does a grid.
 - The `⌘K` menu offers the actions that no selected item `hides`. An action runs once, and gets each item's id as
   `input.openspot.items`, one line for each. In JavaScript, that is always an array. When it acts on only one item, it also
   gets `input.openspot.item` and its `data.<key>`, as any action does.
 - With nothing selected, an action acts on the item with the focus. A right click on an item that isn't selected acts on
   that one alone.
-- Items stay selected while a search hides them. An action that succeeds clears them, and one that fails keeps them.
+- Items stay selected while a search hides them. An action that succeeds clears the items it got, and one that
+  fails keeps them.
 
 ### A list with columns
 

@@ -8,7 +8,7 @@ import { rested } from './rested.ts'
 import { Site } from './site.ts'
 
 /** What each row of keys selects in a list of four, as the Mac app reads it too. */
-const SELECTIONS: { rows: string[]; cases: { keys: string[]; selects: string[] }[] } = JSON.parse(readFileSync(new URL('fixture/selections.json', import.meta.url), 'utf8'))
+const SELECTIONS: { rows: string[]; cases: { keys: string[]; selects: string[] }[]; acts: { selects: string[]; on: string | null; leaves: string[] }[] } = JSON.parse(readFileSync(new URL('fixture/selections.json', import.meta.url), 'utf8'))
 const KEYS: Record<string, string> = { return: 'Enter', down: 'ArrowDown', 'shift+down': 'Shift+ArrowDown', 'cmd+a': 'Control+a', escape: 'Escape' }
 
 const TOML = `title = "Ads"
@@ -132,6 +132,18 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
     await page.keyboard.press('Enter')
     await expect.poll(() => ran).toEqual([['bid', ['0', '1'], 75]])
     await expect.poll(selected).toEqual([])
+  })
+
+  it.each(SELECTIONS.acts)('leaves $leaves selected of $selects once an action on $on is done', async ({ selects, on, leaves }) => {
+    await open()
+    const row = (name: string) => page.locator('.w-row').nth(NAMED.indexOf(name))
+    for (const name of selects) await row(name).click({ modifiers: ['ControlOrMeta'] })
+    if (on) await row(on).click({ button: 'right' })
+    else await page.keyboard.press('Control+k')
+    await ask().fill('x')
+    await page.keyboard.press('Enter')
+    await expect.poll(() => ran).toEqual([['stop', (on && !selects.includes(on) ? [on] : selects).map((name) => String(NAMED.indexOf(name)))]])
+    await expect.poll(async () => (await selected()).map((id) => NAMED[Number(id)])).toEqual(leaves)
   })
 
   it('offers only what every selected row does, and acts on the first row while a person searches', async () => {

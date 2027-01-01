@@ -325,10 +325,20 @@ final class FrameTests: XCTestCase {
     }
 
     func testAButtonStaysWhenItsActionInTheSpotTomlDoes() {
+        let stays = Manifest(text: "[actions.ask]\nclose = false\n", folder: "a.spot").actions
         let text = "button=ask\ntitle=Ask\n\nbutton=go\ntitle=Go\naction=ask\n\nbutton=shut\ntitle=Shut\n\nbutton=close\ntitle=Close\naction=ask\nclose=true\n"
-        let actions = Frame(text: text, staying: ["ask"]).actions
+        let actions = Frame(text: text, declared: stays).actions
 
         XCTAssertEqual(actions.filter { $0.after == .stay }.map(\.title), ["Ask", "Go"])
+    }
+
+    func testAButtonTakesTheConfirmOfItsActionUnlessItPrintsItsOwn() {
+        let text = "button=wipe\ntitle=Wipe\n\nbutton=one\ntitle=One\naction=wipe\nconfirm=Wiping one.\n"
+        let declared = Manifest(text: "[actions.wipe]\nconfirm = 'Wiping all.'\n", folder: "a.spot").actions
+        let frame = Frame(text: text, declared: declared)
+
+        XCTAssertEqual(frame.actions.map(\.confirm), ["Wiping all.", "Wiping one."])
+        XCTAssertEqual(["wipe", "one"].map(frame.tree.confirm), ["Wiping all.", "Wiping one."])
     }
 
     func testASecondButtonWithTheIdOfAScopedButtonChangesIt() {

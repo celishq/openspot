@@ -95,16 +95,16 @@ public struct Frame: Equatable, Sendable {
         tree.isWritten ? Set(tree.nodes.keys).subtracting(tree.listed) : []
     }
 
-    public init(text: String, kinds: [BlockKind] = BlockKind.all, pictures: SiteReach = .nowhere, staying: Set<String> = []) {
+    public init(text: String, kinds: [BlockKind] = BlockKind.all, pictures: SiteReach = .nowhere, declared: [Manifest.Action] = []) {
         FrameParses.meter?.add()
         let read = pictures.admitted(TextBlock.blocks(in: text))
-        let blocks = staying.isEmpty ? read : read.map { $0.staying(by: staying) }
+        let blocks = declared.isEmpty ? read : read.map { $0.taking(from: declared) }
         self.init(grouped: Self.grouping(blocks), kinds: kinds)
-        sheets = CarriedSheet.texts(in: blocks).compactMap { CarriedSheet(text: $0, kinds: kinds, pictures: pictures, staying: staying) }
+        sheets = CarriedSheet.texts(in: blocks).compactMap { CarriedSheet(text: $0, kinds: kinds, pictures: pictures, declared: declared) }
     }
 
     init(text: String, of spot: Spot) {
-        self.init(text: text, kinds: spot.kinds, pictures: spot.pictureSites, staying: Set(spot.actions.lazy.filter { $0.after == .stay }.map(\.id)))
+        self.init(text: text, kinds: spot.kinds, pictures: spot.pictureSites, declared: spot.actions)
     }
 
     @concurrent static func reading(_ text: String, of spot: Spot?) async -> Frame {
@@ -133,11 +133,12 @@ public struct Frame: Equatable, Sendable {
         recents = list?.flag(BlockKind.recentsKey) != false
         reorderAction = list?.value(BlockKind.reorderKey)
         listColumns = list.flatMap { tree.node($0.fields[0].value)?.parent == nil ? ListColumns(list: $0) : nil }
-        picksMany = list?.value(RowSelection.key) == RowSelection.many
         newActionID = list?.value(BlockKind.newKey)
         if let repeated, let style = tree.node(repeated)?.style.resolved(for: [.sheet]), style.arrangement == .grid {
             columns = style.columns ?? 1
         }
+        let isGrid = repeated.flatMap(tree.node)?.style.resolved(for: [.sheet]).arrangement == .grid
+        picksMany = !isGrid && list?.value(RowSelection.key) == RowSelection.many
         let placed = Self.placed(in: tree)
         var runs = Set<String>()
         var listedRows: [TextBlock] = []
