@@ -324,6 +324,13 @@ final class FrameTests: XCTestCase {
         XCTAssertEqual(check.partFaults, [])
     }
 
+    func testAButtonStaysWhenItsActionInTheSpotTomlDoes() {
+        let text = "button=ask\ntitle=Ask\n\nbutton=go\ntitle=Go\naction=ask\n\nbutton=shut\ntitle=Shut\n\nbutton=close\ntitle=Close\naction=ask\nclose=true\n"
+        let actions = Frame(text: text, staying: ["ask"]).actions
+
+        XCTAssertEqual(actions.filter { $0.after == .stay }.map(\.title), ["Ask", "Go"])
+    }
+
     func testASecondButtonWithTheIdOfAScopedButtonChangesIt() {
         let output = Frame(text: "button=rename\ntitle=Rename\nscope=spot\n\nbutton=rename\ntitle=Rename it\n")
 

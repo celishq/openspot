@@ -45,6 +45,7 @@ struct SpotItemsView: View {
         } else if let table = look.table {
             VStack(spacing: SpotTokens.partGap) {
                 ListTitles(table: table, sort: list.columns?.sort, asked: list.sorting.pending) { [host] in host.sort(by: $0) }
+                    .padding(.leading, list.picked == nil ? 0 : SpotTokens.rowCheck + SpotTokens.wordsGap)
                 pinnedRows(around: pinnedScroll.modifier(ItemsFade(bottom: Self.bottomFade)))
             }
         } else if isGrid || (list.topRows.isEmpty && list.bottomRows.isEmpty) {
@@ -203,7 +204,8 @@ struct SpotItemsView: View {
     private func rowLabel(_ item: SpotItem, in group: RowGroup) -> some View {
         let edges = look.edges(of: item, in: group, full: surface.inner())
         let row = SpotRoundShape(top: edges.top, bottom: edges.bottom)
-        return Group {
+        return HStack(spacing: SpotTokens.wordsGap) {
+            if list.takes(item) { RowCheck(isOn: list.picked?.holds(item.run) == true) }
             if let table = look.table, table.holds(item) { ListCells(table: table, item: item, failure: failureMark(of: item)) } else { words(of: item) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

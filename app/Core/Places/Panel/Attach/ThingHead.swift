@@ -33,6 +33,10 @@ public struct ThingHead: Hashable, Sendable {
         }
     }
 
+    init(count: Int) {
+        self.init(title: "\(count) selected", caption: nil, picture: nil, titleLines: 1)
+    }
+
     private init(title: String, caption: String?, picture: String?, symbol: String? = nil, titleLines: Int = SpotTokens.menuHeadTitleLines, wide: String? = nil, pixels: CGSize? = nil) {
         var blocks = [TextBlock("frame", "", [("class", "flex-row items-center gap-2")])]
         blocks.append(TextBlock("box", "lines", [("class", "flex-col grow")]))

@@ -5,6 +5,7 @@ extension SpotsModel {
         public enum Place {
             case card
             case row(SpotItem)
+            case rows([SpotItem])
             case chip(AttachmentChip)
             case files(Thing)
         }
@@ -17,6 +18,13 @@ extension SpotsModel {
             self.entry = entry
             self.home = home
             place = item.map(Place.row) ?? .card
+        }
+
+        @MainActor init(entry: Entry, item: SpotItem?, of run: SpotRun?, isAlone: Bool = false, in home: SheetPlace = .panel) {
+            let rows = run?.selectedPart == nil ? run?.list.acted(on: item, isAlone: isAlone) ?? [] : []
+            self.entry = entry
+            self.home = home
+            place = rows.isEmpty ? item.map(Place.row) ?? .card : .rows(rows)
         }
 
         public init(entry: Entry, chip: AttachmentChip) {
@@ -32,7 +40,23 @@ extension SpotsModel {
         }
 
         public var item: SpotItem? {
-            if case .row(let item) = place { item } else { nil }
+            switch place {
+            case .row(let item): item
+            case .rows(let rows) where rows.count == 1: rows[0]
+            default: nil
+            }
+        }
+
+        var rows: [SpotItem] {
+            if case .rows(let rows) = place { rows } else { [] }
+        }
+
+        var isSeveral: Bool {
+            rows.count > 1
+        }
+
+        @MainActor var frameActions: [CommandAction] {
+            isSeveral ? entry.spot.frameActions(forAll: rows) : entry.spot.frameActions(for: item)
         }
 
         public var chip: AttachmentChip? {

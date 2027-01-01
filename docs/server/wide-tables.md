@@ -4,7 +4,7 @@ draft: true
 
 # Change many rows at once
 
-These keys work in the browser. The Mac app doesn't know them yet, and shows the list as before.
+The selection and the codes work in the browser and in the Mac app. The Mac app doesn't know `pin`, `width` and a cell with several lines yet, and shows such a list with the columns that fit.
 
 ## Select rows
 

@@ -135,6 +135,7 @@ A `box` lays out its children in the order you print them.
 | `hotkeys`    | `true`           | none    | On a list, keeps your order, and `⌘1` to `⌘9` press the first nine selectable blocks. The numbers show while `⌘` is held. An item that hides `press` takes none. |
 | `peek`       | `true`           | none    | On a list, opens the selected item's peek with the sheet. `⌘P` still closes it. |
 | `reorder`    | an action id     | none    | On a list, the [action that takes a moved item](#a-list-and-a-peek). |
+| `select`     | `many`           | none    | On a list, lets people [select several items](#a-list-that-takes-a-selection) for one action. |
 | `new`        | an action id     | none    | On a list, the [action that makes a new item](#a-list-and-a-peek). |
 | `column.<key>` | text           | none    | On a list, the title of a [column](#a-list-with-columns). |
 | `numbers`    | the key of a column, once for each | none | On a list, a column of numbers. |
@@ -190,6 +191,18 @@ detail=postgres
 - While the search is empty, a list with `new` starts with an item titled by that action, selected, so Return runs it.
   When the search finds nothing and the action takes text, that action takes the place of the pinned items, and Return
   runs it with the search as its first text input.
+
+### A list that takes a selection
+
+- With `select=many`, each item has a circle before its title, and Return or a click selects the item instead of pressing
+  it. `⇧↑` and `⇧↓` select more, `⌘A` selects all that show, and Esc clears the selection. An item that is pinned or has
+  `selectable=false` takes none.
+- The `⌘K` menu offers the actions that no selected item `hides`. An action runs once, and gets each item's id as
+  `input.openspot.items`, one line for each. In JavaScript, that is always an array. When it acts on only one item, it also
+  gets `input.openspot.item` and its `data.<key>`, as any action does.
+- With nothing selected, an action acts on the item with the focus. A right click on an item that isn't selected acts on
+  that one alone.
+- Items stay selected while a search hides them. An action that succeeds clears them, and one that fails keeps them.
 
 ### A list with columns
 
@@ -476,7 +489,7 @@ A `button` is a verb people press. [`[actions]`](spot-toml.md#actionsid) declare
 | `icon`        | an SF Symbol, an emoji, a [logo](logos.md) or an image file | none                 | Its icon.                           |
 | `action`      | a word or a command                     | the action of its id | [What a press runs](#what-a-press-runs). |
 | `wait`        | text                                    | none                 | What it says while its press waits, in the sheet's foot when it acts on no item, or in a toast after 3 seconds when the press closed the panel. |
-| `close`       | bool                                    | `true`               | A press closes the panel at once. `false` keeps it open, as a press that shows a [form](../act/forms.md) or pushes a page needs. |
+| `close`       | bool                                    | `true`               | A press closes the panel at once. `false` keeps it open, as a press that shows a [form](../act/forms.md) or pushes a page needs. Without it, the `close` of the action in your `spot.toml` counts. |
 | `shortcut`    | a key, such as `cmd+r`                  | none                 | Its key: `cmd` or `shift` with a letter, a digit, `return`, `backspace` or a comma, or `escape`. |
 | `scope`       | `item` or `spot`                        | none                 | The `⌘K` menu it joins: the selected block's or the spot's. |
 | `confirm`     | text                                    | none                 | What the toast says while a press waits; see [Confirm](spot-toml.md#confirm). |

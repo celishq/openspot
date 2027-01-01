@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { type Browser, chromium, type Page, webkit } from 'playwright'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { server } from '../../src/server.ts'
@@ -5,6 +6,10 @@ import type { Handlers } from '../../src/spots/spot.ts'
 import { SpotToml } from '../../src/spots/spot-toml.ts'
 import { rested } from './rested.ts'
 import { Site } from './site.ts'
+
+/** What each row of keys selects in a list of four, as the Mac app reads it too. */
+const SELECTIONS: { rows: string[]; cases: { keys: string[]; selects: string[] }[] } = JSON.parse(readFileSync(new URL('fixture/selections.json', import.meta.url), 'utf8'))
+const KEYS: Record<string, string> = { return: 'Enter', down: 'ArrowDown', 'shift+down': 'Shift+ArrowDown', 'cmd+a': 'Control+a', escape: 'Escape' }
 
 const TOML = `title = "Ads"
 [actions.bid]
@@ -85,6 +90,23 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
     await page.keyboard.press('Escape')
     expect(await selected()).toEqual([])
     expect(await page.locator('.w-sheet').count()).toBe(1)
+  })
+
+  it.each(SELECTIONS.cases)('selects $selects by $keys', async ({ keys, selects }) => {
+    await open()
+    await page.locator('.w-row').nth(SELECTIONS.rows.length).waitFor()
+    for (const key of keys) {
+      if (!key.startsWith('type:')) await page.keyboard.press(KEYS[key])
+      else {
+        const text = key.slice('type:'.length)
+        await page.getByRole('searchbox', { name: 'Search', exact: true }).fill(text)
+        await expect.poll(() => page.locator('.w-row').count()).toBe(text ? 1 : NAMED.length)
+      }
+    }
+    await page.getByRole('searchbox', { name: 'Search', exact: true }).fill('')
+    await expect.poll(() => page.locator('.w-row').count()).toBe(NAMED.length)
+    const all = (await selected()).map((id) => NAMED[Number(id)])
+    expect(all.filter((name) => SELECTIONS.rows.includes(name))).toEqual(selects)
   })
 
   it('keeps the selection while a person searches, and Return selects the first row found', async () => {

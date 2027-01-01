@@ -84,12 +84,12 @@ extension SpotRun {
                 act.first?.end(.moved)
             }
             if act.first == nil, call.request.isPressed, lines.isForm, let form = ItemForm(output: lines) {
-                call.marks.insert(.picture)
+                call.marks.formUnion([.picture, .form])
                 return onReport(.pressForm(form, action: call.request.handler))
             }
             if act.first?.take(lines) == true {
                 if lines.isForm {
-                    call.marks.insert(.picture)
+                    call.marks.formUnion([.picture, .form])
                     return
                 }
             }
@@ -197,6 +197,7 @@ extension SpotRun {
     }
 
     private func ended(_ call: OpenCall, _ end: ScriptCall.End) {
+        if case .ended = end, !call.marks.contains(.form), !call.form.isForm { dropPicked(by: call.request.message) }
         let purpose = call.request.purpose
         if case .form(let waiting) = purpose {
             callEnded(call.made)

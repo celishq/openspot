@@ -191,6 +191,15 @@ public struct CommandAction: Equatable, Sendable {
         return action
     }
 
+    func acting(on rows: [SpotItem]) -> CommandAction {
+        guard ownID != nil else { return self }
+        return rows.reduce(self) { $0.giving($1.run, as: SpotRun.itemsInput) }
+    }
+
+    var carriedRows: [TextBlock.Field] {
+        carried.filter { $0.key == SpotRun.itemsInput }
+    }
+
     public var callName: String {
         if let call { call } else if case .command(let id) = kind { id } else { id }
     }

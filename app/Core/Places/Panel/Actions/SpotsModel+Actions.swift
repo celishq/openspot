@@ -3,7 +3,7 @@ import Foundation
 extension SpotsModel {
     var target: Target? {
         if let entry = openEntry {
-            return Target(entry: entry, item: openSheet?.targetItem)
+            return Target(entry: entry, item: openSheet?.targetItem, of: openSheet)
         }
         guard let entry = selectedEntry else { return nil }
         if let item = entry.item, let list = self.entry(entry.spot.id) { return Target(entry: list, item: item) }
@@ -126,6 +126,7 @@ extension SpotsModel {
     }
 
     func start(_ action: CommandAction, on target: Target) {
+        let action = action.acting(on: target.rows)
         use(target.entry.spot.id)
         noteRun()
         if action.kind == .fix {

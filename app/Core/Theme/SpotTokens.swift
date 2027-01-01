@@ -32,6 +32,7 @@ public enum SpotTokens {
     public static let listSectionShare: CGFloat = 0.6
     public static var listRowGap: CGFloat { layout.space.listRowGap }
     public static let listIconSize: CGFloat = 24
+    public static let rowCheck: CGFloat = 18
     public static let hintHeight: CGFloat = 14
     public static let hintPillInset: CGFloat = 4
     public static let hintKeyHeight: CGFloat = 16

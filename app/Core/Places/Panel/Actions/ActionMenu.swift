@@ -61,19 +61,19 @@ public struct ActionMenu: Equatable, Sendable {
     private var searches = true
     static let alwaysFirst = "Always first"
 
-    public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], searchOnly: [CommandAction] = [], head: ThingHead? = nil, locked: Set<String> = []) {
-        self.head = head
+    public init?(spot: Spot, item: SpotItem?, rows picked: [SpotItem] = [], showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], searchOnly: [CommandAction] = [], head: ThingHead? = nil, locked: Set<String> = []) {
+        self.head = head ?? (picked.count > 1 ? ThingHead(count: picked.count) : nil)
         var open: [Row] = []
         let keyTitle = item.flatMap { $0.records ? ($0.shortcut == Trigger.unset ? Self.setTitle : Self.changeTitle) : nil }
         if showsOpen, let title = item?.openTitle ?? keyTitle ?? spot.openTitle(hasItem: item != nil) {
             open.append(Row(title: title, keyLabel: "⏎", action: nil, icon: item == nil && spot.mainCommand.map(locked.contains) == true ? Self.lock : nil))
         }
-        let own = (showsOwn ? spot.frameActions(for: item) : []).map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, icon: locked.contains($0.id) ? Self.lock : nil, code: spot.declared($0)?.code, asks: spot.declared($0)?.soleNumber) }
+        let own = (!showsOwn ? [] : picked.count > 1 ? spot.frameActions(forAll: picked) : spot.frameActions(for: item)).map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, icon: locked.contains($0.id) ? Self.lock : nil, code: spot.declared($0)?.code, asks: spot.declared($0)?.soleNumber) }
         let named = Set((open + own).map(\.title))
         let added = Self.nested(extras.filter { !named.contains($0.title) }.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true, section: $0.section, icon: $0.ownID.flatMap { locked.contains($0) ? Self.lock : nil }) })
         let isCommand = { (row: Row) in if case .command = row.action?.kind { true } else { false } }
         var commands = own + added.filter(isCommand)
-        if item == nil {
+        if item == nil, picked.isEmpty {
             for index in commands.indices.dropFirst(Self.commandLimit) { commands[index].isSearchOnly = true }
         }
         let offers = Self.nested(offered.map { Row(title: $0.action.title, keyLabel: $0.action.key?.label ?? "", action: $0.action, isQuiet: true, owner: $0.owner, section: $0.section, isSearchOnly: $0.isSearchOnly) })
@@ -82,7 +82,7 @@ public struct ActionMenu: Equatable, Sendable {
         let all = Self.fitted(Self.sorted(open + commands + uses + added.filter { !isCommand($0) } + offers.filter { $0.section != .use } + rare))
         rows = all.filter { !$0.isSearchOnly }
         unlisted = all.filter(\.isSearchOnly)
-        guard !rows.isEmpty || !unlisted.isEmpty || head != nil else { return nil }
+        guard !rows.isEmpty || !unlisted.isEmpty || self.head != nil else { return nil }
         fullLines = Self.lines(of: rows, hasSearch: Self.needsSearch(rows, unlisted))
         lines = fullLines
         shown = rows

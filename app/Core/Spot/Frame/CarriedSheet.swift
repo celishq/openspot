@@ -6,10 +6,10 @@ public struct CarriedSheet: Equatable, Sendable {
     public let route: String
     public let frame: Frame
 
-    init?(text: String, kinds: [BlockKind], pictures: SiteReach) {
+    init?(text: String, kinds: [BlockKind], pictures: SiteReach, staying: Set<String> = []) {
         guard let route = Self.route(of: text) else { return nil }
         self.route = route
-        frame = Frame(grouped: Frame.grouping(pictures.admitted(TextBlock.blocks(in: text))), kinds: kinds)
+        frame = Frame(grouped: Frame.grouping(pictures.admitted(TextBlock.blocks(in: text)).map { $0.staying(by: staying) }), kinds: kinds)
     }
 
     static func texts(in blocks: [TextBlock]) -> [String] {

@@ -107,7 +107,7 @@ extension SpotsModel {
     private func openMenuOnHoveredItem() {
         guard !isArranging, let run = hoveredItem, let entry = openEntry, let sheet = openSheet, let item = sheet.list.shown.first(where: { $0.run == run }) else { return }
         sheet.list.select(run: run)
-        openMenu(on: Target(entry: entry, item: item))
+        openMenu(on: Target(entry: entry, item: item, of: sheet, isAlone: true))
     }
 
     func openMenu(on target: Target) {
@@ -147,7 +147,8 @@ extension SpotsModel {
         return ActionMenu(
             spot: target.entry.spot,
             item: target.item,
-            showsOpen: !isOpenList || target.item != nil,
+            rows: target.rows,
+            showsOpen: target.rows.isEmpty && (!isOpenList || target.item != nil),
             extras: extras(on: target),
             offered: offered(on: target, answers: &answers, asks: asks),
             searchOnly: hubActions(on: target) + sorts(on: target),
@@ -171,6 +172,7 @@ extension SpotsModel {
     }
 
     func extras(on target: Target) -> [CommandAction] {
+        if target.isSeveral { return hasSettings(target.entry) ? [.settings] : [] }
         let aliases: [CommandAction] = runs.sheet(for: .alias) == nil || aliasRow(of: target) == nil ? [] : [.alias]
         if openSheetID(over: target) != nil, let item = target.item {
             let settings: [CommandAction] = hasSettings(target.entry) ? [.settings] : []
@@ -212,7 +214,7 @@ extension SpotsModel {
     }
 
     func offered(on target: Target, answers: inout HookAnswers, asks: Bool) -> [OfferedAction] {
-        guard target.item == nil, let origin = origin(of: target.entry.spot) else { return [] }
+        guard target.item == nil, !target.isSeveral, let origin = origin(of: target.entry.spot) else { return [] }
         let word = OfferedAction.originWords.first { $0.value == origin }?.key ?? ""
         let isOpen = openSheetID(over: target) != nil
         var shown: [OfferedAction] = []

@@ -40,7 +40,7 @@ extension SpotRun {
         let call = draft.form.action ?? (word == nil ? action.callName : ScriptEntry.command.name)
         guard let key = freeKey(call, item: word == nil ? item?.run : nil, pastAnswered: true) else { return nil }
         let message = word.map { ScriptEntry.command.message([$0], then: draft.inputs) }
-            ?? Message(call, inputs: draft.inputs + (item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] } ?? []))
+            ?? Message(call, inputs: draft.inputs + (item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] } ?? []) + action.carriedRows)
         let pipe = subjectPipe.flatMap { word == nil && $0.action == call ? $0.pipe : nil }
         if pipe != nil { subjectPipe = nil }
         return Submission(message: message, key: key, pipe: pipe)

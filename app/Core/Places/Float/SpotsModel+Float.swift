@@ -46,8 +46,8 @@ extension SpotsModel {
 
     private func floatRows(of spotRun: SpotRun, _ id: String) -> [KeyRow] {
         let selected = spotRun.selectedItem
-        let item = spotRun.targetItem
         let entry = card(id: id)
+        let target = entry.map { Target(entry: $0, item: spotRun.targetItem, of: spotRun, in: .float) }
         let move = { (step: Int) -> @MainActor (ActionKey) -> Void in
             { key in spotRun.moveLine(by: step, toEdge: key.isCommand, isRepeat: key.isRepeat) }
         }
@@ -58,11 +58,12 @@ extension SpotsModel {
                 return true
             },
             .any { [self] key in
-                guard let entry, let action = spotRun.spot.frameActions(for: item).first(where: { $0.key == key }) else { return nil }
-                run(action, on: Target(entry: entry, item: item, in: .float))
+                guard let target, let action = target.frameActions.first(where: { $0.key == key }) else { return nil }
+                run(action, on: target)
                 return true
             },
             peekRow(of: id, in: .float),
+        ] + selectionRows(of: spotRun) + [
             KeyRow("escape", does: { [self] _ in land(id) }),
             KeyRow("up", command: nil, does: move(-1)),
             KeyRow("down", command: nil, does: move(1)),

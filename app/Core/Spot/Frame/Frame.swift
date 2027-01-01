@@ -36,6 +36,7 @@ public struct Frame: Equatable, Sendable {
     public private(set) var recents = true
     public private(set) var reorderAction: String?
     public private(set) var listColumns: ListColumns?
+    public private(set) var picksMany = false
     public private(set) var newActionID: String?
     public private(set) var ends: [String] = []
     public private(set) var start: String?
@@ -94,15 +95,16 @@ public struct Frame: Equatable, Sendable {
         tree.isWritten ? Set(tree.nodes.keys).subtracting(tree.listed) : []
     }
 
-    public init(text: String, kinds: [BlockKind] = BlockKind.all, pictures: SiteReach = .nowhere) {
+    public init(text: String, kinds: [BlockKind] = BlockKind.all, pictures: SiteReach = .nowhere, staying: Set<String> = []) {
         FrameParses.meter?.add()
-        let blocks = pictures.admitted(TextBlock.blocks(in: text))
+        let read = pictures.admitted(TextBlock.blocks(in: text))
+        let blocks = staying.isEmpty ? read : read.map { $0.staying(by: staying) }
         self.init(grouped: Self.grouping(blocks), kinds: kinds)
-        sheets = CarriedSheet.texts(in: blocks).compactMap { CarriedSheet(text: $0, kinds: kinds, pictures: pictures) }
+        sheets = CarriedSheet.texts(in: blocks).compactMap { CarriedSheet(text: $0, kinds: kinds, pictures: pictures, staying: staying) }
     }
 
     init(text: String, of spot: Spot) {
-        self.init(text: text, kinds: spot.kinds, pictures: spot.pictureSites)
+        self.init(text: text, kinds: spot.kinds, pictures: spot.pictureSites, staying: Set(spot.actions.lazy.filter { $0.after == .stay }.map(\.id)))
     }
 
     @concurrent static func reading(_ text: String, of spot: Spot?) async -> Frame {
@@ -131,6 +133,7 @@ public struct Frame: Equatable, Sendable {
         recents = list?.flag(BlockKind.recentsKey) != false
         reorderAction = list?.value(BlockKind.reorderKey)
         listColumns = list.flatMap { tree.node($0.fields[0].value)?.parent == nil ? ListColumns(list: $0) : nil }
+        picksMany = list?.value(RowSelection.key) == RowSelection.many
         newActionID = list?.value(BlockKind.newKey)
         if let repeated, let style = tree.node(repeated)?.style.resolved(for: [.sheet]), style.arrangement == .grid {
             columns = style.columns ?? 1

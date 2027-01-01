@@ -1,0 +1,175 @@
+import XCTest
+@testable import OpenspotCore
+
+@MainActor
+final class RowSelectionTests: PanelCase {
+    private struct Cases: Decodable {
+        struct Case: Decodable {
+            let keys: [String]
+            let selects: [String]
+        }
+
+        let rows: [String]
+        let cases: [Case]
+    }
+
+    private var calls: URL { folder.appendingPathComponent("calls") }
+
+    private func cases() throws -> Cases {
+        try JSONDecoder().decode(Cases.self, from: Data(contentsOf: Repo.root.appendingPathComponent("app/Tests/Vectors/selections.json")))
+    }
+
+    override func setUp() async throws {
+        try await super.setUp()
+        let rows = try cases().rows.map { "printf '\\nitem=\($0)\\nparent=list\\ntitle=\($0)\\ndata.name=\($0)\\n\($0 == "Delta" ? "hides=stop\\n" : "")'" }.joined(separator: "\n")
+        try script("ads", toml: "title = 'Ads'\n[actions.bid]\ncode = 'BC'\nclose = false\ninputs.value = 'number'\n\n[actions.ask]\nclose = false\ninputs.why = 'text'\n\n[actions.fail]\nclose = false\n\n\(TestSpot.sheet)", """
+        input=$(cat)
+        case "$1" in
+          bid|stop) printf '%s\\n%s\\n' "$1" "$input" | grep -v '^setting' >> '\(calls.path)'; exit 0 ;;
+          fail) exit 3 ;;
+          ask) case "$input" in
+            *input.why=*) printf '%s\\n%s\\n' "$1" "$input" >> '\(calls.path)'; exit 0 ;;
+            *) printf 'form=ask\\ntitle=Ask\\n\\nfield=why\\ntitle=Why\\nvalue=x\\n'; exit 0 ;;
+            esac ;;
+        esac
+        printf 'frame=\\n\\nbox=list\\nrole=list\\nselect=many\\n'
+        \(rows)
+        printf '\\nbutton=bid\\ntitle=Bid\\nscope=item\\n\\nbutton=stop\\ntitle=Stop\\nscope=item\\n\\nbutton=ask\\ntitle=Ask\\nscope=item\\n\\nbutton=fail\\ntitle=Fail\\nscope=item\\n'
+        """)
+        await model.reload()
+    }
+
+    private func open() async throws -> SpotRun {
+        showPanel()
+        model.press("ads")
+        try await wait("the rows") { self.model.runsByID["ads"]?.list.shown.count == 4 && self.model.openSheetID == "ads" }
+        return try XCTUnwrap(model.runsByID["ads"])
+    }
+
+    private func press(_ keys: [String]) {
+        for key in keys {
+            if key.hasPrefix("type:") { model.search(String(key.dropFirst("type:".count))) } else { _ = model.handlePanelKey(self.key(key)) }
+        }
+    }
+
+    private func key(_ text: String) -> ActionKey {
+        let parts = text.components(separatedBy: "+")
+        return ActionKey(name: parts[parts.count - 1], isCommand: parts.contains("cmd"), isShift: parts.contains("shift"))
+    }
+
+    private func called() -> [String] {
+        ((try? String(contentsOf: calls, encoding: .utf8)) ?? "").components(separatedBy: "\n").filter { !$0.isEmpty }
+    }
+
+    private var selected: [String]? {
+        model.runsByID["ads"]?.list.picked?.items.map(\.run)
+    }
+
+    private func menu(typing text: String) {
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "k", isCommand: true)))
+        model.searchMenu(text)
+    }
+
+    func testTheKeysSelectWhatTheySelectInTheBrowser() async throws {
+        let run = try await open()
+        for each in try cases().cases {
+            press(each.keys)
+            XCTAssertEqual(Set(selected ?? []), Set(each.selects), "\(each.keys)")
+            model.search("")
+            run.list.clearPicked()
+            run.list.selectFirst()
+        }
+        XCTAssertEqual(model.openSheetID, "ads")
+    }
+
+    func testOneActionGetsEverySelectedRowInOneCallAndClearsThem() async throws {
+        _ = try await open()
+        press(["shift+down", "shift+down"])
+        menu(typing: "BC=75")
+        XCTAssertEqual(model.menu?.head?.label, "3 selected")
+        press(["return"])
+
+        try await wait("the call") { self.called().count >= 5 }
+        XCTAssertEqual(called().first, "bid")
+        XCTAssertEqual(Set(called().dropFirst()), ["input.openspot.items=Alpha", "input.openspot.items=Beta", "input.openspot.items=Gamma", "input.value=75"])
+        try await wait("no selection") { self.selected == [] }
+    }
+
+    func testTheOnlyRowIsAListToo() async throws {
+        _ = try await open()
+        menu(typing: "bid 5")
+        press(["return"])
+
+        try await wait("the call") { self.called().count >= 5 }
+        XCTAssertTrue(Set(called()).isSuperset(of: ["input.openspot.items=Alpha", "input.openspot.item=Alpha", "input.openspot.item.data.name=Alpha"]), "\(called())")
+    }
+
+    func testTheMenuOffersOnlyWhatEverySelectedRowDoes() async throws {
+        _ = try await open()
+        press(["cmd+a"])
+        menu(typing: "")
+        XCTAssertEqual(model.menu?.rows.map(\.title), ["Bid", "Ask", "Fail", "Settings"])
+    }
+
+    func testARightClickOnAnotherRowActsOnItAlone() async throws {
+        let run = try await open()
+        press(["shift+down"])
+        let rows = run.list.shown
+        XCTAssertEqual(run.list.acted(on: rows[3], isAlone: true).map(\.run), ["Delta"])
+        XCTAssertEqual(run.list.acted(on: rows[1], isAlone: true).map(\.run), ["Alpha", "Beta"])
+        XCTAssertEqual(run.list.acted(on: rows[3]).map(\.run), ["Alpha", "Beta"])
+    }
+
+    func testAFormKeepsTheSelectionUntilItIsSaved() async throws {
+        _ = try await open()
+        press(["shift+down"])
+        menu(typing: "ask")
+        press(["return"])
+        try await wait("the form") { self.model.form != nil }
+        XCTAssertEqual(selected, ["Alpha", "Beta"])
+
+        model.submitForm()
+        try await wait("the save") { self.called().filter { $0.hasPrefix("input.openspot.items=") }.count == 2 }
+        try await wait("no selection") { self.selected == [] }
+    }
+
+    func testAnActionThatFailsKeepsTheSelection() async throws {
+        let run = try await open()
+        press(["shift+down"])
+        menu(typing: "fail")
+        press(["return"])
+        try await wait("the failure") { run.failure != nil }
+        XCTAssertEqual(selected, ["Alpha", "Beta"])
+    }
+
+    func testARowThatIsGoneIsSelectedNoMoreAndOneThatASearchHidesStays() {
+        let rows = ["a", "b", "c"].map { SpotItem(title: $0, run: $0) }
+        var list = ItemList(items: rows)
+        list.take(ListShape(search: .local, perLine: 1, hotkeys: false, picksMany: true))
+        list.pickAll()
+        list.search("a")
+        XCTAssertEqual(list.picked?.items.count, 3)
+
+        list.replace(Array(rows.dropLast()))
+        XCTAssertEqual(list.picked?.items.map(\.run), ["a", "b"])
+
+        list.take(ListShape(search: .local, perLine: 1, hotkeys: false, picksMany: true, mayGoOn: true))
+        list.replace([rows[0]])
+        XCTAssertEqual(list.picked?.items.map(\.run), ["a", "b"])
+    }
+
+    func testAFloatSelectsByTheSameKeys() async throws {
+        model.float("ads")
+        try await wait("the rows") { self.model.runsByID["ads"]?.list.shown.count == 4 }
+        for key in ["return", "shift+down"] { XCTAssertTrue(model.handleFloatKey(self.key(key), in: "ads")) }
+        XCTAssertEqual(selected, ["Alpha", "Beta"])
+        XCTAssertTrue(model.handleFloatKey(ActionKey(name: "escape"), in: "ads"))
+        XCTAssertEqual(selected, [])
+        XCTAssertTrue(model.runs.floating.contains("ads"))
+    }
+
+    func testAnUnknownKindOfSelectionIsAFault() {
+        let text = "frame=\n\nbox=list\nrole=list\nselect=all\n\nitem=a\nparent=list\ntitle=A\n"
+        XCTAssertTrue(FrameCheck(text: text).partFaults.contains { "\($0)".contains("select=all") })
+    }
+}

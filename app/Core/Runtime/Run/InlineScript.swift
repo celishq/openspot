@@ -260,7 +260,7 @@ final class InlineScript: @unchecked Sendable {
         var values: [String: Any] = [:]
         for (name, texts) in grouped {
             guard let type = types.first(where: { $0.name == name })?.type else {
-                values[name] = texts.count == 1 ? texts[0] : texts
+                values[name] = texts.count == 1 && name != SpotRun.itemsInput ? texts[0] : texts
                 continue
             }
             let typed = texts.map(type.script)
