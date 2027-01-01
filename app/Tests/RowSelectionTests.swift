@@ -29,7 +29,7 @@ final class RowSelectionTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         let rows = try cases().rows.map { "printf '\\nitem=\($0)\\nparent=list\\ntitle=\($0)\\ndata.name=\($0)\\n\($0 == "Delta" ? "hides=stop\\n" : "")'" }.joined(separator: "\n")
-        try script("ads", toml: "title = 'Ads'\n[actions.bid]\ncode = 'BC'\nclose = false\ninputs.value = 'number'\n\n[actions.ask]\nclose = false\ninputs.why = 'text'\n\n[actions.fail]\nclose = false\n\n\(TestSpot.sheet)", """
+        try script("ads", toml: "title = 'Ads'\n[actions.bid]\ncode = 'BC'\nclose = false\ninputs.value = 'number'\n\n[actions.ask]\ncode = 'AS'\nclose = false\ninputs.why = 'text'\ninputs.days = 'number'\n\n[actions.fail]\ncode = 'F'\nclose = false\n\n\(TestSpot.sheet)", """
         input=$(cat)
         case "$1" in
           bid|stop) printf '%s\\n%s\\n' "$1" "$input" | grep -v '^setting' >> '\(calls.path)'; exit 0 ;;
@@ -100,6 +100,41 @@ final class RowSelectionTests: PanelCase {
         XCTAssertEqual(called().first, "bid")
         XCTAssertEqual(Set(called().dropFirst()), ["input.openspot.items=Alpha", "input.openspot.items=Beta", "input.openspot.items=Gamma", "input.value=75"])
         try await wait("no selection") { self.selected == [] }
+    }
+
+    func testTwoCodesRunInTurnOnEverySelectedRow() async throws {
+        _ = try await open()
+        press(["shift+down"])
+        menu(typing: "BC=75 AS=2")
+        press(["return"])
+
+        try await wait("the form of the second") { self.model.form != nil }
+        XCTAssertEqual(called(), ["bid", "input.value=75", "input.openspot.items=Alpha", "input.openspot.items=Beta"])
+        model.submitForm()
+        try await wait("the second call") { self.called().contains("ask") }
+        XCTAssertEqual(called().filter { $0.hasPrefix("input.openspot.items=") }.count, 4)
+    }
+
+    func testACodeAfterAFormWaitsUntilItIsSaved() async throws {
+        _ = try await open()
+        menu(typing: "AS=2 BC=75")
+        press(["return"])
+        try await wait("the form") { self.model.form != nil }
+        XCTAssertEqual(called(), [])
+
+        model.submitForm()
+
+        try await wait("both calls") { self.called().contains("bid") }
+        XCTAssertEqual(called().first, "ask")
+    }
+
+    func testACodeAfterOneThatFailsDoesNotRun() async throws {
+        let run = try await open()
+        menu(typing: "F BC=75")
+        press(["return"])
+
+        try await wait("the failure") { run.failure != nil && !run.calls.contains { $0.handler == "fail" } }
+        XCTAssertEqual(called(), [])
     }
 
     func testTheOnlyRowIsAListToo() async throws {

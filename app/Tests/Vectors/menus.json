@@ -19,6 +19,10 @@
     {"typed": "bid", "shows": ["Bid Cap… (BC)"]},
     {"typed": "lc", "shows": ["Lowest Cap (LC)"]},
     {"typed": "sort", "shows": ["Sort by Spend"]},
+    {"typed": "BC=75 B=500", "shows": ["Bid Cap 75, Campaign Budget 500"]},
+    {"typed": "lc  b=500", "shows": ["Lowest Cap, Campaign Budget 500"]},
+    {"typed": "BC=75 BC=.3", "shows": []},
+    {"typed": "BC=75 Z=1", "shows": []},
     {"typed": "X=3", "shows": []},
     {"typed": "nothing", "shows": []}
   ]

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { type Browser, chromium, type Page, webkit } from 'playwright'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { Refusal } from '../../src/refusal.ts'
 import { server } from '../../src/server.ts'
 import type { Handlers } from '../../src/spots/spot.ts'
 import { SpotToml } from '../../src/spots/spot-toml.ts'
@@ -23,6 +24,15 @@ inputs.value = { type = "number", pattern = '^0?\\.\\d+$' }
 [actions.stop]
 code = "X"
 close = false
+[actions.plan]
+code = "D"
+close = false
+inputs.days = { type = "number" }
+inputs.sure = "bool"
+[actions.fail]
+code = "F"
+close = false
+inputs.day = { type = "number" }
 [actions.pick]
 close = false
 inputs.days = { type = "[choice]", options = ["mon", "tue"] }
@@ -44,10 +54,14 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
       { button: 'share', title: 'Share…', scope: 'item' },
       { button: 'stop', title: 'Stop', scope: 'item' },
       { button: 'pick', title: 'Pick Days', scope: 'item' },
+      { button: 'plan', title: 'Plan…', scope: 'item' },
+      { button: 'fail', title: 'Fail…', scope: 'item' },
     ],
     bid: (input) => void ran.push(['bid', input['openspot.items'], input.value]),
     share: (input) => void ran.push(['share', input['openspot.items'], input.value]),
     stop: (input) => void ran.push(['stop', input['openspot.items']]),
+    plan: (input) => (input.sure === undefined ? [{ form: 'plan', title: 'Plan' }, { field: 'days', value: `${input.days}` }, { field: 'sure', type: 'switch', value: 'true' }, { button: 'plan', title: 'Save' }] : void ran.push(['plan', input['openspot.items'], input.days])),
+    fail: () => { throw new Refusal('No such day') },
     pick: (input) => (input.days ? void ran.push(['pick', input.days]) : [{ form: 'pick', title: 'Pick' }, { field: 'days', type: '[choice]', look: 'list', required: true }, { option: 'mon', title: 'Monday', parent: 'days' }, { option: 'tue', title: 'Tuesday', parent: 'days' }, { button: 'pick', title: 'Save' }]),
   }
   const open = async (width = 1400) => {
@@ -132,6 +146,27 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
     await page.keyboard.press('Enter')
     await expect.poll(() => ran).toEqual([['bid', ['0', '1'], 75]])
     await expect.poll(selected).toEqual([])
+  })
+
+  it('runs two typed codes in turn, the second once the form of the first is saved', async () => {
+    await open()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Shift+ArrowDown')
+    await page.keyboard.press('Control+k')
+    await ask().fill('D=2 BC=75')
+    expect(await page.getByRole('menuitem').allTextContents()).toEqual(['Plan 2, Bid 75'])
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect.poll(() => ran).toEqual([['plan', ['0', '1'], 2], ['bid', ['0', '1'], 75]])
+  })
+
+  it('stops at a code that fails', async () => {
+    await open()
+    await page.keyboard.press('Control+k')
+    await ask().fill('F=1 BC=75')
+    await page.keyboard.press('Enter')
+    await page.getByText('No such day').waitFor()
+    expect(ran).toEqual([])
   })
 
   it.each(SELECTIONS.acts)('leaves $leaves selected of $selects once an action on $on is done', async ({ selects, on, leaves }) => {

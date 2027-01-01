@@ -2,7 +2,7 @@
 export interface Asked {
   /** What the number has to match, when its action says so. */
   pattern?: string
-  run: (value: string) => void
+  run: (value: string, then?: () => void) => void
 }
 
 /** A line of the menu: what it says, and what choosing it does. */
@@ -15,7 +15,8 @@ export interface MenuLine {
   /** Whether it shows only once a person types for it. */
   isRare?: boolean
   asks?: Asked
-  run: () => void
+  /** Does it, and `then` what comes after it once it's done. */
+  run: (then?: () => void) => void
 }
 
 /** A menu of as many lines is searched, as in the app, even when no line needs it. */
@@ -40,7 +41,17 @@ function given(line: MenuLine, query: string): MenuLine | undefined {
   const [, words = '', equals = '', value = ''] = TYPED.exec(query) ?? []
   if (!asks || !value || (asks.pattern !== undefined && !new RegExp(asks.pattern).test(value))) return undefined
   if (equals ? !isCode(line, words) : !names(line, words)) return undefined
-  return { ...line, label: `${label.replace(/…$/, '')} ${value}`, code: code && `${code}=${value}`, run: () => asks.run(value) }
+  return { ...line, label: `${label.replace(/…$/, '')} ${value}`, code: code && `${code}=${value}`, run: (then) => asks.run(value, then) }
+}
+
+/** One line for the several codes that a person typed, such as `BC=75 B=500`, each of another name: it runs them in turn, each once the one before is done. */
+function several(lines: MenuLine[], text: string): MenuLine[] {
+  const typed = text.split(/\s+/)
+  const found = typed.map((each) => (each.includes('=') ? lines.flatMap((line) => given(line, each) ?? [])[0] : lines.find((line) => isCode(line, each) && !line.asks)))
+  const all = found.filter((line) => line !== undefined)
+  const codes = new Set(typed.map((each) => each.split('=')[0].toLowerCase()))
+  if (typed.length < 2 || all.length < typed.length || codes.size < typed.length) return []
+  return [{ label: all.map(({ label }) => label).join(', '), run: (then) => all.reduceRight<(() => void) | undefined>((next, line) => () => line.run(next), then)?.() }]
 }
 
 /** Whether a menu of `lines` has a search, so a person can type a number or a line that doesn't show. */
@@ -51,5 +62,5 @@ export function linesFor(lines: MenuLine[], query: string): MenuLine[] {
   const text = query.trim()
   if (!text) return lines.some(({ isRare }) => !isRare) ? lines.filter(({ isRare }) => !isRare) : lines
   const named = lines.filter((line) => names(line, text))
-  return [...lines.flatMap((line) => given(line, text) ?? []), ...named.filter((line) => isCode(line, text)), ...named.filter((line) => !isCode(line, text))]
+  return [...several(lines, text), ...lines.flatMap((line) => given(line, text) ?? []), ...named.filter((line) => isCode(line, text)), ...named.filter((line) => !isCode(line, text))]
 }

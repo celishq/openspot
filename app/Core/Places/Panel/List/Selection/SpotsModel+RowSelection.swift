@@ -23,9 +23,3 @@ extension SpotsModel {
         return run.selectedItem.filter(run.list.takes).map { [HintWords.Group(key: "⏎", words: run.list.picked?.holds($0.run) == true ? "Deselect" : "Select")] } ?? []
     }
 }
-
-private extension Optional {
-    func filter(_ isKept: (Wrapped) -> Bool) -> Wrapped? {
-        flatMap { isKept($0) ? $0 : nil }
-    }
-}

@@ -106,6 +106,7 @@ public struct CommandAction: Equatable, Sendable {
     public let isDestructive: Bool
     private var call: String?
     private(set) var carried: [TextBlock.Field] = []
+    private(set) var next: [CommandAction] = []
 
     public init(
         id: String,
@@ -193,7 +194,15 @@ public struct CommandAction: Equatable, Sendable {
 
     func acting(on rows: [SpotItem]) -> CommandAction {
         guard ownID != nil else { return self }
-        return rows.reduce(self) { $0.giving($1.run, as: SpotRun.itemsInput) }
+        var action = rows.reduce(self) { $0.giving($1.run, as: SpotRun.itemsInput) }
+        action.next = next.map { $0.acting(on: rows) }
+        return action
+    }
+
+    func then(_ next: [CommandAction]) -> CommandAction {
+        var action = self
+        action.next = next
+        return action
     }
 
     var carriedRows: [TextBlock.Field] {

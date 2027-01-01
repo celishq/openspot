@@ -32,9 +32,20 @@ extension ActionMenu.Row {
 }
 
 extension ActionMenu {
+    private static func several(_ text: String, in rows: [Row]) -> [Row] {
+        let typed = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        let found = typed.compactMap { piece in
+            TypedNumber(piece).filter(\.isOfCode).map { typed in rows.lazy.compactMap { $0.given(typed) }.first } ?? rows.first { $0.isCode(piece) && $0.asks == nil }
+        }
+        let codes = Set(typed.map { $0.prefix { $0 != "=" }.lowercased() })
+        let actions = found.compactMap(\.action)
+        guard typed.count > 1, actions.count == typed.count, codes.count == typed.count else { return [] }
+        return [Row(title: found.map(\.title).joined(separator: ", "), keyLabel: "", action: actions[0].then(Array(actions.dropFirst())))]
+    }
+
     static func found(_ text: String, in rows: [Row], named: [Row]) -> [Row] {
         let text = text.trimmingCharacters(in: .whitespaces)
         let given = TypedNumber(text).map { typed in rows.compactMap { $0.given(typed) } } ?? []
-        return given + named.filter { $0.isCode(text) } + named.filter { !$0.isCode(text) }
+        return several(text, in: rows) + given + named.filter { $0.isCode(text) } + named.filter { !$0.isCode(text) }
     }
 }
