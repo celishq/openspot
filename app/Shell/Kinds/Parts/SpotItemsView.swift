@@ -14,7 +14,7 @@ struct SpotItemsView: View {
         self.room = room
         let list = host.list
         self.list = list
-        look = host.showsTables ? width.map(list.look) ?? .plain : .plain
+        look = host.tableScroll == nil ? .plain : width.map(list.look) ?? .plain
     }
 
     private static var bottomFade: CGFloat { 2 * SpotTokens.padding }
@@ -44,10 +44,11 @@ struct SpotItemsView: View {
                 .transition(.identity)
         } else if let table = look.table {
             VStack(spacing: SpotTokens.partGap) {
-                ListTitles(table: table, sort: list.columns?.sort, asked: list.sorting.pending) { [host] in host.sort(by: $0) }
+                ListTitles(table: table, scroll: host.tableScroll, sort: list.columns?.sort, asked: list.sorting.pending) { [host] in host.sort(by: $0) }
                     .padding(.leading, list.picked == nil ? 0 : SpotTokens.rowCheck + SpotTokens.wordsGap)
                 pinnedRows(around: pinnedScroll.modifier(ItemsFade(bottom: Self.bottomFade)))
             }
+            .onChange(of: table.overflow, initial: true) { [host] _, overflow in host.tableScroll?.take(overflow: overflow) }
         } else if isGrid || (list.topRows.isEmpty && list.bottomRows.isEmpty) {
             scroll
         } else {
@@ -204,13 +205,15 @@ struct SpotItemsView: View {
     private func rowLabel(_ item: SpotItem, in group: RowGroup) -> some View {
         let edges = look.edges(of: item, in: group, full: surface.inner())
         let row = SpotRoundShape(top: edges.top, bottom: edges.bottom)
-        return HStack(spacing: SpotTokens.wordsGap) {
-            if list.takes(item) { RowCheck(isOn: list.picked?.holds(item.run) == true) }
-            if let table = look.table, table.holds(item) { ListCells(table: table, item: item, failure: failureMark(of: item)) } else { words(of: item) }
+        let height = look.row(of: item.run)
+        let isTall = height > look.step - look.gap
+        return HStack(alignment: isTall ? .top : .center, spacing: SpotTokens.wordsGap) {
+            if list.takes(item) { RowCheck(isOn: list.picked?.holds(item.run) == true).frame(height: SpotTokens.tableLine) }
+            if let table = look.table, table.holds(item) { ListCells(table: table, item: item, scroll: host.tableScroll, failure: failureMark(of: item)) } else { words(of: item) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, SpotTokens.padding)
-        .frame(height: look.row)
+        .frame(height: height)
         .background(SpotTheme.ink.opacity(item.isSelectable ? SpotTheme.fill : 0), in: row)
         .modifier(SpotLiveSelectionRing(isSelected: { [selectedRun, run = item.run] in selectedRun() == run }, shape: row, marksMenu: true))
         .contentShape(row)

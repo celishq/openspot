@@ -4,6 +4,7 @@ import Foundation
 public protocol AppWindows: AnyObject {
     func float(_ entry: SpotsModel.Entry, as kind: FloatKind, followsDrag: Bool)
     func raise(_ id: String) -> Bool
+    var floatRoom: CGSize { get }
     func land(_ id: String)
     func showDesktop(_ cards: [DesktopCard])
     var wallpapers: [Wallpaper] { get }
@@ -21,6 +22,8 @@ public protocol AppWindows: AnyObject {
 
 extension AppWindows {
     public func raise(_ id: String) -> Bool { false }
+
+    public var floatRoom: CGSize { CGSize(width: SpotTokens.width(columns: 16), height: SpotTokens.sheetMaxHeight) }
 
     public func showDesktop(_ cards: [DesktopCard]) {}
 

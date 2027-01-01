@@ -134,12 +134,12 @@ export class OpenSpot {
       if (command.does === 'back') this.sheets.pop(command.toRoot)
       else if (command.does === 'push') {
         await this.sheets.enter(new Sheet({ route: filled(command.route, press.item), title: command.title ?? labelOf(block), query: command.query ?? '' }), command.replaces)
-      } else if (!(await this.act(command.action, given, { block, about: aboutOf(press), then: index === commands.length - 1 || !commands.length ? press.then : undefined }))) return
+      } else if (!(await this.act(command.action, given, { block, about: aboutOf(press), next: index === commands.length - 1 || !commands.length ? press.next : undefined }))) return
     }
   }
 
   /** Runs an action, and shows what it answers; whether it was done. A press while another runs does nothing. */
-  private async act(action: string, inputs: Inputs, { block, about, then }: { block?: Block; about?: Inputs; then?: () => void }): Promise<boolean> {
+  private async act(action: string, inputs: Inputs, { block, about, next }: { block?: Block; about?: Inputs; next?: () => void }): Promise<boolean> {
     const from = this.sheets.flow.shown
     if (this.page.isBusy || !from) return false
     const declared = this.sheets.toml?.actions[action]
@@ -159,7 +159,7 @@ export class OpenSpot {
         this.page.acted(this.id)
       }
       if (this.sheets.flow.shown !== from) return isDone
-      const isTaken = await this.take(answer, from, declared?.title ?? (block ? labelOf(block) : action), { about, then })
+      const isTaken = await this.take(answer, from, declared?.title ?? (block ? labelOf(block) : action), { about, next })
       goesOn = isTaken && answer.kind !== 'form'
       return isTaken
     } catch (error) {
@@ -168,11 +168,11 @@ export class OpenSpot {
     } finally {
       if (!isDone) this.page.fields.restore()
       this.page.draw({ isBusy: false, waits: undefined })
-      if (goesOn) then?.()
+      if (goesOn) next?.()
     }
   }
 
-  private async take(answer: Answer, from: Sheet, title: string, { about, then }: { about?: Inputs; then?: () => void }): Promise<boolean> {
+  private async take(answer: Answer, from: Sheet, title: string, { about, next }: { about?: Inputs; next?: () => void }): Promise<boolean> {
     const isForm = from.frame?.isForm === true
     if (answer.kind === 'error') {
       if (isForm) {
@@ -184,7 +184,7 @@ export class OpenSpot {
     }
     if (answer.kind === 'form') {
       if (isForm) Object.assign(from, { frame: new Frame(answer.text), typed: {}, files: undefined, error: undefined })
-      else this.sheets.push(new Sheet({ route: from.route, title, frame: new Frame(answer.text), about, then }))
+      else this.sheets.push(new Sheet({ route: from.route, title, frame: new Frame(answer.text), about, next }))
       this.page.draw()
       this.page.root.querySelector<HTMLElement>('.w-form :is([data-field], [data-file])')?.focus()
       return true
@@ -216,7 +216,7 @@ export class OpenSpot {
       return lacking.focus()
     }
     if (!(await this.hasFiles(sheet, form))) return
-    await this.act(action, { ...sheet.about, ...this.page.fields.inputsOf(form), ...sheet.files?.inputs }, { block: this.frame.tree.root, about: sheet.about, then: sheet.then })
+    await this.act(action, { ...sheet.about, ...this.page.fields.inputsOf(form), ...sheet.files?.inputs }, { block: this.frame.tree.root, about: sheet.about, next: sheet.next })
   }
 
   /** Adds `files` to the field `name` of the shown form, and starts to send them. */

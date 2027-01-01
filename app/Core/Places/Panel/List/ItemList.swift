@@ -472,13 +472,22 @@ public struct ItemList: Equatable, Sendable {
 
     private mutating func widenColumns(for items: ArraySlice<SpotItem>) {
         guard let columns, let measure = TextWidth.measure else { return }
-        widths.widen(for: columns, items: items) { measure($0, nil).rounded(.up) + SpotTokens.columnSlack }
+        widths.widen(for: columns, items: items, title: { measure($0, .detail).rounded(.up) + SpotTokens.columnSlack }) { measure($0, nil).rounded(.up) + SpotTokens.columnSlack }
+    }
+
+    func tableWidth(outOf steps: [CGFloat]) -> CGFloat? {
+        guard perLine == 1, let columns else { return nil }
+        let sides = 2 * SpotTokens.padding + markRoom
+        return widths.width(of: columns, outOf: steps.map { $0 - sides }) + sides
+    }
+
+    private var markRoom: CGFloat {
+        picked == nil ? 0 : SpotTokens.rowCheck + SpotTokens.wordsGap
     }
 
     public func look(in width: CGFloat) -> ListLook {
         guard perLine == 1, let columns else { return .plain }
-        let room = picked == nil ? width : width - SpotTokens.rowCheck - SpotTokens.wordsGap
-        return widths.table(of: columns, in: room).map(ListLook.table) ?? .plain
+        return widths.table(of: columns, in: width - markRoom).map(ListLook.table) ?? .plain
     }
 
     mutating func sort(by key: String) -> Bool {

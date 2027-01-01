@@ -70,6 +70,8 @@ extension SpotsModel {
             },
             peekRow(of: id, in: .float),
         ] + selectionRows(of: spotRun) + [
+            KeyRow("left") { [self] _ in scrollTable(ofFloat: id, by: -SpotTokens.tableKeyStep) ? true : nil },
+            KeyRow("right") { [self] _ in scrollTable(ofFloat: id, by: SpotTokens.tableKeyStep) ? true : nil },
             KeyRow("escape", does: { [self] _ in land(id) }),
             KeyRow("up", command: nil, does: move(-1)),
             KeyRow("down", command: nil, does: move(1)),

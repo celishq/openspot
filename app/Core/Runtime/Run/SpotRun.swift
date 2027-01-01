@@ -275,6 +275,8 @@ public final class SpotRun {
     @ObservationIgnored var glyphs: (rows: [SpotItem], glyphs: [String]) = ([], [])
     @ObservationIgnored var link: ScriptMode
     @ObservationIgnored var shownAnswer: ShownAnswer?
+    var sheetWidth: SheetWidth?
+    public let tableScroll = TableScroll()
     @ObservationIgnored private var scanned: Spot
     @ObservationIgnored var isParked = false
     @ObservationIgnored var heldPicture: (lines: Frame, frame: String)?

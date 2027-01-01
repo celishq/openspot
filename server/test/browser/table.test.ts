@@ -7,7 +7,7 @@ import { rested } from './rested.ts'
 import { Site } from './site.ts'
 
 const PAGE = 50
-const TOML = 'title = "Orders"\n[on]\n"openspot.sheet.text" = true\n"openspot.sheet.more" = true\n[actions.press]\nclose = false\n'
+const TOML = 'title = "Orders"\n[on]\n"openspot.sheet.text" = true\n"openspot.sheet.more" = true\n[actions.press]\nclose = false\n[actions.status]\nclose = false\n'
 const BUYERS = ['Alice Moore', 'Omar Haddad', 'Maria Santos', 'Lea Fischer', 'Bartholomew Featherstonehaugh', 'Noah Okafor']
 const STATES = ['Paid', 'Paid', 'Refunded', 'Waiting', 'Failed']
 const ORDERS = Array.from({ length: 200 }, (_, at) => ({ id: 1200 - at, customer: BUYERS[at % 6], status: STATES[at % 5], total: ((at * 7919) % 24000) / 100 + 4, country: ['Germany', 'Japan', 'Brazil'][at % 3] }))
@@ -20,6 +20,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
   let fails: boolean
   let root: Record<string, unknown> | undefined
   let hold: Promise<void> | undefined
+  let status: string | undefined
 
   const list = async (word: string, input: Record<string, unknown>) => {
     const [text, sort, after] = ['value', 'sort', 'after'].map((key) => String(input[`openspot.${key}`] ?? ''))
@@ -28,11 +29,12 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
     if (fails) throw new Error('The database is away.')
     const isDown = sort.startsWith('-')
     const key = (isDown ? sort.slice(1) : sort) as 'id' | 'customer' | 'status' | 'total' | 'country' | ''
-    const found = ORDERS.filter(({ customer }) => customer.toLowerCase().includes(text.toLowerCase()))
+    const found = ORDERS.filter((order) => order.customer.toLowerCase().includes(text.toLowerCase()) && (!status || status === 'all' || order.status === status))
     if (key) found.sort((a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0) * (isDown ? -1 : 1))
     const from = after ? found.findIndex(({ id }) => String(id) === after) + 1 : 0
     return [
       ...(root && word === 'show' ? [{ frame: '', ...root }] : []),
+      ...(status && word === 'show' ? [{ field: 'status', type: 'choice', value: status }, ...['all', ...new Set(STATES)].map((option) => ({ option, parent: 'status', title: option }))] : []),
       { box: 'orders', role: 'list', ...(root?.width === 'wide' ? { select: 'all' } : {}), 'column.id': 'Order', 'column.customer': 'Customer', 'column.status': 'Status', 'column.total': 'Total', 'column.country': 'Country', numbers: ['total'], sort },
       ...found.slice(from, from + PAGE).map((order) => ({ item: `${order.id}`, parent: 'orders', title: `#${order.id} · ${order.customer}`, detail: order.status, 'data.id': `#${order.id}`, 'data.customer': order.customer, 'data.status': order.status, 'data.total': `$${order.total.toFixed(2)}`, 'data.country': order.country })),
     ]
@@ -42,6 +44,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
     'openspot.sheet.text': (input) => list('text', input),
     'openspot.sheet.more': (input) => list('more', input),
     press: () => undefined,
+    status: ({ 'openspot.value': value }) => void (status = String(value)),
   }
 
   const row = (at: number) => page.locator('.w-body .w-row').nth(at)
@@ -60,12 +63,12 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
   }
 
   beforeAll(async () => {
-    site.worker = server({ config: { members: {}, roles: { anyone: { members: [], can: ['orders'] } }, settings: {} }, served: { orders: { handlers, inputs: { press: {} }, settings: {}, bindings: {}, databases: {}, toml: TOML, title: 'Orders' } } })
+    site.worker = server({ config: { members: {}, roles: { anyone: { members: [], can: ['orders'] } }, settings: {} }, served: { orders: { handlers, inputs: { press: {}, status: {} }, settings: {}, bindings: {}, databases: {}, toml: TOML, title: 'Orders' } } })
     await site.open()
     browser = await engine.launch()
   })
   beforeEach(async () => {
-    ;[asked, fails, hold, root] = [[], false, undefined, undefined]
+    ;[asked, fails, hold, root, status] = [[], false, undefined, undefined, undefined]
     await page?.close()
     page = await browser.newPage()
     page.setDefaultTimeout(5000)
@@ -73,6 +76,16 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
   afterAll(async () => {
     await browser?.close()
     site.close()
+  })
+
+  it('starts on its first row, and a menu over it filters it', async () => {
+    status = 'all'
+    await open(1000)
+    await expect.poll(() => row(0).evaluate((each) => each.matches(':focus-within'))).toBe(true)
+    await page.locator('select').selectOption('Failed')
+    await expect.poll(() => page.locator('.w-body .w-row').count()).toBe(40)
+    expect(await row(0).innerText()).toContain('Failed')
+    expect(await page.locator('select').inputValue()).toBe('Failed')
   })
 
   it('is a table in a wide window, and a plain list in a narrow one', async () => {

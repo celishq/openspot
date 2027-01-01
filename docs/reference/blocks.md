@@ -68,6 +68,7 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 | `progress` | a number, 0 to 1 | none             | How much of the work is done.                   |
 | `wait`     | text             | a spinner and Saving… | What Save says while your script reads what a form sent. |
 | `rows`     | 1 to 4           | the card's size  | The height of the card, in rows, at the width of its [size](spot-toml.md#size). |
+| `width`    | 4 to 16, or `full` | as wide as its content | How wide the sheet opens in a browser and in a float, in cells as wide as a small card, or as the whole window or screen. Once a person resizes the float, their size stays. |
 | `sheet`    | a frame, repeated | none            | Another sheet of your spot, which Openspot keeps and shows at once when people open it; see [Sheets an answer carries](#sheets-an-answer-carries). |
 
 - The card grows or shrinks when a frame changes `rows`. The cards under it move down, and the panel grows with them until
@@ -140,6 +141,7 @@ A `box` lays out its children in the order you print them.
 | `column.<key>` | text           | none    | On a list, the title of a [column](#a-list-with-columns). |
 | `numbers`    | the key of a column, once for each | none | On a list, a column of numbers. |
 | `sort`       | the key of a column | none | On a list, the column your spot sorted it by. |
+| `pin`        | the key of a column | none | On a list, the column that stays in sight at the end. |
 | `selectable` | bool             | `false` | `true` lets people [select](#selected-blocks) the box. |
 | `action`     | a command        | none    | On a page of a stack, the `route push` Return runs. |
 
@@ -209,9 +211,11 @@ detail=postgres
 
 - Each `column.<key>` is the title of a column, and an item's `data.<key>` is its text there. The columns show in the
   order you print them.
-- Where at least four columns fit, or all when you print fewer, the list is a table: in a float and in a browser. The last columns drop out first, so
-  print the ones that matter first. Everywhere else, such as on the panel, each item is a plain one with its `title`, its
-  `detail` and its first number.
+- Where at least four columns fit, or all when you print fewer, the list is a table: in a float and in a browser. Everywhere
+  else, such as on the panel, each item is a plain one with its `title`, its `detail` and its first number.
+- A table never hides a column. When they don't all fit, they move closer together, and then the table scrolls sideways. The
+  first column stays in sight, and so does the one that `pin` names, which shows at the end.
+- An item that repeats a `data.<key>` shows one line for each, such as a value for each day.
 - An item with no `data.` key of a column shows its `title` across the table, such as an item that adds one.
 - A table shows no `icon`, `badge` or `checked` of an item.
 - A column in `numbers` lines up on the right.

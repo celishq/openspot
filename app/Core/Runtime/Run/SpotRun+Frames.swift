@@ -120,6 +120,10 @@ extension SpotRun {
         shownAnswer = ShownAnswer(frame: lines, mark: mark, input: shownAnswer?.input, time: shownAnswer?.time)
         let hadRoom = !spot.shape.isEmpty
         spot = spot.taking(lines, shape: cardShape(besides: lines))
+        if page.route == nil {
+            let asked = lines.root?.value(SheetWidth.key).flatMap(SheetWidth.init)
+            if asked != sheetWidth { sheetWidth = asked }
+        }
         switch ask {
         case .show(let generation, _, let query, _, let input):
             let held = heldPage

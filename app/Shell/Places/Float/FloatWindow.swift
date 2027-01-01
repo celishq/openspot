@@ -5,6 +5,7 @@ import SwiftUI
 final class FloatWindow: AppWindow, FloatFrame {
     private let model: SpotsModel
     private let id: String
+    private lazy var events = FloatEvents(model: model, id: id)
 
     init(model: SpotsModel, id: String, onMenu: @escaping (CGRect?) -> Void = { _ in }) {
         self.model = model
@@ -23,8 +24,7 @@ final class FloatWindow: AppWindow, FloatFrame {
     }
 
     override func sendEvent(_ event: NSEvent) {
-        if event.type == .keyDown, let key = event.actionKey, !textKeeps(key), model.handleFloatKey(key, in: id) { return }
-        if event.type == .rightMouseDown, model.opensMenu(inFloat: id) { return }
+        if events.take(event, in: self) { return }
         super.sendEvent(event)
     }
 

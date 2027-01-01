@@ -3,9 +3,18 @@ import Foundation
 extension SpotTokens {
     public static let tableRow: CGFloat = 32
     public static let tableRowGap: CGFloat = 2
+    public static let tableLine: CGFloat = 20
+    public static let tableRowPadding: CGFloat = 6
+    public static let tableTightGap: CGFloat = 9
+    public static let tableTightScale: CGFloat = 12 / 13
+    public static let tableTightTitles: CGFloat = 30
+    public static let tableFade: CGFloat = 24
+    public static let tableKeyStep: CGFloat = 120
+    public static let tableZero = 0.5
     public static let tableCorner: CGFloat = 5
     public static let tableTitles: CGFloat = 20
     public static let tableFloatWidth: CGFloat = 640
+    static let tableFloatCells = [12, 16]
     public static let tableColumnGap: CGFloat = 14
     public static let columnSlack: CGFloat = 3
     public static let leastColumn: CGFloat = 104

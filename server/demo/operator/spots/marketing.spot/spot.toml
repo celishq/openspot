@@ -3,6 +3,12 @@ title = "Marketing"
 icon = "chart.bar"
 detail = "Ad sets, day by day"
 
+[actions.status]
+close = false
+
+[actions.days]
+close = false
+
 [actions.bid-cap]
 code = "BC"
 close = false

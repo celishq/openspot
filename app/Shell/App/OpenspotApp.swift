@@ -316,6 +316,11 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         }
     }
 
+    var floatRoom: CGSize {
+        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? .main
+        return screen?.visibleFrame.size ?? SpotTokens.floatMinSize
+    }
+
     func hideSubmenu() {
         submenu?.hide()
     }

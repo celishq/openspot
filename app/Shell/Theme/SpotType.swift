@@ -52,6 +52,7 @@ enum SpotType {
     static var title: Font { faces.title }
     static var body: Font { faces.body }
     static var detail: Font { faces.detail }
+    static var tightCell: Font { .system(size: bodySize * SpotTokens.tableTightScale) }
     @MainActor static var titleMeasure: NSFont { faces.titleMeasure }
     @MainActor static var bodyMeasure: NSFont { faces.bodyMeasure }
     @MainActor static var detailMeasure: NSFont { faces.detailMeasure }

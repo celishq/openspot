@@ -5,6 +5,7 @@ import SwiftUI
 final class FloatPanel: NSPanel, FloatFrame {
     private var model: SpotsModel?
     private var id = ""
+    private var events: FloatEvents?
     var anchor: FloatAnchor?
 
     override var canBecomeKey: Bool { true }
@@ -21,8 +22,7 @@ final class FloatPanel: NSPanel, FloatFrame {
     }
 
     override func sendEvent(_ event: NSEvent) {
-        if event.type == .keyDown, let model, let key = event.actionKey, !textKeeps(key), model.handleFloatKey(key, in: id) { return }
-        if event.type == .rightMouseDown, model?.opensMenu(inFloat: id) == true { return }
+        if events?.take(event, in: self) == true { return }
         super.sendEvent(event)
     }
 
@@ -54,6 +54,7 @@ final class FloatPanel: NSPanel, FloatFrame {
         )
         panel.model = model
         panel.id = id
+        panel.events = FloatEvents(model: model, id: id)
         panel.anchor = anchor
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
