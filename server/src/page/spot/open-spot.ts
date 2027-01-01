@@ -5,7 +5,7 @@ import { Frame } from '../../frame/frame.ts'
 import { filesTaken } from '../../frame/html/file-field.ts'
 import { finds } from '../../frame/html/list.ts'
 import type { Table } from '../../frame/html/table.ts'
-import type { MenuLine } from '../acts/menu-lines.ts'
+import type { MenuLine } from '../acts/action-menu.ts'
 import type { Motion } from '../motion/motion.ts'
 import { messageOf } from '../message.ts'
 import type { RemoteSpot } from '../remote-spot.ts'
@@ -13,7 +13,7 @@ import type { Inputs, RemoteSpots } from '../remote-spots.ts'
 import type { Toasts } from '../toasts.ts'
 import type { State } from '../view.ts'
 import { AddedFiles } from './added-files.ts'
-import type { Fields } from './fields.ts'
+import { type Fields, USABLE } from './fields.ts'
 import type { Hints } from './hints.ts'
 import type { KeptSheets } from './kept-sheets.ts'
 import type { OpenState } from './opened.ts'
@@ -186,7 +186,7 @@ export class OpenSpot {
       if (isForm) Object.assign(from, { frame: new Frame(answer.text), typed: {}, files: undefined, error: undefined })
       else this.sheets.push(new Sheet({ route: from.route, title, frame: new Frame(answer.text), about, next }))
       this.page.draw()
-      this.page.root.querySelector<HTMLElement>('.w-form :is([data-field]:not([readonly]), [data-file], .w-button)')?.focus()
+      this.page.root.querySelector<HTMLElement>(`.w-form :is([data-field], [data-file], .w-button)${USABLE}`)?.focus()
       return true
     }
     const acted = [about?.['openspot.items'] ?? []].flat().map(String)

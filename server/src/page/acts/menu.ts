@@ -4,7 +4,7 @@ import type { Page } from '../page.ts'
 import { menuOf } from '../spot/press.ts'
 import type { State } from '../view.ts'
 import { type Arrow, lineAfter } from './arrow.ts'
-import { isSearched, linesFor, type MenuLine } from './menu-lines.ts'
+import { ActionMenu, type MenuLine } from './action-menu.ts'
 import { menuPlace, type Point } from './menu-place.ts'
 import { textWidth } from '../text-width.ts'
 
@@ -26,7 +26,7 @@ const ROOM = 14
 /** How wide a menu of `lines` is, so that it holds still while a person searches it. */
 function widthOf(lines: MenuLine[]): number {
   const beside = BESIDE + (lines.some(({ icon }) => icon) ? ICON : 0)
-  return Math.min(WIDE, Math.max(NARROW, ...lines.map(({ label, code, asks }) => beside + textWidth(asks ? `${label} 00` : label, false) + (code ? CODE + textWidth(asks ? `${code}=000` : code, false) : 0))))
+  return Math.min(WIDE, Math.max(NARROW, ...lines.map(({ label, code, number }) => beside + textWidth(number ? `${label} 00` : label, false) + (code ? CODE + textWidth(number ? `${code}=000` : code, false) : 0))))
 }
 
 /** What shows of `part`, as a long row is cut by the sheet that it scrolls in. */
@@ -39,10 +39,11 @@ function shownOf(part: Element): { x: number; y: number; width: number; height: 
 
 /** Where the menu of `lines` opens for the part `from`, and at the pointer `at` when it was asked for there; `row` is the one that it acts on. */
 function menuOn(from: Element, lines: MenuLine[], at?: Point, row?: string): State['menu'] {
+  const actions = new ActionMenu(lines)
   const width = widthOf(lines)
-  const height = (linesFor(lines, '').length + (isSearched(lines) ? 1 : 0)) * LINE + ROOM
+  const height = (actions.shown.length + (actions.isSearched ? 1 : 0)) * LINE + ROOM
   const place = menuPlace(shownOf(from), { width, height }, { width: innerWidth, height: innerHeight }, at)
-  return { lines, width, place, query: '', at: 0, row }
+  return { actions, width, place, row }
 }
 
 /** The menu of the page: the actions of a card, a result, a row or the open spot, which a person asks for. */
@@ -53,56 +54,64 @@ export class Menu {
     this.page = page
   }
 
+  private get actions(): ActionMenu | undefined {
+    return this.page.state.menu?.actions
+  }
+
+  private draw(actions: ActionMenu): void {
+    const { menu } = this.page.state
+    if (menu) this.page.draw({ menu: { ...menu, actions } })
+  }
+
   /** Opens a menu of `lines` at a point, or under `from`; whether it has a line. */
   private open(from: Element, lines: MenuLine[], at?: Point, name?: string): boolean {
     if (!lines.length) return false
     this.page.draw({ menu: menuOn(from, lines, at, name) })
-    this.page.root.querySelector<HTMLElement>(HAS_MOUSE && isSearched(lines) ? '.w-ask' : '.w-menu button')?.focus({ preventScroll: true })
+    this.page.root.querySelector<HTMLElement>(HAS_MOUSE && this.actions?.isSearched ? '.w-ask' : '.w-menu button')?.focus({ preventScroll: true })
     return true
   }
 
-  /** Shows the lines that `query` finds. */
-  type(query: string): void {
-    const { menu } = this.page.state
-    if (menu) this.page.draw({ menu: { ...menu, query, at: 0 } })
+  /** Puts `text` in the field of the menu. */
+  type(text: string): void {
+    if (this.actions) this.draw(this.actions.typed(text))
   }
 
-  /** Shows the field of the number of `line` in the place of the search, or the search again without one. */
-  private ask(asking?: MenuLine): void {
-    const { menu } = this.page.state
-    if (menu) this.page.draw({ menu: { ...menu, asking, query: '', at: 0 } })
+  /** Shows `actions`, whose field is for something else now. */
+  private turn(actions: ActionMenu): void {
+    this.draw(actions)
     this.page.root.querySelector<HTMLElement>('.w-ask')?.focus({ preventScroll: true })
   }
 
-  /** Leaves the field of a number for the list; whether it showed one. */
-  unask(): boolean {
-    const isAsking = this.page.state.menu?.asking !== undefined
-    if (isAsking) this.ask()
-    return isAsking
+  /** Leaves the field of a number for the search; whether it showed one. */
+  leaveNumber(): boolean {
+    const { actions } = this
+    if (!actions?.takesNumber) return false
+    this.turn(actions.searching())
+    return true
   }
 
-  /** Runs the `at`th line that shows, or the one that the arrows are on; one that needs only a number asks for it first. */
-  run(at = this.page.state.menu?.at ?? 0): void {
-    const { menu } = this.page.state
-    const line = menu && linesFor(menu.lines, menu.query, menu.asking)[at]
-    if (line?.asks?.isAll) this.ask(line)
+  /** Runs the `at`th line that shows, or the one that the arrows are on; one whose action takes only a number asks for it first. */
+  run(at = this.actions?.at ?? 0): void {
+    const { actions } = this
+    const line = actions?.shown[at]
+    if (actions && line?.number?.isOnly) this.turn(actions.asking(line))
     else line?.run()
   }
 
   /** Selects the `at`th line that shows, which the pointer is on. */
   point(at: number): void {
-    const { menu } = this.page.state
-    if (!menu) return
-    if (!isSearched(menu.lines)) this.page.root.querySelectorAll<HTMLElement>('.w-menu button')[at]?.focus()
-    else if (menu.at !== at) this.page.draw({ menu: { ...menu, at } })
+    const { actions } = this
+    if (!actions) return
+    if (!actions.isSearched) this.page.root.querySelectorAll<HTMLElement>('.w-menu button')[at]?.focus()
+    else if (actions.at !== at) this.draw(actions.selecting(at))
   }
 
-  /** Goes from one line of the menu to the next; the focus stays in its search. */
+  /** Goes from one line of the menu to the next; the focus stays in its field. */
   step(arrow: Arrow): boolean {
-    const { menu } = this.page.state
-    if (menu && document.activeElement?.matches('.w-ask')) {
-      const { length } = linesFor(menu.lines, menu.query, menu.asking)
-      if (length) this.page.draw({ menu: { ...menu, at: lineAfter(menu.at, arrow, length) } })
+    const { actions } = this
+    if (actions && document.activeElement?.matches('.w-ask')) {
+      const { length } = actions.shown
+      if (length) this.draw(actions.selecting(lineAfter(actions.at, arrow, length)))
       this.page.root.querySelector('.w-at')?.scrollIntoView({ block: 'nearest' })
       return true
     }

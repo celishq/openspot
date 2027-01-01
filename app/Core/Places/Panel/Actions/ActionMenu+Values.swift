@@ -16,18 +16,25 @@ extension ActionMenu.Row {
     }
 
     func given(number text: String) -> [ActionMenu.Row] {
-        let typed = TypedNumber(text.trimmingCharacters(in: .whitespaces)).filter { $0.words.isEmpty && !$0.isOfCode }
+        let text = text.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return number?.isRequired == false ? [free] : [] }
+        let typed = TypedNumber(text).filter { $0.words.isEmpty && !$0.isOfCode }
         return typed.flatMap(given).map { [$0] } ?? []
     }
 
     func given(_ typed: TypedNumber) -> ActionMenu.Row? {
-        guard let asks, let action, asks.pattern?.matches(typed.value) != false, typed.isOfCode ? isCode(typed.words) : isNamed(typed.words) else { return nil }
+        guard let number, let action, number.pattern?.matches(typed.value) != false, typed.isOfCode ? isCode(typed.words) : isNamed(typed.words) else { return nil }
         var row = titled("\(name) \(typed.value)")
-        row.asks = nil
-        row.needsOnlyNumber = false
-        row.action = action.giving(typed.value, as: asks.name)
+        row.number = nil
+        row.action = action.giving(typed.value, as: number.name)
         row.code = code.map { "\($0)=\(typed.value)" }
         row.keyLabel = ""
+        return row
+    }
+
+    private var free: ActionMenu.Row {
+        var row = self
+        row.number = nil
         return row
     }
 
@@ -42,20 +49,22 @@ extension ActionMenu.Row {
 }
 
 extension ActionMenu {
-    public var prompt: String {
-        asking?.name ?? "Search actions"
+    public var query: String {
+        field.text
     }
 
-    var miss: String? {
-        guard let asking else { return query.isEmpty ? nil : "No action matches “\(query)”" }
-        let typed = query.trimmingCharacters(in: .whitespaces)
-        return typed.isEmpty ? "Type a number" : "\(asking.name) doesn't take “\(typed)”"
+    public var prompt: String {
+        field.prompt
+    }
+
+    public var takesNumber: Bool {
+        field.isNumber
     }
 
     private static func several(_ text: String, in rows: [Row]) -> [Row] {
         let typed = text.split(whereSeparator: \.isWhitespace).map(String.init)
         let found = typed.compactMap { piece in
-            TypedNumber(piece).filter(\.isOfCode).map { typed in rows.lazy.compactMap { $0.given(typed) }.first } ?? rows.first { $0.isCode(piece) && $0.asks == nil }
+            TypedNumber(piece).filter(\.isOfCode).map { typed in rows.lazy.compactMap { $0.given(typed) }.first } ?? rows.first { $0.isCode(piece) && $0.number == nil }
         }
         let codes = Set(typed.map { $0.prefix { $0 != "=" }.lowercased() })
         let actions = found.compactMap(\.action)

@@ -1,7 +1,7 @@
 import { escaped } from '../frame/html/escaped.ts'
 import { icon } from '../frame/html/words.ts'
 import { keys } from './acts/keys.ts'
-import { isSearched, linesFor, type MenuLine, missOf, calledOf } from './acts/menu-lines.ts'
+import type { ActionMenu } from './acts/action-menu.ts'
 import type { MenuPlace } from './acts/menu-place.ts'
 import { type BoardState, board, edit } from './board/view.ts'
 import { type Results, results } from './search/results.ts'
@@ -31,8 +31,8 @@ export interface State {
   isShutting: boolean
   /** Whether the window is as narrow as a phone's. */
   isPhone: boolean
-  /** The lines of the menu, how wide it is and where it opens, what a person typed in its search, the line that Return runs there, the line that asks for its number in the place of the search, and the row that it acts on. */
-  menu?: { lines: MenuLine[]; width: number; place: MenuPlace; query: string; at: number; asking?: MenuLine; row?: string }
+  /** The open menu, how wide it is and where it opens, and the row that it acts on. */
+  menu?: { actions: ActionMenu; width: number; place: MenuPlace; row?: string }
   isBusy: boolean
   /** What the open spot says while its action runs. */
   waits?: string
@@ -76,14 +76,14 @@ function spots(state: State): string {
 const toast = ({ id: key, words, isBad, link, waits }: Toast) =>
   `<div class="w-toast${isBad ? ' w-bad' : ''}" data-key="toast:${key}" role="${isBad ? 'alert' : 'status'}"><span>${escaped(words)}</span>${link && /^https?:/.test(link) ? `<a href="${escaped(link)}" target="_blank" rel="noreferrer">Open</a>` : ''}${waits ? `<button type="button" class="w-link" data-act="undo">Undo</button><i class="w-wait" style="animation-duration:${waits}ms"></i>` : ''}</div>`
 
-function menu({ lines, width, place: { x, top, bottom, side }, query, at, asking }: NonNullable<State['menu']>): string {
-  const isFound = isSearched(lines)
-  const hasIcons = lines.some((line) => line.icon)
-  const drawn = linesFor(lines, query, asking).map((line, index) => `<button type="button" role="menuitem" data-entry="${index}"${isFound ? ' tabindex="-1"' : ''} class="${[line.isBad ? 'w-bad' : '', isFound && index === at ? 'w-at' : ''].filter(Boolean).join(' ')}">${hasIcons ? `<i class="w-sign">${icon(line.icon)}</i>` : ''}<span class="w-entry-words">${escaped(line.label)}</span>${line.code ? `<kbd>${escaped(line.code)}</kbd>` : ''}</button>`)
-  const none = drawn.length ? '' : `<p class="w-none">${escaped(missOf(query, asking))}</p>`
-  const back = asking ? `<button type="button" class="w-unask" data-act="unask" tabindex="-1" aria-label="Back to the actions">${icon('chevron.left')}</button>` : ''
-  const words = escaped(asking ? calledOf(asking) : 'Search actions')
-  const field = isFound ? `<form data-act="entry-at"${asking ? ' class="w-asking"' : ''}>${back}<input type="search" class="w-ask" data-ask aria-label="${words}" placeholder="${words}"${asking ? ' inputmode="decimal"' : ''} value="${escaped(query)}" autocomplete="off"></form>` : ''
+function menu({ actions, width, place: { x, top, bottom, side } }: NonNullable<State['menu']>): string {
+  const { isSearched: isFound, takesNumber, at } = actions
+  const hasIcons = actions.lines.some((line) => line.icon)
+  const drawn = actions.shown.map((line, index) => `<button type="button" role="menuitem" data-entry="${index}"${isFound ? ' tabindex="-1"' : ''} class="${[line.isBad ? 'w-bad' : '', isFound && index === at ? 'w-at' : ''].filter(Boolean).join(' ')}">${hasIcons ? `<i class="w-sign">${icon(line.icon)}</i>` : ''}<span class="w-entry-words">${escaped(line.label)}</span>${line.code ? `<kbd>${escaped(line.code)}</kbd>` : ''}</button>`)
+  const none = drawn.length ? '' : `<p class="w-none">${escaped(actions.miss)}</p>`
+  const back = takesNumber ? `<button type="button" class="w-unask" data-act="leave-number" tabindex="-1" aria-label="Back to the actions">${icon('chevron.left')}</button>` : ''
+  const words = escaped(actions.prompt)
+  const field = isFound ? `<form data-act="entry-at"${takesNumber ? ' class="w-asking"' : ''}>${back}<input type="search" class="w-ask" data-ask aria-label="${words}" placeholder="${words}"${takesNumber ? ' inputmode="decimal"' : ''} value="${escaped(actions.text)}" autocomplete="off"></form>` : ''
   const edge = bottom === undefined ? `top:${top}px;max-height:calc(100% - ${(top ?? 0) + 8}px)` : `bottom:${bottom}px;max-height:calc(100% - ${bottom + 8}px)`
   return `<div class="w-menu${bottom === undefined ? '' : ' w-above'}" role="menu" data-key="menu" style="left:${x}px;width:${width}px;${edge};transform-origin:${bottom === undefined ? 'top' : 'bottom'} ${side}">${field}<div class="w-entries">${drawn.join('')}${none}</div></div>`
 }

@@ -12,8 +12,7 @@ public struct ActionMenu: Equatable, Sendable {
         public var children: [Row] = []
         public var icon: Icon?
         var code: String?
-        var asks: Manifest.Parameter?
-        var needsOnlyNumber = false
+        var number: NumberInput?
 
         func titled(_ title: String) -> Row {
             var row = self
@@ -49,15 +48,14 @@ public struct ActionMenu: Equatable, Sendable {
     public private(set) var shown: [Row] {
         didSet {
             movable = Self.movable(in: shown)
-            lines = Self.lines(of: shown, hasSearch: isSearchable, miss: miss)
+            lines = Self.lines(of: shown, hasSearch: isSearchable, miss: field.miss)
         }
     }
     public private(set) var lines: [MenuLine]
     private let fullLines: [MenuLine]
     public private(set) var movable: Range<Int>?
     private let found: SearchList<Row>
-    public private(set) var query = ""
-    public private(set) var asking: Row?
+    public private(set) var field = MenuField.search("")
     public private(set) var selected = 0
     public var holdsOption = false
     private var searches = true
@@ -73,7 +71,7 @@ public struct ActionMenu: Equatable, Sendable {
         }
         let own = (showsOwn ? spot.frameActions(for: items) : []).map { action in
             let declared = spot.declared(action)
-            return Row(title: action.title, keyLabel: action.key?.label ?? "", action: action, icon: locked.contains(action.id) ? Self.lock : nil, code: declared?.code, asks: declared?.soleNumber, needsOnlyNumber: declared?.needsOnlyNumber == true && !action.carried.contains { $0.key == declared?.soleNumber?.name })
+            return Row(title: action.title, keyLabel: action.key?.label ?? "", action: action, icon: locked.contains(action.id) ? Self.lock : nil, code: declared?.code, number: declared?.number.filter { number in !action.carried.contains { $0.key == number.name } })
         }
         let named = Set((open + own).map(\.title))
         let added = Self.nested(extras.filter { !named.contains($0.title) }.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true, section: $0.section, icon: $0.ownID.flatMap { locked.contains($0) ? Self.lock : nil }) })
@@ -184,7 +182,7 @@ public struct ActionMenu: Equatable, Sendable {
     }
 
     private static func needsSearch(_ rows: [Row], _ unlisted: [Row]) -> Bool {
-        rows.count >= rowsForSearch || !unlisted.isEmpty || rows.contains { $0.asks != nil }
+        rows.count >= rowsForSearch || !unlisted.isEmpty || rows.contains { $0.number != nil }
     }
 
     private static func movable(in shown: [Row]) -> Range<Int>? {
@@ -244,10 +242,7 @@ public struct ActionMenu: Equatable, Sendable {
 
     public mutating func search(_ text: String) {
         guard text != query else { return }
-        query = text
-        shown = asking.map { $0.given(number: text) } ?? (text.isEmpty ? rows : Self.found(text, in: rows + unlisted, named: found.matching(SearchQuery(text: text)).filter { $0.children.isEmpty }))
-        submenu = nil
-        selected = 0
+        turn(to: field.holding(text))
     }
 
     public var hint: String {
@@ -298,20 +293,30 @@ public struct ActionMenu: Equatable, Sendable {
     }
 
     mutating func asksForNumber() -> Bool {
-        guard isSearchable, submenu == nil, let row = selectedRow, row.needsOnlyNumber, row.icon != Self.lock else { return false }
-        ask(row)
+        guard isSearchable, submenu == nil, let row = selectedRow, row.number?.isOnly == true, row.icon != Self.lock else { return false }
+        turn(to: .number(of: row, text: ""))
         return true
     }
 
     mutating func leaveNumber() {
-        if asking != nil { ask(nil) }
+        if field.isNumber { turn(to: .search("")) }
     }
 
-    mutating func ask(_ row: Row?) {
-        asking = row
-        query = ""
+    mutating func takeField(of other: ActionMenu) {
+        guard case .number(let row, let text) = other.field else { return search(other.query) }
+        guard let same = (rows + unlisted).first(where: { $0.action?.id == row.action?.id && $0.number == row.number }) else { return }
+        turn(to: .number(of: same, text: text))
+    }
+
+    private mutating func turn(to next: MenuField) {
+        field = next
+        submenu = nil
         selected = 0
-        shown = row == nil ? rows : []
+        shown = switch next {
+        case .number(let row, let text): row.given(number: text)
+        case .search(""): rows
+        case .search(let text): Self.found(text, in: rows + unlisted, named: found.matching(SearchQuery(text: text)).filter { $0.children.isEmpty })
+        }
     }
 
     public mutating func press() -> Row? {

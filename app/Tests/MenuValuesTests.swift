@@ -8,6 +8,7 @@ final class MenuValuesTests: XCTestCase {
             let title: String
             let code: String
             let pattern: String?
+            let isRequired: Bool?
         }
 
         struct Menu: Decodable {
@@ -42,7 +43,7 @@ final class MenuValuesTests: XCTestCase {
 
     private func menu(of cases: Cases) throws -> ActionMenu {
         let declared = cases.actions.enumerated().map { index, action in
-            let input = action.pattern.map { "\ninputs.value = { type = 'number'\($0.isEmpty ? "" : ", pattern = '\($0)'") }" } ?? ""
+            let input = action.pattern.map { "\ninputs.value = { type = 'number'\($0.isEmpty ? "" : ", pattern = '\($0)'")\(action.isRequired == true ? ", required = true" : "") }" } ?? ""
             return "[actions.a\(index)]\ntitle = '\(action.title)'\ncode = '\(action.code)'\(input)\n"
         }
         let actions = cases.actions.enumerated().map { CommandAction(id: "a\($0.offset)", title: $0.element.title) }
@@ -91,6 +92,21 @@ final class MenuValuesTests: XCTestCase {
         XCTAssertEqual(asking.shown, menu.rows)
         XCTAssertEqual(asking.prompt, "Search actions")
         XCTAssertEqual(asking.query, "")
+    }
+
+    func testAMenuMadeAgainKeepsTheNumberOnlyOfAnActionThatItStillHas() throws {
+        let menu = try menu(of: cases())
+        var asking = asking("Target ROAS…", in: menu)
+        asking.search("0.2")
+        var same = menu
+        same.takeField(of: asking)
+        var gone = try XCTUnwrap(ActionMenu(spot: spot("[actions.stop]\ntitle = 'Stop'\n", [CommandAction(id: "stop", title: "Stop")]), items: [SpotItem(title: "One", run: "1")], showsOpen: false))
+        gone.takeField(of: asking)
+
+        XCTAssertEqual(same.shown.map(\.title), ["Target ROAS 0.2"])
+        XCTAssertFalse(gone.takesNumber)
+        XCTAssertEqual(gone.query, "")
+        XCTAssertEqual(gone.shown.map(\.title), ["Stop"])
     }
 
     func testAnActionWithMoreThanANumberOpensItsForm() throws {

@@ -1,4 +1,5 @@
 import { type Arrow, lineAfter } from '../acts/arrow.ts'
+import { USABLE } from './fields.ts'
 
 const STOPS = '.w-search, :is(.w-press, .w-button, .w-line, .w-round, .f-chip-button, .f-part)[data-press], .w-form .w-button, [data-field]'
 
@@ -47,7 +48,7 @@ export class Stops {
 
   private get all(): HTMLElement[] {
     const all = [...this.root.querySelectorAll<HTMLElement>('.w-sheet')].flatMap((sheet) => [...sheet.querySelectorAll<HTMLElement>(STOPS)])
-    return all.filter((stop) => !stop.matches(':disabled, [readonly], [type=radio]:not(:checked)') && stop.getClientRects().length > 0)
+    return all.filter((stop) => stop.matches(`${USABLE}:not([type=radio]:not(:checked))`) && stop.getClientRects().length > 0)
   }
 
   private get lines(): HTMLElement[][] {
