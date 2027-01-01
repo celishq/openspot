@@ -186,7 +186,7 @@ export class OpenSpot {
       if (isForm) Object.assign(from, { frame: new Frame(answer.text), typed: {}, files: undefined, error: undefined })
       else this.sheets.push(new Sheet({ route: from.route, title, frame: new Frame(answer.text), about, next }))
       this.page.draw()
-      this.page.root.querySelector<HTMLElement>('.w-form :is([data-field], [data-file])')?.focus()
+      this.page.root.querySelector<HTMLElement>('.w-form :is([data-field]:not([readonly]), [data-file], .w-button)')?.focus()
       return true
     }
     const acted = [about?.['openspot.items'] ?? []].flat().map(String)

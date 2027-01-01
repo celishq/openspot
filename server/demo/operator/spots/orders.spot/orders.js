@@ -6,7 +6,7 @@ const PAGE = 40
 const left = ({ total, refunded, asked }) => total - refunded - asked
 const said = (one) => (one.asked ? "Refund waits for approval" : one.refunded ? (left(one) ? `${money(one.refunded)} refunded` : "Refunded") : "Paid")
 const all = () => people.flatMap((one) => one.orders.map((order) => ({ ...order, one }))).sort((a, b) => b.id - a.id)
-const refund = (scope) => ({ button: "refund", title: "Refund…", icon: "arrow.uturn.backward", scope, close: false })
+const refund = (scope) => ({ button: "refund", title: "Refund…", icon: "arrow.uturn.backward", scope, close: false, ...(scope === "spot" ? { pin: "bottom" } : {}) })
 const row = (each) => ({ item: each.id, title: `#${each.id} · ${each.what}`, detail: `${money(each.total)} · ${day(each.date)} · ${said(each)}`, icon: "shippingbox", action: `route push order/${each.id}`, hides: left(each) > 0 ? [] : ["refund"] })
 
 async function list(input, env) {

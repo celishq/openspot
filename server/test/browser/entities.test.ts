@@ -31,7 +31,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
     },
     orders: {
       'openspot.sheet.text': ({ 'openspot.value': text }) => [{ frame: '' }, ...(text === 'nothing' ? [] : [{ item: '1', title: 'Lamp' }])],
-      show: (input) => input['openspot.route'] ? [{ frame: '' }, { item: 'd', title: 'Detail of the lamp', selectable: 'false' }] : [{ frame: '' }, { item: '1', title: 'Lamp', icon: 'cube', 'entity.customer': 'alice@example.com' }, { button: 'refund', title: 'Refund…', scope: 'item' }],
+      show: (input) => input['openspot.route'] ? [{ frame: '' }, { item: 'd', title: 'Detail of the lamp', selectable: 'false' }, { button: 'refund', title: 'Refund…', scope: 'spot', pin: 'bottom' }] : [{ frame: '' }, { item: '1', title: 'Lamp', icon: 'cube', 'entity.customer': 'alice@example.com' }, { button: 'refund', title: 'Refund…', scope: 'item' }],
       mine: async () => {
         await new Promise<void>((resolve) => { answer = resolve })
         return [{ frame: '', title: 'Purchases' }, { item: '1', action: 'route push lamp', title: refunds.length ? 'Lamp, refunded' : 'Lamp' }, { button: 'refund', title: 'Refund…', scope: 'item' }]
@@ -139,6 +139,20 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
     await page.getByLabel('Amount').waitFor()
     await rested(page)
     expect(await startsOf('.w-label')).toEqual([['Amount', text]])
+  })
+
+  it('leaves the button of a page with nothing else to select alone until an arrow goes to it', async () => {
+    await page.goto(`${site.origin}/#/customer`)
+    await page.getByText('Alice').click()
+    await expect.poll(async () => { answer?.(); return page.getByText('Lamp').isVisible() }).toBe(true)
+    await page.getByText('Lamp').click()
+    await page.getByText('Detail of the lamp').waitFor()
+    await rested(page)
+    const refund = page.locator('.w-foot-buttons').getByRole('button', { name: 'Refund…' })
+    const isOn = () => refund.evaluate((button) => button.matches(':focus'))
+    expect(await isOn()).toBe(false)
+    await page.keyboard.press('ArrowDown')
+    expect(await isOn()).toBe(true)
   })
 
   it('opens from a row of another spot, and Escape goes back to it', async () => {

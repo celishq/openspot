@@ -93,7 +93,7 @@ function apply(input, code, isSure) {
   if (!isSure && (some.length > 1 || risk)) return [
     { form: "apply", title: some.length === 1 ? some[0].name : `Change ${some.length} ad sets`, wait: "Changing" },
     { field: "changes", title: risk ?? "What changes", variant: "multiline", readonly: true, value: some.map((ad) => `${ad.name}: ${now(ad)} → ${next}`).join("\n") },
-    { field: "code", title: "Code", value: code, required: true },
+    { field: "code", title: "Code", value: code, readonly: true },
     { button: "apply", title: some.length === 1 ? "Change" : `Change ${some.length}` },
   ]
   before.push({ budgets: [...budgets], ads: ads.map(({ codes, bid, isOn }) => ({ codes: [...codes], bid, isOn })) })
