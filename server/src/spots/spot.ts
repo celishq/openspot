@@ -4,6 +4,7 @@ import type { Field } from '../frame/lines.ts'
 import type { JobSteps } from '../jobs/job.ts'
 import { checkedInputs } from './inputs.ts'
 import type { SpotEnv } from './spot-env.ts'
+import { ITEMS } from './spot-toml.ts'
 import { isFile, textsOf, type Types, typed } from './values.ts'
 
 /** A spot's function for each word: it takes the inputs and the call's env. */
@@ -102,7 +103,7 @@ export class Spot {
     const types = this.typesOf(word)
     const texts = textsOf(fields, 'input.')
     const empty = Object.entries(types).filter(([name, { type, required }]) => type.startsWith('[') && required && !texts.has(name)).map(([name]): [string, unknown] => [name, []])
-    const given = [...texts].map(([name, each]): [string, unknown] => [name, Object.hasOwn(types, name) ? typed(each, types[name].type) : each.length === 1 ? each[0] : each])
+    const given = [...texts].map(([name, each]): [string, unknown] => [name, name === ITEMS ? each : Object.hasOwn(types, name) ? typed(each, types[name].type) : each.length === 1 ? each[0] : each])
     return Object.fromEntries([...empty, ...given])
   }
 

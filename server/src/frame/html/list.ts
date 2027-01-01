@@ -67,6 +67,6 @@ export function list(rows: Row[], live?: LiveList): string {
   const inside = `<div${attrs(['f-rows', live?.perLine ? 'w-grid' : live?.table ? 'w-table' : ''], css)} role="list">${drawn.join('')}</div>`
   const marks = live?.selected ? ['w-selects'] : []
   if (!live?.table) return marks.length ? `<div${attrs(marks, [])}>${inside}</div>` : inside
-  const { template, isTight, scrolls, isFixed, across } = live.table
-  return `<div${attrs(['w-columns', ...marks, isTight ? 'w-tight' : '', scrolls ? 'w-scrolls' : '', isFixed ? 'w-fixed' : ''].filter(Boolean), [`--w-columns:${template}`, scrolls ? `width:${across}px` : ''])}>${titles(live.table)}${inside}</div>`
+  const { template, isTight, scrolls, isPinned, across } = live.table
+  return `<div${attrs(['w-columns', ...marks, isTight ? 'w-tight' : '', scrolls ? 'w-scrolls' : '', isPinned ? 'w-pinned' : ''].filter(Boolean), [`--w-columns:${template}`, scrolls ? `width:${across}px` : ''])}>${titles(live.table)}${inside}</div>`
 }

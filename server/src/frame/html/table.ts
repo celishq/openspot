@@ -16,7 +16,7 @@ export interface Table {
   /** How wide it is itself where it may scroll, in points. */
   across?: number
   /** Whether its last column stays in sight as it scrolls. */
-  isFixed: boolean
+  isPinned: boolean
   sort?: Sort
   /** The column that the spot is asked to sort by. */
   asked?: string

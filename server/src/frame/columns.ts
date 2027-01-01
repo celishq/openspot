@@ -16,11 +16,11 @@ export const lines = (item: Block, { key }: Pick<Column, 'key'>) => item.fields.
 /** The text of `item` in the column `key`, the first of its lines. */
 export const cell = (item: Block, { key }: Pick<Column, 'key'>) => value(item, `data.${key}`) ?? ''
 
-/** The columns that a list box names, in its order but for the fixed one, which is the last, and how its spot says that it's sorted. */
+/** The columns that a list box names, in its order but for the pinned one, which is the last, and how its spot says that it's sorted. */
 export class Columns {
   readonly all: Column[]
   /** The column that stays in sight at the end, whatever the others do. */
-  readonly fixed?: Column
+  readonly pinned?: Column
   /** Nothing when a person can't sort it. */
   readonly sort?: Sort
 
@@ -30,9 +30,9 @@ export class Columns {
       const name = key.slice(PREFIX.length)
       return { key: name, title, isNumber: numbers.includes(name) }
     })
-    const fixed = value(list, 'fixed')
-    this.fixed = named.find(({ key }) => key === fixed)
-    this.all = this.fixed ? [...named.filter((column) => column !== this.fixed), this.fixed] : named
+    const pin = value(list, 'pin')
+    this.pinned = named.find(({ key }) => key === pin)
+    this.all = this.pinned ? [...named.filter((column) => column !== this.pinned), this.pinned] : named
     const sort = list.fields.find(({ key }) => key === 'sort')
     this.sort = sort && new Sort(sort.value)
   }

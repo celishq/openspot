@@ -1,7 +1,7 @@
 import { type Block, blocks, id, values, word } from '../frame/blocks.ts'
 import { commandOf } from '../frame/command.ts'
 import { type Field, linesOf } from '../frame/lines.ts'
-import { PARTS, type SpotToml } from '../spots/spot-toml.ts'
+import { ITEMS, PARTS, type SpotToml } from '../spots/spot-toml.ts'
 
 /** What stands between the name of a spot and that of its action, on the sheet of another. */
 export const NAMED = '--'
@@ -67,7 +67,7 @@ export class Loan {
     const kept = fields.filter(({ key }) => !['arg', 'input.openspot.route', `input.${PARTS}`].includes(key) && !Object.hasOwn(more, key.replace(/^input\./, '')))
     return [
       { key: 'arg', value: action },
-      ...kept.map((field) => (field.key === 'input.openspot.item' && field.value.startsWith(mine) ? { ...field, value: field.value.slice(mine.length) } : field)),
+      ...kept.map((field) => (['input.openspot.item', `input.${ITEMS}`].includes(field.key) && field.value.startsWith(mine) ? { ...field, value: field.value.slice(mine.length) } : field)),
       ...(route ? [{ key: 'input.openspot.route', value: route }] : []),
       ...Object.entries(more).map(([key, value]) => ({ key: `input.${key}`, value })),
     ]

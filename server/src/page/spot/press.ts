@@ -26,6 +26,9 @@ function dataOf(block?: Block): Inputs {
 /** The inputs that say which item a call acts on. */
 export const itemInputs = (item?: Block): Inputs => (item ? { 'openspot.item': id(item), ...dataOf(item) } : {})
 
+/** The inputs that say which rows an action of a list that takes several acts on: the ids of them all, and what one alone says of itself. */
+export const itemsInputs = (rows: Block[]): Inputs => ({ 'openspot.items': rows.map(id), ...(rows.length === 1 ? itemInputs(rows[0]) : {}) })
+
 /** The route or the title `text` of a press on `item`, with each `{data.<key>}` in it as the item gives it. */
 export const filled = (text: string, item?: Block) => text.replace(/\{(data\.[\w.-]+)\}/g, (all, key: string) => encodeURIComponent((item && value(item, key)) ?? all))
 
@@ -51,7 +54,7 @@ export function menuOf(frame: Frame, toml: SpotToml | undefined, run: (press: Pr
   const blocks = (item ? shared : menu.ofSpot).map((block) => {
     const press = { block, item, fallback: id(block) }
     const action = toml?.actions[value(block, 'action') ?? id(block)]
-    return { label: labelOf(block), icon: value(block, 'icon'), code: value(block, 'code'), isBad: action?.destructive || value(block, 'destructive') === 'true', asks: numberOf(action, (inputs) => run({ ...press, inputs })), run: () => run(press) }
+    return { label: labelOf(block), icon: value(block, 'icon'), code: action?.code, isBad: action?.destructive || value(block, 'destructive') === 'true', asks: numberOf(action, (inputs) => run({ ...press, inputs })), run: () => run(press) }
   })
   if (item || !toml || !isRoot) return blocks
   const actions = titled(toml).filter(([name]) => !frame.offers(name))

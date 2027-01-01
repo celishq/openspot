@@ -1,6 +1,4 @@
 import { type Block, id } from '../../frame/blocks.ts'
-import type { Inputs } from '../remote-spots.ts'
-import { itemInputs } from './press.ts'
 
 /** The rows of a sheet that a person selected for one action. They stay selected while a search hides them. */
 export class RowSelection {
@@ -16,11 +14,6 @@ export class RowSelection {
 
   get blocks(): Block[] {
     return [...this.rows.values()]
-  }
-
-  /** What says to an action which rows it acts on: the ids of several, or all that one row says of itself. */
-  get inputs(): Inputs {
-    return this.size === 1 ? itemInputs(this.blocks[0]) : { 'openspot.item': [...this.rows.keys()] }
   }
 
   /** Selects `row`, or takes it out. */

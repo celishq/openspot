@@ -336,6 +336,13 @@ describe('the build', () => {
     expect((await post(worker, '/spots/cities', 'arg=show\n')).status).toBe(404)
   })
 
+  it('refuses a code that is no letters, and one that two actions share with nothing to tell their numbers apart', () => {
+    const coded = (one: string, two: string) => refused((toml) => `${toml}\n[actions.bid]\n${one}\n[actions.share]\n${two}\n`)
+    coded('code = "B2"', '').toThrow('code of bid takes letters, such as "BC", and got B2.')
+    coded('code = "BC"\ninputs.value = "number"', 'code = "bc"\ninputs.value = { type = "number", pattern = "^0" }').toThrow('bid and share have one code.')
+    coded('code = "BC"\ninputs.value = { type = "number", pattern = "^[1-9]" }', 'code = "BC"\ninputs.value = { type = "number", pattern = "^0" }').not.toThrow()
+  })
+
   it('notes each thing that a spot takes and server.toml does not name, and builds', () => {
     const takes = (toml: string) => `${toml}\n[actions.orders]\ntakes = ["customer"]\noffers = ["facts"]\n[actions.refund]\ntakes = ["customer", "image", "csv"]\noffers = ["actions"]\ninputs.customer = "text"\n`
     const made = folder(takes)

@@ -53,7 +53,7 @@ export class Entities {
   toml(entity: Entity): string {
     const { title, detail, icon } = entity.facts
     const list = this.offers.listing(entity)
-    const actions = this.offers.spots(entity).flatMap((spot) => Object.entries(tomlOf(spot).actions).map(([name, { confirm, destructive, inputs }]) => [this.offers.loan(spot).named(name), { close: false, ...(confirm === undefined ? {} : { confirm }), ...(destructive ? { destructive } : {}), inputs }] as const))
+    const actions = this.offers.spots(entity).flatMap((spot) => Object.entries(tomlOf(spot).actions).map(([name, { confirm, code, destructive, inputs }]) => [this.offers.loan(spot).named(name), { close: false, ...(confirm === undefined ? {} : { confirm }), ...(code === undefined ? {} : { code }), ...(destructive ? { destructive } : {}), inputs }] as const))
     const hears = list ? tomlOf(list).hears.filter((event) => [TEXT_EVENT, MORE_EVENT].includes(event)) : []
     return stringify({ title, ...(detail ? { detail } : {}), ...(icon ? { icon } : {}), on: Object.fromEntries([...hears, SEARCH, PARTS].map((event) => [event, true])), actions: Object.fromEntries(actions) })
   }

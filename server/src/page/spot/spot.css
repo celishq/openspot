@@ -116,10 +116,10 @@ textarea.w-text { height: 120px; flex: 1 1 auto; padding: 11px var(--f-padding);
 .w-tight .w-titles .w-cell { position: relative; white-space: normal; text-wrap: balance; overflow: visible; }
 .w-arrow { position: absolute; right: -9px; bottom: 0; font-style: normal; }
 .w-body:has(.w-tight) { scroll-padding-top: 40px; }
-/* A table wider than its sheet scrolls under its first column, and under the last where that is fixed. */
+/* A table wider than its sheet scrolls under its first column, and under the last where that is pinned. */
 .w-body:has(.w-scrolls) { overflow-x: auto; }
 .w-scrolls :is(.w-titles, .w-press) > .w-cell:first-of-type { position: sticky; z-index: 1; left: -4px; align-self: stretch; margin-left: calc(-1 * var(--f-padding)); padding-left: calc(var(--f-padding) + 4px); }
-.w-scrolls.w-fixed :is(.w-titles, .w-press) > .w-cell:last-of-type { position: sticky; z-index: 1; right: -4px; align-self: stretch; margin-right: calc(-1 * var(--f-padding)); margin-left: -8px; padding-inline: 8px var(--f-padding); box-shadow: -1px 0 var(--w-line); }
+.w-scrolls.w-pinned :is(.w-titles, .w-press) > .w-cell:last-of-type { position: sticky; z-index: 1; right: -4px; align-self: stretch; margin-right: calc(-1 * var(--f-padding)); margin-left: -8px; padding-inline: 8px var(--f-padding); box-shadow: -1px 0 var(--w-line); }
 .w-scrolls .w-press > .w-cell:is(:first-of-type, :last-of-type) { background: linear-gradient(var(--w-on, var(--f-tile)), var(--w-on, var(--f-tile))), var(--w-raised); }
 .w-scrolls .w-press > .w-cell:is(:first-of-type, :last-of-type) { padding-top: 6px; margin-block: -6px; }
 .w-scrolls .w-titles > .w-cell { background: var(--w-raised); }

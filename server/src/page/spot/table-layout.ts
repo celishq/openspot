@@ -47,13 +47,13 @@ export class TableLayout {
     const [width] = widths
     const most = widths[widths.length - 1]
     const first = (full: number) => widths.find((each) => each >= full) ?? most
-    const { columns: { all, sort, fixed }, mark } = this
+    const { columns: { all, sort, pinned }, mark } = this
     const arrow = (text: string) => this.widths.measure(sort ? `${text} ↓` : text, true)
     const roomy = this.laid(arrow, GAP)
     const shows = roomy.columns.filter(({ least }, at) => roomy.columns.slice(0, at).reduce((sum, one) => sum + one.least + GAP, least) <= width - SIDES - mark).length
     if (shows < Math.min(FEWEST, all.length)) return undefined
     const marked = (template: string[]) => template.map((one, at) => (at || !mark ? one : one.replace(/^(minmax\()?([\d.]+)px/, (_, open = '', px) => `${open}${Number(px) + mark}px`))).join(' ')
-    const base = { columns: all, sort, isFixed: fixed !== undefined }
+    const base = { columns: all, sort, isPinned: pinned !== undefined }
     if (roomy.least <= width) return { ...base, template: marked(roomy.columns.map(({ isNumber, least, full }) => (isNumber ? `${full}px` : `minmax(${least}px,${full}fr)`))), width, isTight: false, scrolls: false }
     if (roomy.full <= most) return { ...base, template: marked(roomy.columns.map(({ full }) => `minmax(${full}px,${full}fr)`)), width: first(roomy.full), isTight: false, scrolls: false }
     const tight = this.laid((title) => brokenWidth(title, (text) => this.widths.measure(text, true)), CLOSE, SMALL)

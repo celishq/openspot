@@ -39,12 +39,12 @@ export class Frame {
     const list = [...this.tree.nodes.values()].find(({ kind }) => kind === 'items')
     const columns = list && list.parent === undefined ? new Columns(list.block) : undefined
     this.columns = columns?.all.length ? columns : undefined
-    const [select, fixed, width] = [list && value(list.block, 'select'), list && value(list.block, 'fixed'), this.tree.root && value(this.tree.root, 'width')]
+    const [select, pin, width] = [list && value(list.block, 'select'), list && value(list.block, 'pin'), this.tree.root && value(this.tree.root, 'width')]
     this.selects = select === 'many'
     this.width = sheetWidthOf(width)
     this.mistakes = [
       ...(select && !this.selects ? [`select takes many, and got ${select}.`] : []),
-      ...(fixed && !columns?.fixed ? [`fixed takes the key of a column of the list, and got ${fixed}.`] : []),
+      ...(pin && !columns?.pinned ? [`pin takes the key of a column of the list, and got ${pin}.`] : []),
       ...(width && this.width === undefined ? [`width takes ${WIDTHS}, and got ${width}.`] : []),
     ]
     this.countsDown = countsDown(this.read)

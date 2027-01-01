@@ -17,7 +17,7 @@ import type { Fields } from './fields.ts'
 import type { Hints } from './hints.ts'
 import type { KeptSheets } from './kept-sheets.ts'
 import type { OpenState } from './opened.ts'
-import { aboutOf, filled, inputsOf, menuOf, type Press } from './press.ts'
+import { aboutOf, filled, inputsOf, itemsInputs, menuOf, type Press } from './press.ts'
 import { send } from './send-file.ts'
 import { Sheet } from './sheet.ts'
 import { Sheets } from './sheets.ts'
@@ -115,7 +115,7 @@ export class OpenSpot {
   menu(item?: Block, isAlone = false): MenuLine[] {
     const selection = isAlone ? undefined : this.sheets.flow.shown?.selection
     const rows = item && selection?.size ? selection.blocks : item ? [item] : []
-    const about = item && selection?.size ? selection.inputs : undefined
+    const about = rows.length && this.frame.selects ? itemsInputs(rows) : undefined
     const lines = menuOf(this.frame, this.sheets.toml, (press) => void this.press({ ...press, about }), { rows, isRoot: !this.sheets.flow.shown?.route })
     const { all = [], sort } = this.frame.columns ?? {}
     if (!sort || (!lines.length && this.table)) return lines

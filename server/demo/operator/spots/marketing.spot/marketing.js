@@ -53,12 +53,12 @@ const COLUMNS = [
 const NUMBERS = ["cpm", "ctr", "cpc", "budget", "budget-all", "spend", "carts", "cart-price", "buys", "cac", "cac-4", "cac-all", "spend-all", "romi", "romi-4", "romi-all"]
 
 const ACTS = [
-  { button: "bid-cap", title: "Bid Cap…", icon: "arrow.up.to.line", code: "BC" },
-  { button: "cost-cap", title: "Cost Cap…", icon: "creditcard", code: "CC" },
-  { button: "target-roas", title: "Target ROAS…", icon: "target", code: "BC" },
-  { button: "lowest-cap", title: "Lowest Cap", icon: "arrow.down", code: "LC" },
-  { button: "budget", title: "Campaign Budget…", icon: "banknote", code: "B" },
-  { button: "stop", title: "Stop", icon: "stop.circle", code: "X" },
+  { button: "bid-cap", title: "Bid Cap…", icon: "arrow.up.to.line" },
+  { button: "cost-cap", title: "Cost Cap…", icon: "creditcard" },
+  { button: "target-roas", title: "Target ROAS…", icon: "target" },
+  { button: "lowest-cap", title: "Lowest Cap", icon: "arrow.down" },
+  { button: "budget", title: "Campaign Budget…", icon: "banknote" },
+  { button: "stop", title: "Stop", icon: "stop.circle" },
   { button: "undo", title: "Undo Last Change", icon: "arrow.uturn.backward" },
 ]
 
@@ -66,7 +66,7 @@ const ACTS = [
 const before = []
 
 /** The ad sets that a press is about: those selected, or the one of the page. */
-const chosen = (input) => [input["openspot.item"] ?? input["openspot.route"]].flat().map((id) => ads[Number(id)] ?? refuse("Select an ad set first."))
+const chosen = (input) => (input["openspot.items"] ?? [input["openspot.route"]]).map((id) => ads[Number(id)] ?? refuse("Select an ad set first."))
 
 /** The other ad sets whose budget changes with that of `some`, since a campaign shares one. */
 const shared = (some) => ads.filter((ad) => some.some(({ campaign }) => campaign === ad.campaign))
@@ -120,7 +120,7 @@ function list(input) {
   const rows = read ? [...ads].sort((a, b) => way * (read(a) < read(b) ? -1 : read(a) > read(b) ? 1 : 0)) : ads
   return [
     { frame: "", width: "full", detail: `${ads.length} ad sets · Updated at 17:55 UTC` },
-    { box: "ads", role: "list", select: "many", fixed: "action", ...Object.fromEntries(COLUMNS.map(([one, title]) => [`column.${one}`, title])), numbers: NUMBERS, sort },
+    { box: "ads", role: "list", select: "many", pin: "action", ...Object.fromEntries(COLUMNS.map(([one, title]) => [`column.${one}`, title])), numbers: NUMBERS, sort },
     ...rows.map((ad) => ({ item: ad.id, parent: "ads", title: ad.name, detail: `${CAMPAIGNS[ad.campaign]} · ${ad.isOn ? "Active" : "Paused"}`, hides: [...(ad.isOn ? [] : ["stop"]), ...(before.length ? [] : ["undo"])], ...Object.fromEntries(COLUMNS.map(([one, , show]) => [`data.${one}`, show(ad)])) })),
     ...ACTS.map((each) => ({ ...each, scope: "item", close: false })),
   ]

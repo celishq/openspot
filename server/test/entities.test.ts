@@ -46,7 +46,7 @@ function shop(can: string[], stripe: () => unknown = () => [{ item: 'pro', title
   }))
   const config: Config = { members: {}, roles: { anyone: { members: [], can } }, settings: {}, entities: { customer: { title: 'Customers', key: EMAIL, isLoose: true, list: 'accounts' } } }
   const worker = server({ config, served })
-  const call = async (spot: string, word: string, input: Record<string, string> = {}) => {
+  const call = async (spot: string, word: string, input: Record<string, string | string[]> = {}) => {
     const body = [`arg=${word}`, ...Object.entries(input).map(([key, each]) => `input.${key}=${each}`)].join('\n')
     return worker.fetch(new Request(`http://localhost/spots/${spot}`, { method: 'POST', body }), {} as Env)
   }
@@ -173,6 +173,8 @@ describe('a row about an entity in any other spot', () => {
     const page = await frame('orders', 'show', { 'openspot.route': '~customer/alice%40example.com' })
     expect(rowsOf(page)).toEqual(['Accounts: Since May', 'Orders: #1', 'Stripe: Pro'])
     expect(value(page.tree.rows[1].block, 'action')).toBe('route push "~customer/alice%40example.com/orders/1"')
+    await call('customer', 'orders--refund', { 'openspot.route': 'alice%40example.com', 'openspot.items': ['orders--1'], amount: '3' })
+    expect(asked.at(-1)).toEqual(['refund', { 'openspot.items': ['1'], customer: 'alice@example.com', amount: 3 }])
     await call('orders', 'customer--orders--refund', { 'openspot.route': '~customer/alice%40example.com', 'openspot.item': 'orders--1', amount: '3' })
     expect(asked.at(-1)).toEqual(['refund', { 'openspot.item': '1', customer: 'alice@example.com', amount: 3 }])
   })

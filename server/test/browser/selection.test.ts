@@ -8,12 +8,15 @@ import { Site } from './site.ts'
 
 const TOML = `title = "Ads"
 [actions.bid]
+code = "BC"
 close = false
 inputs.value = { type = "number", pattern = '^[1-9]\\d*$' }
 [actions.share]
+code = "BC"
 close = false
 inputs.value = { type = "number", pattern = '^0?\\.\\d+$' }
 [actions.stop]
+code = "X"
 close = false
 [actions.pick]
 close = false
@@ -30,16 +33,16 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
 
   const handlers: Handlers = {
     show: () => [
-      { box: 'ads', role: 'list', select: 'many', fixed: 'code', 'column.name': 'Name', 'column.code': 'Code', ...Object.fromEntries(NAMES.map((title, at) => [`column.m${at}`, title])), numbers: NAMES.map((_, at) => `m${at}`), sort: '' },
+      { box: 'ads', role: 'list', select: 'many', pin: 'code', 'column.name': 'Name', 'column.code': 'Code', ...Object.fromEntries(NAMES.map((title, at) => [`column.m${at}`, title])), numbers: NAMES.map((_, at) => `m${at}`), sort: '' },
       ...NAMED.map((name, id) => ({ item: `${id}`, parent: 'ads', title: name, hides: id === 3 ? ['stop'] : [], 'data.name': [name, 'Lamps'], 'data.code': `C${id}`, ...Object.fromEntries(NAMES.map((_, at) => [`data.m${at}`, [`$${at}.00`, '$0.00']])) })),
-      { button: 'bid', title: 'Bid…', code: 'BC', scope: 'item' },
-      { button: 'share', title: 'Share…', code: 'BC', scope: 'item' },
-      { button: 'stop', title: 'Stop', code: 'X', scope: 'item' },
+      { button: 'bid', title: 'Bid…', scope: 'item' },
+      { button: 'share', title: 'Share…', scope: 'item' },
+      { button: 'stop', title: 'Stop', scope: 'item' },
       { button: 'pick', title: 'Pick Days', scope: 'item' },
     ],
-    bid: (input) => void ran.push(['bid', input['openspot.item'], input.value]),
-    share: (input) => void ran.push(['share', input['openspot.item'], input.value]),
-    stop: (input) => void ran.push(['stop', input['openspot.item']]),
+    bid: (input) => void ran.push(['bid', input['openspot.items'], input.value]),
+    share: (input) => void ran.push(['share', input['openspot.items'], input.value]),
+    stop: (input) => void ran.push(['stop', input['openspot.items']]),
     pick: (input) => (input.days ? void ran.push(['pick', input.days]) : [{ form: 'pick', title: 'Pick' }, { field: 'days', type: '[choice]', look: 'list', required: true }, { option: 'mon', title: 'Monday', parent: 'days' }, { option: 'tue', title: 'Tuesday', parent: 'days' }, { button: 'pick', title: 'Save' }]),
   }
   const open = async (width = 1400) => {
@@ -122,10 +125,10 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
     await page.keyboard.press('Control+k')
     await ask().fill('x')
     await page.keyboard.press('Enter')
-    await expect.poll(() => ran).toEqual([['stop', '1']])
+    await expect.poll(() => ran).toEqual([['stop', ['1']]])
   })
 
-  it('keeps every column, and its first and its fixed one in sight as it scrolls', async () => {
+  it('keeps every column, and its first and its pinned one in sight as it scrolls', async () => {
     await open(800)
     expect(await page.locator('.w-titles .w-cell').count()).toBe(16)
     const body = page.locator('.w-body')
@@ -168,7 +171,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
     await hint.getByText('1 selected').waitFor()
     await hint.getByText('Actions').click()
     await page.getByRole('menuitem', { name: 'Stop' }).click()
-    await expect.poll(() => ran).toEqual([['stop', '0']])
+    await expect.poll(() => ran).toEqual([['stop', ['0']]])
   })
 
   it('opens its menu under the row, marks that row, and moves its ring with the pointer', async () => {
@@ -183,7 +186,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
     await page.getByRole('menuitem', { name: 'Stop' }).hover()
     expect(await page.locator('.w-at').innerText()).toMatch(/^Stop/)
     await page.keyboard.press('Enter')
-    await expect.poll(() => ran).toEqual([['stop', '0']])
+    await expect.poll(() => ran).toEqual([['stop', ['0']]])
   })
 
   it('acts on the row alone that a right click finds outside the selection, and on the selection from inside it', async () => {
@@ -192,7 +195,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
     await page.keyboard.press('Shift+ArrowDown')
     await page.locator('.w-row').nth(2).click({ button: 'right' })
     await page.getByRole('menuitem', { name: 'Stop' }).click()
-    await expect.poll(() => ran).toEqual([['stop', '2']])
+    await expect.poll(() => ran).toEqual([['stop', ['2']]])
     await page.keyboard.press('Control+a')
     await page.keyboard.press('Escape')
     await page.locator('.w-row').nth(0).click()

@@ -11,14 +11,14 @@ These keys work in the browser. The Mac app doesn't know them yet, and shows the
 `select: "many"` on a list puts a circle before each row, and Return selects the row. `⇧↓` selects more, `⌘A` selects all, and Esc clears. A right click on a row outside the selection acts on that row alone.
 
 ```js norun
-{ box: "adsets", role: "list", select: "many", fixed: "action", "column.name": "Name", "column.cpm": "CPM", "column.action": "Action" }
+{ box: "adsets", role: "list", select: "many", pin: "action", "column.name": "Name", "column.cpm": "CPM", "column.action": "Action" }
 ```
 
-An action runs once for all of them. `input["openspot.item"]` is then a list of ids, and one id when only one row is meant.
+An action runs once for all of them. `input["openspot.items"]` is the list of their ids, also when it holds only one.
 
 ## Show every column
 
-A table in the browser never hides a column. When the columns don't fit, it scrolls sideways. The first column always stays on the left. To keep one more in sight, name it in `fixed`: it moves to the right end and stays there. `fixed` takes one column.
+A table in the browser never hides a column. When the columns don't fit, it scrolls sideways. The first column always stays on the left. To keep one more in sight, name it in `pin`: it moves to the right end and stays there. `pin` takes one column.
 
 A sheet is as wide as its table needs, in steps. To choose the width yourself, and keep it as more rows load, give the `frame` a `width`:
 
@@ -42,14 +42,16 @@ A cell with several lines takes a list, such as one value for each day:
 
 ## Take a number in the menu
 
-When the action of a button has one number among its inputs, a person can type it in the `⌘K` menu, such as `bid 75`. `code` gives it a short name, so `BC=75` works too:
+When an action has one number among its inputs, a person can type it in the `⌘K` menu, such as `bid 75`. `code` gives the action a short name, so `BC=75` works too:
 
-```js norun
-{ button: "bid-cap", title: "Bid Cap…", code: "BC", scope: "item" }
+```toml
+[actions.bid-cap]
+code = "BC"
+inputs.value = "number"
 ```
 
-Print a form when the number is missing. Two buttons can share a code when a `pattern` of their inputs tells the numbers apart.
+A code is letters. Print a form when the number is missing. Two actions can share a code when a `pattern` of their numbers tells them apart; else the build fails.
 
 ## Find a typo
 
-A value that `select`, `fixed` or `width` doesn't know changes nothing on the sheet. The browser's console names it, such as `marketing.spot: select takes many, and got all.`
+A value that `select`, `pin` or `width` doesn't know changes nothing on the sheet. The browser's console names it, such as `marketing.spot: select takes many, and got all.`

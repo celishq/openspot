@@ -16,7 +16,7 @@ describe('the width that a frame asks for', () => {
 
 describe('the mistakes of a frame', () => {
   it('are the values that no page knows', () => {
-    expect(frame('width=wide\n', 'select=all\nfixed=total\n').mistakes).toEqual(['select takes many, and got all.', 'fixed takes the key of a column of the list, and got total.', 'width takes 4 to 16 or full, and got wide.'])
-    expect(frame('width=8\n', 'select=many\nfixed=id\n').mistakes).toEqual([])
+    expect(frame('width=wide\n', 'select=all\npin=total\n').mistakes).toEqual(['select takes many, and got all.', 'pin takes the key of a column of the list, and got total.', 'width takes 4 to 16 or full, and got wide.'])
+    expect(frame('width=8\n', 'select=many\npin=id\n').mistakes).toEqual([])
   })
 })
