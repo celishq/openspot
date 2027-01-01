@@ -38,6 +38,7 @@ export class Sheets {
   toml?: SpotToml
   private readonly reading: Promise<void>
   private shownAt = 0
+  private readonly told = new Set<string>()
   /** The moves of the person from sheet to sheet, so one that they left behind never shows. */
   private readonly moves = new Latest()
 
@@ -183,10 +184,19 @@ export class Sheets {
 
   /** Shows `list` on `sheet`, whose selected rows follow it. */
   private take(list: LongList, sheet: Sheet): void {
+    this.tell(list.frame)
     sheet.list = list
     sheet.sorting.land()
     const isAll = !(sheet.query && this.findsRows) && !(this.toml?.loadsMore && list.goesOn)
     sheet.selection.meet(list.frame.selectable, isAll)
+  }
+
+  /** Names each mistake of `frame` in the console, once, where its author looks. */
+  private tell({ mistakes }: Frame): void {
+    for (const mistake of mistakes) {
+      if (!this.told.has(mistake)) console.warn(`${this.id}.spot: ${mistake}`)
+      this.told.add(mistake)
+    }
   }
 
   /** Keeps the rows that `sheet` shows and their order, and says why no others came: in a toast, or in place of the rows when it shows none for its text. */

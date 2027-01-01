@@ -11,7 +11,6 @@ import { messageOf } from '../message.ts'
 import type { RemoteSpot } from '../remote-spot.ts'
 import type { Inputs, RemoteSpots } from '../remote-spots.ts'
 import type { Toasts } from '../toasts.ts'
-import { roomFor, tableWidth } from '../sizes.ts'
 import type { State } from '../view.ts'
 import { AddedFiles } from './added-files.ts'
 import type { Fields } from './fields.ts'
@@ -82,11 +81,11 @@ export class OpenSpot {
 
   get state(): OpenState {
     const { id, title, icon, sheets: { flow, searches, findsRows } } = this
-    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches, findsRows, table: this.table, selected: this.selected, hints: this.hints }
+    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches, findsRows, table: this.table, width: flow.shown?.width(innerWidth), selected: this.selected, hints: this.hints }
   }
 
   private get table(): Table | undefined {
-    return this.sheets.flow.shown?.table(tableWidth(innerWidth), roomFor(innerWidth))
+    return this.sheets.flow.shown?.table(innerWidth)
   }
 
   private get hints(): Hints | undefined {

@@ -42,19 +42,22 @@ export class TableLayout {
     this.mark = selects ? MARK : 0
   }
 
-  /** The table in a sheet that is `width` wide, or up to `most` when its columns need it: on titles of one line where those fit, and else close together; nothing where too few would show. */
-  table(width: number, most = width): Table | undefined {
+  /** The table in a sheet that takes the first of `widths`, the least first, that its columns fit: on titles of one line where those do, and else close together; nothing where too few would show. */
+  table(widths: number[]): Table | undefined {
+    const [width] = widths
+    const most = widths[widths.length - 1]
+    const first = (full: number) => widths.find((each) => each >= full) ?? most
     const { columns: { all, sort, fixed }, mark } = this
     const arrow = (text: string) => this.widths.measure(sort ? `${text} ↓` : text, true)
     const roomy = this.laid(arrow, GAP)
     const shows = roomy.columns.filter(({ least }, at) => roomy.columns.slice(0, at).reduce((sum, one) => sum + one.least + GAP, least) <= width - SIDES - mark).length
     if (shows < Math.min(FEWEST, all.length)) return undefined
-    const first = (template: string[]) => template.map((one, at) => (at || !mark ? one : one.replace(/^(minmax\()?([\d.]+)px/, (_, open = '', px) => `${open}${Number(px) + mark}px`))).join(' ')
+    const marked = (template: string[]) => template.map((one, at) => (at || !mark ? one : one.replace(/^(minmax\()?([\d.]+)px/, (_, open = '', px) => `${open}${Number(px) + mark}px`))).join(' ')
     const base = { columns: all, sort, isFixed: fixed !== undefined }
-    if (roomy.least <= width) return { ...base, template: first(roomy.columns.map(({ isNumber, least, full }) => (isNumber ? `${full}px` : `minmax(${least}px,${full}fr)`))), width, isTight: false, scrolls: false }
-    if (roomy.full <= most) return { ...base, template: first(roomy.columns.map(({ full }) => `minmax(${full}px,${full}fr)`)), width: roomy.full, isTight: false, scrolls: false }
+    if (roomy.least <= width) return { ...base, template: marked(roomy.columns.map(({ isNumber, least, full }) => (isNumber ? `${full}px` : `minmax(${least}px,${full}fr)`))), width, isTight: false, scrolls: false }
+    if (roomy.full <= most) return { ...base, template: marked(roomy.columns.map(({ full }) => `minmax(${full}px,${full}fr)`)), width: first(roomy.full), isTight: false, scrolls: false }
     const tight = this.laid((title) => brokenWidth(title, (text) => this.widths.measure(text, true)), CLOSE, SMALL)
-    return { ...base, template: first(tight.columns.map(({ full }) => `minmax(${full}px,${full}fr)`)), width: Math.min(tight.full, most), isTight: true, scrolls: tight.full > most, across: tight.full - SHEET }
+    return { ...base, template: marked(tight.columns.map(({ full }) => `minmax(${full}px,${full}fr)`)), width: first(tight.full), isTight: true, scrolls: tight.full > most, across: tight.full - SHEET }
   }
 
   /** Each column at its least and its full width, and the sheets that take them all so, with `gap` between two and cells of `scale` their size. */

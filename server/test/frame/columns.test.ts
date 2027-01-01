@@ -17,7 +17,7 @@ const widths = (perLetter = 10) => new ColumnWidths((text) => text.length * perL
 const tableOf = ({ columns, laid }: Frame, width: number, of = widths()) => {
   if (!columns) return undefined
   of.read(columns.all, laid.rows)
-  return new TableLayout(columns, of).table(width)
+  return new TableLayout(columns, of).table([width])
 }
 
 describe('the columns of a list', () => {
@@ -42,6 +42,14 @@ describe('a table', () => {
   it.each(cases.fits)('is a table of all $columns columns when $shown fit in a list $width wide', ({ columns, width, shown }) => {
     const frame = columns === 5 ? frameOf() : new Frame('frame=\n\nbox=a\nrole=list\ncolumn.id=Order\n\nitem=1\nparent=a\ndata.id=1\n')
     expect(tableOf(frame, width + SHEET_SIDES)?.columns.length ?? 0).toBe(shown ? columns : 0)
+  })
+
+  it('takes the first width that its columns fit, and the last when they fit none', () => {
+    const { columns, laid } = frameOf('numbers=id\nnumbers=customer\nnumbers=status\nnumbers=country\n')
+    const of = widths(30)
+    of.read(columns!.all, laid.rows)
+    const layout = new TableLayout(columns!, of)
+    expect([[889, 1189, 1500], [889, 1000, 1500], [850, 900]].map((each) => layout.table(each)?.width)).toEqual([1189, 1500, 900])
   })
 
   it('keeps the width of a column when the rows that need it leave', () => {

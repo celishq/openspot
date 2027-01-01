@@ -1,7 +1,9 @@
 import type { Frame } from '../../frame/frame.ts'
 import type { Table } from '../../frame/html/table.ts'
+import type { SheetWidth } from '../../frame/sheet-width.ts'
 import { Latest } from '../latest.ts'
 import type { Inputs } from '../remote-spots.ts'
+import { tableWidths } from '../sizes.ts'
 import { textWidth } from '../text-width.ts'
 import type { AddedFiles } from './added-files.ts'
 import { ColumnWidths } from './column-widths.ts'
@@ -28,7 +30,8 @@ export class Sheet {
   readonly sorting = new Sorting()
   private readonly widths = new ColumnWidths(textWidth)
   /** Its table as it was last laid out, which holds until its rows or the window change. */
-  private drawn?: { frame: Frame; width: number; most: number; table?: Table }
+  private drawn?: { frame: Frame; room: number; table?: Table }
+  private asked?: SheetWidth
   typed: Record<string, string[]> = {}
   /** The files that a person added to its form. */
   files?: AddedFiles
@@ -59,16 +62,27 @@ export class Sheet {
     return { 'openspot.route': this.route, ...(asked ? { 'openspot.sort': asked.text } : {}) }
   }
 
-  /** The table that its list is in a sheet `width` wide, or up to `most` when its columns need it, with the one that its spot is asked to sort by now. */
-  table(width: number, most: number): Table | undefined {
-    const { frame } = this
+  /** How wide its frame asks it to be, or the one before when this one doesn't say, as for a search. */
+  private get asksWidth(): SheetWidth | undefined {
+    this.asked = this.frame?.width ?? this.asked
+    return this.asked
+  }
+
+  /** The table that its list is in a window `room` wide, with the column that its spot is asked to sort by now. */
+  table(room: number): Table | undefined {
+    const { frame, asksWidth } = this
     if (!frame?.columns) return undefined
-    const { drawn } = this
-    if (drawn?.frame !== frame || drawn.width !== width || drawn.most !== most) {
+    if (this.drawn?.frame !== frame || this.drawn.room !== room) {
       this.widths.read(frame.columns.all, frame.laid.rows)
-      this.drawn = { frame, width, most, table: new TableLayout(frame.columns, this.widths, { selects: frame.selects }).table(width, most) }
+      this.drawn = { frame, room, table: new TableLayout(frame.columns, this.widths, { selects: frame.selects }).table(tableWidths(room, asksWidth)) }
     }
-    const table = this.drawn?.table
+    const { table } = this.drawn
     return table && { ...table, asked: this.sorting.pending?.key }
+  }
+
+  /** How wide it is in a window `room` wide, in points, unless it's as wide as any. */
+  width(room: number): number | undefined {
+    const { asksWidth } = this
+    return this.table(room)?.width ?? (asksWidth && tableWidths(room, asksWidth)[0])
   }
 }

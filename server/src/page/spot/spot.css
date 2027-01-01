@@ -2,7 +2,6 @@
 .w-shade { position: absolute; inset: 0; }
 /* The shown sheet with a bar beside it for each sheet behind and ahead, as in the app. */
 .w-flow { position: relative; width: min(var(--w-sheet), 100%); max-height: 100%; min-height: 0; display: flex; flex-direction: column; }
-.w-flow.w-wide { width: min(var(--w-wide-sheet), 100%); }
 .w-glass, .w-pane { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); width: 100%; min-height: 0; border-radius: var(--f-card-radius); }
 /* The shadow, the light and the ring of the glass, which its sheet leaves to it, so they are the same at rest and as it moves. */
 .w-glass .w-sheet { box-shadow: none !important; }

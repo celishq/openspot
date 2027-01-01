@@ -65,6 +65,7 @@ export class SelfHostedServer {
     const { build } = await tools()
     const server = new ServerFolder(this.folder, more)
     server.writeWorker(out)
+    for (const note of server.notes) console.error(note)
     await build({
       entryPoints: [join(out, 'index.ts')], outfile: join(out, 'index.js'), bundle: true, format: 'esm', platform: 'node', target: 'es2022', conditions: ['workerd'], external: ['cloudflare:*'],
       banner: { js: "import { createRequire } from 'node:module'; const require = createRequire('file:///');" }, logLevel: 'error',

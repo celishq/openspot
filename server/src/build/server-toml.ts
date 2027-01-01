@@ -6,7 +6,7 @@ import { TimeZone } from '../time-zone.ts'
 import { AUTOMATIC, EVERY_SPOT, SPOT_MEMBER } from '../automatic/words.ts'
 import { Grant } from '../access/grant.ts'
 import { Log } from '../log.ts'
-import { EMAIL, type EntityFacts } from '../entities/entity.ts'
+import { EMAIL, type EntityFacts, KINDS } from '../entities/entity.ts'
 import type { SpotFolder } from './spot-folder.ts'
 import { isTable, mapped } from '../toml.ts'
 
@@ -92,6 +92,7 @@ function entityOf(name: string, value: TomlValue, spots: Record<string, SpotFold
   const at = `[entities.${name}]`
   const { title = name, detail, icon, key, list } = tableOf(value, at, ['title', 'detail', 'icon', 'key', 'list'])
   if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) return fail(`${at} takes a name of lowercase letters, such as customer.`)
+  if (KINDS.includes(name)) return fail(`${at} has the name of a kind of value that an action takes. Rename it.`)
   if (Object.hasOwn(spots, name)) return fail(`${at} has the name of a spot. Rename one of them.`)
   if (typeof title !== 'string' || (detail !== undefined && typeof detail !== 'string') || (icon !== undefined && typeof icon !== 'string')) return fail(`title, detail and icon of ${at} are texts.`)
   if (list !== undefined && (typeof list !== 'string' || !Object.hasOwn(spots, list))) return fail(`list of ${at} names no spot of this server.`)

@@ -4,6 +4,7 @@ import { CronLine } from '../automatic/cron-line.ts'
 import { TimeZone } from '../time-zone.ts'
 import { AUTOMATIC } from '../automatic/words.ts'
 import type { SpotFacts } from '../spots/spot.ts'
+import { KINDS } from '../entities/entity.ts'
 import { RESERVED } from '../spots/spot-env.ts'
 import { SEARCH, SpotToml, TEXT_EVENT } from '../spots/spot-toml.ts'
 import { isFile, type Types } from '../spots/values.ts'
@@ -61,6 +62,13 @@ export class SpotFolder {
     this.checkAutomatic()
     const { title = this.id, detail, icon, sizes, tables, schedule, automatic } = this.toml
     return { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(sizes === undefined ? {} : { sizes }), ...(this.toml.hears.includes(SEARCH) ? { isSearched: true } : {}), ...(schedule.length ? { schedule: [...new Set(schedule)] } : {}), ...(automatic.length ? { automatic } : {}), inputs: this.inputs, settings: this.settings, bindings: this.bindings(ids), databases: this.placesOf(this.toml.databases, 'database', '[databases]', places.databases), ...this.files(places.buckets), toml: servedToml(this.text, tables, given) }
+  }
+
+  /** What each of its actions takes that is neither of `entities` nor a kind of file, by the action: one that it gets as the input of that name, or has facts of. */
+  strangers(entities: string[]): [action: string, entity: string][] {
+    return Object.entries(this.toml.actions).flatMap(([name, { inputs, takes = [], offers = [] }]) => takes
+      .filter((taken) => !KINDS.includes(taken) && !entities.includes(taken) && (Object.hasOwn(inputs, taken) || offers.includes('facts')))
+      .map((taken): [string, string] => [name, taken]))
   }
 
   private bindings(ids: string[]): Record<string, string> {

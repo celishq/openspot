@@ -35,6 +35,7 @@ const COMMANDS: Record<string, (given: Given) => Promise<void> | void> = {
     const lacks = existsSync(wranglerToml) ? new WranglerToml(readFileSync(wranglerToml, 'utf8')).lacks(server) : []
     if (lacks.length) throw new Error(`wrangler.toml lacks ${lacks.map(({ name }) => name).join(', ')}. To add what it needs, run:\n\n  npx openspot-server wrangler\n`)
     server.writeWorker(join(folder, '.temp'))
+    for (const note of server.notes) console.error(note)
   },
   wrangler: () => {
     const server = new ServerFolder(folder)

@@ -336,6 +336,14 @@ describe('the build', () => {
     expect((await post(worker, '/spots/cities', 'arg=show\n')).status).toBe(404)
   })
 
+  it('notes each thing that a spot takes and server.toml does not name, and builds', () => {
+    const takes = (toml: string) => `${toml}\n[actions.orders]\ntakes = ["customer"]\noffers = ["facts"]\n[actions.refund]\ntakes = ["customer", "image", "csv"]\noffers = ["actions"]\ninputs.customer = "text"\n`
+    const made = folder(takes)
+    expect(new ServerFolder(made).notes).toEqual(['server.toml names no customer, so nothing shows of cities.orders, cities.refund. Add [entities.customer] with its key, such as key = "email".'])
+    expect(() => write(made)).not.toThrow()
+    expect(new ServerFolder(folder(takes, `${ANYONE}[entities.customer]\nkey = "email"\n`)).notes).toEqual([])
+  })
+
   it('refuses a server.toml with a key, a member or a grant that does not fit, and names it', () => {
     const id = 'a'.repeat(64)
     const faults: [string, string][] = [
@@ -352,6 +360,7 @@ describe('the build', () => {
       [`[members]\n"spot:cities" = "${id}"\n`, 'no member can be named spot:cities, which names a spot.'],
       ['[roles.night]\ncan = ["cities.schedule"]\n', 'cities has no action schedule'],
       ['[roles.anyone]\ncan = ["cities.schedule"]\n', 'would show its automatic runs to everybody'],
+      ['[entities.file]\nkey = "email"\n', '[entities.file] has the name of a kind of value that an action takes. Rename it.'],
       ['[log]\nto = "file:/var/log/spots"\n', 'to of [log] takes stdout or an https address, and got file:/var/log/spots.'],
       ['[log]\nto = { env = "LOG_TO", default = "disk" }\n', 'got disk'],
       ['[roles.anyone]\ncan = ["city"]\n', 'has no spot city'],

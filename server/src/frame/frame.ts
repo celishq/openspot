@@ -2,6 +2,7 @@ import { type Block, blocks, grouped, id, PART_WORDS, patched, value, values, wo
 import { Columns } from './columns.ts'
 import { counted, countsDown } from './countdown.ts'
 import { linesOf } from './lines.ts'
+import { type SheetWidth, sheetWidthOf, WIDTHS } from './sheet-width.ts'
 import { type Menu, menuOf } from './menu.ts'
 import { type Tree, treeOf } from './tree.ts'
 
@@ -18,6 +19,10 @@ export class Frame {
   readonly columns?: Columns
   /** Whether a press of a row of its list selects it, for an action on several. */
   readonly selects: boolean
+  /** How wide it asks its sheet to be. */
+  readonly width?: SheetWidth
+  /** What it says that no page knows, each as a sentence for its author; the page shows it without. */
+  readonly mistakes: string[]
   /** Whether a part of it counts down. */
   readonly countsDown: boolean
   private readonly text: string
@@ -34,7 +39,14 @@ export class Frame {
     const list = [...this.tree.nodes.values()].find(({ kind }) => kind === 'items')
     const columns = list && list.parent === undefined ? new Columns(list.block) : undefined
     this.columns = columns?.all.length ? columns : undefined
-    this.selects = list !== undefined && value(list.block, 'select') === 'many'
+    const [select, fixed, width] = [list && value(list.block, 'select'), list && value(list.block, 'fixed'), this.tree.root && value(this.tree.root, 'width')]
+    this.selects = select === 'many'
+    this.width = sheetWidthOf(width)
+    this.mistakes = [
+      ...(select && !this.selects ? [`select takes many, and got ${select}.`] : []),
+      ...(fixed && !columns?.fixed ? [`fixed takes the key of a column of the list, and got ${fixed}.`] : []),
+      ...(width && this.width === undefined ? [`width takes ${WIDTHS}, and got ${width}.`] : []),
+    ]
     this.countsDown = countsDown(this.read)
   }
 

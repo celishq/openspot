@@ -119,7 +119,7 @@ function list(input) {
   const read = COLUMNS.find(([one]) => one === key)?.[3]
   const rows = read ? [...ads].sort((a, b) => way * (read(a) < read(b) ? -1 : read(a) > read(b) ? 1 : 0)) : ads
   return [
-    { frame: "", detail: `${ads.length} ad sets · Updated at 17:55 UTC` },
+    { frame: "", width: "full", detail: `${ads.length} ad sets · Updated at 17:55 UTC` },
     { box: "ads", role: "list", select: "many", fixed: "action", ...Object.fromEntries(COLUMNS.map(([one, title]) => [`column.${one}`, title])), numbers: NUMBERS, sort },
     ...rows.map((ad) => ({ item: ad.id, parent: "ads", title: ad.name, detail: `${CAMPAIGNS[ad.campaign]} · ${ad.isOn ? "Active" : "Paused"}`, hides: [...(ad.isOn ? [] : ["stop"]), ...(before.length ? [] : ["undo"])], ...Object.fromEntries(COLUMNS.map(([one, , show]) => [`data.${one}`, show(ad)])) })),
     ...ACTS.map((each) => ({ ...each, scope: "item", close: false })),

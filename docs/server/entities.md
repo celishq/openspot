@@ -26,6 +26,8 @@ list = "accounts"
 | `key`    | What names one: `"email"`, or a pattern, such as `{ pattern = "#[0-9]+" }`.              |
 | `list`   | The spot whose list shows them all. It shows in place of that spot.                      |
 
+`npx openspot-server build` and `start` name each thing that a spot takes and `server.toml` lacks. An entity can't have the name of a kind of value, such as `file` or `link`.
+
 The server keeps nothing about a customer. A valid key is enough to open a page, and each spot says what it knows.
 
 ## Say what a row is about

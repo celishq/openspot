@@ -1,24 +1,29 @@
+import type { SheetWidth } from '../frame/sheet-width.ts'
 import { widthOf } from './board/grid.ts'
 
 /** The widest window that is a phone's, in points. */
 export const PHONE = 700
 
-/** The widths of an open sheet, of one whose list has columns, and of the list that edits the board, as columns of cards, and the room that the list takes from the board, in points. */
+/** The widths of an open sheet that asks for none, of the panel on a Mac, and of the list that edits the board with the room that it takes from it, in points. */
 export const SHEET = widthOf(6)
-const WIDE_SHEET = widthOf(12)
 const PANEL = widthOf(4)
 export const EDIT = PANEL + 24
+
+/** The cells of a sheet whose list has columns, when it asks for no width: the first that they fit in, or else the whole window. */
+const TABLES = [12, 16]
 
 /** The room at each side of an open sheet, in points. */
 const SIDE = 16
 
-/** How wide a sheet with a table is in a window `room` wide. */
-export const tableWidth = (room: number) => Math.min(WIDE_SHEET, room - 2 * SIDE)
-
-/** How wide a sheet may get for a table that needs more, in a window `room` wide. */
-export const roomFor = (room: number) => room - 2 * SIDE
+/** The widths that a sheet with a table may take in a window `room` wide, the least first: only the one that it `asks` for, when it does. */
+export function tableWidths(room: number, asks?: SheetWidth): number[] {
+  const most = room - 2 * SIDE
+  const cells = asks === undefined ? TABLES : asks === 'full' ? [] : [asks]
+  const widths = cells.map((count) => widthOf(count)).filter((width) => width < most)
+  return asks === undefined || !widths.length ? [...widths, most] : widths
+}
 
 /** Gives the styles of a page each width that the code knows too. */
 export function setSizes(style: { setProperty: (name: string, value: string) => void }): void {
-  for (const [name, width] of Object.entries({ sheet: SHEET, 'wide-sheet': WIDE_SHEET, panel: PANEL, 'edit-room': EDIT })) style.setProperty(`--w-${name}`, `${width}px`)
+  for (const [name, width] of Object.entries({ sheet: SHEET, panel: PANEL, 'edit-room': EDIT })) style.setProperty(`--w-${name}`, `${width}px`)
 }

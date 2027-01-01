@@ -18,6 +18,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
   let page: Page
   let asked: string[]
   let fails: boolean
+  let root: Record<string, unknown> | undefined
   let hold: Promise<void> | undefined
 
   const list = async (word: string, input: Record<string, unknown>) => {
@@ -31,7 +32,8 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
     if (key) found.sort((a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0) * (isDown ? -1 : 1))
     const from = after ? found.findIndex(({ id }) => String(id) === after) + 1 : 0
     return [
-      { box: 'orders', role: 'list', 'column.id': 'Order', 'column.customer': 'Customer', 'column.status': 'Status', 'column.total': 'Total', 'column.country': 'Country', numbers: ['total'], sort },
+      ...(root && word === 'show' ? [{ frame: '', ...root }] : []),
+      { box: 'orders', role: 'list', ...(root?.width === 'wide' ? { select: 'all' } : {}), 'column.id': 'Order', 'column.customer': 'Customer', 'column.status': 'Status', 'column.total': 'Total', 'column.country': 'Country', numbers: ['total'], sort },
       ...found.slice(from, from + PAGE).map((order) => ({ item: `${order.id}`, parent: 'orders', title: `#${order.id} · ${order.customer}`, detail: order.status, 'data.id': `#${order.id}`, 'data.customer': order.customer, 'data.status': order.status, 'data.total': `$${order.total.toFixed(2)}`, 'data.country': order.country })),
     ]
   }
@@ -63,7 +65,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
     browser = await engine.launch()
   })
   beforeEach(async () => {
-    ;[asked, fails, hold] = [[], false, undefined]
+    ;[asked, fails, hold, root] = [[], false, undefined, undefined]
     await page?.close()
     page = await browser.newPage()
     page.setDefaultTimeout(5000)
@@ -85,6 +87,33 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
     await page.locator('.w-titles').waitFor({ state: 'detached' })
     expect(await row(0).textContent()).toBe('#1200 · Alice MoorePaid$4.00')
     await picture('phone')
+  })
+
+  it('is as wide as its frame asks, in cells or the whole window, also while it is searched', async () => {
+    const sheet = () => page.locator('.w-sheet').evaluate((part) => (part as unknown as { offsetWidth: number }).offsetWidth)
+    root = { width: 'full' }
+    await open(1300)
+    expect(await sheet()).toBe(1268)
+    await page.locator('.w-sheet').getByRole('searchbox').fill('alice')
+    await expect.poll(() => asked.at(-1)).toBe('text alice')
+    await rested(page)
+    expect(await sheet()).toBe(1268)
+    await page.setViewportSize({ width: 390, height: 700 })
+    await expect.poll(sheet).toBe(358)
+    root = { width: 8 }
+    await page.reload()
+    await open(1300)
+    expect(await sheet()).toBe(589)
+  })
+
+  it('names what its author mistyped in the console, once, and shows the list', async () => {
+    const said: string[] = []
+    page.on('console', (line) => void (line.type() === 'warning' && said.push(line.text())))
+    root = { width: 'wide' }
+    await open(1000)
+    await title('Total').click()
+    await title('Total, descending').waitFor()
+    expect(said).toEqual(['orders.spot: select takes many, and got all.', 'orders.spot: width takes 4 to 16 or full, and got wide.'])
   })
 
   it('lines each cell up with its title, and keeps the titles in place over the rows', async () => {

@@ -10,6 +10,9 @@ export interface EntityFacts {
   list?: string
 }
 
+/** The kinds of value that an action takes anywhere, so no entity has the name of one. */
+export const KINDS = ['image', 'video', 'audio', 'text', 'link', 'color', 'file', 'folder', 'spot']
+
 /** What an email looks like. */
 export const EMAIL = '[^\\s@]+@[^\\s@]+\\.[^\\s@]+'
 
