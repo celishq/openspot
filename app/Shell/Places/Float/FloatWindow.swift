@@ -6,12 +6,12 @@ final class FloatWindow: AppWindow, FloatFrame {
     private let model: SpotsModel
     private let id: String
 
-    init(model: SpotsModel, id: String) {
+    init(model: SpotsModel, id: String, onMenu: @escaping (CGRect?) -> Void = { _ in }) {
         self.model = model
         self.id = id
         let size = model.floatWindow(of: id)
         weak var shown: FloatWindow?
-        super.init(title: model.card(id: id)?.state.title ?? "", name: "float-window", size: size, minSize: .zero, remembers: false, content: SpotFloatView(model: model, id: id, kind: .window) { shown?.fit($0) })
+        super.init(title: model.card(id: id)?.state.title ?? "", name: "float-window", size: size, minSize: .zero, remembers: false, content: SpotFloatView(model: model, id: id, kind: .window, onMenu: onMenu) { shown?.fit($0) })
         shown = self
         titleVisibility = .visible
         let buttons = NSTitlebarAccessoryViewController()
@@ -24,6 +24,7 @@ final class FloatWindow: AppWindow, FloatFrame {
 
     override func sendEvent(_ event: NSEvent) {
         if event.type == .keyDown, let key = event.actionKey, !textKeeps(key), model.handleFloatKey(key, in: id) { return }
+        if event.type == .rightMouseDown, model.opensMenu(inFloat: id) { return }
         super.sendEvent(event)
     }
 

@@ -239,12 +239,15 @@ public final class SpotsModel {
     }
     public internal(set) var menuSession: ActionMenuSession? {
         didSet {
-            let isOpen = menuSession != nil && menuSession?.phase != .closing
+            let float = menuSession.flatMap { $0.target.home == .float ? $0.target.entry.id : nil }
+            if float != menuFloat { menuFloat = float }
+            let isInPanel = menuSession != nil && float == nil
+            let isOpen = isInPanel && menuSession?.phase != .closing
             if isOpen != isMenuOpen {
                 isMenuOpen = isOpen
                 takeMode()
             }
-            let isGrown = menuSession?.isGrown == true
+            let isGrown = isInPanel && menuSession?.isGrown == true
             if isGrown != isMenuGrown { isMenuGrown = isGrown }
             let onChip = menuSession?.target.chip != nil
             if onChip != isChipMenu { isChipMenu = onChip }
@@ -256,6 +259,7 @@ public final class SpotsModel {
     }
     public private(set) var isMenuOpen = false
     public private(set) var isMenuGrown = false
+    private(set) var menuFloat: String?
     public private(set) var isChipMenu = false
     public internal(set) var contextMenuOrders: [ContextMenuOrder] = []
     public internal(set) var menuDemo: MenuDemo? {
@@ -271,7 +275,7 @@ public final class SpotsModel {
 
     private func takeShade() {
         var next = PanelShade()
-        if let menuSession, openSheetID == nil {
+        if let menuSession, menuSession.target.home == .panel, openSheetID == nil {
             let isRowMenu = isHubOpen && hub.session.menuRow != nil
             let leaving = isChipMenu ? nil : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } : selection.card
             next = PanelShade(over: placements, leaving: leaving, isOn: menuSession.isGrown)

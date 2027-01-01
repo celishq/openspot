@@ -150,7 +150,7 @@ its Settings, `⌘` Return presses the main button where one shows or pastes a v
 - Each app window is an `AppWindow`, so it has the same title bar, keys and Dock presence, and
   the system material, not glass, so the glass of what it shows stands out. A window whose SwiftUI content brings a toolbar has an empty one before its content, so the toolbar's arrival does not grow
   the window and lay out its whole content again. Settings ends at its content, as System Settings does. `make verify` runs `scripts/check-windows.sh`, which fails on a window
-  that `Shell/` makes elsewhere, except the panel and its parts, the screen backdrop under it, the screen guides of its drag, the toast, a float with no title bar, a card on the desktop, the app to drag into System Settings, the screen pick and an off-screen picture. The Hub is a `HubWindow`, which owns the rules only the Hub has, such as its keys and opening with no field focused.
+  that `Shell/` makes elsewhere, except the panel and its parts, the screen backdrop under it, the screen guides of its drag, the toast, a float with no title bar, the `⌘K` menu of a float, a card on the desktop, the app to drag into System Settings, the screen pick and an off-screen picture. The Hub is a `HubWindow`, which owns the rules only the Hub has, such as its keys and opening with no field focused.
 - A surface has one shape, a `SurfaceEdge` of Core drawn by `SpotRoundShape`, and its glass, its clip, its ring and its
   other marks take that value. A part inside it takes `inner()` of the edge it reads from `spotSurfaceEdge`. A titled
   window follows the corner that macOS gives it. A borderless window gives its

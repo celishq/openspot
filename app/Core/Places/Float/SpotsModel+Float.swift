@@ -30,6 +30,7 @@ extension SpotsModel {
 
     public func land(_ id: String) {
         asOnePress {
+            if menuHome == .float(id) { closeMenu() }
             runs.land(id)
             host.land(id)
             if id == runs.sheet(for: .access) { endGrant() }
@@ -38,7 +39,7 @@ extension SpotsModel {
 
     public func handleFloatKey(_ key: ActionKey, in id: String) -> Bool {
         guard runs.floating.contains(id), let run = runsByID[id] else { return false }
-        for row in floatRows(of: run, id) where row.takes(key) {
+        for row in (menu != nil && menuHome == .float(id) ? menuRows : floatRows(of: run, id)) where row.takes(key) {
             if let handled = row.act(key) { return handled }
         }
         return false
@@ -60,6 +61,11 @@ extension SpotsModel {
             .any { [self] key in
                 guard let target, let action = target.frameActions.first(where: { $0.key == key }) else { return nil }
                 run(action, on: target)
+                return true
+            },
+            KeyRow("k", command: true) { [self] _ in
+                guard let target else { return nil }
+                openMenu(on: target)
                 return true
             },
             peekRow(of: id, in: .float),

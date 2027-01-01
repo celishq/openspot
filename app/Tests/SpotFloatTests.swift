@@ -38,6 +38,49 @@ final class SpotFloatTests: PanelCase {
         try await wait("the floating list") { model.runsByID["list"]?.list.shown.count == 2 }
     }
 
+    private func press(_ name: String, command: Bool = false) -> Bool {
+        model.handleFloatKey(ActionKey(name: name, isCommand: command), in: "list")
+    }
+
+    func testTheMenuOfAFloatActsOnItsRowAndLeavesThePanelAlone() async throws {
+        try await floatList()
+        XCTAssertTrue(press("down"))
+
+        XCTAssertTrue(press("k", command: true))
+
+        XCTAssertEqual(model.menuHome, .float("list"))
+        XCTAssertEqual(model.menuTarget?.item?.title, "Banana")
+        XCTAssertFalse(model.isMenuOpen)
+        XCTAssertTrue(model.menu?.rows.contains { $0.title == "Trash" } == true)
+        model.searchMenu("trash")
+        XCTAssertTrue(press("return"))
+        XCTAssertNil(model.menu)
+        try await wait("the trash") { self.host.confirms == ["Trashed b"] }
+    }
+
+    func testEscClosesTheMenuOfAFloatBeforeTheFloatAndLandingClosesBoth() async throws {
+        try await floatList()
+        XCTAssertTrue(press("k", command: true))
+
+        XCTAssertTrue(press("escape"))
+
+        XCTAssertNil(model.menu)
+        XCTAssertTrue(model.runs.floating.contains("list"))
+        XCTAssertTrue(press("k", command: true))
+        model.land("list")
+        XCTAssertNil(model.menu)
+    }
+
+    func testARightClickInAFloatOpensTheMenuOfTheRowUnderThePointer() async throws {
+        try await floatList()
+        let banana = try XCTUnwrap(model.runsByID["list"]?.list.shown.last)
+        model.point(at: .item(banana, of: "list", moved: false))
+
+        XCTAssertTrue(model.opensMenu(inFloat: "list"))
+
+        XCTAssertEqual(model.menuTarget?.item?.title, "Banana")
+    }
+
     private func floatPicker() async throws {
         try script("picker", toml: "", """
         \(TestSpot.event)
