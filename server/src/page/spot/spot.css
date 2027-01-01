@@ -83,7 +83,10 @@ textarea.w-text { height: 120px; flex: 1 1 auto; padding: 11px var(--f-padding);
 @media (hover: hover) { .w-row > .w-press:hover, .w-button:not(.f-strong, .w-toned):hover { background: var(--f-tile); } }
 /* The ring of the arrows is on what Return presses, also after a click. */
 @media (hover: hover) { .w-body :is(.w-press, .w-button, .w-line, .w-round, .f-chip-button, .f-part):focus { outline: 2px solid var(--f-accent); outline-offset: 2px; } }
-.w-body .w-row > .w-press:focus { outline-offset: -2px; }
+.w-body :is(.w-row, .f-heading) > .w-press:focus { outline-offset: -2px; }
+.f-heading > .w-press { flex: none; }
+.f-heading > .w-press:focus { color: var(--f-ink); }
+@media (hover: hover) { .f-heading > .w-press:hover { color: var(--f-ink); } }
 .w-grid { display: grid; }
 .w-amount { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* A list with columns where they fit: rows packed close, with full corners only at the ends of a block, under titles that stay in place. */

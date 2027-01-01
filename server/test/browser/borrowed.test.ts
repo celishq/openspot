@@ -11,11 +11,11 @@ import { seen, watch } from './watched.ts'
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const TOMLS = {
-  accounts: 'title = "Accounts"\n[actions.account]\ntakes = ["customer"]\noffers = ["facts"]\ninputs.customer = "text"\n[actions.delete]\ntitle = "Delete Account…"\ntakes = ["customer"]\noffers = ["actions"]\nclose = false\ndestructive = true\ninputs.customer = "text"\n',
-  orders: 'title = "Orders"\n[on]\n"openspot.sheet.text" = true\n"openspot.sheet.more" = true\n[actions.mine]\ntitle = "Bought"\ntakes = ["customer"]\noffers = ["facts"]\ninputs.customer = "text"\n[actions.refund]\nclose = false\ninputs.amount = "number"\ninputs.reason = "text"\n',
+  customers: 'title = "Customers"\n[on]\n"openspot.parts" = true\n[actions.delete]\ntitle = "Delete Account…"\ntakes = ["customer"]\noffers = ["actions"]\nclose = false\ndestructive = true\ninputs.customer = "text"\n',
+  orders: 'title = "Orders"\n[on]\n"openspot.sheet.text" = true\n"openspot.sheet.more" = true\n[actions.mine]\ntakes = ["customer"]\noffers = ["facts"]\ninputs.customer = "text"\n[actions.refund]\nclose = false\ninputs.amount = "number"\ninputs.reason = "text"\n',
 }
 
-describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page of an entity in %s', (_, engine) => {
+describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a page with sections of other spots in %s', (_, engine) => {
   const site = new Site()
   let browser: Browser
   let page: Page
@@ -24,9 +24,8 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
   let answer: () => void
 
   const handlers: Record<keyof typeof TOMLS, Handlers> = {
-    accounts: {
-      show: () => [{ frame: '' }, { item: 'a', title: 'Alice', 'entity.customer': 'alice@example.com' }],
-      account: () => [{ frame: '', name: 'Alice' }, { item: 'since', title: 'Since May', selectable: false }],
+    customers: {
+      show: ({ 'openspot.route': route }) => (route ? [{ frame: '', title: 'Alice', 'entity.customer': route }, { item: 'since', title: 'Since May', selectable: false }, { box: 'rest', from: 'customer' }] : [{ frame: '' }, { item: 'a', title: 'Alice', 'entity.customer': 'alice@example.com' }]),
       delete: ({ customer }) => void deleted.push(customer),
     },
     orders: {
@@ -34,7 +33,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
       show: (input) => input['openspot.route'] ? [{ frame: '' }, { item: 'd', title: 'Detail of the lamp', selectable: 'false' }, { button: 'refund', title: 'Refund…', scope: 'spot', pin: 'bottom' }] : [{ frame: '' }, { item: '1', title: 'Lamp', icon: 'cube', 'entity.customer': 'alice@example.com' }, { button: 'refund', title: 'Refund…', scope: 'item' }],
       mine: async () => {
         await new Promise<void>((resolve) => { answer = resolve })
-        return [{ frame: '', title: 'Purchases' }, { item: '1', action: 'route push lamp', title: refunds.length ? 'Lamp, refunded' : 'Lamp' }, { button: 'refund', title: 'Refund…', scope: 'item' }]
+        return [{ frame: '' }, { item: '1', action: 'route push lamp', title: refunds.length ? 'Lamp, refunded' : 'Lamp' }, { button: 'refund', title: 'Refund…', scope: 'item' }]
       },
       refund: ({ amount, 'openspot.item': item }) => (amount === undefined ? [{ form: 'refund', title: 'Refund' }, { field: 'amount', title: 'Amount', type: 'number' }, { button: 'refund', title: 'Pay Back' }] : void refunds.push([item, amount])),
     },
@@ -53,7 +52,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
       const { title = name, actions } = new SpotToml(toml)
       return [name, { handlers: handlers[name as keyof typeof TOMLS], inputs: Object.fromEntries(Object.entries(actions).map(([action, { inputs }]) => [action, inputs])), settings: {}, bindings: {}, toml, title }]
     }))
-    site.worker = server({ config: { members: {}, roles: { anyone: { members: [], can: ['accounts', 'orders'] } }, settings: {}, entities: { customer: { title: 'Customers', key: EMAIL, isLoose: true, list: 'accounts' } } }, served })
+    site.worker = server({ config: { members: {}, roles: { anyone: { members: [], can: ['customers', 'orders'] } }, settings: {}, entities: { customer: { key: EMAIL, isLoose: true, open: 'customers' } } }, served })
     await site.open()
     browser = await engine.launch()
   })
@@ -71,7 +70,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
   })
 
   it('shows before its slow part has come, and refunds an order there', async () => {
-    await page.goto(`${site.origin}/#/customer`)
+    await page.goto(`${site.origin}/#/customers`)
     await page.getByText('Alice').click()
     await page.getByText('Since May').waitFor()
     expect(await page.getByText('Loading…').isVisible()).toBe(true)
@@ -86,9 +85,9 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
   })
 
   it('keeps every word of its page as it comes back from a sheet, with no word of loading', async () => {
-    await page.goto(`${site.origin}/#/customer`)
+    await page.goto(`${site.origin}/#/customers`)
     await page.getByText('Alice').click()
-    await page.getByText('Bought').waitFor()
+    await page.getByText('Loading…').waitFor()
     await expect.poll(async () => { answer(); return page.getByText('Lamp').isVisible() }).toBe(true)
     await page.getByText('Lamp').click()
     await page.getByText('Detail of the lamp').waitFor()
@@ -100,15 +99,15 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
     await pause(700)
     answer()
     await pause(300)
-    expect(await seen(page)).toEqual(['AccountsSince MayPurchasesLamp'])
+    expect(await seen(page)).toEqual(['Since MayOrders Lamp'])
   })
 
   it('has its actions as buttons at its foot, starts its lines on one edge, and leaves Return to its rows', async () => {
-    await page.goto(`${site.origin}/#/customer`)
+    await page.goto(`${site.origin}/#/customers`)
     await page.getByText('Alice').click()
     await page.getByText('Loading…').waitFor()
     await rested(page)
-    const starts = await startsOf('.f-section, .f-row .f-title')
+    const starts = await startsOf('.f-row .f-title')
     await page.keyboard.press('Enter')
     expect(starts).toEqual(starts.map(([words]) => [words, starts[0][1]]))
     await expect.poll(async () => { answer(); return page.getByText('Lamp').isVisible() }).toBe(true)
@@ -142,7 +141,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
   })
 
   it('leaves the button of a page with nothing else to select alone until an arrow goes to it', async () => {
-    await page.goto(`${site.origin}/#/customer`)
+    await page.goto(`${site.origin}/#/customers`)
     await page.getByText('Alice').click()
     await expect.poll(async () => { answer?.(); return page.getByText('Lamp').isVisible() }).toBe(true)
     await page.getByText('Lamp').click()
@@ -153,6 +152,22 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page o
     expect(await isOn()).toBe(false)
     await page.keyboard.press('ArrowDown')
     expect(await isOn()).toBe(true)
+  })
+
+  it('reaches the heading of a section by an arrow, and Return there opens its spot', async () => {
+    await page.goto(`${site.origin}/#/customers`)
+    await page.getByText('Alice').click()
+    await expect.poll(async () => { answer(); return page.getByText('Lamp').isVisible() }).toBe(true)
+    await rested(page)
+    await expect.poll(() => page.locator('.w-row .w-press:focus').count()).toBe(1)
+    await page.keyboard.press('ArrowUp')
+    const heading = page.locator('.f-heading').getByRole('button', { name: 'Orders' })
+    expect(await heading.evaluate((button) => button.matches(':focus'))).toBe(true)
+    await page.keyboard.press('Enter')
+    await page.getByRole('heading', { level: 1, name: 'Orders' }).waitFor()
+    await rested(page)
+    await page.keyboard.press('Escape')
+    await page.getByText('Since May').waitFor()
   })
 
   it('opens from a row of another spot, and Escape goes back to it', async () => {

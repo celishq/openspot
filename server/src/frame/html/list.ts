@@ -1,4 +1,4 @@
-import { type Block, id, value } from '../blocks.ts'
+import { type Block, id, isHeading, value } from '../blocks.ts'
 import { cell, type Column } from '../columns.ts'
 import type { Row } from '../tree.ts'
 import { attrs } from './css.ts'
@@ -44,6 +44,13 @@ function row({ block }: Row, live?: LiveList): string {
   return `<div class="f-row w-row${isSelected ? ' w-selected' : ''}"${key} role="listitem"><button type="button" class="w-press" data-press="${escaped(id(block))}"${selects ? ` aria-pressed="${isSelected}"` : ''}>${selects ? `<i class="w-check" aria-hidden="true">${isSelected ? MARK : ''}</i>` : ''}${inside}</button></div>`
 }
 
+/** A small heading over the rows that follow: the icon and the name of what they're of, which a person presses to open it. */
+function heading(block: Block, isLive: boolean): string {
+  const opens = isLive && value(block, 'selectable') !== 'false'
+  const inside = `${icon(value(block, 'icon'))}<h3 class="f-truncate">${escaped(value(block, 'title') ?? id(block))}</h3>${opens ? icon('chevron.right') : ''}`
+  return `<div class="f-heading" data-key="row:${escaped(id(block))}" role="listitem">${opens ? `<button type="button" class="w-press" data-press="${escaped(id(block))}">${inside}</button>` : `<span>${inside}</span>`}</div>`
+}
+
 /** Whether every word of `query` starts a word of the item, or is in its title. */
 export function finds({ block }: Row, query: string): boolean {
   const text = block.fields.filter(({ key }) => ['item', 'title', 'detail', 'keywords'].includes(key)).map((one) => one.value).join(' ').toLowerCase()
@@ -53,14 +60,15 @@ export function finds({ block }: Row, query: string): boolean {
 /** The rows of a list under the titles of their groups, those pinned to the bottom under a rule. A live list shows only those that its query finds, but always the pinned ones, and all of them when its spot found them. */
 export function list(rows: Row[], live?: LiveList): string {
   const pinned = (pin: string) => rows.filter(({ block }) => value(block, 'pin') === pin)
-  const middle = rows.filter((one) => !value(one.block, 'pin') && (!live || live.findsRows || finds(one, live.query)))
+  const found = rows.filter((one) => !value(one.block, 'pin') && (isHeading(one.block) || !live || live.findsRows || finds(one, live.query)))
+  const middle = live?.query ? found.filter((one, at) => !isHeading(one.block) || (found[at + 1] && !isHeading(found[at + 1].block))) : found
   const [top, bottom] = [pinned('top'), pinned('bottom')]
   let section: string | undefined
   const drawn = [...top, ...middle, ...bottom].map((one) => {
     const rule = one === bottom[0] && middle.length && !live?.perLine ? '<i class="f-pin-rule" data-key="pin-rule"></i>' : ''
     const head = one.section && one.section !== section ? `<h3 class="f-section" data-key="section:${escaped(one.section)}">${escaped(one.section)}</h3>` : ''
     section = one.section
-    return rule + head + row(one, live)
+    return rule + head + (isHeading(one.block) ? heading(one.block, live !== undefined) : row(one, live))
   })
   if (live && !drawn.length) return `<p class="w-empty" data-key="empty">${live.query ? 'No results' : 'Nothing here yet'}</p>`
   const css = live?.perLine ? [`grid-template-columns:repeat(${live.perLine},minmax(0,1fr))`] : []

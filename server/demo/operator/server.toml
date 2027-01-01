@@ -1,14 +1,11 @@
 [roles.support]
 members = ["sam"]
-can = ["accounts", "marketing", "orders", "stripe"]
+can = ["customers", "marketing", "orders", "stripe"]
 
 [roles.lead]
 members = ["lee"]
-can = ["accounts", "marketing", "orders", "orders.approve", "stripe"]
+can = ["customers", "marketing", "orders", "orders.approve", "stripe"]
 
 [entities.customer]
-title = "Customers"
-detail = "Find a customer, and help them"
-icon = "person"
 key = "email"
-list = "accounts"
+open = "customers"

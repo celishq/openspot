@@ -1,4 +1,4 @@
-/** The made-up shop that the spots Accounts, Orders and Stripe each keep a part of: its customers, their orders and their subscriptions. */
+/** The made-up shop that the spots Customers, Orders and Stripe each keep a part of: its customers, their orders and their subscriptions. */
 const FIRST = ["Bea", "Carl", "Dana", "Emil", "Farah", "Goran", "Hana", "Ivo", "Jun", "Kira", "Leo", "Mina", "Nils"]
 const LAST = ["Novak", "Okafor", "Petrov", "Quist", "Rossi", "Santos", "Tanaka"]
 const THINGS = [["Desk lamp", 90], ["Monitor arm", 119], ["Standing desk", 489], ["Footrest", 45], ["Cable tray", 12.5]]

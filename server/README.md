@@ -20,7 +20,8 @@ This folder is an npm package with its own checks and its own version. It takes 
 | `files/` | what a spot keeps files through, `env.files`, the link that takes a file from a person, and the rules of a bucket |
 | `databases/` | what a spot asks a database through, `env.sql`, and the driver of Postgres |
 | `automatic/` | the runs that no person calls: when they are due, what they ran as, and how they ended |
-| `entities/` | what several spots know about, such as a customer: its list, its page, and what each spot does with it |
+| `entities/` | what several spots know about, such as a customer: its key, the spot that opens one, and what each spot does with it |
+| `borrowed/` | what a sheet shows of other spots: sections, actions and whole sheets |
 | `sheets/` | what the server draws itself: the sheets of the jobs and of the automatic runs |
 | `jobs/` | the work that waits, and who approves it |
 | [`channels/`](src/channels/README.md) | the channels, which the server also serves under `/channels` |

@@ -1,5 +1,5 @@
 import type { Answer } from '../../frame/answer.ts'
-import { type Block, id, labelOf, value, values, word } from '../../frame/blocks.ts'
+import { type Block, isHeading, id, labelOf, value, values, word } from '../../frame/blocks.ts'
 import { commandOf } from '../../frame/command.ts'
 import { Frame } from '../../frame/frame.ts'
 import { filesTaken } from '../../frame/html/file-field.ts'
@@ -91,7 +91,7 @@ export class OpenSpot {
   private get hints(): Hints | undefined {
     const { frame, sheets: { flow, toml } } = this
     if (!flow.shown?.frame || frame.isForm) return undefined
-    const row = frame.tree.rows.find(({ block }) => word(block) === 'item' && value(block, 'selectable') !== 'false')?.block
+    const row = frame.tree.rows.find(({ block }) => word(block) === 'item' && value(block, 'selectable') !== 'false' && !isHeading(block))?.block
     const command = row && commandOf(values(row, 'action')[0] ?? id(row))
     const opens = command?.does === 'push' ? 'Open' : command?.does === 'run' ? toml?.actions[command.action]?.title : undefined
     return { opens, hasMenu: (row !== undefined && this.menu(row).length > 0) || this.menu().length > 0, selected: frame.selects ? flow.shown.selection.size : undefined }

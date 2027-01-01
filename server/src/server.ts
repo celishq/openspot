@@ -6,12 +6,11 @@ import { signedCaller } from './access/signed-caller.ts'
 import { bodyWithin } from './body.ts'
 import { channels } from './channels/web-door.ts'
 import { Call } from './spots/call.ts'
+import { SpotSheets } from './borrowed/spot-sheets.ts'
 import { fieldsOf, frameOf } from './frame/lines.ts'
 import { Buckets } from './files/buckets.ts'
 import { uploadLink } from './files/upload-link.ts'
-import { Entities } from './entities/entities.ts'
 import type { Env } from './env.ts'
-import { ServerSheets } from './sheets/server-sheets.ts'
 import { sheetAnswer } from './sheets/sheet-answer.ts'
 import { textAnswer } from './text-answer.ts'
 import type { ServerBuild } from './server-build.ts'
@@ -69,31 +68,19 @@ export function server(build: ServerBuild) {
     const { access, spots } = at
     const { caller, signed, fault } = await signedCaller(request, at)
     const call = new Call(at, caller, request.headers.get('cf-connecting-ip') ?? 'unknown')
-    const entities = new Entities(call, signed ?? crypto.randomUUID())
-    const entity = id === undefined ? undefined : entities.of(id)
-    if (entity) {
-      if (isRead) return textAnswer(entities.toml(entity) + (new Entities(new Call(at, access.caller()), '').of(entity.name) ? '' : authorizing(new URL(at.originOf(request)).host)))
-      if (file === '/files') return refusal(404, 'Send this file from the spot that takes it.')
-      return request.text().then((body) => { const fields = fieldsOf(body); return sheetAnswer((soon) => entities.answer(entity, fields, soon), fields, fault) })
-    }
+    const sheets = new SpotSheets(call, signed ?? crypto.randomUUID())
     if (id === undefined) {
-      const named = entities.seen.map(({ name: item, facts: { title, detail, icon } }) => ({ item, title, detail, icon, 'data.searched': true }))
-      const listed = Object.values(spots).filter((spot) => access.sees(caller, spot.id) && !entities.holds(spot))
-      return fault ? fault.answer() : textAnswer(frameOf([{ frame: '' }, ...named, ...listed.map(({ id: item, facts: { title, detail, icon, sizes, isSearched } }) => ({ item, title, detail, icon, 'data.sizes': sizes?.join(','), 'data.searched': (isSearched && access.allows(caller, item, { action: SEARCH })) || undefined }))]), caller.name === undefined ? {} : { [MEMBER]: encodeURIComponent(caller.name) })
+      const listed = Object.values(spots).filter((spot) => access.sees(caller, spot.id) && !sheets.isOnlyBorrowed(spot))
+      return fault ? fault.answer() : textAnswer(frameOf([{ frame: '' }, ...listed.map(({ id: item, facts: { title, detail, icon, sizes, isSearched } }) => ({ item, title, detail, icon, 'data.sizes': sizes?.join(','), 'data.searched': (isSearched && access.allows(caller, item, { action: SEARCH })) || undefined }))]), caller.name === undefined ? {} : { [MEMBER]: encodeURIComponent(caller.name) })
     }
     if (!Object.hasOwn(spots, id) || !access.sees(caller, id)) return (fault ?? new Refusal(`This server has no spot ${id}.`, 404)).answer()
     const spot = spots[id]
-    if (isRead) return textAnswer(access.isOpen(id) ? spot.facts.toml : spot.facts.toml + authorizing(new URL(at.originOf(request)).host))
+    if (isRead) return textAnswer(spot.facts.toml + sheets.lentToml(spot) + (access.isOpen(id) ? '' : authorizing(new URL(at.originOf(request)).host)))
     if (file === '/files') return fault ? fault.answer() : uploadLink(at, caller, spot, await request.text())
     const fields = fieldsOf(await request.text())
     const word = fields.find((field) => field.key === 'arg')?.value
     if (!word) return refusal(400, 'The body names no word. Start it with arg=, such as arg=show.')
-    return sheetAnswer(async (soon) => {
-      const guest = await entities.guests(fields, soon)
-      if (guest !== undefined) return guest
-      const input = spot.inputs(word, fields)
-      return entities.joined(frameOf((await new ServerSheets(at, caller, spot).answer(word, input)) ?? await call.run(spot, input, { call: signed ?? crypto.randomUUID(), action: word }, fields)))
-    }, fields, fault)
+    return sheetAnswer((soon) => sheets.answer(spot, fields, soon), fields, fault)
   }
 
   return {

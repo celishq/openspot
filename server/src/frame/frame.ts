@@ -1,4 +1,4 @@
-import { type Block, blocks, grouped, id, PART_WORDS, patched, value, values, word } from './blocks.ts'
+import { type Block, blocks, grouped, id, isHeading, PART_WORDS, patched, value, values, word } from './blocks.ts'
 import { Columns } from './columns.ts'
 import { counted, countsDown } from './countdown.ts'
 import { linesOf } from './lines.ts'
@@ -75,7 +75,7 @@ export class Frame {
 
   /** The rows of its list that a person may select. */
   get selectable(): Block[] {
-    return this.selects ? this.tree.rows.map(({ block }) => block).filter((block) => word(block) === 'item' && value(block, 'selectable') !== 'false' && !value(block, 'pin')) : []
+    return this.selects ? this.tree.rows.map(({ block }) => block).filter((block) => word(block) === 'item' && value(block, 'selectable') !== 'false' && !isHeading(block) && !value(block, 'pin')) : []
   }
 
   /** The buttons of the spot that stand at the foot of a sheet, besides its menu. */
