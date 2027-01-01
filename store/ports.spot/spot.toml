@@ -1,3 +1,4 @@
+id = "ports"
 main = "ports.sh"
 title = "Ports"
 icon = "network"
