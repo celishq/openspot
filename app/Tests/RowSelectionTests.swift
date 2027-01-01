@@ -102,6 +102,30 @@ final class RowSelectionTests: PanelCase {
         try await wait("no selection") { self.selected == [] }
     }
 
+    func testAPickedActionAsksForItsNumberInTheMenu() async throws {
+        _ = try await open()
+        press(["shift+down"])
+        menu(typing: "bid")
+        press(["return"])
+        XCTAssertEqual(model.menu?.prompt, "Bid")
+        press(["backspace"])
+        XCTAssertEqual(model.menu?.prompt, "Search actions")
+        model.searchMenu("bid")
+        press(["return"])
+        model.searchMenu("x")
+        press(["return"])
+        press(["escape"])
+        XCTAssertEqual(model.menu?.query, "")
+        model.searchMenu("bid")
+        press(["return"])
+        model.searchMenu("75")
+        press(["return"])
+
+        XCTAssertNil(model.menu)
+        try await wait("the call") { self.called().count >= 4 }
+        XCTAssertEqual(called(), ["bid", "input.value=75", "input.openspot.items=Alpha", "input.openspot.items=Beta"])
+    }
+
     func testTwoCodesRunInTurnOnEverySelectedRow() async throws {
         _ = try await open()
         press(["shift+down"])

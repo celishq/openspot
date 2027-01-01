@@ -40,12 +40,13 @@ export const aboutOf = ({ item, about }: Press): Inputs => about ?? itemInputs(i
 /** The inputs of the call that `press` makes. */
 export const inputsOf = ({ block, item, about, inputs = {} }: Press): Inputs => ({ ...aboutOf({ block, item, about, fallback: '' }), ...dataOf(block), ...inputs })
 
-/** The number that `action` takes, when it's the only one that it does. */
+/** The number that `action` takes, when it's the only one that it does; it's all of an action that takes nothing else. */
 function numberOf(action: Action | undefined, run: (inputs: Inputs, next?: () => void) => void): Asked | undefined {
-  const numbers = Object.entries(action?.inputs ?? {}).filter(([, { type }]) => type === 'number')
+  const inputs = Object.entries(action?.inputs ?? {})
+  const numbers = inputs.filter(([, { type }]) => type === 'number')
   if (numbers.length !== 1) return undefined
-  const [[name, { pattern }]] = numbers
-  return { pattern, run: (value, next) => run({ [name]: value }, next) }
+  const [[name, { pattern, default: usual }]] = numbers
+  return { pattern, isAll: inputs.length === 1 && usual === undefined, run: (value, next) => run({ [name]: value }, next) }
 }
 
 /** The menu of `rows`, or of the spot when there are none, on `frame`: a line for each action that every one of them offers. A press names the only row as its item. There, `run` does the press of a line. At its `root`, a spot also offers its titled actions that the frame doesn't name. */

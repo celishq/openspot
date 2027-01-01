@@ -56,6 +56,7 @@ export class Acts implements Keys {
     'select-all': () => this.page.isOnSheet && this.page.spot?.selectAll() === true,
     menu: () => this.menu.show(),
     entry: (at) => this.menu.run(Number(at)),
+    unask: () => this.menu.unask(),
     'press-first': () => this.page.isOnSheet && this.pressFirst(),
 
     help: () => this.page.draw({ over: 'keys' }),
@@ -207,6 +208,7 @@ export class Acts implements Keys {
   private leave(): void {
     const { page } = this
     if (this.hand.cancel()) return
+    if (this.menu.unask()) return
     if (page.state.menu) {
       ;(document.activeElement as HTMLElement | null)?.blur()
       page.draw({ menu: undefined })

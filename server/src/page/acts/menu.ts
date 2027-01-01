@@ -67,10 +67,26 @@ export class Menu {
     if (menu) this.page.draw({ menu: { ...menu, query, at: 0 } })
   }
 
-  /** Runs the `at`th line that shows, or the one that the arrows are on. */
+  /** Shows the field of the number of `line` in the place of the search, or the search again without one. */
+  private ask(asking?: MenuLine): void {
+    const { menu } = this.page.state
+    if (menu) this.page.draw({ menu: { ...menu, asking, query: '', at: 0 } })
+    this.page.root.querySelector<HTMLElement>('.w-ask')?.focus({ preventScroll: true })
+  }
+
+  /** Leaves the field of a number for the list; whether it showed one. */
+  unask(): boolean {
+    const isAsking = this.page.state.menu?.asking !== undefined
+    if (isAsking) this.ask()
+    return isAsking
+  }
+
+  /** Runs the `at`th line that shows, or the one that the arrows are on; one that needs only a number asks for it first. */
   run(at = this.page.state.menu?.at ?? 0): void {
     const { menu } = this.page.state
-    if (menu) linesFor(menu.lines, menu.query)[at]?.run()
+    const line = menu && linesFor(menu.lines, menu.query, menu.asking)[at]
+    if (line?.asks?.isAll) this.ask(line)
+    else line?.run()
   }
 
   /** Selects the `at`th line that shows, which the pointer is on. */
@@ -85,7 +101,7 @@ export class Menu {
   step(arrow: Arrow): boolean {
     const { menu } = this.page.state
     if (menu && document.activeElement?.matches('.w-ask')) {
-      const { length } = linesFor(menu.lines, menu.query)
+      const { length } = linesFor(menu.lines, menu.query, menu.asking)
       if (length) this.page.draw({ menu: { ...menu, at: lineAfter(menu.at, arrow, length) } })
       this.page.root.querySelector('.w-at')?.scrollIntoView({ block: 'nearest' })
       return true

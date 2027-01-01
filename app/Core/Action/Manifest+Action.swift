@@ -206,6 +206,10 @@ extension Manifest.Action {
         return numbers.count == 1 ? numbers[0] : nil
     }
 
+    var needsOnlyNumber: Bool {
+        inputs.count == 1 && soleNumber?.defaultValue == nil && soleNumber != nil
+    }
+
     public var textInput: Manifest.Parameter? {
         let texts = inputs.filter { $0.type.kind == .text && !$0.type.isList }
         return texts.first { $0.isRequired } ?? texts.first

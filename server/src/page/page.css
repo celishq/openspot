@@ -55,6 +55,9 @@ h1 { font-size: 15px; font-weight: 600; }
 .w-ask { display: block; width: 100%; height: 32px; padding: 0 9px; border: 0; border-radius: var(--w-menu-inner); outline: 0; appearance: none; background: var(--f-tile); color: inherit; font: inherit; }
 .w-ask::placeholder { color: var(--f-secondary); opacity: 1; }
 .w-ask::-webkit-search-cancel-button { display: none; }
+.w-asking { position: relative; }
+.w-asking .w-ask { padding-left: 32px; }
+.w-menu .w-unask { position: absolute; inset: 0 auto 0 0; width: 32px; padding: 0; justify-content: center; color: var(--f-secondary); }
 .w-none { margin: 0; padding: 0 9px; line-height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--f-secondary); }
 .w-bad .w-entry-words { color: var(--w-destroys); }
 @keyframes w-grow { from { opacity: 0; transform: scale(0.96); } }

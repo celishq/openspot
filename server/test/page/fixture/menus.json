@@ -25,5 +25,12 @@
     {"typed": "BC=75 Z=1", "shows": []},
     {"typed": "X=3", "shows": []},
     {"typed": "nothing", "shows": []}
+  ],
+  "numbers": [
+    {"of": "Target ROAS…", "typed": "", "shows": [], "says": "Type a number"},
+    {"of": "Target ROAS…", "typed": "0.23", "shows": ["Target ROAS 0.23 (BC=0.23)"]},
+    {"of": "Target ROAS…", "typed": "23", "shows": [], "says": "Target ROAS doesn't take “23”"},
+    {"of": "Campaign Budget…", "typed": " 500 ", "shows": ["Campaign Budget 500 (B=500)"]},
+    {"of": "Campaign Budget…", "typed": "b=500", "shows": [], "says": "Campaign Budget doesn't take “b=500”"}
   ]
 }

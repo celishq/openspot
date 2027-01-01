@@ -182,6 +182,42 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
     await expect.poll(() => ran).toEqual([['confirm', ['0', '1'], 'X']])
   })
 
+  it('asks for the one number of an action in the place of its search, and goes back to the list', async () => {
+    await open()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Shift+ArrowDown')
+    await page.keyboard.press('Control+k')
+    const number = () => page.getByRole('searchbox', { name: 'Bid' })
+    const pick = async () => {
+      await ask().fill('bid')
+      await page.keyboard.press('Enter')
+      await page.getByText('Type a number').waitFor()
+      expect(await number().inputValue()).toBe('')
+    }
+    await pick()
+    await page.keyboard.press('Backspace')
+    await pick()
+    await page.keyboard.type('0.5')
+    await page.getByText('Bid doesn\'t take “0.5”').waitFor()
+    await page.keyboard.press('Enter')
+    expect(ran).toEqual([])
+    await page.keyboard.press('Escape')
+    await pick()
+    await page.getByRole('button', { name: 'Back to the actions' }).click()
+    await pick()
+    await page.keyboard.type('75')
+    await page.keyboard.press('Enter')
+    await expect.poll(() => ran).toEqual([['bid', ['0', '1'], 75]])
+  })
+
+  it('opens the form of an action that has more than a number', async () => {
+    await open()
+    await page.keyboard.press('Control+k')
+    await ask().fill('plan')
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: 'Save' }).waitFor()
+  })
+
   it('stops at a code that fails', async () => {
     await open()
     await page.keyboard.press('Control+k')

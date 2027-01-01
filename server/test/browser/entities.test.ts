@@ -12,7 +12,7 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const TOMLS = {
   accounts: 'title = "Accounts"\n[actions.account]\ntakes = ["customer"]\noffers = ["facts"]\ninputs.customer = "text"\n[actions.delete]\ntitle = "Delete Account…"\ntakes = ["customer"]\noffers = ["actions"]\nclose = false\ndestructive = true\ninputs.customer = "text"\n',
-  orders: 'title = "Orders"\n[on]\n"openspot.sheet.text" = true\n"openspot.sheet.more" = true\n[actions.mine]\ntitle = "Bought"\ntakes = ["customer"]\noffers = ["facts"]\ninputs.customer = "text"\n[actions.refund]\nclose = false\ninputs.amount = "number"\n',
+  orders: 'title = "Orders"\n[on]\n"openspot.sheet.text" = true\n"openspot.sheet.more" = true\n[actions.mine]\ntitle = "Bought"\ntakes = ["customer"]\noffers = ["facts"]\ninputs.customer = "text"\n[actions.refund]\nclose = false\ninputs.amount = "number"\ninputs.reason = "text"\n',
 }
 
 describe.each([['chromium', chromium], ['webkit', webkit]] as const)('the page of an entity in %s', (_, engine) => {

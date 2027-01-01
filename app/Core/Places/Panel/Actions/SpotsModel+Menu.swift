@@ -92,6 +92,12 @@ extension SpotsModel {
         }
     }
 
+    public func leaveNumber() {
+        asOnePress {
+            menu?.leaveNumber()
+        }
+    }
+
     public func openMenu(at point: CGPoint) {
         asOnePress {
             if openSheetID != nil { return openMenuOnHoveredItem() }
@@ -277,9 +283,10 @@ extension SpotsModel {
 
     func remake(_ session: ActionMenuSession, answers: inout HookAnswers) {
         guard var menu = actionMenu(on: session.target, answers: &answers, asks: false) else { return }
+        if let asking = session.menu.asking { menu.ask(asking) }
         menu.search(session.menu.query)
         menu.holdsOption = session.menu.holdsOption
-        if let action = session.menu.selectedRow?.action { menu.select(action) }
+        if menu.asking == nil, let action = session.menu.selectedRow?.action { menu.select(action) }
         menuSession?.answers = answers
         menuSession?.menu = menu
     }
@@ -361,6 +368,7 @@ extension SpotsModel {
 
     func pressMenu() {
         let isRunning = menu?.selectedRow.map { act(of: $0) != nil } ?? false
+        if !isRunning, menu?.asksForNumber() == true { return }
         guard let row = menu?.press(), let target = menuTarget else { return }
         if let action = row.action, let owner = row.owner {
             return isRunning ? start(action, offeredBy: owner, on: target) : run(action, offeredBy: owner, on: target)
