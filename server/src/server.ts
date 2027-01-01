@@ -6,11 +6,14 @@ import { signedCaller } from './access/signed-caller.ts'
 import { bodyWithin } from './body.ts'
 import { channels } from './channels/web-door.ts'
 import { Call } from './spots/call.ts'
-import { errorOf, fieldsOf, frameOf } from './frame/lines.ts'
+import { fieldsOf, frameOf } from './frame/lines.ts'
 import { Buckets } from './files/buckets.ts'
 import { uploadLink } from './files/upload-link.ts'
+import { Entities } from './entities/entities.ts'
 import type { Env } from './env.ts'
 import { ServerSheets } from './sheets/server-sheets.ts'
+import { sheetAnswer } from './sheets/sheet-answer.ts'
+import { textAnswer } from './text-answer.ts'
 import type { ServerBuild } from './server-build.ts'
 import { SpotServer } from './spot-server.ts'
 import { SEARCH } from './spots/spot-toml.ts'
@@ -56,7 +59,6 @@ export function server(build: ServerBuild) {
     const at = new SpotServer(build, env, wait)
     const hooked = webhookOf(pathname, at)
     if (hooked) return answerWebhook(at, hooked, sent, wait)
-    const text = (body: string, more?: Record<string, string>) => new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', ...more } })
     const [, id, file] = /^\/spots(?:\/([^/]+)(\/spot\.toml|\/files)?)?$/.exec(pathname) ?? []
     const isRead = sent.method === 'GET' && (pathname === '/spots' || file === '/spot.toml')
     const isCall = sent.method === 'POST' && id !== undefined && file !== '/spot.toml'
@@ -66,25 +68,32 @@ export function server(build: ServerBuild) {
     const request = read ? new Request(sent.url, { method: sent.method, headers: sent.headers, body: read }) : sent
     const { access, spots } = at
     const { caller, signed, fault } = await signedCaller(request, at)
+    const call = new Call(at, caller, request.headers.get('cf-connecting-ip') ?? 'unknown')
+    const entities = new Entities(call, signed ?? crypto.randomUUID())
+    const entity = id === undefined ? undefined : entities.of(id)
+    if (entity) {
+      if (isRead) return textAnswer(entities.toml(entity) + (new Entities(new Call(at, access.caller()), '').of(entity.name) ? '' : authorizing(new URL(at.originOf(request)).host)))
+      if (file === '/files') return refusal(404, 'Send this file from the spot that takes it.')
+      return request.text().then((body) => { const fields = fieldsOf(body); return sheetAnswer((soon) => entities.answer(entity, fields, soon), fields, fault) })
+    }
     if (id === undefined) {
-      const listed = Object.values(spots).filter((spot) => access.sees(caller, spot.id))
-      return fault ? fault.answer() : text(frameOf([{ frame: '' }, ...listed.map(({ id: item, facts: { title, detail, icon, sizes, isSearched } }) => ({ item, title, detail, icon, 'data.sizes': sizes?.join(','), 'data.searched': (isSearched && access.allows(caller, item, { action: SEARCH })) || undefined }))]), caller.name === undefined ? {} : { [MEMBER]: encodeURIComponent(caller.name) })
+      const named = entities.seen.map(({ name: item, facts: { title, detail, icon } }) => ({ item, title, detail, icon, 'data.searched': true }))
+      const listed = Object.values(spots).filter((spot) => access.sees(caller, spot.id) && !entities.holds(spot))
+      return fault ? fault.answer() : textAnswer(frameOf([{ frame: '' }, ...named, ...listed.map(({ id: item, facts: { title, detail, icon, sizes, isSearched } }) => ({ item, title, detail, icon, 'data.sizes': sizes?.join(','), 'data.searched': (isSearched && access.allows(caller, item, { action: SEARCH })) || undefined }))]), caller.name === undefined ? {} : { [MEMBER]: encodeURIComponent(caller.name) })
     }
     if (!Object.hasOwn(spots, id) || !access.sees(caller, id)) return (fault ?? new Refusal(`This server has no spot ${id}.`, 404)).answer()
     const spot = spots[id]
-    if (isRead) return text(access.isOpen(id) ? spot.facts.toml : spot.facts.toml + authorizing(new URL(at.originOf(request)).host))
+    if (isRead) return textAnswer(access.isOpen(id) ? spot.facts.toml : spot.facts.toml + authorizing(new URL(at.originOf(request)).host))
     if (file === '/files') return fault ? fault.answer() : uploadLink(at, caller, spot, await request.text())
     const fields = fieldsOf(await request.text())
     const word = fields.find((field) => field.key === 'arg')?.value
     if (!word) return refusal(400, 'The body names no word. Start it with arg=, such as arg=show.')
-    const call = new Call(at, caller, request.headers.get('cf-connecting-ip') ?? 'unknown')
-    try {
+    return sheetAnswer(async (soon) => {
+      const guest = await entities.guests(fields, soon)
+      if (guest !== undefined) return guest
       const input = spot.inputs(word, fields)
-      return text(frameOf((await new ServerSheets(at, caller, spot).answer(word, input)) ?? await call.run(spot, input, { call: signed ?? crypto.randomUUID(), action: word }, fields)))
-    } catch (error) {
-      const why = refusalOf(error)
-      return why ? ((why.status === 403 && fault) || why).answer() : text(errorOf(error))
-    }
+      return entities.joined(frameOf((await new ServerSheets(at, caller, spot).answer(word, input)) ?? await call.run(spot, input, { call: signed ?? crypto.randomUUID(), action: word }, fields)))
+    }, fields, fault)
   }
 
   return {

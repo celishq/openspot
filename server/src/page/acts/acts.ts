@@ -52,8 +52,11 @@ export class Acts implements Keys {
     confirm: () => this.confirm(),
     undo: () => this.page.toasts.undo(),
 
+    unselect: () => this.page.spot?.unselect(),
+    'select-all': () => this.page.isOnSheet && this.page.spot?.selectAll() === true,
     menu: () => this.menu.show(),
-    entry: (at) => this.page.state.menu?.lines[Number(at)]?.run(),
+    entry: (at) => this.menu.run(Number(at)),
+    'press-first': () => this.page.isOnSheet && this.pressFirst(),
 
     help: () => this.page.draw({ over: 'keys' }),
     person: () => this.page.draw({ over: 'person' }),
@@ -76,6 +79,10 @@ export class Acts implements Keys {
     new Keyboard(modifier, this).listen()
     root.addEventListener('scroll', () => this.page.reach(), { capture: true, passive: true })
     root.addEventListener('click', ({ target }) => target instanceof Element && this.pressed(target))
+    root.addEventListener('pointermove', ({ target, pointerType }) => {
+      const line = pointerType === 'mouse' && (target as Element).closest<HTMLElement>('[data-entry]')
+      if (line) this.menu.point(Number(line.dataset.entry))
+    })
     root.addEventListener('focusin', ({ target }) => (target as HTMLElement).closest('.w-sheet') && this.page.spot?.chose(nameOf(target as HTMLElement)))
     root.addEventListener('submit', (event) => {
       event.preventDefault()
@@ -93,11 +100,21 @@ export class Acts implements Keys {
   step(arrow: Arrow): boolean {
     const { page } = this
     if (page.state.menu) return arrow.dy !== 0 && this.menu.step(arrow)
-    if (page.isOnSheet) return this.stops.step(arrow)
+    if (page.isOnSheet) return this.stepOnSheet(arrow)
     if (!page.isOnBoard) return false
     if (!page.state.results) page.board.step(arrow)
     else if (arrow.dy) page.find.step(arrow)
     page.chosen?.scrollIntoView({ block: 'nearest' })
+    return true
+  }
+
+  /** Goes along the open sheet; a list that takes a selection adds the row that a held Shift leaves and the one that it reaches. */
+  private stepOnSheet(arrow: Arrow): boolean {
+    const { spot } = this.page
+    const from = nameOf(document.activeElement as HTMLElement)
+    if (!this.stops.step(arrow)) return false
+    const to = nameOf(document.activeElement as HTMLElement)
+    if (arrow.isMove && arrow.dy) for (const name of [from, to]) if (name !== undefined) spot?.select(name, { adds: true })
     return true
   }
 
@@ -122,8 +139,16 @@ export class Acts implements Keys {
   }
 
   private submit(form: HTMLFormElement): void {
-    if (form.dataset.act === 'join') void this.page.signIn(form.querySelector<HTMLInputElement>('[data-name]')?.value.trim() || 'Me')
+    if (form.dataset.act === 'entry-at') this.menu.run()
+    else if (form.dataset.act === 'join') void this.page.signIn(form.querySelector<HTMLInputElement>('[data-name]')?.value.trim() || 'Me')
     else void this.page.spot?.submit(form)
+  }
+
+  /** Presses the first row that the search of the open sheet leaves; whether there is one. */
+  private pressFirst(): boolean {
+    const row = this.page.spot?.firstRow?.querySelector<HTMLElement>('[data-press]')
+    row?.click()
+    return Boolean(row)
   }
 
   private typed(control: HTMLInputElement): void {
@@ -133,9 +158,12 @@ export class Acts implements Keys {
       board.isEditing = false
       find.type(control.value)
     }
+    if (control.dataset.ask !== undefined) this.menu.type(control.value)
     if (control.dataset.search !== undefined) void spot?.sheets.search(control.value)
     if (control.dataset.field === undefined) return
     if (control.closest('form')) {
+      const boxes = [...(control.closest('[data-asked]')?.querySelectorAll('input') ?? [])]
+      if (boxes.length) boxes[0].required = !boxes.some(({ checked }) => checked)
       spot?.changed(control)
       return
     }
@@ -183,6 +211,7 @@ export class Acts implements Keys {
       ;(document.activeElement as HTMLElement | null)?.blur()
       page.draw({ menu: undefined })
     } else if (page.state.over) page.draw({ over: undefined })
+    else if (page.spot?.unselect()) return
     else if (page.spot?.isDeep) page.spot.sheets.back()
     else if (page.spot) void page.shut()
     else if (page.find.query) page.find.type('')

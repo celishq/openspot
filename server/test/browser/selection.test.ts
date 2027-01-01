@@ -1,0 +1,228 @@
+import { type Browser, chromium, type Page, webkit } from 'playwright'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { server } from '../../src/server.ts'
+import type { Handlers } from '../../src/spots/spot.ts'
+import { SpotToml } from '../../src/spots/spot-toml.ts'
+import { rested } from './rested.ts'
+import { Site } from './site.ts'
+
+const TOML = `title = "Ads"
+[actions.bid]
+code = "BC"
+close = false
+inputs.value = { type = "number", pattern = '^[1-9]\\d*$' }
+[actions.share]
+code = "BC"
+close = false
+inputs.value = { type = "number", pattern = '^0?\\.\\d+$' }
+[actions.stop]
+code = "X"
+close = false
+[actions.pick]
+close = false
+inputs.days = { type = "[choice]", options = ["mon", "tue"] }
+`
+const NAMED = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta', 'Iota', 'Kappa', 'Lambda', 'Sigma']
+const NAMES = Array.from({ length: 14 }, (_, at) => `Metric ${at + 1}`)
+
+describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list that takes a selection in %s', (_, engine) => {
+  const site = new Site()
+  let browser: Browser
+  let page: Page
+  let ran: unknown[][]
+
+  const handlers: Handlers = {
+    show: () => [
+      { box: 'ads', role: 'list', select: 'many', pin: 'code', 'column.name': 'Name', 'column.code': 'Code', ...Object.fromEntries(NAMES.map((title, at) => [`column.m${at}`, title])), numbers: NAMES.map((_, at) => `m${at}`), sort: '' },
+      ...NAMED.map((name, id) => ({ item: `${id}`, parent: 'ads', title: name, hides: id === 3 ? ['stop'] : [], 'data.name': [name, 'Lamps'], 'data.code': `C${id}`, ...Object.fromEntries(NAMES.map((_, at) => [`data.m${at}`, [`$${at}.00`, '$0.00']])) })),
+      { button: 'bid', title: 'Bid…', scope: 'item' },
+      { button: 'share', title: 'Share…', scope: 'item' },
+      { button: 'stop', title: 'Stop', scope: 'item' },
+      { button: 'pick', title: 'Pick Days', scope: 'item' },
+    ],
+    bid: (input) => void ran.push(['bid', input['openspot.items'], input.value]),
+    share: (input) => void ran.push(['share', input['openspot.items'], input.value]),
+    stop: (input) => void ran.push(['stop', input['openspot.items']]),
+    pick: (input) => (input.days ? void ran.push(['pick', input.days]) : [{ form: 'pick', title: 'Pick' }, { field: 'days', type: '[choice]', look: 'list', required: true }, { option: 'mon', title: 'Monday', parent: 'days' }, { option: 'tue', title: 'Tuesday', parent: 'days' }, { button: 'pick', title: 'Save' }]),
+  }
+  const open = async (width = 1400) => {
+    await page.setViewportSize({ width, height: 700 })
+    await page.goto(`${site.origin}/#/ads`)
+    await page.locator('.w-row').first().waitFor()
+    await rested(page)
+  }
+  const selected = () => page.locator('.w-selected .w-press').evaluateAll((all) => all.map((each) => (each as unknown as { dataset: { press: string } }).dataset.press))
+  const ask = () => page.getByRole('searchbox', { name: 'Search actions' })
+
+  beforeAll(async () => {
+    const { actions } = new SpotToml(TOML)
+    site.worker = server({ config: { members: {}, roles: { anyone: { members: [], can: ['ads'] } }, settings: {} }, served: { ads: { handlers, inputs: Object.fromEntries(Object.entries(actions).map(([name, { inputs }]) => [name, inputs])), settings: {}, bindings: {}, databases: {}, toml: TOML, title: 'Ads' } } })
+    await site.open()
+    browser = await engine.launch()
+  })
+  beforeEach(async () => {
+    ran = []
+    await page?.close()
+    page = await browser.newPage()
+    page.setDefaultTimeout(5000)
+  })
+  afterAll(async () => {
+    await browser?.close()
+    site.close()
+  })
+
+  it('selects by Return, by Shift with an arrow and by a click, and Escape clears it before it closes the spot', async () => {
+    await open()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Shift+ArrowDown')
+    expect(await selected()).toEqual(['0', '1'])
+    await page.locator('.w-row').nth(2).click()
+    await page.getByText('3 selected').waitFor()
+    await page.keyboard.press('Enter')
+    expect(await selected()).toEqual(['0', '1'])
+    await page.keyboard.press('Control+a')
+    expect(await selected()).toHaveLength(NAMED.length)
+    await page.keyboard.press('Escape')
+    expect(await selected()).toEqual([])
+    expect(await page.locator('.w-sheet').count()).toBe(1)
+  })
+
+  it('keeps the selection while a person searches, and Return selects the first row found', async () => {
+    await open()
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('gam')
+    await page.getByText('Alpha').waitFor({ state: 'detached' })
+    await page.keyboard.press('Enter')
+    await page.getByText('2 selected').waitFor()
+    await page.getByRole('searchbox', { name: 'Search', exact: true }).fill('')
+    await page.getByText('Alpha').waitFor()
+    expect(await selected()).toEqual(['0', '2'])
+  })
+
+  it('runs one action once for every selected row, with the number typed in the menu, then clears the selection', async () => {
+    await open()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Shift+ArrowDown')
+    await page.keyboard.press('Control+k')
+    await ask().waitFor()
+    await page.keyboard.type('BC=75')
+    expect(await page.getByRole('menuitem').allTextContents()).toEqual([expect.stringContaining('Bid 75')])
+    await page.keyboard.press('Enter')
+    await expect.poll(() => ran).toEqual([['bid', ['0', '1'], 75]])
+    await expect.poll(selected).toEqual([])
+  })
+
+  it('offers only what every selected row does, and acts on the first row while a person searches', async () => {
+    await open()
+    await page.keyboard.press('Control+a')
+    await page.keyboard.press('Control+k')
+    await ask().waitFor()
+    expect(await page.getByRole('menuitem', { name: 'Stop' }).count()).toBe(0)
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await page.keyboard.type('beta')
+    await page.getByText('Alpha').waitFor({ state: 'detached' })
+    await page.keyboard.press('Control+k')
+    await ask().fill('x')
+    await page.keyboard.press('Enter')
+    await expect.poll(() => ran).toEqual([['stop', ['1']]])
+  })
+
+  it('keeps every column, and its first and its pinned one in sight as it scrolls', async () => {
+    await open(800)
+    expect(await page.locator('.w-titles .w-cell').count()).toBe(16)
+    const body = page.locator('.w-body')
+    const edges = () => page.locator('.w-row').first().locator('.w-cell').evaluateAll((all) => [all[0], all[all.length - 1]].map((each) => Math.round((each as unknown as { getBoundingClientRect: () => { x: number } }).getBoundingClientRect().x)))
+    const [first, last] = await edges()
+    await body.evaluate((each) => { (each as unknown as { scrollLeft: number }).scrollLeft = 200 })
+    const [then, end] = await edges()
+    expect(Math.abs(then - first)).toBeLessThan(8)
+    expect(end).toBe(last)
+    const row = await page.locator('.w-row').first().boundingBox()
+    const titles = await page.locator('.w-titles').boundingBox()
+    expect(row?.width).toBe(titles?.width)
+  })
+
+  it('covers the rows with its titles as they scroll under them', async () => {
+    await page.setViewportSize({ width: 900, height: 400 })
+    await page.goto(`${site.origin}/#/ads`)
+    await page.locator('.w-row').first().waitFor()
+    await rested(page)
+    const bare = await page.evaluate(`(() => {
+      const body = document.querySelector('.w-body'), titles = document.querySelector('.w-titles'), bad = []
+      for (let top = 0; top < 90; top += 7) {
+        body.scrollTop = top
+        const { x, y, width, height } = titles.getBoundingClientRect(), { left } = body.getBoundingClientRect()
+        for (const at of [left + 20, left + 60]) for (let down = 6; down < height; down += 6) if (!titles.contains(document.elementFromPoint(at, y + down))) bad.push([top, at, down])
+      }
+      return bad
+    })()`)
+    expect(bare).toEqual([])
+  })
+
+  it('says its keys below the sheet, and how many rows are selected', async () => {
+    await open()
+    const hint = page.locator('.w-hints')
+    expect(await hint.innerText()).toMatch(/Select more/)
+    const [sheet, line] = await Promise.all([page.locator('.w-sheet').boundingBox(), hint.boundingBox()])
+    expect(line?.y).toBeGreaterThanOrEqual((sheet?.y ?? 0) + (sheet?.height ?? 0))
+    expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual(700)
+    await page.keyboard.press('Enter')
+    await hint.getByText('1 selected').waitFor()
+    await hint.getByText('Actions').click()
+    await page.getByRole('menuitem', { name: 'Stop' }).click()
+    await expect.poll(() => ran).toEqual([['stop', ['0']]])
+  })
+
+  it('opens its menu under the row, marks that row, and moves its ring with the pointer', async () => {
+    await open()
+    const row = page.locator('.w-row').first()
+    await row.click({ button: 'right', position: { x: 200, y: 20 } })
+    await ask().waitFor()
+    const [of, menu] = await Promise.all([row.boundingBox(), page.locator('.w-menu').evaluate((each) => { const { offsetLeft, offsetTop } = each as unknown as { offsetLeft: number; offsetTop: number }; return { x: offsetLeft, y: offsetTop } })])
+    expect(Math.round(menu.y - (of?.y ?? 0) - (of?.height ?? 0))).toBe(8)
+    expect(Math.round(menu.x - (of?.x ?? 0))).toBe(200)
+    expect(await page.locator('.w-marked').count()).toBe(1)
+    await page.getByRole('menuitem', { name: 'Stop' }).hover()
+    expect(await page.locator('.w-at').innerText()).toMatch(/^Stop/)
+    await page.keyboard.press('Enter')
+    await expect.poll(() => ran).toEqual([['stop', ['0']]])
+  })
+
+  it('acts on the row alone that a right click finds outside the selection, and on the selection from inside it', async () => {
+    await open()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Shift+ArrowDown')
+    await page.locator('.w-row').nth(2).click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Stop' }).click()
+    await expect.poll(() => ran).toEqual([['stop', ['2']]])
+    await page.keyboard.press('Control+a')
+    await page.keyboard.press('Escape')
+    await page.locator('.w-row').nth(0).click()
+    await page.locator('.w-row').nth(1).click()
+    await page.locator('.w-row').nth(1).click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Stop' }).click()
+    await expect.poll(() => ran.at(-1)).toEqual(['stop', ['0', '1']])
+  })
+
+  it('shows the words of its menu as soon as the menu, and has no menu for what only sorts', async () => {
+    await open()
+    await page.locator('.w-row').nth(2).click({ button: 'right' })
+    const waits = await page.locator('.w-menu *').evaluateAll((all) => all.flatMap((part) => (part as unknown as { getAnimations: () => { effect: { getTiming: () => { delay: number } } }[] }).getAnimations().map(({ effect }) => effect.getTiming().delay)))
+    expect(waits).toEqual([])
+    await page.keyboard.press('Escape')
+    await page.locator('.w-head').click({ button: 'right' })
+    expect(await page.locator('.w-menu').count()).toBe(0)
+  })
+
+  it('takes one of several choices where a field needs any', async () => {
+    await open()
+    await page.locator('.w-row').first().click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Pick Days' }).click()
+    await page.getByText('Tuesday').click()
+    const colours = await page.locator('.w-option').evaluateAll((all) => all.map((each) => (globalThis as unknown as { getComputedStyle: (of: unknown) => { backgroundColor: string } }).getComputedStyle(each).backgroundColor))
+    expect(colours[0]).not.toBe(colours[1])
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect.poll(() => ran).toEqual([['pick', ['tue']]])
+  })
+})

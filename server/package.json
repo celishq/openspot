@@ -1,6 +1,6 @@
 {
   "name": "openspot-server",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "private": true,
   "description": "Runs the spots of a team on Cloudflare, for the Openspot app",
   "license": "MIT",
@@ -101,6 +101,7 @@
     "page": "node scripts/page.ts",
     "typecheck": "npm run page && tsc --noEmit && tsc --noEmit -p src/page && tsc --noEmit -p demo",
     "demo": "node demo/serve.ts",
+    "operator": "npm run page && node demo/operator/serve.ts",
     "icons": "node scripts/lucide.ts",
     "lint": "biome lint",
     "deps": "docker compose up --detach --wait",

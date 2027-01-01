@@ -1,5 +1,5 @@
-:root { color-scheme: dark light; --w-blur: none; --ink: #fff; --accent: #0a84ff; --green: #30d158; --orange: #ff9f0a; --w-ground: #1c1c1e; --w-raised: #2c2c2e; --w-line: rgb(255 255 255 / 0.1); --w-card: #2b2b2e; --w-light: 0.16; --w-rim: rgb(255 255 255 / var(--w-light)); --w-shade: 0 12px 40px rgb(0 0 0 / 0.35); }
-@media (prefers-color-scheme: light) { :root { --ink: #1c1c1c; --accent: #007aff; --green: #248a3d; --orange: #c93400; --w-ground: #f5f5f7; --w-raised: #fff; --w-line: rgb(0 0 0 / 0.1); --w-card: #fcfcfd; --w-light: 1; --w-shade: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 8px 28px rgb(0 0 0 / 0.08); } }
+:root { color-scheme: dark light; --w-destroys: #ff6961; --w-blur: none; --ink: #fff; --accent: #0a84ff; --green: #30d158; --orange: #ff9f0a; --w-ground: #1c1c1e; --w-raised: #2c2c2e; --w-line: rgb(255 255 255 / 0.1); --w-card: #2b2b2e; --w-light: 0.16; --w-rim: rgb(255 255 255 / var(--w-light)); --w-shade: 0 12px 40px rgb(0 0 0 / 0.35); }
+@media (prefers-color-scheme: light) { :root { --w-destroys: #c72924; --ink: #1c1c1c; --accent: #007aff; --green: #248a3d; --orange: #c93400; --w-ground: #f5f5f7; --w-raised: #fff; --w-line: rgb(0 0 0 / 0.1); --w-card: #fcfcfd; --w-light: 1; --w-shade: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 8px 28px rgb(0 0 0 / 0.08); } }
 * { box-sizing: border-box; }
 html, body { height: 100%; height: 100dvh; margin: 0; }
 body { background: var(--w-ground); color: var(--f-ink); font: 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -40,10 +40,23 @@ h1 { font-size: 15px; font-weight: 600; }
 .w-keys h2 { margin: 0 0 12px; font-size: 13px; font-weight: 600; }
 .w-keys dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 0; }
 .w-keys dd { margin: 0; color: var(--f-secondary); }
-.w-menu { position: fixed; z-index: 2; min-width: 180px; max-width: 320px; padding: 6px; border-radius: 12px; background: var(--w-raised); border: 1px solid var(--w-line); box-shadow: 0 8px 32px rgb(0 0 0 / 0.3); animation: w-grow var(--w-fade-in); transform-origin: top right; }
-.w-menu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 10px; border-radius: 7px; }
-.w-menu button:hover, .w-menu button:focus-visible { background: var(--f-tile); outline: 0; }
-.w-menu .w-bad { color: var(--f-bad); }
+/* The menu of actions has the sizes, the corners and the ring of the app's. */
+.w-menu { --w-menu-inner: 13px; position: fixed; z-index: 2; display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 21px; background: var(--w-card); box-shadow: inset 0 1px 0 var(--w-rim), inset 0 0 0 0.5px var(--w-rim), var(--w-shade), 0 4px 32px rgb(0 0 0 / 0.12); animation: w-open var(--w-fade-in); }
+.w-menu.w-above { flex-direction: column-reverse; }
+.w-menu button { display: flex; align-items: center; gap: 13px; width: 100%; height: 32px; padding: 0 9px; border-radius: var(--w-menu-inner); }
+.w-menu button:focus { outline: 0; }
+@media (hover: hover) { .w-menu :is(button:focus, .w-at) { outline: 2px solid var(--f-accent); outline-offset: -2px; } }
+.w-sign { flex: none; display: grid; place-items: center; width: 20px; height: 20px; font-style: normal; }
+.w-entry-words { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes w-open { from { opacity: 0; transform: scale(0.9); } }
+.w-menu kbd { margin-left: auto; padding-left: 16px; font: inherit; font-size: 11px; color: var(--f-secondary); }
+.w-entries { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; border-radius: var(--w-menu-inner); }
+.w-entries > * { flex: none; }
+.w-ask { display: block; width: 100%; height: 32px; padding: 0 9px; border: 0; border-radius: var(--w-menu-inner); outline: 0; appearance: none; background: var(--f-tile); color: inherit; font: inherit; }
+.w-ask::placeholder { color: var(--f-secondary); opacity: 1; }
+.w-ask::-webkit-search-cancel-button { display: none; }
+.w-none { margin: 0; padding: 0 9px; line-height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--f-secondary); }
+.w-bad .w-entry-words { color: var(--w-destroys); }
 @keyframes w-grow { from { opacity: 0; transform: scale(0.96); } }
 .w-toast { position: fixed; z-index: 3; left: 50%; bottom: 24px; translate: -50%; display: flex; align-items: center; gap: 12px; max-width: min(560px, 100% - 32px); padding: 12px 16px; border-radius: 14px; overflow: hidden; background: var(--w-raised); border: 1px solid var(--w-line); box-shadow: 0 8px 32px rgb(0 0 0 / 0.3); animation: w-grow var(--w-fade-in); white-space: pre-line; }
 .w-toast.w-bad { border-color: var(--f-bad); }

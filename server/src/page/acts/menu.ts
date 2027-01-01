@@ -1,25 +1,48 @@
+import { id } from '../../frame/blocks.ts'
 import { Frame } from '../../frame/frame.ts'
 import type { Page } from '../page.ts'
 import { menuOf } from '../spot/press.ts'
 import type { State } from '../view.ts'
 import { type Arrow, lineAfter } from './arrow.ts'
+import { isSearched, linesFor, type MenuLine } from './menu-lines.ts'
+import { menuPlace, type Point } from './menu-place.ts'
+import { textWidth } from '../text-width.ts'
 
-/** A line of the menu: what it says, and what choosing it does. */
-export type MenuLine = { label: string; icon?: string; isBad?: boolean; run: () => void }
+const HAS_MOUSE = matchMedia('(hover: hover)').matches
 
-/** A point of the window. */
-export type Point = { x: number; y: number }
+/** The narrowest menu, which is as wide as the one of the app, and the widest, in points. */
+const NARROW = 214
+const WIDE = 320
 
-/** The widest menu, in points. */
-const WIDEST = 320
+/** What a line has beside its words: the room at both edges of the menu and of the line, its icon, and the gap before its code. */
+const BESIDE = 34
+const ICON = 33
+const CODE = 29
 
-/** Where the menu of `lines` opens inside the window: at the point `at`, or else under the end of `from`. */
-function menuOn(from: Element, lines: MenuLine[], at?: Point): State['menu'] {
-  const { right, bottom } = from.getBoundingClientRect()
-  const { x, y } = at ?? { x: right, y: bottom + 4 }
-  const isOnLeft = at !== undefined && x + WIDEST < innerWidth
-  const side = isOnLeft ? `left:${x}px;transform-origin:top left` : `right:${innerWidth - x}px`
-  return { lines, place: `${side};top:${Math.max(8, Math.min(y, innerHeight - lines.length * 32 - 20))}px` }
+/** The height of a line with the gap after it, and of the room over the first and under the last, in points. */
+const LINE = 34
+const ROOM = 14
+
+/** How wide a menu of `lines` is, so that it holds still while a person searches it. */
+function widthOf(lines: MenuLine[]): number {
+  const beside = BESIDE + (lines.some(({ icon }) => icon) ? ICON : 0)
+  return Math.min(WIDE, Math.max(NARROW, ...lines.map(({ label, code, asks }) => beside + textWidth(asks ? `${label} 00` : label, false) + (code ? CODE + textWidth(asks ? `${code}=000` : code, false) : 0))))
+}
+
+/** What shows of `part`, as a long row is cut by the sheet that it scrolls in. */
+function shownOf(part: Element): { x: number; y: number; width: number; height: number } {
+  const [own, body] = [part.getBoundingClientRect(), part.closest('.w-body')?.getBoundingClientRect()]
+  if (!body) return own
+  const [x, y] = [Math.max(own.x, body.x), Math.max(own.y, body.y)]
+  return { x, y, width: Math.min(own.right, body.right) - x, height: Math.min(own.bottom, body.bottom) - y }
+}
+
+/** Where the menu of `lines` opens for the part `from`, and at the pointer `at` when it was asked for there; `row` is the one that it acts on. */
+function menuOn(from: Element, lines: MenuLine[], at?: Point, row?: string): State['menu'] {
+  const width = widthOf(lines)
+  const height = (linesFor(lines, '').length + (isSearched(lines) ? 1 : 0)) * LINE + ROOM
+  const place = menuPlace(shownOf(from), { width, height }, { width: innerWidth, height: innerHeight }, at)
+  return { lines, width, place, query: '', at: 0, row }
 }
 
 /** The menu of the page: the actions of a card, a result, a row or the open spot, which a person asks for. */
@@ -31,15 +54,42 @@ export class Menu {
   }
 
   /** Opens a menu of `lines` at a point, or under `from`; whether it has a line. */
-  private open(from: Element, lines: MenuLine[], at?: Point): boolean {
+  private open(from: Element, lines: MenuLine[], at?: Point, name?: string): boolean {
     if (!lines.length) return false
-    this.page.draw({ menu: menuOn(from, lines, at) })
-    this.page.root.querySelector<HTMLElement>('.w-menu button')?.focus()
+    this.page.draw({ menu: menuOn(from, lines, at, name) })
+    this.page.root.querySelector<HTMLElement>(HAS_MOUSE && isSearched(lines) ? '.w-ask' : '.w-menu button')?.focus({ preventScroll: true })
     return true
   }
 
-  /** Goes from one line of the menu to the next. */
+  /** Shows the lines that `query` finds. */
+  type(query: string): void {
+    const { menu } = this.page.state
+    if (menu) this.page.draw({ menu: { ...menu, query, at: 0 } })
+  }
+
+  /** Runs the `at`th line that shows, or the one that the arrows are on. */
+  run(at = this.page.state.menu?.at ?? 0): void {
+    const { menu } = this.page.state
+    if (menu) linesFor(menu.lines, menu.query)[at]?.run()
+  }
+
+  /** Selects the `at`th line that shows, which the pointer is on. */
+  point(at: number): void {
+    const { menu } = this.page.state
+    if (!menu) return
+    if (!isSearched(menu.lines)) this.page.root.querySelectorAll<HTMLElement>('.w-menu button')[at]?.focus()
+    else if (menu.at !== at) this.page.draw({ menu: { ...menu, at } })
+  }
+
+  /** Goes from one line of the menu to the next; the focus stays in its search. */
   step(arrow: Arrow): boolean {
+    const { menu } = this.page.state
+    if (menu && document.activeElement?.matches('.w-ask')) {
+      const { length } = linesFor(menu.lines, menu.query)
+      if (length) this.page.draw({ menu: { ...menu, at: lineAfter(menu.at, arrow, length) } })
+      this.page.root.querySelector('.w-at')?.scrollIntoView({ block: 'nearest' })
+      return true
+    }
     const all = [...this.page.root.querySelectorAll<HTMLElement>('.w-menu button')]
     const at = all.indexOf(document.activeElement as HTMLElement)
     const next = at < 0 ? all[0] : all[lineAfter(at, arrow, all.length)]
@@ -47,11 +97,12 @@ export class Menu {
     return next !== undefined
   }
 
-  /** Shows the actions of what the arrows are on. */
+  /** Shows the actions of what the arrows are on, or were on before a press of the key hint took the focus. */
   show(): void {
     const { chosen, root } = this.page
     const active = document.activeElement
-    const part = chosen ?? (active?.closest('.w-sheet') ? active : root.querySelector('.w-sheet'))
+    const row = active?.matches('.w-search') ? this.page.spot?.firstRow : active?.closest('.w-sheet') ? undefined : this.page.spot?.chosenRow
+    const part = chosen ?? row ?? (active?.closest('.w-sheet') ? active : root.querySelector('.w-sheet'))
     if (part) this.showOf(part)
   }
 
@@ -69,28 +120,29 @@ export class Menu {
     if (isOnSheet && spot && sheet) {
       const row = part.closest('.w-row')
       const item = row ? spot.frame.find(pressOf(row)) : undefined
-      return (item !== undefined && this.open(row ?? sheet, spot.menu(item), at)) || (!spot.frame.isForm && this.open(sheet.querySelector('.w-head') ?? sheet, spot.menu(), at))
+      const isAlone = item !== undefined && (at !== undefined || !spot.selected?.size) && !spot.selected?.has(id(item))
+      return (item !== undefined && this.open(row ?? sheet, spot.menu(item, isAlone), at, isAlone || at ? id(item) : undefined)) || (!spot.frame.isForm && this.open(sheet.querySelector('.w-head') ?? sheet, spot.menu(), at))
     }
     const card = isOnBoard ? part.closest<HTMLElement>('.w-card, .w-result') : null
     if (!card) return false
-    const { found: id } = card.dataset
-    if (id === undefined) return this.showCard(card, at)
+    const { found: owner } = card.dataset
+    if (owner === undefined) return this.showCard(card, at)
     const name = pressOf(card)
-    const found = find.found(id, name)
-    return found !== undefined && this.open(card, menuOf(found.frame, remote.tomls.get(id), (press) => void this.page.open(id, `found:${id}:${name}`, press), { item: found.block, isRoot: false }), at)
+    const found = find.found(owner, name)
+    return found !== undefined && this.open(card, menuOf(found.frame, remote.tomls.get(owner), (press) => void this.page.open(owner, `found:${owner}:${name}`, press), { rows: [found.block], isRoot: false }), at)
   }
 
   /** Shows the actions of a spot on its `card`: Open, then its own, once the spot has said what they are. */
   private showCard(card: HTMLElement, at?: Point): boolean {
     const { board, remote } = this.page
-    const [id, origin] = [card.querySelector<HTMLElement>('[data-open]')?.dataset.open, card.dataset.key]
-    if (id === undefined) return false
-    const show = (toml = remote.tomls.get(id)) => {
-      const actions = menuOf(board.cards.of(id).frame ?? new Frame(''), toml, (press) => void this.page.open(id, origin, press), { isRoot: true })
-      this.open(card, [{ label: 'Open', run: () => void this.page.open(id, origin) }, ...actions], at)
+    const [spot, origin] = [card.querySelector<HTMLElement>('[data-open]')?.dataset.open, card.dataset.key]
+    if (spot === undefined) return false
+    const show = (toml = remote.tomls.get(spot)) => {
+      const actions = menuOf(board.cards.of(spot).frame ?? new Frame(''), toml, (press) => void this.page.open(spot, origin, press), { isRoot: true })
+      this.open(card, [{ label: 'Open', run: () => void this.page.open(spot, origin) }, ...actions], at)
     }
-    if (remote.tomls.get(id)) show()
-    else void remote.toml(id).catch(() => undefined).then((toml) => this.page.isOnBoard && show(toml))
+    if (remote.tomls.get(spot)) show()
+    else void remote.toml(spot).catch(() => undefined).then((toml) => this.page.isOnBoard && show(toml))
     return true
   }
 }

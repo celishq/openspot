@@ -64,6 +64,12 @@ export function cross(sheet: HTMLElement, time: Timing, to: Box, { card, copy, f
   ]
 }
 
+/** How round the glass is on its way: as what it ends as, the card or `sheet`. */
+export function radiusOf(sheet: Element, { copy, end }: SheetMorph): string {
+  const face = end === 'gone' ? copy.part.querySelector('.f-card, .w-face') : null
+  return getComputedStyle(face ?? sheet).borderRadius
+}
+
 /** Moves `part` of the sheet and the card's `other` between their two places as one. What both say stays, and what differs gives way to the other. */
 function carry(part: HTMLElement, other: HTMLElement, time: Timing, to: Box, from: Box, end: End): Animation[] {
   const [on, off] = [boxOf(part), boxOf(other)]
@@ -78,10 +84,4 @@ function carry(part: HTMLElement, other: HTMLElement, time: Timing, to: Box, fro
     near(other, (progress) => (isSame ? 0 : faceOpacity(progress)), time, end),
     ...(fill ? [play(part, ordered<Keyframe>(end, { backgroundColor: fill }, { backgroundColor: getComputedStyle(part).backgroundColor }), time)] : []),
   ]
-}
-
-/** How round the face of the card and `sheet` are, from the start of the way to its end. */
-export function radiiOf(sheet: Element, { copy, end }: SheetMorph): [from: string, to: string] | undefined {
-  const face = copy.part.querySelector('.f-card, .w-face')
-  return face ? ordered(end, getComputedStyle(face).borderRadius, getComputedStyle(sheet).borderRadius) : undefined
 }

@@ -22,6 +22,20 @@ export type Drawn = { frame?: Frame; error?: string }
 export const bodyOf = (word: string, inputs: Inputs) =>
   linesOf([{ key: 'arg', value: word }, ...Object.entries(inputs).flatMap(([name, given]) => [given].flat().map((value) => ({ key: `input.${name}`, value })))])
 
+/** The text of `answer`, whose frames `soon` gets as each one ends before the last. */
+async function frames(answer: Response, soon: (text: string) => void): Promise<string> {
+  const reader = answer.body?.pipeThrough(new TextDecoderStream()).getReader()
+  let text = ''
+  let sent = -1
+  for (let read = await reader?.read(); read && !read.done; read = await reader?.read()) {
+    text += read.value
+    const end = text.lastIndexOf('\n---\n')
+    if (end > sent) soon(text.slice(0, end))
+    sent = end
+  }
+  return text
+}
+
 /** The spots of the server that a page came from, called as the person of `session`, or as anyone when there is none. */
 export class RemoteSpots {
   session?: Session
@@ -62,10 +76,11 @@ export class RemoteSpots {
     return kind === 'error' ? { error: text } : { frame: kind === 'nothing' ? undefined : new Frame(text) }
   }
 
-  /** What `word` of the spot `id` answers to `inputs`. */
-  async call(id: string, word: string, inputs: Inputs): Promise<Answer> {
+  /** What `word` of the spot `id` answers to `inputs`. `soon` gets each answer that a later one replaces. */
+  async call(id: string, word: string, inputs: Inputs, soon?: (answer: Answer) => void): Promise<Answer> {
     try {
-      return answerOf(await this.ask('POST', `/spots/${encodeURIComponent(id)}`, bodyOf(word, inputs)))
+      const answer = await this.send('POST', `/spots/${encodeURIComponent(id)}`, bodyOf(word, inputs))
+      return answerOf(await (soon ? frames(answer, (text) => soon(answerOf(text))) : answer.text()))
     } catch (error) {
       return { kind: 'error', text: messageOf(error) }
     }

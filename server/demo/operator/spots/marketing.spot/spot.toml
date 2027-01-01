@@ -1,0 +1,40 @@
+main = "marketing.js"
+title = "Marketing"
+icon = "chart.bar"
+detail = "Ad sets, day by day"
+
+[actions.bid-cap]
+code = "BC"
+close = false
+inputs.value = { type = "number", pattern = '^\d*[1-9]\d*(\.\d+)?$' }
+
+[actions.cost-cap]
+code = "CC"
+close = false
+inputs.value = "number"
+
+[actions.target-roas]
+code = "BC"
+close = false
+inputs.value = { type = "number", pattern = '^0?\.\d*[1-9]\d*$' }
+
+[actions.lowest-cap]
+code = "LC"
+close = false
+
+[actions.budget]
+code = "B"
+close = false
+inputs.value = "number"
+
+[actions.stop]
+code = "X"
+close = false
+destructive = true
+
+[actions.apply]
+close = false
+inputs.code = "text"
+
+[actions.undo]
+close = false

@@ -336,10 +336,25 @@ describe('the build', () => {
     expect((await post(worker, '/spots/cities', 'arg=show\n')).status).toBe(404)
   })
 
+  it('refuses a code that is no letters, and one that two actions share with nothing to tell their numbers apart', () => {
+    const coded = (one: string, two: string) => refused((toml) => `${toml}\n[actions.bid]\n${one}\n[actions.share]\n${two}\n`)
+    coded('code = "B2"', '').toThrow('code of bid takes letters, such as "BC", and got B2.')
+    coded('code = "BC"\ninputs.value = "number"', 'code = "bc"\ninputs.value = { type = "number", pattern = "^0" }').toThrow('bid and share have one code.')
+    coded('code = "BC"\ninputs.value = { type = "number", pattern = "^[1-9]" }', 'code = "BC"\ninputs.value = { type = "number", pattern = "^0" }').not.toThrow()
+  })
+
+  it('notes each thing that a spot takes and server.toml does not name, and builds', () => {
+    const takes = (toml: string) => `${toml}\n[actions.orders]\ntakes = ["customer"]\noffers = ["facts"]\n[actions.refund]\ntakes = ["customer", "image", "csv"]\noffers = ["actions"]\ninputs.customer = "text"\n`
+    const made = folder(takes)
+    expect(new ServerFolder(made).notes).toEqual(['server.toml names no customer, so nothing shows of cities.orders, cities.refund. Add [entities.customer] with its key, such as key = "email".'])
+    expect(() => write(made)).not.toThrow()
+    expect(new ServerFolder(folder(takes, `${ANYONE}[entities.customer]\nkey = "email"\n`)).notes).toEqual([])
+  })
+
   it('refuses a server.toml with a key, a member or a grant that does not fit, and names it', () => {
     const id = 'a'.repeat(64)
     const faults: [string, string][] = [
-      ['[role.owner]\ncan = ["*"]\n', 'the file takes url, members, roles, settings, databases, files, timezone, log, and got role.'],
+      ['[role.owner]\ncan = ["*"]\n', 'the file takes url, members, roles, settings, databases, files, entities, timezone, log, and got role.'],
       ['[members]\nana = "ana"\n', 'the member ana is not an account id'],
       ['[roles.owner]\nmembers = ["ana"]\ncan = ["*"]\n', 'the role owner names ana'],
       ['[roles.owner]\nmembers = "ana"\n', 'members of owner is not a list of texts'],
@@ -352,6 +367,7 @@ describe('the build', () => {
       [`[members]\n"spot:cities" = "${id}"\n`, 'no member can be named spot:cities, which names a spot.'],
       ['[roles.night]\ncan = ["cities.schedule"]\n', 'cities has no action schedule'],
       ['[roles.anyone]\ncan = ["cities.schedule"]\n', 'would show its automatic runs to everybody'],
+      ['[entities.file]\nkey = "email"\n', '[entities.file] has the name of a kind of value that an action takes. Rename it.'],
       ['[log]\nto = "file:/var/log/spots"\n', 'to of [log] takes stdout or an https address, and got file:/var/log/spots.'],
       ['[log]\nto = { env = "LOG_TO", default = "disk" }\n', 'got disk'],
       ['[roles.anyone]\ncan = ["city"]\n', 'has no spot city'],

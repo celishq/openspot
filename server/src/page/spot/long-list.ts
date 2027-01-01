@@ -12,6 +12,8 @@ const REFILLS = 10
 export class LongList {
   readonly frame: Frame
   isComing = false
+  /** Whether the next ones take so long that it says so. */
+  isSlow = false
   isWhole = false
   /** Whether a person has typed another text than the one it was found for. */
   isOutdated = false
@@ -51,6 +53,7 @@ export class LongList {
     this.error = undefined
     const answer = await ask(this.last)
     this.isComing = false
+    this.isSlow = false
     if (answer.kind === 'error') {
       this.error = answer.text
       return this
@@ -61,7 +64,7 @@ export class LongList {
     return this
   }
 
-  /** The list with as many rows as `shown` has, as far as `REFILLS` goes, so a person who scrolled keeps their place. */
+  /** The list with as many rows as `shown` has, as far as `REFILLS` goes, so a person who scrolled keeps their place. One that ends where `shown` ended for good has no more either. */
   async filled(shown: LongList | undefined, ask: NextRows): Promise<LongList> {
     let list: LongList = this
     for (let asked = 0; shown && asked < REFILLS && list.count < shown.count; asked++) {
@@ -69,6 +72,7 @@ export class LongList {
       if (next === list) break
       list = next
     }
+    if (shown?.isWhole && list.last === shown.last) list.isWhole = true
     return list
   }
 }

@@ -1,0 +1,28 @@
+main = "stripe.js"
+title = "Stripe"
+icon = "creditcard"
+detail = "Subscriptions"
+
+[actions.subscriptions]
+title = "Subscriptions"
+takes = ["customer"]
+offers = ["facts"]
+inputs.customer = { type = "text", required = true }
+
+[actions.cancel]
+close = false
+destructive = true
+inputs.when = "text"
+
+[actions.resume]
+close = false
+
+[actions.cancel-all]
+title = "Cancel All Subscriptions"
+icon = "xmark.circle"
+takes = ["customer"]
+offers = ["actions"]
+close = false
+destructive = true
+confirm = "Cancelling all subscriptions."
+inputs.customer = { type = "text", required = true }

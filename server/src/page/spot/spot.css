@@ -1,8 +1,7 @@
-.w-over { position: absolute; z-index: 2; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr); justify-items: center; align-items: start; padding: 12px 16px 16px; }
+.w-over { position: absolute; z-index: 2; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr); justify-items: center; align-items: start; padding: 12px 16px 46px; }
 .w-shade { position: absolute; inset: 0; }
 /* The shown sheet with a bar beside it for each sheet behind and ahead, as in the app. */
 .w-flow { position: relative; width: min(var(--w-sheet), 100%); max-height: 100%; min-height: 0; display: flex; flex-direction: column; }
-.w-flow.w-wide { width: min(var(--w-wide-sheet), 100%); }
 .w-glass, .w-pane { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); width: 100%; min-height: 0; border-radius: var(--f-card-radius); }
 /* The shadow, the light and the ring of the glass, which its sheet leaves to it, so they are the same at rest and as it moves. */
 .w-glass .w-sheet { box-shadow: none !important; }
@@ -64,7 +63,7 @@ textarea.w-text { height: 120px; flex: 1 1 auto; padding: 11px var(--f-padding);
 .w-slider { width: 45%; accent-color: var(--f-accent); }
 .w-option { cursor: pointer; border-radius: var(--f-inner); }
 .w-option input, .w-swatch input { position: absolute; opacity: 0; pointer-events: none; }
-.w-option:has(:checked) { background: var(--f-selected); }
+.w-options .w-option.f-row:has(:checked) { background: var(--f-selected); }
 .w-option:has(:focus-visible), .w-swatch:has(:focus-visible) i { outline: 2px solid var(--f-accent); outline-offset: 2px; }
 .w-swatch { cursor: pointer; }
 .w-swatch i { display: block; background: var(--w-colour); }
@@ -90,11 +89,12 @@ textarea.w-text { height: 120px; flex: 1 1 auto; padding: 11px var(--f-padding);
 /* A list with columns where they fit: rows packed close, with full corners only at the ends of a block, under titles that stay in place. */
 .w-columns { width: 100%; }
 .w-table { gap: 2px; }
+.w-selects:not(.w-columns) { width: 100%; }
 .w-table > .f-row { height: 32px; border-radius: 5px; }
 .w-table > .f-row:is(:first-child, :not(.f-row) + *) { border-top-left-radius: var(--f-inner); border-top-right-radius: var(--f-inner); }
 .w-table > .f-row:is(:last-child, :has(+ :not(.f-row))) { border-bottom-left-radius: var(--f-inner); border-bottom-right-radius: var(--f-inner); }
 .w-titles, .w-table .f-row.w-row > .w-press, .w-table > .f-row:not(.w-row) { display: grid; grid-template-columns: var(--w-columns); column-gap: 14px; align-items: center; padding: 0 var(--f-padding); }
-.w-titles { position: sticky; z-index: 1; top: -4px; margin: -4px 0 0; padding-top: 4px; height: 30px; align-content: start; background: var(--w-card); backdrop-filter: var(--w-blur); -webkit-backdrop-filter: var(--w-blur); font-size: 11px; font-weight: 600; line-height: 20px; color: var(--f-secondary); }
+.w-titles { position: sticky; z-index: 4; top: -4px; margin: -4px 0 0; padding-top: 4px; height: 30px; align-content: start; background: var(--w-card); backdrop-filter: var(--w-blur); -webkit-backdrop-filter: var(--w-blur); font-size: 11px; font-weight: 600; line-height: 20px; color: var(--f-secondary); }
 .w-cell { min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-number { text-align: right; font-variant-numeric: tabular-nums; }
 .w-whole { grid-column: 1 / -1; }
@@ -103,6 +103,53 @@ textarea.w-text { height: 120px; flex: 1 1 auto; padding: 11px var(--f-padding);
 @media (hover: hover) { .w-titles button:hover { color: var(--f-ink); } }
 .w-asked { animation: w-breathe 0.8s 0.3s ease-in-out infinite alternate; }
 .w-body:has(.w-titles) { scroll-padding-top: 30px; }
+.w-zero { color: color-mix(in srgb, var(--f-secondary) 55%, transparent); }
+/* A cell of several lines makes its row as high as the most of them; a name reads over what stands under it. */
+.w-of { display: block; height: 20px; overflow: hidden; text-overflow: ellipsis; }
+.w-table > .f-row:has(.w-of) { height: auto; border-radius: 8px; }
+.w-table > .f-row:has(.w-of) > .w-press { align-items: start; padding-block: 6px; line-height: 20px; }
+.w-cell:first-of-type > .w-of:first-child { font-weight: 500; }
+.w-cell:first-of-type > .w-of + .w-of { color: var(--f-secondary); }
+.w-tight .w-titles, .w-tight .w-table .w-row > .w-press, .w-tight .w-table > .f-row:not(.w-row) { column-gap: 9px; }
+.w-tight .w-table .w-press { font-size: 12px; }
+.w-tight .w-titles { height: 40px; align-items: end; align-content: center; line-height: 13px; }
+.w-tight .w-titles .w-cell { position: relative; white-space: normal; text-wrap: balance; overflow: visible; }
+.w-arrow { position: absolute; right: -9px; bottom: 0; font-style: normal; }
+.w-body:has(.w-tight) { scroll-padding-top: 40px; }
+/* A table wider than its sheet scrolls under its first column, and under the last where that is pinned. */
+.w-body:has(.w-scrolls) { overflow-x: auto; }
+.w-scrolls :is(.w-titles, .w-press) > .w-cell:first-of-type { position: sticky; z-index: 1; left: -4px; align-self: stretch; margin-left: calc(-1 * var(--f-padding)); padding-left: calc(var(--f-padding) + 4px); }
+.w-scrolls.w-pinned :is(.w-titles, .w-press) > .w-cell:last-of-type { position: sticky; z-index: 1; right: -4px; align-self: stretch; margin-right: calc(-1 * var(--f-padding)); margin-left: -8px; padding-inline: 8px var(--f-padding); box-shadow: -1px 0 var(--w-line); }
+.w-scrolls .w-press > .w-cell:is(:first-of-type, :last-of-type) { background: linear-gradient(var(--w-on, var(--f-tile)), var(--w-on, var(--f-tile))), var(--w-raised); }
+.w-scrolls .w-press > .w-cell:is(:first-of-type, :last-of-type) { padding-top: 6px; margin-block: -6px; }
+.w-scrolls .w-titles > .w-cell { background: var(--w-raised); }
+@media (hover: hover) {
+  .w-scrolls .w-row:hover { --w-on: color-mix(in srgb, var(--f-ink) 5%, var(--f-tile)); background: var(--w-on); }
+  .w-scrolls .w-row.w-selected:hover { --w-on: color-mix(in srgb, var(--f-accent) 22%, var(--f-tile)); }
+  .w-scrolls .w-row > .w-press:hover { background: none; }
+}
+.w-scrolls { flex: none; }
+.w-scrolls .w-row > .w-press { position: relative; overflow: clip; }
+@media (hover: hover) { .w-body .w-scrolls .w-row > .w-press:focus { outline: none; } .w-scrolls .w-row > .w-press:focus::after { content: ''; position: absolute; z-index: 3; inset: 0; border: 2px solid var(--f-accent); border-radius: inherit; pointer-events: none; } }
+/* The mark of a row that can be selected stands before its first words. */
+.w-check { flex: none; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--f-secondary) 45%, transparent); }
+.w-check svg { width: 10px; height: 10px; }
+.w-selected { --w-on: color-mix(in srgb, var(--f-accent) 16%, var(--f-tile)); background: var(--w-on); }
+.w-selected .w-check { background: var(--f-accent); color: #fff; box-shadow: none; }
+.w-selects .w-table .w-check { justify-self: start; position: sticky; z-index: 2; left: 9px; grid-area: 1 / 1; margin-top: 2px; }
+.w-selects .w-table .w-press > .w-cell:first-of-type { grid-area: 1 / 1; padding-left: 24px; }
+.w-selects .w-titles > :first-child { padding-left: 24px; }
+.w-selects.w-scrolls :is(.w-titles, .w-press) > .w-cell:first-of-type { padding-left: calc(var(--f-padding) + 28px); }
+/* The keys of the shown sheet lie below it, as the hint of the app does. */
+.w-flow > .w-hints { position: absolute; top: calc(100% + 12px); left: 50%; translate: -50%; display: flex; align-items: center; gap: 12px; height: 22px; padding: 0 10px 0 3px; border-radius: 11px; font-size: 11px; white-space: nowrap; animation: w-show var(--w-fade-in); transition: opacity var(--w-fade-out); }
+.w-over[inert] .w-hints { opacity: 0; }
+.w-hint { display: flex; align-items: center; gap: 4px; }
+.w-hint kbd { display: grid; grid-auto-flow: column; place-items: center; height: 16px; padding: 0 5px; border-radius: 8px; background: var(--f-track); font: inherit; }
+.w-hint.w-on kbd { box-shadow: inset 0 0 0 1.5px var(--f-accent); }
+b.w-hint { padding-left: 7px; font-weight: 600; }
+.w-phone .w-hints { height: 36px; padding: 0 16px; border-radius: 18px; font-size: 13px; }
+.w-phone .w-hint kbd { display: none; }
+.w-marked > .w-press { outline: 2px solid var(--f-accent); outline-offset: -2px; }
 .w-files { height: auto; }
 .w-added, .w-choose { position: relative; display: flex; align-items: center; gap: 8px; min-height: var(--f-row); padding: 0 var(--f-padding); border-radius: var(--f-inner); background: var(--f-tile); }
 .w-added { flex-wrap: wrap; padding-right: 6px; overflow: hidden; }
@@ -119,12 +166,25 @@ textarea.w-text { height: 120px; flex: 1 1 auto; padding: 11px var(--f-padding);
 .f-section { margin: 0; }
 .f-bar i { transition: width var(--w-move), left var(--w-move); }
 .f-ring .f-arc { transition: stroke-dasharray var(--w-move), stroke-dashoffset var(--w-move); }
+/* What a page does stands under what scrolls, as wide as the sheet. */
+.w-foot-buttons { flex: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.w-foot-buttons .w-button { flex: 1 1 auto; width: auto; min-height: 32px; font-weight: 400; }
+.w-foot-buttons .w-bad { color: var(--w-destroys); }
+@media (hover: hover) { .w-foot-buttons .w-button:focus { outline: 2px solid var(--f-accent); outline-offset: -2px; } }
+/* All that a sheet says starts on one line, that of the text in its search. */
+.w-sheet { --w-edge: var(--f-padding); }
+.w-sheet :is(.w-empty, p.w-error, .f-swatches, .w-form > .f-secondary, .w-field:not(.w-beside) > .w-label, .w-field.w-beside) { padding-inline: var(--w-edge); }
+.w-sheet .w-empty { width: 100%; text-align: left; }
+/* The icon that starts a row has the place of the one in the header, so their icons and their words share a line. */
+.w-sheet :is(.f-row, .w-press) > .f-row-icon:first-child:has(svg) { width: 36px; margin-left: calc(-1 * var(--w-edge)); }
+.w-sheet :is(.f-row, .w-press) > .f-row-icon:first-child .f-tone-dot { right: 3px; }
 /* A row that only says a fact is a plain line, so a filled one is one to press. */
-.w-sheet .f-row:not(.w-row) { background: none; height: auto; min-height: 28px; padding: 4px 0; }
+.w-sheet .f-row:not(.w-row) { background: none; height: auto; min-height: 28px; padding: 4px var(--f-padding); }
 .w-sheet .f-row:not(.w-row, :has(.f-row-icon)) .f-words { flex: 1; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; }
 .w-sheet .f-row:not(.w-row, :has(.f-row-icon)) .f-words:has(.f-detail) .f-title { flex: none; color: var(--f-secondary); }
 .w-sheet .f-row:not(.w-row, :has(.f-row-icon)) .f-detail { color: inherit; font-size: 13px; white-space: normal; text-align: right; overflow-wrap: anywhere; }
 .w-sheet .f-row:not(.w-row, :has(.f-row-icon)) .f-words + .f-grow { display: none; }
 .w-phone .w-over { padding: 16px; }
+.w-phone .w-over:has(.w-hints) { padding-bottom: 64px; }
 .w-phone .w-text, .w-phone .w-select { font-size: 16px; }
 @media (prefers-reduced-motion: reduce) { .w-busy { animation: w-show 0s 0.3s backwards; } }

@@ -4,11 +4,11 @@ import type { Timing } from './spring.ts'
 /** The panes around a sheet, from the outermost: which corner of the glass each one holds, 0 for the left or the top and 1 for the right or the bottom. */
 const PANES = [[0, 0], [1, 0], [0, 1], [1, 1]] as const
 
-/** How a glass moves: where it is seen first and last, where it lies, how round it is at each end when that differs, how much of it shows on the way, and whether what it holds stays in its middle and not at its left. */
+/** How a glass moves: where it is seen first and last, where it lies, how round it is when not as at rest, how much of it shows on the way, and whether what it holds stays in its middle and not at its left. */
 export interface Way {
   boxes: [from: Box, to: Box]
   own: Box
-  radii?: [from: string, to: string]
+  radius?: string
   opacity?: (progress: number) => number
   isCentred?: boolean
 }
@@ -27,6 +27,7 @@ const sized = ({ width, height }: Size): Keyframe => ({ width: `${width}px`, hei
 /**
  * The glass around `sheet`. As it moves, each pane only slides, with one corner of its own on a corner of the glass, and the glass is
  * where all four lie over each other. So its corners stay round, nothing is laid out again, and the browser can move it without the page.
+ * It keeps one corner all the way: the page draws one that changes again on each frame, and Safari does that at half the rate of the screen.
  */
 export class Glass {
   private readonly sheet: HTMLElement
@@ -64,13 +65,13 @@ export class Glass {
 
   /** Moves it its `way`. The sheet keeps one size, as large as the glass ever is, and what it holds keeps its own. */
   move(way: Way, time: Timing): Animation[] {
-    const { boxes, own, radii, opacity } = way
+    const { boxes, own, radius, opacity } = way
     const size = { width: Math.max(own.width, ...boxes.map((box) => box.width)), height: Math.max(own.height, ...boxes.map((box) => box.height)) }
     return [
       ...this.slides(way, size, time),
       ...this.sizes(own, size, time),
       ...this.shadows(way, time),
-      ...(radii && radii[0] !== radii[1] ? this.rounds(radii, time) : []),
+      ...(radius === undefined ? [] : this.rounds(radius, time)),
       ...(opacity ? this.shows(opacity, time) : []),
     ]
   }
@@ -109,10 +110,10 @@ export class Glass {
   }
 
   /** Moves the shadow that is right at each end of the way, and shows it the more the nearer that end is. */
-  private shadows({ boxes, own, radii }: Way, time: Timing): Animation[] {
+  private shadows({ boxes, own, radius }: Way, time: Timing): Animation[] {
     return this.all('.w-cast i').flatMap((shadow, end) => {
       const [width, height] = [Math.max(boxes[end].width, 1), Math.max(boxes[end].height, 1)]
-      const size = { inset: '0 auto auto 0', width: `${width}px`, height: `${height}px`, ...(radii ? { borderRadius: radii[end] } : {}) }
+      const size = { inset: '0 auto auto 0', width: `${width}px`, height: `${height}px`, ...(radius === undefined ? {} : { borderRadius: radius }) }
       return [
         play(shadow, [size, size], time),
         play(shadow, boxes.map((box, step) => ({ transformOrigin: '0 0', transform: `${slide(box.x - own.x, box.y - own.y)} scale(${box.width / width}, ${box.height / height})`, opacity: step === end ? 1 : 0 })), time),
@@ -120,8 +121,8 @@ export class Glass {
     })
   }
 
-  private rounds(radii: [string, string], time: Timing): Animation[] {
-    return [this.whole, ...this.panes, this.sheet].map((part) => play(part, radii.map((borderRadius) => ({ borderRadius })), time))
+  private rounds(borderRadius: string, time: Timing): Animation[] {
+    return [this.whole, ...this.panes, this.sheet].map((part) => play(part, [{ borderRadius }, { borderRadius }], time))
   }
 
   /** Shows it by `opacity`, each part from what it rests at. */

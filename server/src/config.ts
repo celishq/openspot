@@ -1,3 +1,5 @@
+import type { EntityFacts } from './entities/entity.ts'
+
 /** A role: the names of its members, and what they may run: `*`, a spot, or one action as `<spot>.<action>`. */
 export type Role = { members: string[]; can: string[] }
 
@@ -7,9 +9,10 @@ export type Value = string | { env: string; default?: string }
 /**
  * What `server.toml` says: the server's public address, when a proxy hides it, each member's account
  * id or hex key by name, or each of them, each role by name, the settings it gives each spot, the variable or the Hyperdrive that holds each
- * database by name, the variable that holds the address of each bucket of files by name, the time zone of its schedules, UTC when it doesn't say, and where its log goes, stdout when it doesn't say.
+ * database by name, the variable that holds the address of each bucket of files by name, the time zone of its schedules, UTC when it doesn't say, the things that several of its spots know about, by name, and where its log goes, stdout when it doesn't say.
  */
 export type Config = {
+  entities?: Record<string, EntityFacts>
   url?: Value
   members: Record<string, string | string[]>
   roles: Record<string, Role>

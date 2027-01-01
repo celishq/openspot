@@ -1,7 +1,8 @@
-import { type Block, blocks, grouped, id, PART_WORDS, patched, values, word } from './blocks.ts'
+import { type Block, blocks, grouped, id, PART_WORDS, patched, value, values, word } from './blocks.ts'
 import { Columns } from './columns.ts'
 import { counted, countsDown } from './countdown.ts'
 import { linesOf } from './lines.ts'
+import { type SheetWidth, sheetWidthOf, WIDTHS } from './sheet-width.ts'
 import { type Menu, menuOf } from './menu.ts'
 import { type Tree, treeOf } from './tree.ts'
 
@@ -16,6 +17,12 @@ export class Frame {
   readonly menu: Menu
   /** The columns of its list, when that names some and isn't a part of a wider layout. */
   readonly columns?: Columns
+  /** Whether a press of a row of its list selects it, for an action on several. */
+  readonly selects: boolean
+  /** How wide it asks its sheet to be. */
+  readonly width?: SheetWidth
+  /** What it says that no page knows, each as a sentence for its author; the page shows it without. */
+  readonly mistakes: string[]
   /** Whether a part of it counts down. */
   readonly countsDown: boolean
   private readonly text: string
@@ -32,6 +39,14 @@ export class Frame {
     const list = [...this.tree.nodes.values()].find(({ kind }) => kind === 'items')
     const columns = list && list.parent === undefined ? new Columns(list.block) : undefined
     this.columns = columns?.all.length ? columns : undefined
+    const [select, pin, width] = [list && value(list.block, 'select'), list && value(list.block, 'pin'), this.tree.root && value(this.tree.root, 'width')]
+    this.selects = select === 'many'
+    this.width = sheetWidthOf(width)
+    this.mistakes = [
+      ...(select && !this.selects ? [`select takes many, and got ${select}.`] : []),
+      ...(pin && !columns?.pinned ? [`pin takes the key of a column of the list, and got ${pin}.`] : []),
+      ...(width && this.width === undefined ? [`width takes ${WIDTHS}, and got ${width}.`] : []),
+    ]
     this.countsDown = countsDown(this.read)
   }
 
@@ -55,9 +70,19 @@ export class Frame {
     return this.holds('action', action) || this.holds('button', action)
   }
 
-  /** The row or the part `name`, if it has one. */
+  /** The rows of its list that a person may select. */
+  get selectable(): Block[] {
+    return this.selects ? this.tree.rows.map(({ block }) => block).filter((block) => word(block) === 'item' && value(block, 'selectable') !== 'false' && !value(block, 'pin')) : []
+  }
+
+  /** The buttons of the spot that stand at the foot of a sheet, besides its menu. */
+  get footButtons(): Block[] {
+    return this.menu.ofSpot.filter((block) => value(block, 'pin') === 'bottom')
+  }
+
+  /** The row, the part or the button of the spot `name`, if it has one. */
   find(name: string): Block | undefined {
-    return this.tree.rows.find(({ block }) => id(block) === name)?.block ?? this.tree.nodes.get(name)?.block
+    return this.tree.rows.find(({ block }) => id(block) === name)?.block ?? this.tree.nodes.get(name)?.block ?? this.menu.ofSpot.find((block) => id(block) === name)
   }
 
   /** It with the rows of the frame `text` after its own, in its list. */
@@ -66,6 +91,13 @@ export class Frame {
     const next = blocks(text).filter((block) => word(block) !== 'frame')
     const joined = next.map(({ fields }) => (list && fields[0].key === 'item' && !fields.some(({ key }) => key === 'parent') ? [...fields, { key: 'parent', value: id(list) }] : fields))
     return joined.length ? new Frame(`${this.text.trimEnd()}\n\n${joined.map(linesOf).join('\n')}`) : this
+  }
+
+  /** The frame with what the newer one `text` says of its blocks and with its new ones, until the rest of that has come: a row still offers what it did. */
+  refreshed(text: string): Frame {
+    const known = new Set(this.read.map(id))
+    const next = blocks(text).filter((block) => word(block) !== 'frame' && value(block, 'loading') !== 'true')
+    return new Frame(`${this.text.trimEnd()}\n\n${next.map((block) => linesOf(known.has(id(block)) ? block.fields.filter(({ key }) => key !== 'hides') : block.fields)).join('\n')}`)
   }
 
   /** The frame as it stands at `now`, in milliseconds, with the time left in each part that counts down. */

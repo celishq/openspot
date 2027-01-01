@@ -4,6 +4,7 @@ import { Frame } from '../../src/frame/frame.ts'
 import { sheet } from '../../src/frame/html/sheet.ts'
 import { Sort } from '../../src/frame/sort.ts'
 import { ColumnWidths } from '../../src/page/spot/column-widths.ts'
+import { TableLayout } from '../../src/page/spot/table-layout.ts'
 
 /** The room between a sheet and its list, at both sides. */
 const SHEET_SIDES = 26
@@ -13,7 +14,11 @@ const BOX = 'frame=\n\nbox=orders\nrole=list\ncolumn.id=Order\ncolumn.customer=C
 const ROWS = '\nitem=1\nparent=orders\ntitle=#1 · Alice\ndetail=Paid\ndata.id=#1\ndata.customer=Alice\ndata.status=Paid\ndata.total=$9\ndata.country=Japan\n\nitem=add\nparent=orders\ntitle=Add an order\npin=top\n'
 const frameOf = (keys = '') => new Frame(`${BOX}${keys}${ROWS}`)
 const widths = (perLetter = 10) => new ColumnWidths((text) => text.length * perLetter)
-const tableOf = (frame: Frame, width: number, of = widths()) => of.table(frame.columns!, frame.laid.rows, width)
+const tableOf = ({ columns, laid }: Frame, width: number, of = widths()) => {
+  if (!columns) return undefined
+  of.read(columns.all, laid.rows)
+  return new TableLayout(columns, of).table([width])
+}
 
 describe('the columns of a list', () => {
   it('are those its box names, in its order, with its numbers', () => {
@@ -34,9 +39,17 @@ describe('the columns of a list', () => {
 })
 
 describe('a table', () => {
-  it.each(cases.fits)('shows $shown of $columns columns in a list $width wide', ({ columns, width, shown }) => {
+  it.each(cases.fits)('is a table of all $columns columns when $shown fit in a list $width wide', ({ columns, width, shown }) => {
     const frame = columns === 5 ? frameOf() : new Frame('frame=\n\nbox=a\nrole=list\ncolumn.id=Order\n\nitem=1\nparent=a\ndata.id=1\n')
-    expect(tableOf(frame, width + SHEET_SIDES)?.columns.length ?? 0).toBe(shown)
+    expect(tableOf(frame, width + SHEET_SIDES)?.columns.length ?? 0).toBe(shown ? columns : 0)
+  })
+
+  it('takes the first width that its columns fit, and the last when they fit none', () => {
+    const { columns, laid } = frameOf('numbers=id\nnumbers=customer\nnumbers=status\nnumbers=country\n')
+    const of = widths(30)
+    of.read(columns!.all, laid.rows)
+    const layout = new TableLayout(columns!, of)
+    expect([[889, 1189, 1500], [889, 1000, 1500], [850, 900]].map((each) => layout.table(each)?.width)).toEqual([1189, 1500, 900])
   })
 
   it('keeps the width of a column when the rows that need it leave', () => {

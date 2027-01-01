@@ -6,6 +6,7 @@ import { TimeZone } from '../time-zone.ts'
 import { AUTOMATIC, EVERY_SPOT, SPOT_MEMBER } from '../automatic/words.ts'
 import { Grant } from '../access/grant.ts'
 import { Log } from '../log.ts'
+import { EMAIL, type EntityFacts, KINDS } from '../entities/entity.ts'
 import type { SpotFolder } from './spot-folder.ts'
 import { isTable, mapped } from '../toml.ts'
 
@@ -86,6 +87,27 @@ const placeOf = (kind: string) => (name: string, value: TomlValue): string => {
   return typeof env === 'string' && /^\w+$/.test(env) ? env : fail(`the ${kind} ${name} is not { env = "NAME" }. Its address holds a password, so keep it in a variable.`)
 }
 
+/** What `[entities.<name>]` says, whose name is no spot's, since both have a place of their own on the board. */
+function entityOf(name: string, value: TomlValue, spots: Record<string, SpotFolder>): EntityFacts {
+  const at = `[entities.${name}]`
+  const { title = name, detail, icon, key, list } = tableOf(value, at, ['title', 'detail', 'icon', 'key', 'list'])
+  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) return fail(`${at} takes a name of lowercase letters, such as customer.`)
+  if (KINDS.includes(name)) return fail(`${at} has the name of a kind of value that an action takes. Rename it.`)
+  if (Object.hasOwn(spots, name)) return fail(`${at} has the name of a spot. Rename one of them.`)
+  if (typeof title !== 'string' || (detail !== undefined && typeof detail !== 'string') || (icon !== undefined && typeof icon !== 'string')) return fail(`title, detail and icon of ${at} are texts.`)
+  if (list !== undefined && (typeof list !== 'string' || !Object.hasOwn(spots, list))) return fail(`list of ${at} names no spot of this server.`)
+  const words = { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(list === undefined ? {} : { list }) }
+  if (key === 'email') return { ...words, key: EMAIL, isLoose: true }
+  const { pattern } = isTable(key ?? '') ? tableOf(key, `key of ${at}`, ['pattern']) : {}
+  if (typeof pattern !== 'string') return fail(`key of ${at} is not "email" or { pattern = "…" }.`)
+  try {
+    new RegExp(`^(?:${pattern})$`, 'u')
+  } catch {
+    return fail(`the pattern of ${at} is no regular expression.`)
+  }
+  return { ...words, key: pattern }
+}
+
 /** The name of the time zone that `value` is. */
 const zoneOf = (value: TomlValue): string => (typeof value === 'string' && TimeZone.has(value) ? value : fail(`timezone takes the name of a time zone, such as Europe/Berlin, and got ${String(value)}.`))
 
@@ -99,7 +121,7 @@ function checkedOf(value: TomlValue | undefined, name: string, fits: (text: stri
 
 /** What the tables of a `server.toml` say, checked against its `spots`; throws with why on a key, a name or a value that doesn't fit. */
 export function configOf(toml: TomlTable, spots: Record<string, SpotFolder>): Config {
-  const { url, members, roles, settings, databases, files, timezone, log } = tableOf(toml, 'the file', ['url', 'members', 'roles', 'settings', 'databases', 'files', 'timezone', 'log'])
+  const { url, members, roles, settings, databases, files, entities, timezone, log } = tableOf(toml, 'the file', ['url', 'members', 'roles', 'settings', 'databases', 'files', 'entities', 'timezone', 'log'])
   const named = mapped(tableOf(members, '[members]'), memberOf)
   const given = tableOf(settings, '[settings]', Object.keys(spots))
   return {
@@ -109,6 +131,7 @@ export function configOf(toml: TomlTable, spots: Record<string, SpotFolder>): Co
     settings: Object.fromEntries(Object.entries(spots).map(([id, names]) => [id, settingsOf(id, given[id], names)])),
     databases: mapped(tableOf(databases, '[databases]'), placeOf('database')),
     ...(files === undefined ? {} : { files: mapped(tableOf(files, '[files]'), placeOf('bucket')) }),
+    ...(entities === undefined ? {} : { entities: mapped(tableOf(entities, '[entities]'), (name, value) => entityOf(name, value, spots)) }),
     ...(timezone === undefined ? {} : { timezone: zoneOf(timezone) }),
     log: checkedOf(tableOf(log, '[log]', ['to']).to, 'to of [log]', Log.takes, 'stdout or an https address'),
   }

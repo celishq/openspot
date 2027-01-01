@@ -86,6 +86,8 @@ export class Page implements Surroundings {
     next.innerHTML = page(this.state)
     if (!IS_MAC) for (const key of next.querySelectorAll('.w-key')) key.textContent = 'Ctrl ↩'
     if (!IS_MAC) for (const key of next.querySelectorAll('.w-mod')) key.textContent = 'Ctrl'
+    const { menu } = this.state
+    if (menu?.row !== undefined) next.querySelector(`.w-body [data-press="${CSS.escape(menu.row)}"]`)?.closest('.w-row')?.classList.add('w-marked')
     this.holdSheet(next)
     this.motion.around(() => patch(this.root, next))
     this.focus()

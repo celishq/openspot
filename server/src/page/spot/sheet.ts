@@ -1,13 +1,16 @@
-import type { Block } from '../../frame/blocks.ts'
 import type { Frame } from '../../frame/frame.ts'
 import type { Table } from '../../frame/html/table.ts'
+import type { SheetWidth } from '../../frame/sheet-width.ts'
 import { Latest } from '../latest.ts'
 import type { Inputs } from '../remote-spots.ts'
+import { tableWidths } from '../sizes.ts'
 import { textWidth } from '../text-width.ts'
 import type { AddedFiles } from './added-files.ts'
 import { ColumnWidths } from './column-widths.ts'
 import { LongList } from './long-list.ts'
+import { RowSelection } from './row-selection.ts'
 import { Sorting } from './sorting.ts'
+import { TableLayout } from './table-layout.ts'
 
 /** Counts the sheets of every spot, so a sheet of one never passes for one of another. */
 let count = 0
@@ -17,12 +20,18 @@ export class Sheet {
   readonly id = ++count
   readonly route: string
   readonly title?: string
-  readonly item?: Block
+  /** The inputs that say what the press that asked for its form acts on. */
+  readonly about?: Inputs
+  /** The rows that the person selected in its list. */
+  readonly selection = new RowSelection()
   /** What it shows, once that came. */
   list?: LongList
   query: string
   readonly sorting = new Sorting()
   private readonly widths = new ColumnWidths(textWidth)
+  /** Its table as it was last laid out, which holds until its rows or the window change. */
+  private drawn?: { frame: Frame; room: number; table?: Table }
+  private asked?: SheetWidth
   typed: Record<string, string[]> = {}
   /** The files that a person added to its form. */
   files?: AddedFiles
@@ -31,10 +40,10 @@ export class Sheet {
   chosen?: string
   readonly asks = new Latest()
 
-  constructor({ route, title, item, frame, query = '' }: { route: string; title?: string; item?: Block; frame?: Frame; query?: string }) {
+  constructor({ route, title, about, frame, query = '' }: { route: string; title?: string; about?: Inputs; frame?: Frame; query?: string }) {
     this.route = route
     this.title = title
-    this.item = item
+    this.about = about
     this.frame = frame
     this.query = query
   }
@@ -53,10 +62,27 @@ export class Sheet {
     return { 'openspot.route': this.route, ...(asked ? { 'openspot.sort': asked.text } : {}) }
   }
 
-  /** The columns of its list that fit when it's `width` wide, with the one that its spot is asked to sort by now. */
-  table(width: number): Table | undefined {
-    const { frame } = this
-    const table = frame?.columns && this.widths.table(frame.columns, frame.laid.rows, width)
+  /** How wide its frame asks it to be, or the one before when this one doesn't say, as for a search. */
+  private get asksWidth(): SheetWidth | undefined {
+    this.asked = this.frame?.width ?? this.asked
+    return this.asked
+  }
+
+  /** The table that its list is in a window `room` wide, with the column that its spot is asked to sort by now. */
+  table(room: number): Table | undefined {
+    const { frame, asksWidth } = this
+    if (!frame?.columns) return undefined
+    if (this.drawn?.frame !== frame || this.drawn.room !== room) {
+      this.widths.read(frame.columns.all, frame.laid.rows)
+      this.drawn = { frame, room, table: new TableLayout(frame.columns, this.widths, { selects: frame.selects }).table(tableWidths(room, asksWidth)) }
+    }
+    const { table } = this.drawn
     return table && { ...table, asked: this.sorting.pending?.key }
+  }
+
+  /** How wide it is in a window `room` wide, in points, unless it's as wide as any. */
+  width(room: number): number | undefined {
+    const { asksWidth } = this
+    return this.table(room)?.width ?? (asksWidth && tableWidths(room, asksWidth)[0])
   }
 }

@@ -23,6 +23,13 @@ export class ServerFolder {
     this.config = configOf(tomlOf([join(path, 'server.toml'), ...more]), this.spots)
   }
 
+  /** What its author should know and a build can do without: each entity that a spot takes and `server.toml` doesn't name, so what the spot has for it shows nowhere. */
+  get notes(): string[] {
+    const entities = Object.keys(this.config.entities ?? {})
+    const taken = Object.values(this.spots).flatMap((spot) => spot.strangers(entities).map(([action, entity]) => ({ action: `${spot.id}.${action}`, entity })))
+    return [...new Set(taken.map(({ entity }) => entity))].map((name) => `server.toml names no ${name}, so nothing shows of ${taken.filter(({ entity }) => entity === name).map(({ action }) => action).join(', ')}. Add [entities.${name}] with its key, such as key = "email".`)
+  }
+
   /** Whether a spot of it has jobs. */
   get hasJobs(): boolean {
     return Object.values(this.spots).some((spot) => spot.hasJobs)

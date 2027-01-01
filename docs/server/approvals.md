@@ -93,6 +93,8 @@ get the same request, with the same end.
 After a restart, a job goes on from the first step that isn't done. The code around the steps runs again, so change things
 only inside a step, and give each step a name of its own.
 
+The server also stops the code while a job waits, so a `finally` around `job.approval` runs before anyone has answered.
+
 A step that fails runs up to 3 more times, with the same `env.call.id`. To end the job at once, throw an error with a `status`.
 
 ## Know what a job keeps

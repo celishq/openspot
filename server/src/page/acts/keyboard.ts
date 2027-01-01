@@ -13,7 +13,7 @@ export interface Keys {
 const ARROWS: Record<string, Pick<Arrow, 'dx' | 'dy'>> = { ArrowLeft: { dx: -1, dy: 0 }, ArrowRight: { dx: 1, dy: 0 }, ArrowUp: { dx: 0, dy: -1 }, ArrowDown: { dx: 0, dy: 1 } }
 
 /** The act of each key that is pressed with ⌘ or Ctrl, and what it is given. */
-const SHORTCUTS: Record<string, [name: string, given?: string]> = { Enter: ['confirm'], z: ['undo-board'], k: ['menu'], '[': ['turn', '-1'], ']': ['turn', '1'] }
+const SHORTCUTS: Record<string, [name: string, given?: string]> = { Enter: ['confirm'], z: ['undo-board'], k: ['menu'], a: ['select-all'], '[': ['turn', '-1'], ']': ['turn', '1'] }
 
 /** How long the key that arranges is down before the cards show it, in milliseconds, so a shortcut of the browser doesn't. */
 const HOLD = 200
@@ -46,14 +46,14 @@ export class Keyboard {
     }
     this.release()
     const isCommand = metaKey || ctrlKey
-    const shortcut = isCommand && (!shiftKey || key === 'Enter') && !(key === 'z' && isTyping) ? SHORTCUTS[key.length === 1 ? key.toLowerCase() : key] : undefined
+    const shortcut = isCommand && (!shiftKey || key === 'Enter') && !(isTyping && (key === 'z' || (key === 'a' && (active as HTMLInputElement).value))) ? SHORTCUTS[key.length === 1 ? key.toLowerCase() : key] : undefined
     if (shortcut) {
-      event.preventDefault()
-      this.keys.run(...shortcut)
+      if (this.keys.run(...shortcut) || key !== 'a') event.preventDefault()
     } else if (key === 'Enter' && (isFinding || active === document.body)) this.keys.run('open-chosen') && event.preventDefault()
+    else if (key === 'Enter' && active?.matches('.w-search')) this.keys.run('press-first') && event.preventDefault()
     else if (key === 'Escape') this.keys.run('leave')
     else if (!isTyping && !isCommand && !altKey && key.length === 1 && key !== ' ') this.type(event)
-    else if (ARROWS[key] && !isCommand && (!isTyping || (isFinding && ARROWS[key].dy) || (active?.closest('.w-sheet') && !shiftKey)) && this.keys.step({ ...ARROWS[key], isMove: shiftKey, isRepeat: repeat })) event.preventDefault()
+    else if (ARROWS[key] && !isCommand && (!isTyping || (isFinding && ARROWS[key].dy) || active?.matches('.w-ask') || (active?.closest('.w-sheet') && (!shiftKey || active.matches('.w-search')))) && this.keys.step({ ...ARROWS[key], isMove: shiftKey, isRepeat: repeat })) event.preventDefault()
   }
 
   /** A letter or a digit starts a search with itself in it, and a slash one with nothing in it; on an open sheet, a digit selects a button. */

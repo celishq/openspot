@@ -10,21 +10,29 @@ export interface Column {
 
 const PREFIX = 'column.'
 
-/** The text of `item` in the column `key`. */
+/** The lines of `item` in the column `key`, one for each value that it gives; an empty one keeps its line. */
+export const lines = (item: Block, { key }: Pick<Column, 'key'>) => item.fields.filter((field) => field.key === `data.${key}`).map((field) => field.value)
+
+/** The text of `item` in the column `key`, the first of its lines. */
 export const cell = (item: Block, { key }: Pick<Column, 'key'>) => value(item, `data.${key}`) ?? ''
 
-/** The columns that a list box names, in its order, and how its spot says that it's sorted. */
+/** The columns that a list box names, in its order but for the pinned one, which is the last, and how its spot says that it's sorted. */
 export class Columns {
   readonly all: Column[]
+  /** The column that stays in sight at the end, whatever the others do. */
+  readonly pinned?: Column
   /** Nothing when a person can't sort it. */
   readonly sort?: Sort
 
   constructor(list: Block) {
     const numbers = values(list, 'numbers')
-    this.all = list.fields.filter(({ key, value: title }) => key.length > PREFIX.length && key.startsWith(PREFIX) && title).map(({ key, value: title }) => {
+    const named = list.fields.filter(({ key, value: title }) => key.length > PREFIX.length && key.startsWith(PREFIX) && title).map(({ key, value: title }) => {
       const name = key.slice(PREFIX.length)
       return { key: name, title, isNumber: numbers.includes(name) }
     })
+    const pin = value(list, 'pin')
+    this.pinned = named.find(({ key }) => key === pin)
+    this.all = this.pinned ? [...named.filter((column) => column !== this.pinned), this.pinned] : named
     const sort = list.fields.find(({ key }) => key === 'sort')
     this.sort = sort && new Sort(sort.value)
   }

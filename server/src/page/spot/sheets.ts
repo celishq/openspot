@@ -1,6 +1,6 @@
 import type { Answer } from '../../frame/answer.ts'
 import { Frame } from '../../frame/frame.ts'
-import { MORE_EVENT, type SpotToml, TEXT_EVENT } from '../../spots/spot-toml.ts'
+import { MORE_EVENT, PARTS, type SpotToml, TEXT_EVENT } from '../../spots/spot-toml.ts'
 import type { SheetStep } from '../motion/sheet-step.ts'
 import { Latest } from '../latest.ts'
 import { messageOf } from '../message.ts'
@@ -21,6 +21,9 @@ const SOON = 150
 /** How long a person stops typing before the spot is asked, in milliseconds. */
 const TYPING = 150
 
+/** How long the next rows take before the list says that they are coming, in milliseconds. */
+const SLOW = 300
+
 const EMPTY = new Frame('')
 
 /** Why a spot had nothing to show. */
@@ -35,6 +38,7 @@ export class Sheets {
   toml?: SpotToml
   private readonly reading: Promise<void>
   private shownAt = 0
+  private readonly told = new Set<string>()
   /** The moves of the person from sheet to sheet, so one that they left behind never shows. */
   private readonly moves = new Latest()
 
@@ -127,10 +131,11 @@ export class Sheets {
   }
 
   /** What the spot answers for the rows that `sheet` starts with: what it finds for the text of its search, or what `show` prints. */
-  private async first({ query, inputs }: Sheet): Promise<Answer> {
+  private async first({ route, query, inputs }: Sheet, soon: (answer: Answer) => void): Promise<Answer> {
     if (query && !this.toml) await this.reading.catch(() => undefined)
     if (query && this.findsRows) return this.page.remote.call(this.id, TEXT_EVENT, { ...inputs, 'openspot.value': query })
-    return this.page.remote.call(this.id, 'show', { ...inputs, 'openspot.event': 'openspot.sheet.open', ...(query ? { 'openspot.query': query } : {}) })
+    const isInParts = route.startsWith('~') || this.toml?.hears.includes(PARTS)
+    return this.page.remote.call(this.id, 'show', { ...inputs, 'openspot.event': 'openspot.sheet.open', ...(isInParts ? { [PARTS]: 'true' } : {}), ...(query ? { 'openspot.query': query } : {}) }, isInParts ? soon : undefined)
   }
 
   /** What asks for the next rows of `sheet`, as it is searched and sorted now. */
@@ -140,10 +145,13 @@ export class Sheets {
 
   /** The list that `sheet` starts with now, or the answer that says why there is none. Nothing when it can't be drawn, or a newer ask took over. */
   private async started(sheet: Sheet, isNewest: () => boolean): Promise<LongList | Fault | undefined> {
+    let isDone = false
+    const soon = (answer: Answer) => void this.reading.then(() => !isDone && isNewest() && this.early(sheet, answer), () => undefined)
     const [answer, fault] = await Promise.all([
-      this.first(sheet),
+      this.first(sheet, soon),
       this.toml ? undefined : this.reading.then(() => undefined, messageOf),
     ])
+    isDone = true
     if (!isNewest()) return undefined
     this.shownAt = Date.now()
     sheet.error = fault
@@ -167,9 +175,28 @@ export class Sheets {
     if (isNewest() && sheet === this.flow.shown) this.page.draw()
   }
 
+  /** Shows what came of `sheet` before its slow parts, over what it shows by now. */
+  private early(sheet: Sheet, { kind, text }: Answer): void {
+    if (kind !== 'frame') return
+    sheet.frame = sheet.frame?.refreshed(text) ?? new Frame(text)
+    if (sheet === this.flow.shown) this.page.draw()
+  }
+
+  /** Shows `list` on `sheet`, whose selected rows follow it. */
   private take(list: LongList, sheet: Sheet): void {
+    this.tell(list.frame)
     sheet.list = list
     sheet.sorting.land()
+    const isAll = !(sheet.query && this.findsRows) && !(this.toml?.loadsMore && list.goesOn)
+    sheet.selection.meet(list.frame.selectable, isAll)
+  }
+
+  /** Names each mistake of `frame` in the console, once, where its author looks. */
+  private tell({ mistakes }: Frame): void {
+    for (const mistake of mistakes) {
+      if (!this.told.has(mistake)) console.warn(`${this.id}.spot: ${mistake}`)
+      this.told.add(mistake)
+    }
   }
 
   /** Keeps the rows that `sheet` shows and their order, and says why no others came: in a toast, or in place of the rows when it shows none for its text. */
@@ -199,9 +226,12 @@ export class Sheets {
     if (!sheet?.list || !this.hasMore) return
     const { list } = sheet
     const draw = () => sheet === this.flow.shown && this.page.motion.cut(() => this.page.draw())
-    const coming = list.next(this.next(sheet))
-    draw()
-    const next = await coming
+    const slow = setTimeout(() => {
+      list.isSlow = true
+      draw()
+    }, SLOW)
+    const next = await list.next(this.next(sheet))
+    clearTimeout(slow)
     if (sheet.list !== list) return
     sheet.list = next
     draw()

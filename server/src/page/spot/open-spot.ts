@@ -1,21 +1,23 @@
 import type { Answer } from '../../frame/answer.ts'
-import { type Block, labelOf, value, values } from '../../frame/blocks.ts'
+import { type Block, id, labelOf, value, values, word } from '../../frame/blocks.ts'
 import { commandOf } from '../../frame/command.ts'
 import { Frame } from '../../frame/frame.ts'
 import { filesTaken } from '../../frame/html/file-field.ts'
-import type { MenuLine } from '../acts/menu.ts'
+import { finds } from '../../frame/html/list.ts'
+import type { Table } from '../../frame/html/table.ts'
+import type { MenuLine } from '../acts/menu-lines.ts'
 import type { Motion } from '../motion/motion.ts'
 import { messageOf } from '../message.ts'
 import type { RemoteSpot } from '../remote-spot.ts'
 import type { Inputs, RemoteSpots } from '../remote-spots.ts'
 import type { Toasts } from '../toasts.ts'
-import { tableWidth } from '../sizes.ts'
 import type { State } from '../view.ts'
 import { AddedFiles } from './added-files.ts'
 import type { Fields } from './fields.ts'
+import type { Hints } from './hints.ts'
 import type { KeptSheets } from './kept-sheets.ts'
 import type { OpenState } from './opened.ts'
-import { inputsOf, itemInputs, menuOf, type Press } from './press.ts'
+import { aboutOf, filled, inputsOf, itemsInputs, menuOf, type Press } from './press.ts'
 import { send } from './send-file.ts'
 import { Sheet } from './sheet.ts'
 import { Sheets } from './sheets.ts'
@@ -79,7 +81,20 @@ export class OpenSpot {
 
   get state(): OpenState {
     const { id, title, icon, sheets: { flow, searches, findsRows } } = this
-    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches, findsRows, table: flow.shown?.table(tableWidth(innerWidth)) }
+    return { id, title, icon, sheets: flow.sheets, at: flow.at, searches, findsRows, table: this.table, width: flow.shown?.width(innerWidth), selected: this.selected, hints: this.hints }
+  }
+
+  private get table(): Table | undefined {
+    return this.sheets.flow.shown?.table(innerWidth)
+  }
+
+  private get hints(): Hints | undefined {
+    const { frame, sheets: { flow, toml } } = this
+    if (!flow.shown?.frame || frame.isForm) return undefined
+    const row = frame.tree.rows.find(({ block }) => word(block) === 'item' && value(block, 'selectable') !== 'false')?.block
+    const command = row && commandOf(values(row, 'action')[0] ?? id(row))
+    const opens = command?.does === 'push' ? 'Open' : command?.does === 'run' ? toml?.actions[command.action]?.title : undefined
+    return { opens, hasMenu: (row !== undefined && this.menu(row).length > 0) || this.menu().length > 0, selected: frame.selects ? flow.shown.selection.size : undefined }
   }
 
   /** Whether the shown sheet came out of another. */
@@ -91,17 +106,25 @@ export class OpenSpot {
     return this.sheets.frame
   }
 
-  /** The menu of `item`, or of the spot, with a line for each column that its list can be sorted by. */
-  menu(item?: Block): MenuLine[] {
-    const lines = menuOf(this.frame, this.sheets.toml, (press) => void this.press(press), { item, isRoot: !this.sheets.flow.shown?.route })
+  /** The ids of the selected rows, where they can be. */
+  get selected(): ReadonlySet<string> | undefined {
+    return this.frame.selects ? this.sheets.flow.shown?.selection.ids : undefined
+  }
+
+  /** The menu of `item`, or unless it's asked for alone of the rows selected in its place, or of the spot, with a line for each column that its list can be sorted by. A table with no other act has no menu, since its titles sort it. */
+  menu(item?: Block, isAlone = false): MenuLine[] {
+    const selection = isAlone ? undefined : this.sheets.flow.shown?.selection
+    const rows = item && selection?.size ? selection.blocks : item ? [item] : []
+    const about = rows.length && this.frame.selects ? itemsInputs(rows) : undefined
+    const lines = menuOf(this.frame, this.sheets.toml, (press) => void this.press({ ...press, about }), { rows, isRoot: !this.sheets.flow.shown?.route })
     const { all = [], sort } = this.frame.columns ?? {}
-    if (!sort) return lines
-    return [...lines, ...all.map(({ key, title }) => ({ label: `Sort by ${title}`, icon: sort.key !== key ? 'arrow.up.arrow.down' : sort.isDown ? 'arrow.down' : 'arrow.up', run: () => void this.sheets.sortBy(key) }))]
+    if (!sort || (!lines.length && this.table)) return lines
+    return [...lines, ...all.map(({ key, title }) => ({ label: `Sort by ${title}`, isRare: true, icon: sort.key !== key ? 'arrow.up.arrow.down' : sort.isDown ? 'arrow.down' : 'arrow.up', run: () => void this.sheets.sortBy(key) }))]
   }
 
   /** Runs each command of `press` in turn, until one fails or the person leaves the spot. */
   async press(press: Press): Promise<void> {
-    const { block, item, fallback } = press
+    const { block, fallback } = press
     const commands = values(block, 'action')
     const given = inputsOf(press)
     for (const [index, text] of (commands.length ? commands : [fallback]).entries()) {
@@ -110,13 +133,13 @@ export class OpenSpot {
       if (command.does === 'nothing') return this.page.toasts.show({ words: `${labelOf(block)} works only in the Mac app.`, isBad: true })
       if (command.does === 'back') this.sheets.pop(command.toRoot)
       else if (command.does === 'push') {
-        await this.sheets.enter(new Sheet({ route: command.route, title: command.title ?? labelOf(block), query: command.query ?? '' }), command.replaces)
-      } else if (!(await this.act(command.action, given, block, item))) return
+        await this.sheets.enter(new Sheet({ route: filled(command.route, press.item), title: command.title ?? labelOf(block), query: command.query ?? '' }), command.replaces)
+      } else if (!(await this.act(command.action, given, block, aboutOf(press)))) return
     }
   }
 
   /** Runs an action, and shows what it answers; whether it was done. A press while another runs does nothing. */
-  private async act(action: string, inputs: Inputs, block?: Block, item?: Block): Promise<boolean> {
+  private async act(action: string, inputs: Inputs, block?: Block, about?: Inputs): Promise<boolean> {
     const from = this.sheets.flow.shown
     if (this.page.isBusy || !from) return false
     const declared = this.sheets.toml?.actions[action]
@@ -135,7 +158,7 @@ export class OpenSpot {
         this.page.acted(this.id)
       }
       if (this.sheets.flow.shown !== from) return isDone
-      return await this.take(answer, from, declared?.title ?? (block ? labelOf(block) : action), item)
+      return await this.take(answer, from, declared?.title ?? (block ? labelOf(block) : action), about)
     } catch (error) {
       this.page.toasts.show({ words: messageOf(error), isBad: true })
       return false
@@ -145,7 +168,7 @@ export class OpenSpot {
     }
   }
 
-  private async take(answer: Answer, from: Sheet, title: string, item?: Block): Promise<boolean> {
+  private async take(answer: Answer, from: Sheet, title: string, about?: Inputs): Promise<boolean> {
     const isForm = from.frame?.isForm === true
     if (answer.kind === 'error') {
       if (isForm) {
@@ -157,12 +180,13 @@ export class OpenSpot {
     }
     if (answer.kind === 'form') {
       if (isForm) Object.assign(from, { frame: new Frame(answer.text), typed: {}, files: undefined, error: undefined })
-      else this.sheets.push(new Sheet({ route: from.route, title, frame: new Frame(answer.text), item }))
+      else this.sheets.push(new Sheet({ route: from.route, title, frame: new Frame(answer.text), about }))
       this.page.draw()
       this.page.root.querySelector<HTMLElement>('.w-form :is([data-field], [data-file])')?.focus()
       return true
     }
     if (isForm) this.sheets.pop()
+    this.sheets.flow.shown?.selection.clear()
     if (answer.kind === 'frame') {
       const shown = this.sheets.flow.shown
       if (shown) {
@@ -187,7 +211,7 @@ export class OpenSpot {
       return lacking.focus()
     }
     if (!(await this.hasFiles(sheet, form))) return
-    await this.act(action, { ...itemInputs(sheet.item), ...this.page.fields.inputsOf(form), ...sheet.files?.inputs }, this.frame.tree.root, sheet.item)
+    await this.act(action, { ...sheet.about, ...this.page.fields.inputsOf(form), ...sheet.files?.inputs }, this.frame.tree.root, sheet.about)
   }
 
   /** Adds `files` to the field `name` of the shown form, and starts to send them. */
@@ -248,11 +272,49 @@ export class OpenSpot {
     return this.sheets.flow.shown?.chosen
   }
 
-  /** Presses the row or the part `name`. */
+  /** The row that a person acts on while they type in the search: the first that shows. */
+  get firstRow(): HTMLElement | undefined {
+    return this.page.root.querySelector<HTMLElement>('.w-sheet .w-body .w-row') ?? undefined
+  }
+
+  /** The row that a person last had, or else the first of those selected. */
+  get chosenRow(): HTMLElement | undefined {
+    const name = this.chosen ?? [...(this.selected ?? [])][0]
+    return name === undefined ? undefined : this.page.root.querySelector<HTMLElement>(`.w-sheet .w-row > [data-press="${CSS.escape(name)}"]`) ?? undefined
+  }
+
+  /** Selects the row `name` or takes it out, or only selects it when it `adds`; whether it's a row that can be. */
+  select(name: string, { adds = false } = {}): boolean {
+    const row = this.frame.selectable.find((block) => id(block) === name)
+    const selection = this.sheets.flow.shown?.selection
+    if (!row || !selection) return false
+    if (adds) selection.add([row])
+    else selection.turn(row)
+    this.page.draw()
+    return true
+  }
+
+  /** Selects every row that shows; whether the list takes a selection. */
+  selectAll(): boolean {
+    const { shown } = this.sheets.flow
+    if (!shown || !this.frame.selects) return false
+    shown.selection.add(this.frame.selectable.filter((block) => this.sheets.findsRows || finds({ block }, shown.query)))
+    this.page.draw()
+    return true
+  }
+
+  /** Takes every row out of the selection; whether there was one. */
+  unselect(): boolean {
+    if (!this.sheets.flow.shown?.selection.clear()) return false
+    this.page.draw()
+    return true
+  }
+
+  /** Presses the row or the part `name`; on a list that takes a selection, a row is selected. */
   pressed(name: string): void {
     this.chose(name)
     const block = this.frame.find(name)
-    if (!block) return
+    if (!block || this.select(name)) return
     const isButton = block.fields[0].key === 'button'
     void this.press({ block, item: isButton ? undefined : block, fallback: isButton ? name : 'press' })
   }

@@ -1,4 +1,4 @@
-import { type SheetMorph, copyOf, cross, radiiOf } from './sheet-morph.ts'
+import { type SheetMorph, copyOf, cross, radiusOf } from './sheet-morph.ts'
 import { Glass } from './glass.ts'
 import { type Box, between, boxOf, fade, isSame, isStill, once, play } from './play.ts'
 import { Runs } from './runs.ts'
@@ -10,7 +10,7 @@ const SHAKE = 250
 const TURNS = [0, 6, -4.8, 3, -1.5, 0]
 
 const SHEET = '.w-sheet'
-const PARTS = `${SHEET}, ${SHEET} [data-key]:not(.w-busy), .w-card, .w-landing, .w-result`
+const PARTS = `${SHEET}, ${SHEET} [data-key]:not(.w-busy), .w-hints, .w-card, .w-landing, .w-result`
 
 /** Where `part` is seen: a sheet as far as its glass goes. */
 const seen = (part: Element) => (part.matches(SHEET) ? new Glass(part as HTMLElement).box : boxOf(part))
@@ -148,8 +148,8 @@ export class Motion {
   /** Moves a sheet between `boxes`, out of a card or back into it when it `crosses` one. */
   private start(sheet: HTMLElement, boxes: [Box, Box], time: Timing, own: Box, crosses?: SheetMorph): void {
     const crossed = crosses ? cross(sheet, time, own, crosses) : []
-    const radii = crosses && radiiOf(sheet, crosses)
-    this.runs.keep(sheet, [...new Glass(sheet).move({ boxes, own, radii }, time), ...crossed], crosses?.end, crosses?.copy)
+    const radius = crosses && radiusOf(sheet, crosses)
+    this.runs.keep(sheet, [...new Glass(sheet).move({ boxes, own, radius }, time), ...crossed], crosses?.end, crosses?.copy)
   }
 
   private parts(): Element[] {

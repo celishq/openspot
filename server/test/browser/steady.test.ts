@@ -3,23 +3,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { server } from '../../src/server.ts'
 import type { Handlers, Served } from '../../src/spots/spot.ts'
 import { Site } from './site.ts'
+import { seen, watch } from './watched.ts'
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const spot = (title: string, handlers: Handlers, inputs: Served['inputs'] = {}): Served => ({ handlers, inputs, settings: {}, bindings: {}, toml: `title = "${title}"\n[actions.add]\nclose = false\n`, title })
-
-/** Every text that the page showed at `at` since it was watched, each once in a row. */
-const watch = (page: Page, at: string) => page.evaluate((selector) => {
-  const { document, MutationObserver } = globalThis as unknown as { document: { querySelector: (at: string) => { textContent: string } | null; body: object }; MutationObserver: new (hear: () => void) => { observe: (at: object, of: object) => void } }
-  const seen: string[] = []
-  const look = () => {
-    const now = document.querySelector(selector)?.textContent.replace(/\s+/g, ' ').trim() ?? ''
-    if (seen.at(-1) !== now) seen.push(now)
-  }
-  look()
-  new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true })
-  Object.assign(globalThis, { seen })
-}, at)
-const seen = (page: Page) => page.evaluate(() => (globalThis as unknown as { seen: string[] }).seen)
 
 describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a page that waits in %s', (_, engine) => {
   const site = new Site()

@@ -393,6 +393,17 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the motion
     for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(shadow[side] - (box as Box)[side])).toBeLessThan(0.5)
   })
 
+  it('keeps one corner all the way out of a small card and back', async () => {
+    await page.locator('.w-find').fill('')
+    const card = page.locator('.w-card').filter({ has: page.locator('.w-face') }).first()
+    const changing = () => page.evaluate(() => (globalThis as unknown as { document: { getAnimations: () => { effect: { getKeyframes: () => Record<string, unknown>[] } }[] } }).document.getAnimations()
+      .filter(({ effect }) => { const [first, ...rest] = effect.getKeyframes(); return ['borderRadius', 'borderTopLeftRadius', 'width', 'height'].some((name) => rest.some((each) => each[name] !== first[name])) }).length)
+    await slow()
+    await card.locator('.w-face').click()
+    await page.locator('.w-card-copy').waitFor()
+    expect(await changing()).toBe(0)
+  })
+
   it('rounds its light like its glass', async () => {
     await page.locator('[data-card="a"] .w-face').click()
     await page.locator('.w-sheet').getByText('Row 5').waitFor()
