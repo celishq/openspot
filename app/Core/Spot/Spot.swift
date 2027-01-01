@@ -380,6 +380,10 @@ public struct Spot: Equatable, Sendable {
         return state.onPanel(isOnPanel)
     }
 
+    func declared(_ action: CommandAction) -> Manifest.Action? {
+        self.actions.first { $0.id == action.callName }
+    }
+
     public func frameActions(for item: SpotItem?) -> [CommandAction] {
         frameActions.filter { ($0.scope == .spot || item != nil) && item?.hides?.contains($0.id) != true }
     }

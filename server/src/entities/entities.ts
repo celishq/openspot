@@ -5,12 +5,18 @@ import { ServerSheets } from '../sheets/server-sheets.ts'
 import type { Soon } from '../sheets/sheet-answer.ts'
 import type { Call } from '../spots/call.ts'
 import type { Spot } from '../spots/spot.ts'
-import { MORE_EVENT, PARTS, SEARCH, TEXT_EVENT } from '../spots/spot-toml.ts'
+import { type Action, MORE_EVENT, PARTS, SEARCH, TEXT_EVENT } from '../spots/spot-toml.ts'
 import { Entity } from './entity.ts'
 import { EntityPage } from './entity-page.ts'
 import { guestOf, guestRoute, routeOf, routeTo } from './entity-route.ts'
 import { block, Loan, pushed, textOf } from './loan.ts'
 import { Offers, tomlOf } from './offers.ts'
+
+/** The table of an action `name` in a `spot.toml`, with each input on a line of its own, as the app reads it. */
+const actionToml = (name: string, { confirm, code, destructive, inputs }: Action) =>
+  `\n[actions.${JSON.stringify(name)}]\n${stringify({ close: false, ...(confirm === undefined ? {} : { confirm }), ...(code === undefined ? {} : { code }), ...(destructive ? { destructive } : {}) })}${Object.entries(inputs)
+    .map(([input, declared]) => `inputs.${JSON.stringify(input)} = { ${Object.entries(declared).map(([key, value]) => `${key} = ${JSON.stringify(value)}`).join(', ')} }\n`)
+    .join('')}`
 
 /**
  * The entities of a server, as sheets that one caller opens: the list of them all, and the page of each, put together from what the caller's spots know and do.
@@ -53,9 +59,9 @@ export class Entities {
   toml(entity: Entity): string {
     const { title, detail, icon } = entity.facts
     const list = this.offers.listing(entity)
-    const actions = this.offers.spots(entity).flatMap((spot) => Object.entries(tomlOf(spot).actions).map(([name, { confirm, code, destructive, inputs }]) => [this.offers.loan(spot).named(name), { close: false, ...(confirm === undefined ? {} : { confirm }), ...(code === undefined ? {} : { code }), ...(destructive ? { destructive } : {}), inputs }] as const))
+    const actions = this.offers.spots(entity).flatMap((spot) => Object.entries(tomlOf(spot).actions).map(([name, action]) => actionToml(this.offers.loan(spot).named(name), action)))
     const hears = list ? tomlOf(list).hears.filter((event) => [TEXT_EVENT, MORE_EVENT].includes(event)) : []
-    return stringify({ title, ...(detail ? { detail } : {}), ...(icon ? { icon } : {}), on: Object.fromEntries([...hears, SEARCH, PARTS].map((event) => [event, true])), actions: Object.fromEntries(actions) })
+    return stringify({ title, ...(detail ? { detail } : {}), ...(icon ? { icon } : {}), on: Object.fromEntries([...hears, SEARCH, PARTS].map((event) => [event, true])) }) + actions.join('')
   }
 
   /** What `word` answers on the sheets of `entity` for the lines `fields` of a call. `soon` gets what there is of a page whose parts are slow. */

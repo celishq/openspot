@@ -116,12 +116,12 @@ final class ManifestTypesTests: XCTestCase {
         }
     }
 
-    func testAPatternThatIsNoRegexOrIsOnATypeOtherThanUrlOrTextFailsTheLoad() throws {
+    func testAPatternThatIsNoRegexOrIsOnATypeThatTakesNoneFailsTheLoad() throws {
         XCTAssertEqual(try loaded(toml: "[actions.wake]\ninputs.url = { type = \"url\", pattern = \"(\" }").refused, [
             "Snooze cannot load: spot.toml: [actions.wake] inputs.url has a pattern that is not a regular expression: (."
         ])
-        XCTAssertEqual(try loaded(toml: "[actions.wake]\ninputs.count = { type = \"number\", pattern = \"^1\" }").refused, [
-            "Snooze cannot load: spot.toml: [actions.wake] inputs.count has a pattern, which only a url or a text takes."
+        XCTAssertEqual(try loaded(toml: "[actions.wake]\ninputs.loud = { type = \"bool\", pattern = \"^t\" }").refused, [
+            "Snooze cannot load: spot.toml: [actions.wake] inputs.loud has a pattern, which only a url, a text or a number takes."
         ])
     }
 

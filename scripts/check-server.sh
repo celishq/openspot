@@ -10,6 +10,7 @@ same examples/cities.spot/spot.toml server/test/fixture/cities.spot/spot.toml
 same examples/cities.spot/cities.js server/test/fixture/cities.spot/cities.js
 same app/Tests/Vectors/cities.jsonl server/test/fixture/cities.jsonl
 same app/Tests/Vectors/tables.json server/test/frame/fixture/tables.json
+same app/Tests/Vectors/menus.json server/test/page/fixture/menus.json
 same app/Tests/Vectors/cron.json server/test/automatic/fixture/cron.json
 same app/Tests/Vectors/gifts.jsonl server/test/nostr/fixture/gifts.jsonl
 same app/Tests/Vectors/nip44.vectors.json server/test/nostr/fixture/nip44.vectors.json

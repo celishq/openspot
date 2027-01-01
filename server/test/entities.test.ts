@@ -180,6 +180,12 @@ describe('a row about an entity in any other spot', () => {
   })
 })
 
+describe('the spot.toml of an entity', () => {
+  it('has each input on a line of its own, as the app reads it', async () => {
+    expect(await shop(ALL).text('/spots/customer/spot.toml')).toContain('[actions."orders--refund"]\nclose = false\ninputs."amount" = { type = "number" }\n')
+  })
+})
+
 describe('[entities] of server.toml', () => {
   const spots = { accounts: { settings: {} } as SpotFolder }
   it('takes an email or a pattern as the key', () => {

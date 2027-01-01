@@ -72,16 +72,22 @@ final class SheetSortTests: PanelCase {
         }
     }
 
-    func testTheMenuOfARowSortsByEachColumn() async throws {
+    func testTheMenuOfARowSortsByEachColumnOnceYouTypeForIt() async throws {
         let entry = try XCTUnwrap(model.card(id: "orders"))
         let target = try SpotsModel.Target(entry: entry, item: run.list.shown.first, in: .float)
-        let row = try XCTUnwrap(model.actionMenu(on: target)?.rows.first { $0.title == "Sort By" })
-        XCTAssertEqual(row.children.map(\.title), ["Name", "Total"])
+        XCTAssertEqual(sorts(on: target), [])
+        XCTAssertEqual(sorts(on: target, for: "sort").map(\.title), ["Sort By › Name", "Sort By › Total"])
 
-        model.run(try XCTUnwrap(row.children.last?.action), on: target)
+        model.run(try XCTUnwrap(sorts(on: target, for: "sort tot").first?.action), on: target)
 
         try await wait("the sorted rows") { self.names == ["B", "A"] }
-        XCTAssertEqual(model.actionMenu(on: target)?.rows.first { $0.title == "Sort By" }?.children.map(\.title), ["Name", "Total ↓"])
+        XCTAssertEqual(sorts(on: target, for: "sort").map(\.title), ["Sort By › Name", "Sort By › Total ↓"])
+    }
+
+    private func sorts(on target: SpotsModel.Target, for words: String = "") -> [ActionMenu.Row] {
+        var menu = model.actionMenu(on: target)
+        menu?.search(words)
+        return menu?.shown.filter { $0.title.hasPrefix("Sort By") } ?? []
     }
 
     func testAFloatOfATableOpensWideAndCanBeMadeNarrow() {

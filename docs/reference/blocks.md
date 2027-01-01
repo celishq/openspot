@@ -201,7 +201,7 @@ detail=postgres
 - An item with no `data.` key of a column shows its `title` across the table, such as an item that adds one.
 - A table shows no `icon`, `badge` or `checked` of an item.
 - A column in `numbers` lines up on the right.
-- With `sort`, people sort the list by a press of a title, or with Sort By in the `⌘K` menu. `sort=total` says that you
+- With `sort`, people sort the list by a press of a title, or by typing sort in the `⌘K` menu. `sort=total` says that you
   sorted it by `total`, `sort=-total` the other way, and `sort=` by no column. Openspot doesn't sort the items itself. It asks
   your spot again with [`input.openspot.sort`](protocol.md#inputs-of-show), and a list with `sort` keeps your order.
 - Print the box in each answer that starts the list, also to `openspot.sheet.text`.

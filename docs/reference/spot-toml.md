@@ -339,7 +339,7 @@ keys:
 | `takes`       | A setting | The kinds of file that a `file` or `[file]` setting takes, in the words of [`takes`](#takes) of an action. `["app"]` picks apps, starting in Applications, and `["folder"]` only folders. Default: any file or folder. |
 | `writes`      | A setting | For a `file` or `[file]`: `false` lets your spot only read what people pick, and its page says so. Default: `true`, which lets it change the files too. |
 | `required`    | An input  | `true` when each call must give it. Default: `false`.                   |
-| `pattern`     | An input  | A regular expression that each value of a `url` or a `text` matches.    |
+| `pattern`     | An input  | A regular expression that a `url`, a `text` or a `number` matches. |
 | `private`     | An input  | `true` keeps its value out of the log of a spot server. Default: `false`. |
 
 What an input takes, an output and a value of an event take too.
@@ -411,6 +411,7 @@ button, a field or an item, the id of a button or a field with no `action=`, and
 | <a id="outputsname"></a>`outputs.<name>`  | [An input](#an-input) | None   | A value the action gives back, as a key of its [`out=` answer](protocol.md#the-answer). |
 | `close`                                   | Bool         | `true`          | The panel closes at the press. `false` keeps it open, as an action that shows a form or pushes a page needs. |
 | <a id="confirm"></a>`confirm`             | Text         | None            | The words of a [toast that waits](#the-wait-of-confirm) before the action runs, written as what will happen. |
+| `code`                                    | Letters      | None            | A short name that finds the action in the `⌘K` menu, such as `BC`. When the action has one number among its inputs, people can type it there too, as in `BC=75`, `bid 75` or `75`. The number has to match its `pattern`. |
 | `wait`                                    | Text         | None            | What a toast says, such as `"Getting the page"`, when a press that closed the panel still runs after 3 seconds. |
 | `destructive`                             | Bool         | `false`         | `true` shows the action in red in the `⌘K` menu, for one that deletes or removes, such as Uninstall…. |
 | <a id="dry-run"></a>`dry-run`             | Bool         | `false`         | `true` lets an agent run the action [as a read first](#a-dry-run). |

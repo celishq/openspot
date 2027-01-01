@@ -3,7 +3,7 @@ import Foundation
 extension Manifest {
     public struct Action: Equatable, Sendable {
         static let table = "actions"
-        static let keys: Set<String> = ["title", "detail", "icon", "confirm", "wait", "value"]
+        static let keys: Set<String> = ["title", "detail", "icon", "confirm", "wait", "value", "code"]
         static let appKeys: Set<String> = ["offers", "shortcut", "close", "when"]
         static let attachments = "attachments"
         static let takesKey = "takes"
@@ -22,6 +22,7 @@ extension Manifest {
         public private(set) var icon: String?
         public let confirm: String?
         public let wait: String?
+        public let code: String?
         public let dryRun: Bool
         public let inputs: [Parameter]
         public let outputs: [Parameter]
@@ -108,6 +109,7 @@ extension Manifest {
             icon = texts["icon"]
             confirm = texts["confirm"]
             wait = texts["wait"]
+            code = texts["code"]
             value = texts["value"]
             dryRun = flags[Self.dryRunKey] ?? false
             changes = flags[Self.changesKey] ?? false
@@ -197,6 +199,11 @@ extension Manifest.Action {
 extension Manifest.Action {
     public var lacksInput: Bool {
         inputs.contains { $0.isRequired && $0.defaultValue == nil }
+    }
+
+    var soleNumber: Manifest.Parameter? {
+        let numbers = inputs.filter { $0.type.kind == .number && !$0.type.isList }
+        return numbers.count == 1 ? numbers[0] : nil
     }
 
     public var textInput: Manifest.Parameter? {

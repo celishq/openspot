@@ -1,0 +1,25 @@
+{
+  "actions": [
+    {"title": "Bid Cap…", "code": "BC", "pattern": "^[1-9]\\d*$"},
+    {"title": "Target ROAS…", "code": "BC", "pattern": "^0?\\.\\d+$"},
+    {"title": "Lowest Cap", "code": "LC"},
+    {"title": "Campaign Budget…", "code": "B", "pattern": ""},
+    {"title": "Stop", "code": "X"}
+  ],
+  "rare": [
+    "Sort by Spend"
+  ],
+  "menus": [
+    {"typed": "", "shows": ["Bid Cap… (BC)", "Target ROAS… (BC)", "Lowest Cap (LC)", "Campaign Budget… (B)", "Stop (X)"]},
+    {"typed": "75", "shows": ["Bid Cap 75 (BC=75)", "Campaign Budget 75 (B=75)"]},
+    {"typed": "BC=75", "shows": ["Bid Cap 75 (BC=75)"]},
+    {"typed": "bc = .23", "shows": ["Target ROAS .23 (BC=.23)"]},
+    {"typed": "b=500", "shows": ["Campaign Budget 500 (B=500)"]},
+    {"typed": "bud 700", "shows": ["Campaign Budget 700 (B=700)"]},
+    {"typed": "bid", "shows": ["Bid Cap… (BC)"]},
+    {"typed": "lc", "shows": ["Lowest Cap (LC)"]},
+    {"typed": "sort", "shows": ["Sort by Spend"]},
+    {"typed": "X=3", "shows": []},
+    {"typed": "nothing", "shows": []}
+  ]
+}

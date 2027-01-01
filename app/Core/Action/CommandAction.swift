@@ -185,6 +185,12 @@ public struct CommandAction: Equatable, Sendable {
         }
     }
 
+    func giving(_ value: String, as input: String) -> CommandAction {
+        var action = self
+        action.carried.append(TextBlock.Field(key: input, value: value))
+        return action
+    }
+
     public var callName: String {
         if let call { call } else if case .command(let id) = kind { id } else { id }
     }
