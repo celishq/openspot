@@ -32,7 +32,7 @@ public struct Fetch: Sendable {
         URLSession(configuration: configuration)
     }
 
-    func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit, authorize: Authorization? = nil, declared: URL? = nil, within reach: SiteReach = .anySite) async -> FetchAnswer {
+    func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit, authorize: Authorization? = nil, declared: URL? = nil, within reach: SiteReach = .anySite, soon: (@Sendable (String) -> Void)? = nil) async -> FetchAnswer {
         guard let address = URL(string: url), ["http", "https"].contains(address.scheme?.lowercased() ?? "") else {
             return .failed(.unavailable, "Openspot fetches only an http or https address: \(url).")
         }
@@ -53,7 +53,7 @@ public struct Fetch: Sendable {
         request.httpBody = bytes
         let sent = request
         return await withTaskGroup(of: FetchAnswer.self) { group in
-            group.addTask { await read(sent, in: session, limit: limit, within: reach) }
+            group.addTask { await read(sent, in: session, limit: limit, within: reach, soon: soon) }
             group.addTask {
                 try? await Task.sleep(for: .seconds(wait))
                 return .failed(.timeout, "\(address.host() ?? url) did not answer in \(Int(wait)) seconds.")
@@ -64,7 +64,7 @@ public struct Fetch: Sendable {
         }
     }
 
-    private func read(_ request: URLRequest, in session: URLSession, limit: Int, within reach: SiteReach) async -> FetchAnswer {
+    private func read(_ request: URLRequest, in session: URLSession, limit: Int, within reach: SiteReach, soon: (@Sendable (String) -> Void)?) async -> FetchAnswer {
         let host = request.url?.host() ?? ""
         do {
             let (bytes, response) = try await session.bytes(for: request, delegate: SiteRedirects(within: reach))
@@ -75,6 +75,13 @@ public struct Fetch: Sendable {
             chunk.reserveCapacity(Self.chunk)
             for try await byte in bytes {
                 chunk.append(byte)
+                if let soon, byte == PageInParts.end.last, response.statusCode == 200, PageInParts.ends(body, chunk) {
+                    body.append(contentsOf: chunk)
+                    chunk.removeAll(keepingCapacity: true)
+                    soon(String(decoding: body.dropLast(PageInParts.end.count - 1), as: UTF8.self))
+                    body = Data()
+                    continue
+                }
                 guard chunk.count == Self.chunk else { continue }
                 autoreleasepool { body.append(contentsOf: chunk) }
                 chunk.removeAll(keepingCapacity: true)

@@ -4,6 +4,7 @@ import { counted, countsDown } from './countdown.ts'
 import { linesOf } from './lines.ts'
 import { type SheetWidth, sheetWidthOf, WIDTHS } from './sheet-width.ts'
 import { type Menu, menuOf } from './menu.ts'
+import { resolved } from './style.ts'
 import { type Tree, treeOf } from './tree.ts'
 
 /** The words of a block that a page draws, or that draw nothing. */
@@ -40,10 +41,12 @@ export class Frame {
     const columns = list && list.parent === undefined ? new Columns(list.block) : undefined
     this.columns = columns?.all.length ? columns : undefined
     const [select, pin, width] = [list && value(list.block, 'select'), list && value(list.block, 'pin'), this.tree.root && value(this.tree.root, 'width')]
-    this.selects = select === 'many'
+    const isGrid = list !== undefined && resolved(list.style, new Set(['sheet'])).arrangement === 'grid'
+    this.selects = select === 'many' && !isGrid
     this.width = sheetWidthOf(width)
     this.mistakes = [
-      ...(select && !this.selects ? [`select takes many, and got ${select}.`] : []),
+      ...(select && select !== 'many' ? [`select takes many, and got ${select}.`] : []),
+      ...(select === 'many' && isGrid ? ['select needs a list with no grid, whose items can show a circle.'] : []),
       ...(pin && !columns?.pinned ? [`pin takes the key of a column of the list, and got ${pin}.`] : []),
       ...(width && this.width === undefined ? [`width takes ${WIDTHS}, and got ${width}.`] : []),
     ]

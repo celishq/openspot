@@ -4,7 +4,7 @@ extension SpotsModel {
     public struct Target {
         public enum Place {
             case card
-            case row(SpotItem)
+            case rows([SpotItem], arePicked: Bool)
             case chip(AttachmentChip)
             case files(Thing)
         }
@@ -16,7 +16,14 @@ extension SpotsModel {
         public init(entry: Entry, item: SpotItem?, in home: SheetPlace = .panel) {
             self.entry = entry
             self.home = home
-            place = item.map(Place.row) ?? .card
+            place = item.map { .rows([$0], arePicked: false) } ?? .card
+        }
+
+        @MainActor init(entry: Entry, item: SpotItem?, of run: SpotRun?, isAlone: Bool = false, in home: SheetPlace = .panel) {
+            let rows = run?.selectedPart == nil ? run?.list.acted(on: item, isAlone: isAlone) ?? [] : []
+            self.entry = entry
+            self.home = home
+            place = rows.isEmpty ? item.map { .rows([$0], arePicked: false) } ?? .card : .rows(rows, arePicked: true)
         }
 
         public init(entry: Entry, chip: AttachmentChip) {
@@ -32,7 +39,23 @@ extension SpotsModel {
         }
 
         public var item: SpotItem? {
-            if case .row(let item) = place { item } else { nil }
+            rows.count == 1 ? rows[0] : nil
+        }
+
+        var rows: [SpotItem] {
+            if case .rows(let rows, _) = place { rows } else { [] }
+        }
+
+        var picked: [SpotItem] {
+            if case .rows(let rows, arePicked: true) = place { rows } else { [] }
+        }
+
+        var isSeveral: Bool {
+            rows.count > 1
+        }
+
+        @MainActor var frameActions: [CommandAction] {
+            entry.spot.frameActions(for: rows)
         }
 
         public var chip: AttachmentChip? {

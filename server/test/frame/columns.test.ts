@@ -8,7 +8,7 @@ import { TableLayout } from '../../src/page/spot/table-layout.ts'
 
 /** The room between a sheet and its list, at both sides. */
 const SHEET_SIDES = 26
-const cases: { sorts: { key: string; printed: string; asked?: string; next: string }[]; fits: { columns: number; width: number; shown: number }[] } = JSON.parse(readFileSync(new URL('./fixture/tables.json', import.meta.url), 'utf8'))
+const cases: { sorts: { key: string; printed: string; asked?: string; next: string }[]; fits: { columns: number; width: number; shown: number; lies?: string }[] } = JSON.parse(readFileSync(new URL('./fixture/tables.json', import.meta.url), 'utf8'))
 
 const BOX = 'frame=\n\nbox=orders\nrole=list\ncolumn.id=Order\ncolumn.customer=Customer\ncolumn.status=Status\ncolumn.total=Total\ncolumn.country=Country\nnumbers=total\n'
 const ROWS = '\nitem=1\nparent=orders\ntitle=#1 · Alice\ndetail=Paid\ndata.id=#1\ndata.customer=Alice\ndata.status=Paid\ndata.total=$9\ndata.country=Japan\n\nitem=add\nparent=orders\ntitle=Add an order\npin=top\n'
@@ -39,9 +39,11 @@ describe('the columns of a list', () => {
 })
 
 describe('a table', () => {
-  it.each(cases.fits)('is a table of all $columns columns when $shown fit in a list $width wide', ({ columns, width, shown }) => {
+  it.each(cases.fits)('is a table of all $columns columns when $shown fit in a list $width wide', ({ columns, width, shown, lies }) => {
     const frame = columns === 5 ? frameOf() : new Frame('frame=\n\nbox=a\nrole=list\ncolumn.id=Order\n\nitem=1\nparent=a\ndata.id=1\n')
-    expect(tableOf(frame, width + SHEET_SIDES)?.columns.length ?? 0).toBe(shown ? columns : 0)
+    const table = tableOf(frame, width + SHEET_SIDES)
+    expect(table?.columns.length ?? 0).toBe(shown ? columns : 0)
+    expect(table && (table.scrolls ? 'scrolls' : table.isTight ? 'tight' : 'roomy')).toBe(lies)
   })
 
   it('takes the first width that its columns fit, and the last when they fit none', () => {

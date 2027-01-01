@@ -3,7 +3,7 @@ import Foundation
 extension SpotsModel {
     var target: Target? {
         if let entry = openEntry {
-            return Target(entry: entry, item: openSheet?.targetItem)
+            return Target(entry: entry, item: openSheet?.targetItem, of: openSheet)
         }
         guard let entry = selectedEntry else { return nil }
         if let item = entry.item, let list = self.entry(entry.spot.id) { return Target(entry: list, item: item) }
@@ -126,9 +126,12 @@ extension SpotsModel {
     }
 
     func start(_ action: CommandAction, on target: Target) {
+        let action = action.acting(on: target.picked)
         use(target.entry.spot.id)
         noteRun()
-        if action.kind == .fix {
+        if !action.next.isEmpty {
+            startInTurn(action, on: target)
+        } else if action.kind == .fix {
             runChipFix()
         } else if action.kind == .settings {
             openSettings(at: .spotOf(target.entry.id))
@@ -138,7 +141,7 @@ extension SpotsModel {
             let book = settingsBook
             Task { await book.reset(spot: target.entry.id) }
         } else if action == .peek {
-            togglePeek(of: openSheetID)
+            togglePeek(of: target.home == .float ? target.entry.id : openSheetID, in: target.home)
         } else if case .act(let act, _) = action.kind {
             close(on: Press(action), shutsHub: true) {
                 act.perform(on: runs.api, by: target.entry.spot) { [weak self] in self?.toast(.failure($0)) }
@@ -188,6 +191,27 @@ extension SpotsModel {
             guard press.closes else { return perform(action, on: target) }
             close(on: press) { run.run(action, item: target.item, as: press) }
         }
+    }
+
+    private func startInTurn(_ action: CommandAction, on target: Target) {
+        guard let run = runsByID[target.entry.id] else { return }
+        let wait = waitLine.start(action.wait, or: "Loading", on: target.item?.run)
+        Task { [weak self] in
+            let answer = await run.answer(to: action, item: target.item, untilDone: true)
+            guard let self else { return }
+            waitLine.end(wait)
+            switch answer {
+            case .form(let form) where isShown && !isHubOpen && target.home == .panel: show(.form(form), of: action, on: target, prefill: "")
+            case .form(let form): showInPanel(form, of: action, on: target)
+            case .stopped: break
+            default: startNext(after: action, on: target)
+            }
+        }
+    }
+
+    func startNext(after action: CommandAction, on target: Target) {
+        guard let next = action.next.first else { return }
+        asOnePress { run(next.then(Array(action.next.dropFirst())), on: Target(entry: target.entry, item: target.item, in: target.home)) }
     }
 
     func showInPanel(_ form: ItemForm, of action: CommandAction, on target: Target) {

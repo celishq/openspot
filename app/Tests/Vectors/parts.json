@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "name": "the first time, the page shows what has come and that the rest loads",
+      "shown": null,
+      "comes": "frame=\ntitle=Alice\n\nbox=all\nrole=list\n\nitem=a\nparent=all\ntitle=Refunded\n\nitem=said\nparent=all\ntitle=Loading…\nloading=true\nselectable=false\n",
+      "rows": [
+        "Refunded",
+        "Loading…"
+      ]
+    },
+    {
+      "name": "a page that shows keeps its slow part, with no word that it loads",
+      "shown": "frame=\ntitle=Alice\n\nbox=all\nrole=list\n\nitem=a\nparent=all\ntitle=Paid\nhides=cancel\n\nitem=b\nparent=all\ntitle=Pro\n",
+      "comes": "frame=\ntitle=Alice\n\nbox=all\nrole=list\n\nitem=a\nparent=all\ntitle=Refunded\n\nitem=said\nparent=all\ntitle=Loading…\nloading=true\nselectable=false\n",
+      "rows": [
+        "Refunded",
+        "Pro"
+      ]
+    },
+    {
+      "name": "a row that is new comes after those that show",
+      "shown": "frame=\ntitle=Alice\n\nbox=all\nrole=list\n\nitem=a\nparent=all\ntitle=Paid\nhides=cancel\n\nitem=b\nparent=all\ntitle=Pro\n",
+      "comes": "frame=\ntitle=Alice\n\nbox=all\nrole=list\n\nitem=a\nparent=all\ntitle=Refunded\n\nitem=c\nparent=all\ntitle=New\n\nitem=said\nparent=all\ntitle=Loading…\nloading=true\nselectable=false\n",
+      "rows": [
+        "Refunded",
+        "Pro",
+        "New"
+      ]
+    },
+    {
+      "name": "with nothing else come, the page stays as it is",
+      "shown": "frame=\ntitle=Alice\n\nbox=all\nrole=list\n\nitem=a\nparent=all\ntitle=Paid\nhides=cancel\n\nitem=b\nparent=all\ntitle=Pro\n",
+      "comes": "frame=\ntitle=Alice\n\nitem=said\nparent=all\ntitle=Loading…\nloading=true\nselectable=false\n",
+      "rows": [
+        "Paid",
+        "Pro"
+      ]
+    }
+  ]
+}

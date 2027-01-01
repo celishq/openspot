@@ -40,7 +40,7 @@ extension SpotsModel {
     }
 
     public var menuHome: MenuHome {
-        isHubOpen ? .hub : .panel
+        menuFloat.map(MenuHome.float) ?? (isHubOpen ? .hub : .panel)
     }
 
     public func pointSubmenu(row: Int) {
@@ -61,7 +61,7 @@ extension SpotsModel {
     public func placeMenu(_ frame: ActionMenuFrame) {
         guard menu != nil, frame != menuFrame else { return }
         menuFrame = frame
-        if menuSession?.phase != .opening { fitMenuContent() }
+        if menuSession?.phase != .opening, menuSession?.target.home == .panel { fitMenuContent() }
         placeSubmenu()
     }
 
@@ -104,15 +104,25 @@ extension SpotsModel {
         }
     }
 
+    public func opensMenu(inFloat id: String) -> Bool {
+        asOnePress {
+            guard let run = runsByID[id], let entry = card(id: id) else { return false }
+            let item = run.list.shown.first { $0.run == hoveredItem }
+            if let item { run.list.select(run: item.run) }
+            openMenu(on: Target(entry: entry, item: item ?? run.targetItem, of: run, isAlone: item != nil, in: .float))
+            return menu != nil
+        }
+    }
+
     private func openMenuOnHoveredItem() {
         guard !isArranging, let run = hoveredItem, let entry = openEntry, let sheet = openSheet, let item = sheet.list.shown.first(where: { $0.run == run }) else { return }
         sheet.list.select(run: run)
-        openMenu(on: Target(entry: entry, item: item))
+        openMenu(on: Target(entry: entry, item: item, of: sheet, isAlone: true))
     }
 
     func openMenu(on target: Target) {
         var answers = HookAnswers()
-        menuSession = actionMenu(on: target, answers: &answers, asks: true).map { ActionMenuSession(menu: $0, target: target, answers: answers) }
+        menuSession = actionMenu(on: target, answers: &answers, asks: true).map { ActionMenuSession(menu: $0, target: target, phase: target.home == .float ? .settled : .opening, answers: answers) }
         foldMenuFoot()
         use(target.entry.spot.id)
         host.nextFrame { [weak self] in
@@ -134,23 +144,23 @@ extension SpotsModel {
     private func actionMenu(on target: Target, answers: inout HookAnswers, asks: Bool) -> ActionMenu? {
         if let files = target.files {
             let spot = target.entry.spot
-            return ActionMenu(spot: spot, item: nil, showsOpen: false, showsOwn: false, extras: spot.dropActions(files).map { CommandAction.take($0, by: spot.id) }, head: ThingHead(files))
+            return ActionMenu(spot: spot, showsOpen: false, showsOwn: false, extras: spot.dropActions(files).map { CommandAction.take($0, by: spot.id) }, head: ThingHead(files))
         }
         if let chip = target.chip {
             guard let value = chip.value else {
                 let fix: [CommandAction] = if case .failed(let failure) = chip.state, let fix = failure.fix { [.fix(fix.title)] } else { [] }
-                return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: fix, head: ThingHead(chip))
+                return ActionMenu(spot: target.entry.spot, showsOpen: false, showsOwn: false, extras: fix, head: ThingHead(chip))
             }
-            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id) + (hasSettings(target.entry) ? [.settings] : []), head: ThingHead(value))
+            return ActionMenu(spot: target.entry.spot, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id) + (hasSettings(target.entry) ? [.settings] : []), head: ThingHead(value))
         }
-        let isOpenList = openSheetID(over: target) == target.entry.id
+        let isOpenList = target.home == .float ? runs.floating.contains(target.entry.id) : openSheetID(over: target) == target.entry.id
         return ActionMenu(
             spot: target.entry.spot,
-            item: target.item,
-            showsOpen: !isOpenList || target.item != nil,
+            items: target.rows,
+            showsOpen: target.picked.isEmpty && (!isOpenList || target.item != nil),
             extras: extras(on: target),
             offered: offered(on: target, answers: &answers, asks: asks),
-            searchOnly: hubActions(on: target),
+            searchOnly: hubActions(on: target) + sorts(on: target),
             locked: Set(access.locks[target.entry.spot.id]?.actions.keys.map(\.self) ?? [])
         )
     }
@@ -164,17 +174,17 @@ extension SpotsModel {
         return [.showInStore, .reset]
     }
 
-    func extras(on target: Target) -> [CommandAction] {
-        ownExtras(on: target) + sorts(on: target)
-    }
-
     private func sorts(on target: Target) -> [CommandAction] {
         guard target.chip == nil, let run = runsByID[target.entry.id], target.home == .float ? run.isFloating : openSheetID(over: target) == target.entry.id,
               let columns = run.list.columns, columns.sort != nil else { return [] }
         return CommandAction.sorts(columns)
     }
 
-    private func ownExtras(on target: Target) -> [CommandAction] {
+    func extras(on target: Target) -> [CommandAction] {
+        if target.isSeveral { return hasSettings(target.entry) ? [.settings] : [] }
+        if target.home == .float, let item = target.item {
+            return (peek(of: .item(item)) == nil ? [] : [.peek]) + Peek.actions(of: item.peek) + takes(of: item, from: target.entry.spot.id) + (hasSettings(target.entry) ? [.settings] : [])
+        }
         let aliases: [CommandAction] = runs.sheet(for: .alias) == nil || aliasRow(of: target) == nil ? [] : [.alias]
         if openSheetID(over: target) != nil, let item = target.item {
             let settings: [CommandAction] = hasSettings(target.entry) ? [.settings] : []
@@ -216,7 +226,7 @@ extension SpotsModel {
     }
 
     func offered(on target: Target, answers: inout HookAnswers, asks: Bool) -> [OfferedAction] {
-        guard target.item == nil, let origin = origin(of: target.entry.spot) else { return [] }
+        guard target.item == nil, !target.isSeveral, let origin = origin(of: target.entry.spot) else { return [] }
         let word = OfferedAction.originWords.first { $0.value == origin }?.key ?? ""
         let isOpen = openSheetID(over: target) != nil
         var shown: [OfferedAction] = []
@@ -311,6 +321,7 @@ extension SpotsModel {
                 menuSession?.submenuRow = nil
                 host.hideSubmenu()
             }
+            if menuSession?.target.home == .float { return menuSession = nil }
             let home = menuHome
             change(.grow(isOpen: false), {
                 menuSession?.closingHome = home
@@ -366,7 +377,7 @@ extension SpotsModel {
         if let action = row.action {
             isRunning ? start(action, on: target) : run(action, on: target)
         } else if let item = target.item {
-            pick(item, of: target.entry)
+            pick(item, of: target.entry, in: target.home)
         } else {
             run(target.entry)
         }

@@ -1,0 +1,20 @@
+{
+  "rows": ["Alpha", "Beta", "Gamma", "Delta"],
+  "cases": [
+    {"keys": ["return"], "selects": ["Alpha"]},
+    {"keys": ["return", "return"], "selects": []},
+    {"keys": ["return", "down", "down", "return"], "selects": ["Alpha", "Gamma"]},
+    {"keys": ["shift+down", "shift+down"], "selects": ["Alpha", "Beta", "Gamma"]},
+    {"keys": ["return", "down", "shift+down"], "selects": ["Alpha", "Beta", "Gamma"]},
+    {"keys": ["cmd+a"], "selects": ["Alpha", "Beta", "Gamma", "Delta"]},
+    {"keys": ["cmd+a", "return"], "selects": ["Beta", "Gamma", "Delta"]},
+    {"keys": ["cmd+a", "escape"], "selects": []},
+    {"keys": ["return", "type:gam", "return"], "selects": ["Alpha", "Gamma"]},
+    {"keys": ["type:gam", "return", "type:"], "selects": ["Gamma"]}
+  ],
+  "acts": [
+    {"selects": ["Alpha", "Beta"], "on": null, "leaves": []},
+    {"selects": ["Alpha", "Beta"], "on": "Beta", "leaves": []},
+    {"selects": ["Alpha", "Beta"], "on": "Gamma", "leaves": ["Alpha", "Beta"]}
+  ]
+}

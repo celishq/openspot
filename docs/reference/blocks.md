@@ -68,6 +68,7 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 | `progress` | a number, 0 to 1 | none             | How much of the work is done.                   |
 | `wait`     | text             | a spinner and Saving… | What Save says while your script reads what a form sent. |
 | `rows`     | 1 to 4           | the card's size  | The height of the card, in rows, at the width of its [size](spot-toml.md#size). |
+| `width`    | 4 to 16, or `full` | as wide as its content | How wide the sheet opens in a browser and in a float, in cells as wide as a small card, or as the whole window or screen. Once a person resizes the float, their size stays. |
 | `sheet`    | a frame, repeated | none            | Another sheet of your spot, which Openspot keeps and shows at once when people open it; see [Sheets an answer carries](#sheets-an-answer-carries). |
 
 - The card grows or shrinks when a frame changes `rows`. The cards under it move down, and the panel grows with them until
@@ -128,16 +129,19 @@ A `box` lays out its children in the order you print them.
 | Key          | Value            | Default | Is                                                |
 | ------------ | ---------------- | ------- | ------------------------------------------------- |
 | `role`       | `list`, `peek`, `stack` or `guide` | none | What the box is, as below.           |
-| `title`      | text             | none    | On a guide, its heading.                          |
+| `title`      | text             | none    | On a guide, its heading. On a group in a list, the title of its section. |
+| `loading`    | `true`           | none    | On a group in a list, says that its items [still come](protocol.md#a-page-in-parts). |
 | `detail`     | text             | none    | On a guide, the line under its heading.           |
 | `recents`    | bool             | `true`  | On a list, `true` puts the last pressed first, and `false` keeps your order. |
 | `hotkeys`    | `true`           | none    | On a list, keeps your order, and `⌘1` to `⌘9` press the first nine selectable blocks. The numbers show while `⌘` is held. An item that hides `press` takes none. |
 | `peek`       | `true`           | none    | On a list, opens the selected item's peek with the sheet. `⌘P` still closes it. |
 | `reorder`    | an action id     | none    | On a list, the [action that takes a moved item](#a-list-and-a-peek). |
+| `select`     | `many`           | none    | On a list, lets people [select several items](#a-list-that-takes-a-selection) for one action. |
 | `new`        | an action id     | none    | On a list, the [action that makes a new item](#a-list-and-a-peek). |
 | `column.<key>` | text           | none    | On a list, the title of a [column](#a-list-with-columns). |
 | `numbers`    | the key of a column, once for each | none | On a list, a column of numbers. |
 | `sort`       | the key of a column | none | On a list, the column your spot sorted it by. |
+| `pin`        | the key of a column | none | On a list, the column that stays in sight at the end. |
 | `selectable` | bool             | `false` | `true` lets people [select](#selected-blocks) the box. |
 | `action`     | a command        | none    | On a page of a stack, the `route push` Return runs. |
 
@@ -190,17 +194,32 @@ detail=postgres
   When the search finds nothing and the action takes text, that action takes the place of the pinned items, and Return
   runs it with the search as its first text input.
 
+### A list that takes a selection
+
+- With `select=many`, each item has a circle before its title, and Return or a click selects the item instead of pressing
+  it. `⇧↑` and `⇧↓` select more, `⌘A` selects all that show, and Esc clears the selection. An item that is pinned or has
+  `selectable=false` takes none, and neither does a grid.
+- The `⌘K` menu offers the actions that no selected item `hides`. An action runs once, and gets each item's id as
+  `input.openspot.items`, one line for each. In JavaScript, that is always an array. When it acts on only one item, it also
+  gets `input.openspot.item` and its `data.<key>`, as any action does.
+- With nothing selected, an action acts on the item with the focus. A right click on an item that isn't selected acts on
+  that one alone.
+- Items stay selected while a search hides them. An action that succeeds clears the items it got, and one that
+  fails keeps them.
+
 ### A list with columns
 
 - Each `column.<key>` is the title of a column, and an item's `data.<key>` is its text there. The columns show in the
   order you print them.
-- Where at least four columns fit, or all when you print fewer, the list is a table: in a float and in a browser. The last columns drop out first, so
-  print the ones that matter first. Everywhere else, such as on the panel, each item is a plain one with its `title`, its
-  `detail` and its first number.
+- Where at least four columns fit, or all when you print fewer, the list is a table: in a float and in a browser. Everywhere
+  else, such as on the panel, each item is a plain one with its `title`, its `detail` and its first number.
+- A table never hides a column. When they don't all fit, they move closer together, and then the table scrolls sideways. The
+  first column stays in sight, and so does the one that `pin` names, which shows at the end.
+- An item that repeats a `data.<key>` shows one line for each, such as a value for each day.
 - An item with no `data.` key of a column shows its `title` across the table, such as an item that adds one.
 - A table shows no `icon`, `badge` or `checked` of an item.
 - A column in `numbers` lines up on the right.
-- With `sort`, people sort the list by a press of a title, or with Sort By in the `⌘K` menu. `sort=total` says that you
+- With `sort`, people sort the list by a press of a title, or by typing sort in the `⌘K` menu. `sort=total` says that you
   sorted it by `total`, `sort=-total` the other way, and `sort=` by no column. Openspot doesn't sort the items itself. It asks
   your spot again with [`input.openspot.sort`](protocol.md#inputs-of-show), and a list with `sort` keeps your order.
 - Print the box in each answer that starts the list, also to `openspot.sheet.text`.
@@ -245,6 +264,7 @@ An `item` is one entry of a list. A press runs `press`, or its `action`.
 | `checked`     | bool                                                 | `false` | `true` shows a checkmark.             |
 | `keywords`    | text, once for each word                             | none    | A word that finds it but doesn't show. |
 | `pin`         | `top` or `bottom`                                    | none    | The edge it stays at while the rest scroll. |
+| `loading`     | `true`                                               | none    | The item stands for one that [still comes](protocol.md#a-page-in-parts). |
 | `hides`       | a button id, once for each                           | none    | A button of the `⌘K` menu it doesn't offer. |
 | `file`        | a path that starts with `/`                          | none    | The file it stands for, which Tab hands on. A drag runs `drag`. |
 | `url`, `text` | a URL, or text                                       | none    | The value it stands for, which Tab hands on with its title. Openspot works out its kind, such as a colour. |
@@ -474,11 +494,13 @@ A `button` is a verb people press. [`[actions]`](spot-toml.md#actionsid) declare
 | `icon`        | an SF Symbol, an emoji, a [logo](logos.md) or an image file | none                 | Its icon.                           |
 | `action`      | a word or a command                     | the action of its id | [What a press runs](#what-a-press-runs). |
 | `wait`        | text                                    | none                 | What it says while its press waits, in the sheet's foot when it acts on no item, or in a toast after 3 seconds when the press closed the panel. |
-| `close`       | bool                                    | `true`               | A press closes the panel at once. `false` keeps it open, as a press that shows a [form](../act/forms.md) or pushes a page needs. |
+| `close`       | bool                                    | `true`               | A press closes the panel at once. `false` keeps it open, as a press that shows a [form](../act/forms.md) or pushes a page needs. Without it, the `close` of the action in your `spot.toml` counts. |
 | `shortcut`    | a key, such as `cmd+r`                  | none                 | Its key: `cmd` or `shift` with a letter, a digit, `return`, `backspace` or a comma, or `escape`. |
 | `scope`       | `item` or `spot`                        | none                 | The `⌘K` menu it joins: the selected block's or the spot's. |
 | `confirm`     | text                                    | none                 | What the toast says while a press waits; see [Confirm](spot-toml.md#confirm). |
 | `placeholder` | text                                    | none                 | The words it shows while people type its text. With it, the button is a command that takes typed text, such as `45`. |
+| `pin`         | `bottom`                                | none                 | On a button with `scope=spot`, shows it at the sheet's foot too. |
+| `destructive` | bool                                    | `false`              | `true` shows its words in red. |
 | `data.<key>`  | text                                    | none                 | Your own key, which a press sends to its action after the data of the selected item. |
 
 ```ini
@@ -509,6 +531,8 @@ confirm=Clearing all.
   the button's own `data.*`, so give it what names its item. Return on the item still runs the item's `action`.
 - A button is an action of the `⌘K` menu when it has a `scope`, sits in the list or a peek, or is in a frame with no
   layout. Anywhere else, it draws where the layout puts it.
+- A button with `scope=spot` and `pin=bottom` also stands at the foot of the sheet, under the list. `↓` from the last item
+  reaches it. Openspot never selects it by itself.
 - `button=press` names Return, with its `title` in the footer, or Return of the item or number its `parent` names.
 - In a `form=`, a button whose id is the form's action gives Save its `title`, such as `Copy Command`. `⌘` Return still
   sends the form. With `close=true`, the panel closes as the form is sent, so a paste goes to the app in front. The action

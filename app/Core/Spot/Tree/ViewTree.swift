@@ -137,8 +137,8 @@ public struct ViewTree: Equatable, Sendable {
         return first.value
     }
 
-    func unwritten(showing blocks: [TextBlock], root: TextBlock, kinds: [BlockKind]) -> ViewTree {
-        var shown = ViewTree(blocks: blocks, root: root, kinds: kinds, isWritten: false)
+    func unwritten(showing blocks: [TextBlock], root: TextBlock, kinds: [BlockKind], presses: Bool) -> ViewTree {
+        var shown = ViewTree(blocks: blocks, root: root, kinds: kinds, isWritten: presses)
         shown.faults = faults
         return shown
     }
@@ -193,6 +193,7 @@ public struct ViewTree: Equatable, Sendable {
                 headingIDs.insert(heading)
             }
         }
+        for (id, block) in found where headings[id] == nil && isList(parents[id]) && BlockKind.box.holds(block) { headings[id] = block.value("title") }
         let isBox = { (id: String?) in id.flatMap { found[$0] }.map(BlockKind.box.holds) == true }
         let kindOf = { (block: TextBlock) in BlockKind.of(block, in: kinds) ?? BlockKind.holder(of: block) }
         let styleOf = { (block: TextBlock) in block.value(ViewNode.classKey).map(styles.style(of:)) ?? Style() }

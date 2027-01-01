@@ -43,7 +43,7 @@ To open a spot in a float, press `⌘K` on its card or in its sheet, and choose 
 move, minimize and close it as any window. To keep it above your other windows and on every Space, click the pin. A spot
 that opens at the text cursor, such as Clipboard, or while you drag a file has no title bar and stays above the others.
 
-A float of a long text, such as your notes, can be as large as you like. Drag its edge, and it keeps its size. `⌘P` shows its
+A float of a long text, such as your notes, or of a table can be as large as you like. Drag its edge, and it keeps its size. `⌘P` shows its
 peek beside the text.
 
 You can also open a float with its shortcut. The same shortcut brings it to the front, or closes it when it's there. To pick an item fast, hold the shortcut's modifier keys, press its last key until the item

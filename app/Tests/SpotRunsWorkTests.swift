@@ -330,7 +330,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         sheet.open {}
         try await wait("the row") { sheet.list.shown.count == 1 }
         let item = try XCTUnwrap(sheet.list.selectedItem)
-        let menu = try XCTUnwrap(ActionMenu(spot: sheet.spot, item: item))
+        let menu = try XCTUnwrap(ActionMenu(spot: sheet.spot, items: [item]))
         let primary = try XCTUnwrap(menu.rows.first { $0.action == nil })
         let go = try XCTUnwrap(menu.rows.first { $0.action?.id == "go" })
         let copy = try XCTUnwrap(menu.rows.first { $0.action?.id == "copy" })
@@ -350,7 +350,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
     func testARunningCardSaysThatAPressStopsItAndAPressDoes() async throws {
         try script(body: "sleep 5\ntouch '\(path("went-on"))'")
         let sheet = try sheet()
-        let menu = try XCTUnwrap(ActionMenu(spot: sheet.spot, item: nil))
+        let menu = try XCTUnwrap(ActionMenu(spot: sheet.spot))
         let row = try XCTUnwrap(menu.rows.first)
 
         sheet.pressCard()

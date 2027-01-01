@@ -39,7 +39,7 @@ final class AppsSpotTests: RepoSpotsCase {
             XCTAssertTrue(zed.isOn)
             XCTAssertNil(zed.hides)
             XCTAssertEqual(notes.hides, ["quit"])
-            XCTAssertEqual(apps.taking(lines).frameActions(for: zed).map(\.id), ["reveal", "quit"])
+            XCTAssertEqual(apps.taking(lines).frameActions(for: [zed]).map(\.id), ["reveal", "quit"])
         }
     }
 

@@ -12,6 +12,8 @@ export interface Press {
   about?: Inputs
   fallback: string
   inputs?: Inputs
+  /** What runs once it's done, and not when it fails or the person leaves its form. */
+  next?: () => void
 }
 
 /** The `data.` of `block`, each key with its value, or with each of them when it gives several. */
@@ -39,11 +41,11 @@ export const aboutOf = ({ item, about }: Press): Inputs => about ?? itemInputs(i
 export const inputsOf = ({ block, item, about, inputs = {} }: Press): Inputs => ({ ...aboutOf({ block, item, about, fallback: '' }), ...dataOf(block), ...inputs })
 
 /** The number that `action` takes, when it's the only one that it does. */
-function numberOf(action: Action | undefined, run: (inputs: Inputs) => void): Asked | undefined {
+function numberOf(action: Action | undefined, run: (inputs: Inputs, next?: () => void) => void): Asked | undefined {
   const numbers = Object.entries(action?.inputs ?? {}).filter(([, { type }]) => type === 'number')
   if (numbers.length !== 1) return undefined
   const [[name, { pattern }]] = numbers
-  return { pattern, run: (value) => run({ [name]: value }) }
+  return { pattern, run: (value, next) => run({ [name]: value }, next) }
 }
 
 /** The menu of `rows`, or of the spot when there are none, on `frame`: a line for each action that every one of them offers. A press names the only row as its item. There, `run` does the press of a line. At its `root`, a spot also offers its titled actions that the frame doesn't name. */
@@ -54,7 +56,7 @@ export function menuOf(frame: Frame, toml: SpotToml | undefined, run: (press: Pr
   const blocks = (item ? shared : menu.ofSpot).map((block) => {
     const press = { block, item, fallback: id(block) }
     const action = toml?.actions[value(block, 'action') ?? id(block)]
-    return { label: labelOf(block), icon: value(block, 'icon'), code: action?.code, isBad: action?.destructive || value(block, 'destructive') === 'true', asks: numberOf(action, (inputs) => run({ ...press, inputs })), run: () => run(press) }
+    return { label: labelOf(block), icon: value(block, 'icon'), code: action?.code, isBad: action?.destructive || value(block, 'destructive') === 'true', asks: numberOf(action, (inputs, next) => run({ ...press, inputs, next })), run: (next?: () => void) => run({ ...press, next }) }
   })
   if (item || !toml || !isRoot) return blocks
   const actions = titled(toml).filter(([name]) => !frame.offers(name))

@@ -21,12 +21,12 @@ final class ActionMenuTests: XCTestCase {
         let actions = ["Open in Zed", "Open in Cursor", "Use Zed by default", "Use Cursor by default", "Show in Finder"].enumerated().map {
             CommandAction(id: "a\($0.offset)", title: $0.element)
         } + [CommandAction(id: "copy", title: "Copy path", key: ActionKey(text: "cmd+shift+c"))]
-        return try XCTUnwrap(ActionMenu(spot: Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list, openTitle: "Open", frameActions: actions), item: item))
+        return try XCTUnwrap(ActionMenu(spot: Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list, openTitle: "Open", frameActions: actions), items: [item]))
     }
 
     func testARowGivesNoIconToAButtonOfItsMenu() throws {
         let row = try XCTUnwrap(Frame(text: "item=👋\ntitle=waving hand\nicon.paste=👋🏽\nicon.delete=trash\n").items.first)
-        let menu = try XCTUnwrap(ActionMenu(spot: command(), item: row))
+        let menu = try XCTUnwrap(ActionMenu(spot: command(), items: [row]))
         let icon = { (title: String) in menu.rows.first { $0.title == title }?.icon }
 
         XCTAssertNil(icon("Paste"))
@@ -68,10 +68,10 @@ final class ActionMenuTests: XCTestCase {
     }
 
     func testAMenuOfThreeRowsSearchesAndAMenuOfTwoDoesNot() throws {
-        let three = try XCTUnwrap(ActionMenu(spot: command(), item: item))
+        let three = try XCTUnwrap(ActionMenu(spot: command(), items: [item]))
         let two = try XCTUnwrap(ActionMenu(
             spot: Spot(id: "b", name: "B", url: URL(fileURLWithPath: "/bin/true"), kind: .list, openTitle: "Copy", frameActions: [paste, delete]),
-            item: item,
+            items: [item],
             showsOpen: false
         ))
 
@@ -83,20 +83,20 @@ final class ActionMenuTests: XCTestCase {
     }
 
     func testAnItemListsWhatEnterDoesThenEachAction() throws {
-        let menu = try XCTUnwrap(ActionMenu(spot: command(), item: item))
+        let menu = try XCTUnwrap(ActionMenu(spot: command(), items: [item]))
 
         XCTAssertEqual(menu.rows.map(\.title), ["Copy", "Paste", "Delete", "New"])
         XCTAssertEqual(menu.rows.map(\.keyLabel), ["⏎", "⌘⏎", "", ""])
     }
 
     func testAnItemCanHideAnAction() throws {
-        let menu = try XCTUnwrap(ActionMenu(spot: command(), item: SpotItem(title: "One", run: "1", hides: ["paste"])))
+        let menu = try XCTUnwrap(ActionMenu(spot: command(), items: [SpotItem(title: "One", run: "1", hides: ["paste"])]))
 
         XCTAssertEqual(menu.rows.map(\.title), ["Copy", "Delete", "New"])
     }
 
     func testAMenuThatOffersSharingEndsWithIt() throws {
-        let menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: app(share, delete2)))
+        let menu = try XCTUnwrap(ActionMenu(spot: command(), offered: app(share, delete2)))
 
         XCTAssertEqual(menu.rows.map(\.title), ["Open", "New", "Share", "Delete"])
         XCTAssertNotNil(menu.rows[1].action)
@@ -108,14 +108,14 @@ final class ActionMenuTests: XCTestCase {
     func testAMenuWithOnlySharingStillOpens() throws {
         let slider = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .slider)
 
-        XCTAssertNil(ActionMenu(spot: slider, item: nil))
-        XCTAssertEqual(ActionMenu(spot: slider, item: nil, offered: app(share))?.rows.map(\.title), ["Share"])
+        XCTAssertNil(ActionMenu(spot: slider))
+        XCTAssertEqual(ActionMenu(spot: slider, offered: app(share))?.rows.map(\.title), ["Share"])
     }
 
     func testTheRowsOfTheAppStayOutOfTheHint() throws {
         let plain = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list)
 
-        XCTAssertEqual(ActionMenu(spot: plain, item: nil, offered: app(share, delete2))?.hint, "⏎ Open   ⌘K Actions")
+        XCTAssertEqual(ActionMenu(spot: plain, offered: app(share, delete2))?.hint, "⏎ Open   ⌘K Actions")
     }
 
     func testTheHintAlsoNamesAnActionThatHoldsEscape() throws {
@@ -123,11 +123,11 @@ final class ActionMenuTests: XCTestCase {
         let trash = CommandAction(id: "remove", title: "Move to Trash", key: ActionKey(text: "cmd+return"), scope: .spot)
         let sheet = Spot(id: "apps", name: "Apps", url: URL(fileURLWithPath: "/bin/true"), kind: .list, frameActions: [cancel, trash])
 
-        XCTAssertEqual(ActionMenu(spot: sheet, item: item)?.hint, "⏎ Open   ⌘⏎ Move to Trash   Esc Cancel")
+        XCTAssertEqual(ActionMenu(spot: sheet, items: [item])?.hint, "⏎ Open   ⌘⏎ Move to Trash   Esc Cancel")
     }
 
     func testAnOpenListWithNoSelectedItemLeavesOutOpen() throws {
-        let menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, showsOpen: false))
+        let menu = try XCTUnwrap(ActionMenu(spot: command(), showsOpen: false))
 
         XCTAssertEqual(menu.rows.map(\.title), ["New"])
     }
@@ -135,8 +135,8 @@ final class ActionMenuTests: XCTestCase {
     func testTheHintNamesTheFirstKeysAndTheMenu() throws {
         let keyed = Spot(id: "a/A", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list, openTitle: "Copy", frameActions: [paste, delete, new])
 
-        XCTAssertEqual(ActionMenu(spot: keyed, item: item)?.hint, "⏎ Copy   ⌘⏎ Paste   ⌘K Actions")
-        XCTAssertEqual(ActionMenu(spot: keyed, item: nil, showsOpen: false)?.hint, "⌘K Actions")
+        XCTAssertEqual(ActionMenu(spot: keyed, items: [item])?.hint, "⏎ Copy   ⌘⏎ Paste   ⌘K Actions")
+        XCTAssertEqual(ActionMenu(spot: keyed, showsOpen: false)?.hint, "⌘K Actions")
     }
 
     func testEachKindOfSpotSaysWhatEnterDoes() {
@@ -147,7 +147,7 @@ final class ActionMenuTests: XCTestCase {
     }
 
     func testAMovePastAnEndGoesRoundAndAHeldKeyStops() throws {
-        var menu = try XCTUnwrap(ActionMenu(spot: command(), item: item))
+        var menu = try XCTUnwrap(ActionMenu(spot: command(), items: [item]))
 
         menu.move(by: -1, isRepeat: true)
         XCTAssertEqual(menu.selected, 0)
@@ -163,7 +163,7 @@ final class ActionMenuTests: XCTestCase {
         let keyed = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .launch, frameActions: [
             CommandAction(id: "copy", title: "Copy", key: ActionKey(text: "cmd+c"), scope: .spot)
         ])
-        let menu = try XCTUnwrap(ActionMenu(spot: keyed, item: nil))
+        let menu = try XCTUnwrap(ActionMenu(spot: keyed))
         let primary = menu.rows[0]
         let copy = menu.rows[1]
 
@@ -179,7 +179,7 @@ final class ActionMenuTests: XCTestCase {
         let asking = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .launch, frameActions: [
             CommandAction(id: "wipe", title: "Wipe", scope: .spot, confirm: "Wipe all?")
         ])
-        var menu = try XCTUnwrap(ActionMenu(spot: asking, item: nil, showsOpen: false))
+        var menu = try XCTUnwrap(ActionMenu(spot: asking, showsOpen: false))
 
         XCTAssertEqual(menu.press()?.action?.id, "wipe")
         XCTAssertEqual(menu.title(of: menu.rows[0]), "Wipe")
@@ -192,7 +192,6 @@ final class ActionMenuTests: XCTestCase {
         let edit = CommandAction(id: "edit", title: "Edit", scope: .spot)
         let menu = try XCTUnwrap(ActionMenu(
             spot: command(),
-            item: nil,
             offered: [OfferedAction(action: star, owner: "z/Zoo", section: .spot("Zoo")), OfferedAction(action: icon, owner: "i/Icon", section: .spot("Icon"))] + app(edit)
         ))
 
@@ -203,9 +202,9 @@ final class ActionMenuTests: XCTestCase {
 
     func testASearchDropsTheHeadersAndAMenuOfOneGroupHasNone() throws {
         let icon = CommandAction(id: "change", title: "Change Icon", scope: .spot)
-        var menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: [OfferedAction(action: icon, owner: "i/Icon", section: .spot("Icon"))]))
+        var menu = try XCTUnwrap(ActionMenu(spot: command(), offered: [OfferedAction(action: icon, owner: "i/Icon", section: .spot("Icon"))]))
         let bare = Spot(id: "b", name: "B", url: URL(fileURLWithPath: "/bin/true"))
-        let alone = try XCTUnwrap(ActionMenu(spot: bare, item: nil, showsOpen: false, offered: [OfferedAction(action: icon, owner: "i/Icon", section: .spot("Icon"))]))
+        let alone = try XCTUnwrap(ActionMenu(spot: bare, showsOpen: false, offered: [OfferedAction(action: icon, owner: "i/Icon", section: .spot("Icon"))]))
 
         menu.search("icon")
 
@@ -220,7 +219,7 @@ final class ActionMenuTests: XCTestCase {
     }
 
     func testACardsMenuGoesFromUseToChangeToOtherSpotsToAwayWithALineBetweenItsOwnGroups() throws {
-        let menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, extras: [.history, .hide], offered: [
+        let menu = try XCTUnwrap(ActionMenu(spot: command(), extras: [.history, .hide], offered: [
             offer("delete", "Move to Trash", section: .away, isDestructive: true), offer("edit", "Edit"), offer("star", "Star", of: "Zoo"), offer("stop", "Stop", section: .use), offer("pull", "Open Pull Request", of: "GitHub"),
         ]))
 
@@ -234,7 +233,7 @@ final class ActionMenuTests: XCTestCase {
     func testTheWholeMenuOfACardKeepsItsOrderAndSearchFindsEachRowItDoesNotList() throws {
         let own = (1...5).map { CommandAction(id: "own\($0)", title: "Own \($0)", scope: .spot) }
         let spot = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list, frameActions: own)
-        var menu = try XCTUnwrap(ActionMenu(spot: spot, item: nil, extras: [.history, .settings, .hide], offered: [
+        var menu = try XCTUnwrap(ActionMenu(spot: spot, extras: [.history, .settings, .hide], offered: [
             offer("stop", "Stop", section: .use), offer("edit", "Edit"), offer("delete", "Move to Trash", section: .away),
             offer("icon", "Change Icon", isSearchOnly: true), offer("icon.draw", "Draw…", isSearchOnly: true), offer("star", "Star", of: "Zoo"), offer("pull", "Pull", of: "GitHub"), offer("rare", "Rare", of: "GitHub", isSearchOnly: true),
         ], searchOnly: [.showInStore, .reset]))
@@ -247,7 +246,7 @@ final class ActionMenuTests: XCTestCase {
     }
 
     func testARareActionIsFoundByTypingAndListedNowhere() throws {
-        var menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: [offer("icon", "Change Icon", isSearchOnly: true), offer("icon.draw", "Draw…", isSearchOnly: true), offer("edit", "Edit")]))
+        var menu = try XCTUnwrap(ActionMenu(spot: command(), offered: [offer("icon", "Change Icon", isSearchOnly: true), offer("icon.draw", "Draw…", isSearchOnly: true), offer("edit", "Edit")]))
 
         XCTAssertEqual(menu.rows.map(\.title), ["Open", "New", "Edit"])
         menu.search("icon")
@@ -258,7 +257,7 @@ final class ActionMenuTests: XCTestCase {
     func testACardListsFourOfItsCommandsAndThreeOfEachOtherSpotAndTypingFindsTheRest() throws {
         let own = (1...6).map { CommandAction(id: "own\($0)", title: "Own \($0)", key: $0 == 6 ? ActionKey(text: "cmd+6") : nil, scope: .spot) }
         let spot = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list, frameActions: own)
-        var menu = try XCTUnwrap(ActionMenu(spot: spot, item: nil, offered: (1...5).map { offer("z\($0)", "Act \($0)", of: "Zoo") }))
+        var menu = try XCTUnwrap(ActionMenu(spot: spot, offered: (1...5).map { offer("z\($0)", "Act \($0)", of: "Zoo") }))
 
         XCTAssertEqual(menu.rows.map(\.title), ["Open", "Own 1", "Own 2", "Own 3", "Own 4", "Act 1", "Act 2", "Act 3"])
         XCTAssertEqual(menu.action(on: try XCTUnwrap(ActionKey(text: "cmd+6"))), own[5])
@@ -271,7 +270,7 @@ final class ActionMenuTests: XCTestCase {
 
     func testOtherSpotsFillOnlyTheRoomThatTheMenusOwnGroupsLeaveInThePanel() throws {
         let many = ["A", "B", "C", "D", "E", "F", "G", "H"].flatMap { (spot: String) in (1...3).map { offer("\(spot)\($0)", "\(spot) \($0)", of: spot) } }
-        var menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: many + [offer("edit", "Edit"), offer("delete", "Move to Trash", section: .away)]))
+        var menu = try XCTUnwrap(ActionMenu(spot: command(), offered: many + [offer("edit", "Edit"), offer("delete", "Move to Trash", section: .away)]))
 
         XCTAssertLessThanOrEqual(menu.fullHeight, ActionMenuFrame.bounds(under: SpotTokens.panelTop).height)
         XCTAssertEqual(menu.rows.map(\.title), ["Open", "New", "Edit", "A 1", "A 2", "A 3", "B 1", "B 2", "B 3", "Move to Trash"])
@@ -281,14 +280,14 @@ final class ActionMenuTests: XCTestCase {
 
     func testTwoSpotsOfOneNameKeepATitleEach() throws {
         let twins = ["b/Zoo", "a/Zoo"].map { OfferedAction(action: CommandAction(id: "star", title: $0, scope: .spot), owner: $0, section: .spot("Zoo")) }
-        let menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: twins))
+        let menu = try XCTUnwrap(ActionMenu(spot: command(), offered: twins))
 
         XCTAssertEqual(menu.rows.suffix(2).map(\.title), ["a/Zoo", "b/Zoo"])
         XCTAssertEqual(menu.titles, ["Zoo", "Zoo"])
     }
 
     func testEachRowAndLineOfAGroupedMenuHasItsOwnPlace() throws {
-        let menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: [offer("edit", "Edit"), offer("star", "Star", of: "Zoo"), offer("delete", "Move to Trash", section: .away)]))
+        let menu = try XCTUnwrap(ActionMenu(spot: command(), offered: [offer("edit", "Edit"), offer("star", "Star", of: "Zoo"), offer("delete", "Move to Trash", section: .away)]))
         for y in [100, 700] as [CGFloat] {
             let frame = ActionMenuFrame(item: CGRect(x: 20, y: y, width: 60, height: 60), menu: menu, bounds: CGRect(x: 0, y: 80, width: 600, height: 700))
             let parts = frame.lines(of: menu).map(\.rect)
@@ -307,7 +306,7 @@ final class ActionMenuTests: XCTestCase {
     }
 
     func testAnActionWhoseIDStartsWithAnotherOfItsSpotIsInItsSubmenu() throws {
-        let menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: icon()))
+        let menu = try XCTUnwrap(ActionMenu(spot: command(), offered: icon()))
 
         XCTAssertEqual(menu.rows.map(\.title), ["Open", "New", "Change Icon"])
         XCTAssertEqual(menu.rows.last?.keyLabel, "›")
@@ -315,7 +314,7 @@ final class ActionMenuTests: XCTestCase {
     }
 
     func testAPressOfARowWithChildrenOpensThemBesideItAndBackClosesThem() throws {
-        var menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: icon()))
+        var menu = try XCTUnwrap(ActionMenu(spot: command(), offered: icon()))
         menu.move(by: 2)
 
         XCTAssertNil(menu.press())
@@ -336,7 +335,7 @@ final class ActionMenuTests: XCTestCase {
     }
 
     func testAJumpToAnEdgeStaysInsideAnOpenSubmenu() throws {
-        var menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: icon()))
+        var menu = try XCTUnwrap(ActionMenu(spot: command(), offered: icon()))
         menu.move(by: 1, toEdge: true)
         let lastTop = menu.selectedRow?.title
         XCTAssertNil(menu.press())
@@ -351,7 +350,7 @@ final class ActionMenuTests: XCTestCase {
     }
 
     func testThePointerOpensTheSubmenuOfItsRowAndClosesItOnAnotherRow() throws {
-        var menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: icon()))
+        var menu = try XCTUnwrap(ActionMenu(spot: command(), offered: icon()))
 
         menu.point(at: 2)
         let opened = menu.submenu?.parent
@@ -369,7 +368,7 @@ final class ActionMenuTests: XCTestCase {
     }
 
     func testASearchFindsAChildByItsWordsUnderItsParentsTitle() throws {
-        var menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: icon()))
+        var menu = try XCTUnwrap(ActionMenu(spot: command(), offered: icon()))
 
         menu.search("draw")
 

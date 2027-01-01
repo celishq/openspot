@@ -94,7 +94,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                 title(of: row, isRunning: call != nil)
                 Spacer(minLength: 0)
                 if row.children.isEmpty {
-                    quiet(Text(row.keyLabel).font(SpotType.detail))
+                    quiet(Text(row.mark).font(SpotType.detail))
                     if showsHandles, menu.movable?.contains(index) == true {
                         quiet(Image(systemName: "line.3.horizontal").font(SpotType.detail))
                     }

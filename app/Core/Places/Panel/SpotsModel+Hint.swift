@@ -19,10 +19,10 @@ extension SpotsModel {
         if let slashHint { return HintWords([slashHint]) }
         if let mainHint { return HintWords(withCardKeys(mainHint)) }
         let keys = withCreateKey(withCardKeys(target.flatMap { target in
-            actionMenu(on: target)?.groups(
+            actionMenu(on: target).map { selectHint(of: target) + $0.groups(
                 stopping: { runsByID[target.entry.id]?.act(of: $0, item: target.item) != nil },
                 second: [peekRow(of: openSheetID).group, settingsRow.group].compactMap { $0 }
-            )
+            ) }
         } ?? escape))
         return HintWords([attachmentHint].compactMap { $0 } + (selectedGlyphTitle.map { HintWords($0).groups } ?? []) + keys)
     }

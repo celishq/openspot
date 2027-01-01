@@ -28,9 +28,9 @@ public struct RowGroup: Equatable, Sendable {
     public func item(at y: CGFloat, in look: ListLook = .plain) -> SpotItem? {
         let step = look.step
         guard y >= 0 else { return nil }
-        if sections.isEmpty {
+        if sections.isEmpty, look.table?.tall.isEmpty != false {
             let line = Int(y / step)
-            guard y.truncatingRemainder(dividingBy: step) < look.row, line < items.count else { return nil }
+            guard y.truncatingRemainder(dividingBy: step) < step - look.gap, line < items.count else { return nil }
             let item = items[items.startIndex + line]
             return item.isSelectable ? item : nil
         }
@@ -38,8 +38,9 @@ public struct RowGroup: Equatable, Sendable {
         for item in items {
             if sections[item.run] != nil { top += SpotTokens.listSection + look.gap }
             if y < top { return nil }
-            if y < top + look.row { return item.isSelectable ? item : nil }
-            top += step
+            let row = look.row(of: item.run)
+            if y < top + row { return item.isSelectable ? item : nil }
+            top += row + look.gap
         }
         return nil
     }

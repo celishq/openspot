@@ -35,6 +35,11 @@ export class RowSelection {
     }
   }
 
+  /** Takes out the rows `ids`, which an action has had. */
+  drop(ids: string[]): void {
+    for (const name of ids) this.rows.delete(name)
+  }
+
   /** Takes out every row; whether there was one. */
   clear(): boolean {
     const had = this.size > 0

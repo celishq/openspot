@@ -35,11 +35,12 @@ export class Stops {
     return button !== undefined
   }
 
-  /** Selects the stop called `name`, or else the first: a field when the sheet has no rows, as in the app. A button at the foot is only ever selected by the person, since its act may destroy something. */
+  /** Selects the stop called `name`, or else its first row, which a menu over a list leaves it to, or a field when the sheet has no rows, as in the app. A button at the foot is only ever selected by the person, since its act may destroy something. */
   rest(name?: string): boolean {
     const all = this.all.filter((stop) => !stop.matches('.w-search') && (!stop.closest('.w-foot-buttons') || nameOf(stop) === name))
-    const field = all.some((stop) => stop.matches('.w-press')) ? undefined : all.find(isText)
-    const to = all.find((stop) => name !== undefined && nameOf(stop) === name) ?? field ?? all[0]
+    const hasRows = all.some((stop) => stop.matches('.w-press'))
+    const first = all.find((stop) => (hasRows ? !stop.matches('[data-field]') : isText(stop)))
+    const to = all.find((stop) => name !== undefined && nameOf(stop) === name) ?? first ?? all[0]
     to?.focus({ preventScroll: name === undefined })
     return to !== undefined
   }

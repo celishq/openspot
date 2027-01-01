@@ -104,7 +104,7 @@ extension SpotsModel {
     func send(_ form: FormSession, _ draft: FormDraft) {
         if case .secret(let key) = form.action.kind { return keepSecret(key, form, draft) }
         if case .option(let key) = form.action.kind { return keepOption(key, form, draft) }
-        if draft.form.closes, let run = runsByID[form.entry.id] {
+        if draft.form.closes, form.action.next.isEmpty, let run = runsByID[form.entry.id] {
             return close(on: Press(after: .close), ending: .form) { run.submitClosing(form.action, item: form.item, draft: draft) }
         }
         formPane.saving = "\(draft.form.wait ?? form.action.wait ?? "Saving")…"
@@ -113,7 +113,8 @@ extension SpotsModel {
             do {
                 switch try await runsByID[form.entry.id]?.submit(form.action, item: form.item, draft: draft) {
                 case .done? where self.form?.id == form.id:
-                    leave(form, after: form.action.after)
+                    leave(form, after: form.action.next.isEmpty ? form.action.after : .stay)
+                    startNext(after: form.action, on: Target(entry: form.entry, item: form.item))
                 case .form(let next)? where self.form?.id == form.id:
                     let kept = FormDraft(form: next, after: self.form?.draft ?? draft)
                     self.form?.draft = kept

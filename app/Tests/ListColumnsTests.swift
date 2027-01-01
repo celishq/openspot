@@ -34,7 +34,9 @@ final class ListColumnsTests: XCTestCase {
             let columns = try XCTUnwrap(frame.listColumns)
             var widths = ColumnWidths()
             widths.widen(for: columns, items: frame.items) { CGFloat($0.count) * 10 }
-            XCTAssertEqual(widths.table(of: columns, in: fit.width)?.columns.count ?? 0, fit.shown, "\(fit)")
+            let table = widths.table(of: columns, in: fit.width)
+            XCTAssertEqual(table?.columns.count ?? 0, fit.shown == 0 ? 0 : fit.columns, "\(fit)")
+            XCTAssertEqual(table.map { $0.scrolls ? "scrolls" : $0.isTight ? "tight" : "roomy" }, fit.lies, "\(fit)")
         }
     }
 
@@ -86,6 +88,56 @@ final class ListColumnsTests: XCTestCase {
         XCTAssertEqual(list.look(in: 200), .plain)
     }
 
+    func testThePinnedColumnIsTheLastAndStaysWithTheFirstWhileTheRestScroll() throws {
+        let pinned = try columns("pin=status\n")
+        XCTAssertEqual(pinned.all.map(\.key), ["id", "customer", "total", "country", "status"])
+        var widths = ColumnWidths()
+        widths.widen(for: pinned, items: Frame(text: Self.box + Self.row).items) { CGFloat($0.count) * 10 }
+
+        let table = try XCTUnwrap(widths.table(of: pinned, in: 320))
+
+        XCTAssertEqual(table.middle, 1..<4)
+        let ends = table.widths[0] + table.widths[4] + 2 * table.gap
+        XCTAssertEqual(ends + table.middleRoom, 320 - 2 * SpotTokens.padding, accuracy: 0.01)
+        XCTAssertEqual(try columns("pin=age\n").pinned, nil)
+        XCTAssertEqual(FrameCheck(text: Self.box + "pin=age\n").partFaults.count, 1)
+    }
+
+    func testARowIsAsTallAsTheCellWithTheMostLines() throws {
+        let tall = Self.row + "data.total=$7\ndata.total=$5\n" + "\nitem=2\nparent=orders\ndata.id=#2\n"
+        let items = Frame(text: Self.box + tall).items
+        XCTAssertEqual(try columns().all[3].lines(of: items[0]), ["$9", "$7", "$5"])
+        let list = ItemList(items: items)
+        let look = ListLook.table(try XCTUnwrap(widths(of: tall).table(of: columns(), in: 900)))
+        XCTAssertEqual([look.row(of: "1"), look.row(of: "2")], [72, 32])
+        XCTAssertEqual(list.scrollingRows.item(at: 71, in: look)?.run, "1")
+        XCTAssertEqual(list.scrollingRows.item(at: 75, in: look)?.run, "2")
+    }
+
+    @MainActor
+    func testATableScrollsNoFurtherThanItsLastColumn() {
+        let scroll = TableScroll()
+        XCTAssertFalse(scroll.move(by: 10))
+        scroll.take(overflow: 50)
+        XCTAssertEqual([scroll.hidesBefore, scroll.hidesAfter], [false, true])
+        XCTAssertTrue(scroll.move(by: 80))
+        XCTAssertEqual(scroll.shift, 50)
+        XCTAssertEqual([scroll.hidesBefore, scroll.hidesAfter], [true, false])
+        scroll.take(overflow: 20)
+        XCTAssertEqual(scroll.shift, 20)
+        scroll.move(by: -90)
+        XCTAssertEqual(scroll.shift, 0)
+    }
+
+    func testAFrameAsksForACountOfCellsOrTheWholeWindow() {
+        XCTAssertEqual(["4", "16", "full", "3", "17", "wide"].map(SheetWidth.init(text:)), [.cells(4), .cells(16), .full, nil, nil, nil])
+        XCTAssertEqual(SheetWidth.cells(12).points(in: 2000), 889)
+        XCTAssertEqual(SheetWidth.cells(12).points(in: 500), 500)
+        XCTAssertEqual(SheetWidth.full.points(in: 1440), 1440)
+        XCTAssertEqual(FrameCheck(text: "frame=\nwidth=wide\n\ntext=a\n").partFaults.count, 1)
+        XCTAssertEqual(FrameCheck(text: "frame=\nwidth=8\n\ntext=a\n").partFaults, [])
+    }
+
     func testARowFindsItsPlaceInATableByTheRowsOfATable() {
         let list = ItemList(items: ["1", "2"].map { SpotItem(title: $0, run: $0) } + [SpotItem(title: "3", run: "3", section: "Later")])
         let table = ListLook.table(ListTable(columns: [], widths: []))
@@ -120,6 +172,7 @@ final class ListColumnsTests: XCTestCase {
             let columns: Int
             let width: CGFloat
             let shown: Int
+            let lies: String?
         }
 
         static func read() throws -> Vectors {

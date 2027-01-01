@@ -20,6 +20,7 @@ final class OpenCall {
     enum Mark {
         case picture
         case page
+        case form
     }
 
     init(_ request: SpotRun.Call, waits: Bool = false, started: Date) {

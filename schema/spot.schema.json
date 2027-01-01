@@ -9,6 +9,9 @@
         "close" : {
           "type" : "boolean"
         },
+        "code" : {
+          "type" : "string"
+        },
         "confirm" : {
           "type" : "string"
         },

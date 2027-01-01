@@ -6,6 +6,7 @@ import OpenspotCore
 final class FloatWindows {
     private let model: SpotsModel
     private var floats: [String: any FloatFrame] = [:]
+    private(set) var menu: FloatMenuWindow?
 
     init(model: SpotsModel) {
         self.model = model
@@ -36,13 +37,24 @@ final class FloatWindows {
         (floats[id] as? FloatWindow)?.raise() == true
     }
 
+    func frame(of id: String) -> (any FloatFrame)? {
+        floats[id]
+    }
+
+    func showMenu(beside row: CGRect?, in id: String) {
+        guard let row, let float = floats[id] else { return menu?.hide() ?? () }
+        let window = menu ?? FloatMenuWindow.make(model: model)
+        menu = window
+        window.show(beside: row, over: float, of: id)
+    }
+
     func land(_ id: String) {
         floats.removeValue(forKey: id)?.end()
     }
 
     private func make(_ id: String, as kind: FloatKind, at anchor: FloatAnchor?) -> any FloatFrame {
-        guard kind == .window else { return FloatPanel.make(model: model, id: id, as: kind, at: anchor) }
-        let window = FloatWindow(model: model, id: id)
+        guard kind == .window else { return FloatPanel.make(model: model, id: id, as: kind, at: anchor) { [weak self] in self?.showMenu(beside: $0, in: id) } }
+        let window = FloatWindow(model: model, id: id) { [weak self] in self?.showMenu(beside: $0, in: id) }
         window.closed = { [model] in
             if model.runs.floating.contains(id) { model.land(id) }
         }

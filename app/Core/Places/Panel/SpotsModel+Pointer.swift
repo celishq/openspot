@@ -29,7 +29,7 @@ extension SpotsModel {
             case .item(let item, let id, let moved):
                 let isSheet = openSheetID == id
                 guard isSheet || runs.floating.contains(id) else { return }
-                if isSheet { hoveredItem = item?.run }
+                hoveredItem = item?.run
                 guard moved, let item, !isSheet || !menuOwnsPointer else { return }
                 runsByID[id]?.point(at: item)
             case .option(let item):

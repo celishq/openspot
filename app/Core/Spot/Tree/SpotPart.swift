@@ -88,6 +88,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public let isMultiline: Bool
     public let caretLine: Int?
     public let isSelectable: Bool
+    public let isDestructive: Bool
     let act: BlockAct?
     let carried: [TextBlock.Field]
 
@@ -109,6 +110,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         key = kind == .hotkey ? nil : block.value("shortcut").flatMap(ActionKey.init(text:))
         asksToRecord = kind == .hotkey && block.flag("recording") == true
         isSelectable = BlockKind.isSelectable(block)
+        isDestructive = kind.presses && block.flag(Manifest.Action.destructiveKey) == true
         act = BlockAct(block: block)
         after = AfterPress(close: block.flag("close"), act: act, else: kind.presses || isSelectable && kind.word != BlockKind.field.word ? .close : .stay)
         wait = block.value("wait")

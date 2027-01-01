@@ -71,8 +71,8 @@ extension SpotRun {
         return Message(action.callName, inputs: inputs + action.carried)
     }
 
-    public func answer(to action: CommandAction, item: SpotItem?) async -> CallAnswer {
-        await answer(toPress: acting(action, item: item), untilDone: Press(action, on: item).closesWhenDone)
+    public func answer(to action: CommandAction, item: SpotItem?, untilDone: Bool = false) async -> CallAnswer {
+        await answer(toPress: acting(action, item: item), untilDone: untilDone || Press(action, on: item).closesWhenDone)
     }
 
     func answer(toPress message: Message, untilDone: Bool = false) async -> CallAnswer {

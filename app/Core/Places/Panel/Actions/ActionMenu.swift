@@ -3,14 +3,16 @@ import Foundation
 public struct ActionMenu: Equatable, Sendable {
     public struct Row: Equatable, Sendable {
         public private(set) var title: String
-        public fileprivate(set) var keyLabel: String
-        public let action: CommandAction?
+        public internal(set) var keyLabel: String
+        public internal(set) var action: CommandAction?
         var isQuiet = false
         public var owner: String?
         var section = MenuSection.use
         var isSearchOnly = false
         public var children: [Row] = []
         public var icon: Icon?
+        var code: String?
+        var asks: Manifest.Parameter?
 
         func titled(_ title: String) -> Row {
             var row = self
@@ -59,36 +61,40 @@ public struct ActionMenu: Equatable, Sendable {
     private var searches = true
     static let alwaysFirst = "Always first"
 
-    public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], searchOnly: [CommandAction] = [], head: ThingHead? = nil, locked: Set<String> = []) {
-        self.head = head
+    public init?(spot: Spot, items: [SpotItem] = [], showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], searchOnly: [CommandAction] = [], head: ThingHead? = nil, locked: Set<String> = []) {
+        self.head = head ?? (items.count > 1 ? ThingHead(count: items.count) : nil)
+        let item = items.count == 1 ? items[0] : nil
         var open: [Row] = []
         let keyTitle = item.flatMap { $0.records ? ($0.shortcut == Trigger.unset ? Self.setTitle : Self.changeTitle) : nil }
         if showsOpen, let title = item?.openTitle ?? keyTitle ?? spot.openTitle(hasItem: item != nil) {
             open.append(Row(title: title, keyLabel: "⏎", action: nil, icon: item == nil && spot.mainCommand.map(locked.contains) == true ? Self.lock : nil))
         }
-        let own = (showsOwn ? spot.frameActions(for: item) : []).map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, icon: locked.contains($0.id) ? Self.lock : nil) }
+        let own = (showsOwn ? spot.frameActions(for: items) : []).map { action in
+            let declared = spot.declared(action)
+            return Row(title: action.title, keyLabel: action.key?.label ?? "", action: action, icon: locked.contains(action.id) ? Self.lock : nil, code: declared?.code, asks: declared?.soleNumber)
+        }
         let named = Set((open + own).map(\.title))
         let added = Self.nested(extras.filter { !named.contains($0.title) }.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true, section: $0.section, icon: $0.ownID.flatMap { locked.contains($0) ? Self.lock : nil }) })
         let isCommand = { (row: Row) in if case .command = row.action?.kind { true } else { false } }
         var commands = own + added.filter(isCommand)
-        if item == nil {
+        if items.isEmpty {
             for index in commands.indices.dropFirst(Self.commandLimit) { commands[index].isSearchOnly = true }
         }
         let offers = Self.nested(offered.map { Row(title: $0.action.title, keyLabel: $0.action.key?.label ?? "", action: $0.action, isQuiet: true, owner: $0.owner, section: $0.section, isSearchOnly: $0.isSearchOnly) })
-        let rare = searchOnly.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true, section: .change, isSearchOnly: true) }
+        let rare = Self.nested(searchOnly.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true, section: .change, isSearchOnly: true) })
         let uses = offers.filter { $0.section == .use }
         let all = Self.fitted(Self.sorted(open + commands + uses + added.filter { !isCommand($0) } + offers.filter { $0.section != .use } + rare))
         rows = all.filter { !$0.isSearchOnly }
         unlisted = all.filter(\.isSearchOnly)
-        guard !rows.isEmpty || !unlisted.isEmpty || head != nil else { return nil }
-        fullLines = Self.lines(of: rows, hasSearch: rows.count >= Self.rowsForSearch || !unlisted.isEmpty)
+        guard !rows.isEmpty || !unlisted.isEmpty || self.head != nil else { return nil }
+        fullLines = Self.lines(of: rows, hasSearch: Self.needsSearch(rows, unlisted))
         lines = fullLines
         shown = rows
         movable = Self.movable(in: rows)
         found = SearchList((rows + unlisted).flatMap { row in
             let named = row.section.spot.map { row.titled("\($0) › \(row.title)") } ?? row
             return [named] + row.children.map { $0.titled("\(named.title) › \($0.title)") }
-        }) { SearchText(title: $0.title) }
+        }) { SearchText(title: $0.title, keywords: [$0.code].compactMap(\.self)) }
     }
 
     private init(order: ContextMenuOrder) {
@@ -172,7 +178,11 @@ public struct ActionMenu: Equatable, Sendable {
     }
 
     public var isSearchable: Bool {
-        searches && (rows.count >= Self.rowsForSearch || !unlisted.isEmpty)
+        searches && Self.needsSearch(rows, unlisted)
+    }
+
+    private static func needsSearch(_ rows: [Row], _ unlisted: [Row]) -> Bool {
+        rows.count >= rowsForSearch || !unlisted.isEmpty || rows.contains { $0.asks != nil }
     }
 
     private static func movable(in shown: [Row]) -> Range<Int>? {
@@ -233,7 +243,7 @@ public struct ActionMenu: Equatable, Sendable {
     public mutating func search(_ text: String) {
         guard text != query else { return }
         query = text
-        shown = text.isEmpty ? rows : found.matching(SearchQuery(text: text)).filter { $0.children.isEmpty }
+        shown = text.isEmpty ? rows : Self.found(text, in: rows + unlisted, named: found.matching(SearchQuery(text: text)).filter { $0.children.isEmpty })
         submenu = nil
         selected = 0
     }

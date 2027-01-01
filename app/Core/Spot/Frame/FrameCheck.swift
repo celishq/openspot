@@ -15,7 +15,7 @@ public struct FrameCheck: Equatable, Sendable {
             return !placed.contains(id) && !kind.presses && block != output.searchField
         }
         let taken = Self.calls.filter { $0 != "drag" || listed.contains { $0.value(ItemKey.file) != nil } }
-        var faults: [String] = []
+        var faults = SheetWidth.faults(in: root)
         for block in blocks {
             if let holder = BlockKind.holder(of: block) {
                 faults += BlockKind.faults(in: block, kind: holder, kinds: kinds, isApp: isApp)

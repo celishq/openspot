@@ -175,8 +175,8 @@ final class MainCommandTests: PanelCase {
         let unset = Frame(text: "field=key:d:d\ntitle=Dictate\ntype=shortcut\n").items.first
         let set = Frame(text: "field=key:d:d\ntitle=Dictate\ntype=shortcut\nvalue=option\n").items.first
 
-        XCTAssertEqual(ActionMenu(spot: spot, item: unset)?.rows.first?.title, "Set")
-        XCTAssertEqual(ActionMenu(spot: spot, item: set)?.rows.first?.title, "Change")
+        XCTAssertEqual(ActionMenu(spot: spot, items: [unset].compactMap(\.self))?.rows.first?.title, "Set")
+        XCTAssertEqual(ActionMenu(spot: spot, items: [set].compactMap(\.self))?.rows.first?.title, "Change")
     }
 
     func testARowThatSaysCloseFalseNamesItsEnterAndKeepsThePanelOpen() async throws {

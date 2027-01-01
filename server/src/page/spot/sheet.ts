@@ -22,6 +22,8 @@ export class Sheet {
   readonly title?: string
   /** The inputs that say what the press that asked for its form acts on. */
   readonly about?: Inputs
+  /** What runs once its form is saved. */
+  readonly next?: () => void
   /** The rows that the person selected in its list. */
   readonly selection = new RowSelection()
   /** What it shows, once that came. */
@@ -40,10 +42,11 @@ export class Sheet {
   chosen?: string
   readonly asks = new Latest()
 
-  constructor({ route, title, about, frame, query = '' }: { route: string; title?: string; about?: Inputs; frame?: Frame; query?: string }) {
+  constructor({ route, title, about, next, frame, query = '' }: { route: string; title?: string; about?: Inputs; next?: () => void; frame?: Frame; query?: string }) {
     this.route = route
     this.title = title
     this.about = about
+    this.next = next
     this.frame = frame
     this.query = query
   }

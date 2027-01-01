@@ -56,7 +56,7 @@ extension SpotsModel {
 
     var escapeRow: KeyRow {
         KeyRow("escape", words: escapeWords, does: { [self] _ in
-            if let target, let action = target.entry.spot.frameActions(for: target.item).first(where: { $0.key == ActionKey(name: "escape") }) {
+            if let target, let action = target.frameActions.first(where: { $0.key == ActionKey(name: "escape") }) {
                 run(action, on: target)
             } else if !stepBack() {
                 endSession()
@@ -126,6 +126,7 @@ extension SpotsModel {
                 return true
             },
             peekEscapeRow,
+        ] + selectionRows(of: openSheet) + [
             escapeRow,
             KeyRow("k", command: true) { [self] _ in
                 guard let target else { return nil }
@@ -157,13 +158,13 @@ extension SpotsModel {
     private func runAction(with key: ActionKey, on target: Target) -> Bool? {
         let typesKey = !searchText.isEmpty && Self.editsText(key)
         var none = HookAnswers()
-        if !typesKey, !target.entry.spot.frameActions(for: target.item).contains(where: { $0.key == key }),
+        if !typesKey, !target.frameActions.contains(where: { $0.key == key }),
            let offer = offered(on: target, answers: &none, asks: false).first(where: { $0.action.key == key }) {
             run(offer.action, offeredBy: offer.owner, on: target)
             return true
         }
         let quiet = typesKey ? [] : extras(on: target)
-        guard let action = (target.entry.spot.frameActions(for: target.item) + quiet).first(where: { $0.key == key }) else { return nil }
+        guard let action = (target.frameActions + quiet).first(where: { $0.key == key }) else { return nil }
         run(action, on: target)
         return true
     }

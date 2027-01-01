@@ -91,6 +91,7 @@ extension SpotRun {
 
     static let valueInput = "openspot.value"
     nonisolated static let itemInput = "openspot.item"
+    nonisolated static let itemsInput = "openspot.items"
 
     static func key(part id: String) -> String {
         "part:\(id)"
@@ -134,6 +135,11 @@ extension SpotRun {
 
     static func level(_ value: Double, of control: String) -> Message {
         setting(control, to: String(Int(value.rounded())))
+    }
+
+    func dropPicked(by message: Message) {
+        let acted = Set(message.inputs.lazy.filter { $0.key == Self.itemsInput }.map(\.value))
+        if !acted.isEmpty { list.drop(picked: acted) }
     }
 
     static func key(of message: Message) -> String {

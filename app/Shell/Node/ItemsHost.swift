@@ -6,7 +6,7 @@ protocol ItemsHost {
     var list: ItemList { get }
     var recordingRow: RowRecording? { get }
     var tips: SpotsModel? { get }
-    var showsTables: Bool { get }
+    var tableScroll: TableScroll? { get }
     func selectedRow() -> Int
     func run(_ item: SpotItem)
     func point(at item: SpotItem?, moved: Bool)
@@ -22,7 +22,7 @@ protocol ItemsHost {
 extension ItemsHost {
     var recordingRow: RowRecording? { nil }
     var tips: SpotsModel? { nil }
-    var showsTables: Bool { false }
+    var tableScroll: TableScroll? { nil }
     func dragOut(_ items: [SpotItem]) {}
     func move(_ move: RowMove) {}
     func nearsEnd() {}

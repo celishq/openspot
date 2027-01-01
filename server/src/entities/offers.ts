@@ -1,4 +1,4 @@
-import { type Block } from '../frame/blocks.ts'
+import type { Block } from '../frame/blocks.ts'
 import type { Call } from '../spots/call.ts'
 import type { Spot, SpotFacts } from '../spots/spot.ts'
 import { type Action, SpotToml } from '../spots/spot-toml.ts'

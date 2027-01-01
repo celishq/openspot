@@ -30,6 +30,7 @@ extension SpotsModel {
 
     public func land(_ id: String) {
         asOnePress {
+            if menuHome == .float(id) { closeMenu() }
             runs.land(id)
             host.land(id)
             if id == runs.sheet(for: .access) { endGrant() }
@@ -38,7 +39,7 @@ extension SpotsModel {
 
     public func handleFloatKey(_ key: ActionKey, in id: String) -> Bool {
         guard runs.floating.contains(id), let run = runsByID[id] else { return false }
-        for row in floatRows(of: run, id) where row.takes(key) {
+        for row in (menu != nil && menuHome == .float(id) ? menuRows : floatRows(of: run, id)) where row.takes(key) {
             if let handled = row.act(key) { return handled }
         }
         return false
@@ -46,8 +47,8 @@ extension SpotsModel {
 
     private func floatRows(of spotRun: SpotRun, _ id: String) -> [KeyRow] {
         let selected = spotRun.selectedItem
-        let item = spotRun.targetItem
         let entry = card(id: id)
+        let target = entry.map { Target(entry: $0, item: spotRun.targetItem, of: spotRun, in: .float) }
         let move = { (step: Int) -> @MainActor (ActionKey) -> Void in
             { key in spotRun.moveLine(by: step, toEdge: key.isCommand, isRepeat: key.isRepeat) }
         }
@@ -58,11 +59,19 @@ extension SpotsModel {
                 return true
             },
             .any { [self] key in
-                guard let entry, let action = spotRun.spot.frameActions(for: item).first(where: { $0.key == key }) else { return nil }
-                run(action, on: Target(entry: entry, item: item, in: .float))
+                guard let target, let action = target.frameActions.first(where: { $0.key == key }) else { return nil }
+                run(action, on: target)
+                return true
+            },
+            KeyRow("k", command: true) { [self] _ in
+                guard let target else { return nil }
+                openMenu(on: target)
                 return true
             },
             peekRow(of: id, in: .float),
+        ] + selectionRows(of: spotRun) + [
+            KeyRow("left") { [self] _ in scrollTable(ofFloat: id, by: -SpotTokens.tableKeyStep) ? true : nil },
+            KeyRow("right") { [self] _ in scrollTable(ofFloat: id, by: SpotTokens.tableKeyStep) ? true : nil },
             KeyRow("escape", does: { [self] _ in land(id) }),
             KeyRow("up", command: nil, does: move(-1)),
             KeyRow("down", command: nil, does: move(1)),

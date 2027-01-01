@@ -21,6 +21,8 @@ public struct ItemList: Equatable, Sendable {
     public private(set) var reorderAction: String?
     public private(set) var columns: ListColumns?
     private var widths = ColumnWidths()
+    public private(set) var picked: RowSelection?
+    private var mayGoOn = false
     public private(set) var sorting = ListSorting()
     private var numbers: [String: Int] = [:]
     public static let hotkeyCount = 9
@@ -327,6 +329,8 @@ public struct ItemList: Equatable, Sendable {
         }
         let hasEnded = holdsEndedLeave
         if hasEnded { leaving = leaving.filter { $0.value == .waits } }
+        let isAll = !mayGoOn && (search != .script || query.isEmpty)
+        picked?.meet(all, isAll: isAll)
         if rows.index != nil || hasEnded { refresh() }
         guard !wasFirst else {
             selected = firstSelectable
@@ -427,6 +431,35 @@ public struct ItemList: Equatable, Sendable {
         if opensPeek != shape.opensPeek { opensPeek = shape.opensPeek }
         if reorderAction != shape.reorderAction { reorderAction = shape.reorderAction }
         take(columns: shape.columns)
+        if shape.picksMany != (picked != nil) { picked = shape.picksMany ? RowSelection() : nil }
+        if mayGoOn != shape.mayGoOn { mayGoOn = shape.mayGoOn }
+    }
+
+    mutating func turn(_ item: SpotItem) {
+        select(run: item.run)
+        picked?.turn(item)
+    }
+
+    mutating func addRows(by lines: Int, toEdge: Bool = false) {
+        let start = selected
+        moveLine(by: lines, toEdge: toEdge)
+        guard shown.indices.contains(start) else { return }
+        picked?.add(shown[min(start, selected)...max(start, selected)])
+    }
+
+    mutating func pickAll() {
+        picked?.add(shown)
+    }
+
+    mutating func drop(picked runs: Set<String>) {
+        picked?.drop(runs)
+    }
+
+    @discardableResult
+    mutating func clearPicked() -> Bool {
+        guard picked?.items.isEmpty == false else { return false }
+        picked?.clear()
+        return true
     }
 
     mutating func take(columns next: ListColumns?) {
@@ -439,12 +472,22 @@ public struct ItemList: Equatable, Sendable {
 
     private mutating func widenColumns(for items: ArraySlice<SpotItem>) {
         guard let columns, let measure = TextWidth.measure else { return }
-        widths.widen(for: columns, items: items) { measure($0, nil).rounded(.up) + SpotTokens.columnSlack }
+        widths.widen(for: columns, items: items, title: { measure($0, .detail).rounded(.up) + SpotTokens.columnSlack }) { measure($0, nil).rounded(.up) + SpotTokens.columnSlack }
+    }
+
+    func tableWidth(outOf steps: [CGFloat]) -> CGFloat? {
+        guard perLine == 1, let columns else { return nil }
+        let sides = 2 * SpotTokens.padding + markRoom
+        return widths.width(of: columns, outOf: steps.map { $0 - sides }) + sides
+    }
+
+    private var markRoom: CGFloat {
+        picked == nil ? 0 : SpotTokens.rowCheck + SpotTokens.wordsGap
     }
 
     public func look(in width: CGFloat) -> ListLook {
         guard perLine == 1, let columns else { return .plain }
-        return widths.table(of: columns, in: width).map(ListLook.table) ?? .plain
+        return widths.table(of: columns, in: width - markRoom).map(ListLook.table) ?? .plain
     }
 
     mutating func sort(by key: String) -> Bool {

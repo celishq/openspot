@@ -114,12 +114,29 @@ const asks = (action, title, field, word) => (input) => {
   ]
 }
 
-function list(input) {
+/** What each person looks at: the ad sets of one status, and the days of each. */
+const looks = new Map()
+const lookOf = (env) => looks.get(env.caller.name) ?? { status: "all", days: "all" }
+
+/** A menu over the list, whose choice stays for the person who picked it. */
+const menu = (field, value, options) => [
+  { field, type: "choice", class: "self-start", value, parent: "look" },
+  ...Object.entries(options).map(([option, name]) => ({ option, parent: field, title: name })),
+]
+const picks = (key) => (input, env) => { looks.set(env.caller.name, { ...lookOf(env), [key]: input["openspot.value"] }) }
+
+function list(input, env) {
+  const { status, days } = lookOf(env)
   const sort = input["openspot.sort"] ?? "", key = sort.replace("-", ""), way = sort.startsWith("-") ? -1 : 1
   const read = COLUMNS.find(([one]) => one === key)?.[3]
-  const rows = read ? [...ads].sort((a, b) => way * (read(a) < read(b) ? -1 : read(a) > read(b) ? 1 : 0)) : ads
+  const some = ads.filter(({ isOn }) => status === "all" || isOn === (status === "active"))
+    .map((ad) => (days === "all" ? ad : { ...ad, days: ad.days.slice(0, Number(days)) }))
+  const rows = read ? [...some].sort((a, b) => way * (read(a) < read(b) ? -1 : read(a) > read(b) ? 1 : 0)) : some
   return [
-    { frame: "", width: "full", detail: `${ads.length} ad sets · Updated at 17:55 UTC` },
+    { frame: "", width: "full", class: "gap-inner", detail: `${rows.length} ad sets · Updated at 17:55 UTC` },
+    { box: "look", class: "flex-row gap-inner" },
+    ...menu("status", status, { all: "Any Status", active: "Active", paused: "Paused" }),
+    ...menu("days", days, { all: "All Days", 1: "Last Day", 2: "Last 2 Days" }),
     { box: "ads", role: "list", select: "many", pin: "action", ...Object.fromEntries(COLUMNS.map(([one, title]) => [`column.${one}`, title])), numbers: NUMBERS, sort },
     ...rows.map((ad) => ({ item: ad.id, parent: "ads", title: ad.name, detail: `${CAMPAIGNS[ad.campaign]} · ${ad.isOn ? "Active" : "Paused"}`, hides: [...(ad.isOn ? [] : ["stop"]), ...(before.length ? [] : ["undo"])], ...Object.fromEntries(COLUMNS.map(([one, , show]) => [`data.${one}`, show(ad)])) })),
     ...ACTS.map((each) => ({ ...each, scope: "item", close: false })),
@@ -128,6 +145,8 @@ function list(input) {
 
 export default {
   show: list,
+  status: picks("status"),
+  days: picks("days"),
   "bid-cap": asks("bid-cap", "Bid Cap", "Dollars", "BC"),
   "cost-cap": asks("cost-cap", "Cost Cap", "Dollars", "CC"),
   "target-roas": asks("target-roas", "Target ROAS", "A part of 1, such as 0.23 for 23%", "BC"),

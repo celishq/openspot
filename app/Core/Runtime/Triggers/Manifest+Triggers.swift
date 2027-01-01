@@ -8,8 +8,9 @@ extension Manifest {
         static let schedule = ScriptEntry.schedule.name
         static let every = ScriptEntry.every.name
         static let pick = EventName.attachmentPick
+        static let parts = ReservedWord.prefix + ".parts"
         static let skipWhileHidden = "skip-while-hidden"
-        static let keys = [command, search, schedule, every, pick, skipWhileHidden]
+        static let keys = [command, search, schedule, every, pick, parts, skipWhileHidden]
         static let events = SpotEvent.all.map(\.name)
         private static let named = [ScriptEntry.show, .press, .drag]
         static let cache = ReservedWord.prefix + ".cache"
@@ -29,6 +30,7 @@ extension Manifest {
         public let fills: [String: TimeInterval]
         public let days: [String: Int]
         public let skipWhileHidden: Set<String>
+        private(set) var sendsParts = false
         var skipped: [String] = []
 
         public static let panel = Triggers(events: [EventName.panelOpen])
@@ -68,6 +70,7 @@ extension Manifest {
             var fills: [String: TimeInterval] = [:]
             var days: [String: Int] = [:]
             var skipWhileHidden: Set<String> = []
+            var sendsParts = false
             var skipped: [String] = []
             for key in table.keys {
                 let name = Manifest.path(key).joined(separator: ".")
@@ -82,6 +85,9 @@ extension Manifest {
                 case Self.search:
                     guard case .boolean(let isOn)? = value else { throw fault(name, "takes true, and your spot decides which queries it answers.") }
                     search = isOn
+                case Self.parts:
+                    guard case .boolean(let isOn)? = value else { throw fault(name, "takes true.") }
+                    sendsParts = isOn
                 case Self.schedule:
                     guard case .strings(let lines)? = value else { throw fault(name, "takes a list of cron lines, such as schedule = [\"0 9 * * 1-5\"].") }
                     for line in lines {
@@ -142,6 +148,7 @@ extension Manifest {
                 throw fault(Self.skipWhileHidden, "names \(stray), which [on] doesn't list as an event that can skip your spot while it is hidden.")
             }
             self.init(events: events, every: every, search: search, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days, aloneEvents: aloneEvents, skipWhileHidden: skipWhileHidden)
+            self.sendsParts = sendsParts
             self.skipped = skipped
         }
 

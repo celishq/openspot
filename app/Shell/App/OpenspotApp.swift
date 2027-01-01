@@ -311,7 +311,14 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
             let area = panel.screen?.visibleFrame
             let bounds = area.map { CGRect(x: $0.minX - content.minX, y: content.maxY - $0.maxY, width: $0.width, height: $0.height) } ?? .infinite
             window.show(menu.submenuRect(beside: row, rows: rows, in: bounds), from: NSPoint(x: content.minX, y: content.maxY), over: panel)
+        } else if case .float(let id) = home, let float = floats.frame(of: id), let owner = floats.menu {
+            window.show(menu.submenuRect(beside: row, rows: rows, in: float.screenBounds), from: float.contentCorner, over: owner)
         }
+    }
+
+    var floatRoom: CGSize {
+        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? .main
+        return screen?.visibleFrame.size ?? SpotTokens.floatMinSize
     }
 
     func hideSubmenu() {

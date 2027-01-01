@@ -4,7 +4,7 @@ draft: true
 
 # Change many rows at once
 
-These keys work in the browser. The Mac app doesn't know them yet, and shows the list as before.
+All of this works in the browser and in the Mac app. On the Mac, the table shows in a float: press `⌘K` and choose Open in Float. The panel is too narrow for one, so it shows the plain list.
 
 ## Select rows
 
@@ -18,7 +18,7 @@ An action runs once for all of them. `input["openspot.items"]` is the list of th
 
 ## Show every column
 
-A table in the browser never hides a column. When the columns don't fit, it scrolls sideways. The first column always stays on the left. To keep one more in sight, name it in `pin`: it moves to the right end and stays there. `pin` takes one column.
+A table never hides a column. When the columns don't fit, it scrolls sideways. The first column always stays on the left. To keep one more in sight, name it in `pin`: it moves to the right end and stays there. `pin` takes one column.
 
 A sheet is as wide as its table needs, in steps. To choose the width yourself, and keep it as more rows load, give the `frame` a `width`:
 
@@ -28,17 +28,34 @@ A sheet is as wide as its table needs, in steps. To choose the width yourself, a
 
 | `width`     | How wide the sheet is                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
-| None        | 6 for a page or a form. For a table, the first of 12, 16 and the whole window that it fits. |
+| None        | In the browser, 6 for a page or a form. For a table, the first of 12, 16 and the whole window that it fits. |
 | `4` to `16` | That many cells, each as wide as a small card.                                              |
 | `"full"`    | The whole window.                                                                           |
 
-A page or a form takes a `width` too. In a smaller window, the sheet is as wide as the window.
+A page or a form takes a `width` too. In a smaller window, the sheet is as wide as the window. On the Mac, `width` is how wide the float opens. Once a person resizes it, their size stays.
 
 A cell with several lines takes a list, such as one value for each day:
 
 ```js norun
 { item: "1", parent: "adsets", title: "Broad", "data.name": ["Broad", "Desks"], "data.cpm": ["$6.64", "$12.09"] }
 ```
+
+## Filter the rows
+
+Print a menu over the list, and keep what each person picks. `env.caller.name` says who it is:
+
+```js norun
+{ field: "status", type: "choice", class: "self-start", value: status },
+{ option: "all", parent: "status", title: "Any Status" },
+{ option: "paused", parent: "status", title: "Paused" },
+```
+
+```toml
+[actions.status]
+close = false
+```
+
+Each pick runs `status` with the option as `input["openspot.value"]`, and then `show` again, which prints the rows that fit.
 
 ## Take a number in the menu
 
@@ -50,8 +67,10 @@ code = "BC"
 inputs.value = "number"
 ```
 
+To run several actions at once, type their codes with a space between them, such as `BC=75 B=500`. They run in turn, each once the one before is done, and the rest don't run when one fails or its form is closed.
+
 A code is letters. Print a form when the number is missing. Two actions can share a code when a `pattern` of their numbers tells them apart; else the build fails.
 
 ## Find a typo
 
-A value that `select`, `pin` or `width` doesn't know changes nothing on the sheet. The browser's console names it, such as `marketing.spot: select takes many, and got all.`
+A value that `select`, `pin` or `width` doesn't know changes nothing on the sheet. The browser's console names it, such as `marketing.spot: select takes many, and got all.` On the Mac, `openspot check sheet` does.

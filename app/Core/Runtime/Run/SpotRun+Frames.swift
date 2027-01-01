@@ -92,7 +92,7 @@ extension SpotRun {
     }
 
     func shape(of lines: Frame) -> ListShape {
-        ListShape(search: Self.search(of: lines, in: spot), perLine: lines.columns, hotkeys: lines.hotkeys, opensPeek: lines.opensPeek, keepsRecent: lines.keepsRecent, reorderAction: lines.reorderAction, columns: lines.listColumns)
+        ListShape(search: Self.search(of: lines, in: spot), perLine: lines.columns, hotkeys: lines.hotkeys, opensPeek: lines.opensPeek, keepsRecent: lines.keepsRecent, reorderAction: lines.reorderAction, columns: lines.listColumns, picksMany: lines.picksMany, mayGoOn: spot.triggers.pages)
     }
 
     static func search(of lines: Frame?, in spot: Spot) -> SearchMode {
@@ -120,6 +120,10 @@ extension SpotRun {
         shownAnswer = ShownAnswer(frame: lines, mark: mark, input: shownAnswer?.input, time: shownAnswer?.time)
         let hadRoom = !spot.shape.isEmpty
         spot = spot.taking(lines, shape: cardShape(besides: lines))
+        if page.route == nil {
+            let asked = lines.root?.value(SheetWidth.key).flatMap(SheetWidth.init)
+            if asked != sheetWidth { sheetWidth = asked }
+        }
         switch ask {
         case .show(let generation, _, let query, _, let input):
             let held = heldPage

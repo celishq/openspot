@@ -3,12 +3,12 @@ import XCTest
 
 final class FrameTests: XCTestCase {
     func testALoadSkipsAKeyThatItsKindDoesNotTake() {
-        let frame = Frame(text: "frame=\nclass=gap-inner\n\ntext=a\ntitle=Old\nvalue=New\n\nbox=b\ntitle=Group\n")
+        let frame = Frame(text: "frame=\nclass=gap-inner\n\ntext=a\ntitle=Old\nvalue=New\n\nbox=b\nvalue=Group\n")
 
         XCTAssertEqual(frame.tree.node("a")?.title, "New")
         XCTAssertNil(frame.tree.node("a")?.block.value("title"))
-        XCTAssertNil(frame.tree.node("b")?.block.value("title"))
-        XCTAssertEqual(frame.unknownKeys, ["title on a text", "title on a box"])
+        XCTAssertNil(frame.tree.node("b")?.block.value("value"))
+        XCTAssertEqual(frame.unknownKeys, ["title on a text", "value on a box"])
     }
 
     func testAHeadCarriesOtherSheetsEachAsAWholeFrameByItsRoute() {
@@ -322,6 +322,23 @@ final class FrameTests: XCTestCase {
         XCTAssertEqual(check.output.value?.value("number"), "memory")
         XCTAssertEqual(check.output.barred.value?.value("number"), "memory")
         XCTAssertEqual(check.partFaults, [])
+    }
+
+    func testAButtonStaysWhenItsActionInTheSpotTomlDoes() {
+        let stays = Manifest(text: "[actions.ask]\nclose = false\n", folder: "a.spot").actions
+        let text = "button=ask\ntitle=Ask\n\nbutton=go\ntitle=Go\naction=ask\n\nbutton=shut\ntitle=Shut\n\nbutton=close\ntitle=Close\naction=ask\nclose=true\n"
+        let actions = Frame(text: text, declared: stays).actions
+
+        XCTAssertEqual(actions.filter { $0.after == .stay }.map(\.title), ["Ask", "Go"])
+    }
+
+    func testAButtonTakesTheConfirmOfItsActionUnlessItPrintsItsOwn() {
+        let text = "button=wipe\ntitle=Wipe\n\nbutton=one\ntitle=One\naction=wipe\nconfirm=Wiping one.\n"
+        let declared = Manifest(text: "[actions.wipe]\nconfirm = 'Wiping all.'\n", folder: "a.spot").actions
+        let frame = Frame(text: text, declared: declared)
+
+        XCTAssertEqual(frame.actions.map(\.confirm), ["Wiping all.", "Wiping one."])
+        XCTAssertEqual(["wipe", "one"].map(frame.tree.confirm), ["Wiping all.", "Wiping one."])
     }
 
     func testASecondButtonWithTheIdOfAScopedButtonChangesIt() {

@@ -5,6 +5,7 @@ struct SpotFloatView: View {
     let model: SpotsModel
     let id: String
     let kind: FloatKind
+    var onMenu: (CGRect?) -> Void = { _ in }
     let onSize: (CGSize) -> Void
 
     @State private var dropTarget: String?
@@ -23,6 +24,7 @@ struct SpotFloatView: View {
                 }
             }
         }
+        .overlayPreferenceValue(SpotMenuAnchor.self) { FloatMenuPlace(model: model, id: id, item: $0, onMenu: onMenu) }
         .onDrop(of: [.fileURL], delegate: SpotFloatDrop(id: id, place: .float, model: model, target: $dropTarget))
         .onChange(of: dropTarget) { dropWords = dropTarget.flatMap { model.dropWords(SpotPanelDrop.paths, on: $0) } }
         .onChange(of: size, initial: true) { onSize(size) }

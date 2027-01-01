@@ -34,7 +34,9 @@ class OnceMode: ScriptMode {
                 for try await frame in stream {
                     guard !made.isStopped else { break }
                     runs.add(frame, to: &call.frames)
-                    let next = await FrameStream.next(frame, after: call.drawn)
+                    let page = await run?.page(from: frame, to: request.purpose) ?? frame
+                    guard !made.isStopped else { break }
+                    let next = await FrameStream.next(page, after: call.drawn)
                     call.drawn = next.drawn
                     let lines = await runs.intake(next.text, of: spot)
                     guard !made.isStopped else { break }

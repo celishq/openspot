@@ -321,7 +321,7 @@ final class AgendaSpotTests: RepoSpotsCase {
             let shown = agenda.taking(output)
             let titles = { (run: String) in
                 let item = try XCTUnwrap(output.items.first { $0.run == run })
-                return try XCTUnwrap(ActionMenu(spot: shown, item: item)).rows.map(\.title)
+                return try XCTUnwrap(ActionMenu(spot: shown, items: [item])).rows.map(\.title)
             }
 
             XCTAssertEqual(try titles("event:On"), ["Open", "Join call", "Copy Call Link", "Choose calendars"])

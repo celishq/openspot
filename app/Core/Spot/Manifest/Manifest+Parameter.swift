@@ -69,7 +69,7 @@ extension Manifest {
             }
             var pattern: AnswerPattern?
             if let text = try text("pattern") {
-                guard type == ValueType(.url) || type == ValueType(.text) else { throw fault("has a pattern, which only a url or a text takes.") }
+                guard [.url, .text, .number].contains(type.kind), !type.isList else { throw fault("has a pattern, which only a url, a text or a number takes.") }
                 guard let parsed = AnswerPattern(text) else { throw fault("has a pattern that is not a regular expression: \(text).") }
                 pattern = parsed
             }

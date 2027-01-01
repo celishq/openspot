@@ -74,7 +74,7 @@ These keys go at the top of the file, before the first table. Only `main` is req
 | <a id="views"></a>`views`        | List of text | None              | The SwiftUI files that draw your own kinds of block: `["week.swift"]` makes the kind `week`. See [Draw your own view](../further/views.md). |
 | <a id="sheet"></a>`sheet`        | Bool         | `true`            | `false` says your spot has [no sheet](#a-spot-with-no-sheet), so it has no float and no Open in its `⌘K` menu. |
 | <a id="float-at"></a>`float-at`  | Text         | `"pointer"`       | Where your spot's float opens: `"pointer"`, or `"text-cursor"`, beside the text cursor of the front app, or at the pointer when the app doesn't say where its cursor is. |
-| <a id="float-size"></a>`float-size` | Text      | The size of the sheet | The width and height in points that a float of your spot starts with, such as `"640x480"`, when its sheet holds a `multiline` field. People resize it, and it keeps their size. |
+| <a id="float-size"></a>`float-size` | Text      | The size of the sheet | The width and height in points that a float of your spot starts with, such as `"640x480"`, when its sheet holds a `multiline` field or a table. A frame's [`width`](blocks.md#the-head) wins over it. People resize it, and it keeps their size. |
 | <a id="enabled"></a>`enabled`    | Bool         | `true`            | `false` installs your spot turned off, so it runs nothing and shows only in the Hub, marked Off, until people turn on Use in its Settings. Give it to a spot that keeps what people do, such as what they copy. |
 | <a id="menubar"></a>`menubar`    | Bool         | `false`           | `true` starts your spot in the menu bar, where it shows only while its frame has a [`menubar:flex`](classes.md#prefixes) block, such as while a timer runs. Needs `"menubar"` in `places`. People can turn it off in Settings. |
 | <a id="macos"></a>`macos`        | Text         | `"15"`, or `"26"` with `build` or `views` | The oldest macOS your spot runs on, such as `"26"` or `"15.4"`. See [The macOS a spot needs](#the-macos-a-spot-needs). |
@@ -339,7 +339,7 @@ keys:
 | `takes`       | A setting | The kinds of file that a `file` or `[file]` setting takes, in the words of [`takes`](#takes) of an action. `["app"]` picks apps, starting in Applications, and `["folder"]` only folders. Default: any file or folder. |
 | `writes`      | A setting | For a `file` or `[file]`: `false` lets your spot only read what people pick, and its page says so. Default: `true`, which lets it change the files too. |
 | `required`    | An input  | `true` when each call must give it. Default: `false`.                   |
-| `pattern`     | An input  | A regular expression that each value of a `url` or a `text` matches.    |
+| `pattern`     | An input  | A regular expression that a `url`, a `text` or a `number` matches. |
 | `private`     | An input  | `true` keeps its value out of the log of a spot server. Default: `false`. |
 
 What an input takes, an output and a value of an event take too.
@@ -411,6 +411,7 @@ button, a field or an item, the id of a button or a field with no `action=`, and
 | <a id="outputsname"></a>`outputs.<name>`  | [An input](#an-input) | None   | A value the action gives back, as a key of its [`out=` answer](protocol.md#the-answer). |
 | `close`                                   | Bool         | `true`          | The panel closes at the press. `false` keeps it open, as an action that shows a form or pushes a page needs. |
 | <a id="confirm"></a>`confirm`             | Text         | None            | The words of a [toast that waits](#the-wait-of-confirm) before the action runs, written as what will happen. |
+| `code`                                    | Letters      | None            | A short name that finds the action in the `⌘K` menu, such as `BC`. When the action has one number among its inputs, people can type it there too, as in `BC=75`, `bid 75` or `75`. The number has to match its `pattern`. |
 | `wait`                                    | Text         | None            | What a toast says, such as `"Getting the page"`, when a press that closed the panel still runs after 3 seconds. |
 | `destructive`                             | Bool         | `false`         | `true` shows the action in red in the `⌘K` menu, for one that deletes or removes, such as Uninstall…. |
 | <a id="dry-run"></a>`dry-run`             | Bool         | `false`         | `true` lets an agent run the action [as a read first](#a-dry-run). |
@@ -579,6 +580,7 @@ Each key runs the word of the same name, or `show` where [Events](protocol.md#ev
 | `"openspot.attachment.pick"`   | A regex of the front app's bundle ID, or `"browsers"` | When Tab picks your source's attachment; see [Give a value](../connect/a-source.md#give-a-value). |
 | `"openspot.cache.<name>"`      | An age: a number with `s`, `m`, `h` or `d`, such as `"1d"` | When a read finds the cache missing or older; see [Keep a copy that goes old](../remember/cache.md). |
 | `"<binding>.<event>"`          | `true`                     | When a spot you bind sends the event.                      |
+| `"openspot.parts"`             | `true`                     | Nothing. Your server may answer a sheet with [a page in parts](protocol.md#a-page-in-parts). |
 | `skip-while-hidden`            | A list of events of `[on]` | Nothing. Each event it names comes [only while the spot shows](protocol.md#when-an-event-reaches-your-spot). |
 
 In a spot with the use `attachment`, `"openspot.panel.open"` takes only `true`.
