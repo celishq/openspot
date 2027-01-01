@@ -13,6 +13,12 @@ search = true
 [settings]
 projects = { type = "file", writes = false, title = "Projects in", icon = "folder", description = "The folder of your projects. With it, Ports shows the git branch of each one." }
 
+[actions.copy-address]
+
+[actions.copy-command]
+
+[actions.folder]
+
 [actions.stop]
 destructive = true
 close = false
