@@ -80,11 +80,20 @@ The board shows every spot that you can use. Choose Edit Board, the card with a 
 With a keyboard, you can hold `⌘`, or Ctrl on Windows, to move, resize and hide cards without Edit Board. In Edit Board, Shift and an arrow
 moves the chosen card.
 
-Edit Board and Account are cards too, so you can move them, or hide them. Search for either one by its name, or by what you want, such as
+Edit Board, Wallpaper and Account are cards too, so you can move them, or hide them. Search for any of them by its name, or by what you want, such as
 `hidden` or `sign out`.
 
 Your browser keeps the board, so your phone and your computer each have their own. A new spot of the server shows on
 it by itself.
+
+## Choose a wallpaper
+
+Choose Wallpaper, the card with a picture, then a color, a gradient or a photo. It shows at once, and None brings back the plain board.
+
+- To use a color of your own, choose the tile with the dropper.
+- To use a photo of your own, choose the tile with the plus. A new photo takes the place of the last one, and Remove Your Photo deletes it.
+
+Your browser keeps the wallpaper and your photo, and never sends the photo to the server.
 
 ## Answer a request
 

@@ -6,12 +6,13 @@ import type { Arrow } from './arrow.ts'
 import { FileDrop } from './file-drop.ts'
 import { Keyboard, type Keys } from './keyboard.ts'
 import { Menu } from './menu.ts'
+import type { Wallpapers } from '../wallpaper/wallpapers.ts'
 
 /** How long a person stops typing before the page runs it, in milliseconds. */
 const TYPING = 300
 
 /** The attributes that a press may have in place of a `data-act`: each is the name of an act, and holds what the act is given. */
-const GIVEN = ['entry', 'copy', 'turn', 'hide', 'show', 'whole', 'open', 'press', 'sort', 'resend', 'remove']
+const GIVEN = ['entry', 'copy', 'turn', 'hide', 'show', 'whole', 'open', 'press', 'sort', 'resend', 'remove', 'wall']
 const PRESSED = ['[data-act]:not(form)', ...GIVEN.map((name) => `[data-${name}]`)].join()
 
 /** Everything that a person may do on the page, by name, and the presses, the keys and the controls that do it. */
@@ -30,7 +31,10 @@ export class Acts implements Keys {
     again: () => void this.page.again(),
     copy: (line) => this.page.copy(line),
 
-    edit: () => this.page.edit(),
+    edit: () => this.page.toggle('edit'),
+    wallpapers: () => this.page.toggle('wallpapers'),
+    wall: (id) => this.paper((all) => all.choose(id)),
+    'remove-photo': () => this.paper((all) => all.removePhoto()),
     hide: (id) => this.page.board.hide(id),
     show: (id) => this.page.board.show(id),
     reset: () => this.page.board.reset(),
@@ -90,6 +94,7 @@ export class Acts implements Keys {
     })
     new FileDrop(root, (field, files) => this.page.spot?.addFiles(field, files)).listen()
     root.addEventListener('input', ({ target }) => this.typed(target as HTMLInputElement))
+    root.addEventListener('change', ({ target }) => this.photo(target as HTMLInputElement))
     root.addEventListener('change', ({ target }) => (target as HTMLInputElement).matches('[type=range]') && !(target as HTMLElement).closest('form') && this.page.spot?.changed(target as HTMLInputElement))
   }
 
@@ -159,11 +164,25 @@ export class Acts implements Keys {
     return true
   }
 
+  private paper(change: (all: Wallpapers) => void): void {
+    change(this.page.state.wallpapers)
+    this.page.draw()
+  }
+
+  /** Takes the photo that a person chose in `control`, which can take the same one again. */
+  private photo(control: HTMLInputElement): void {
+    const file = control.dataset.wallPhoto === undefined ? undefined : control.files?.[0]
+    if (!file) return
+    void this.page.addPhoto(file)
+    control.value = ''
+  }
+
   private typed(control: HTMLInputElement): void {
     const { board, find, spot, state } = this.page
     if (control.dataset.name !== undefined) state.name = control.value
+    if (control.dataset.wallColor !== undefined) this.paper((all) => all.addColor(control.value))
     if (control.dataset.find !== undefined) {
-      board.isEditing = false
+      board.side = undefined
       find.type(control.value)
     }
     if (control.dataset.ask !== undefined) this.menu.type(control.value)
@@ -211,7 +230,7 @@ export class Acts implements Keys {
     else this.openChosen()
   }
 
-  /** Leaves what is in front: a held card, the menu, a sheet, the open spot, or the edit of the board. */
+  /** Leaves what is in front: a held card, the menu, a sheet, the open spot, or the list beside the board. */
   private leave(): void {
     const { page } = this
     if (this.hand.cancel()) return
@@ -224,7 +243,7 @@ export class Acts implements Keys {
     else if (page.spot?.isDeep) page.spot.sheets.back()
     else if (page.spot) void page.shut()
     else if (page.find.query) page.find.type('')
-    else if (page.board.isEditing) page.edit()
+    else if (page.board.side) page.toggle(page.board.side)
   }
 }
 

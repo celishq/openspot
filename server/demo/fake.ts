@@ -14,6 +14,7 @@ const LEAVES = 4000
 
 const name = search.get('state') ?? 'sign-in'
 const isFrame = name.startsWith(FRAME)
+localStorage.setItem('openspot.wallpaper', search.get('wall') ?? '')
 const real = window.fetch.bind(window)
 const later = window.setTimeout.bind(window)
 const pause = (ms: number) => new Promise<void>((resolve) => later(resolve, ms))

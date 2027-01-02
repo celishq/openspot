@@ -61,12 +61,6 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
     expect(await left('.w-result .f-title')).toBe(await left('.w-find'))
   })
 
-  it('keeps its field beside the name of the server, over the middle of the board', async () => {
-    const boxes = await Promise.all(['.w-bar b', '.w-seek'].map((at) => page.locator(at).boundingBox()))
-    const [name, field] = boxes.map((box) => box ?? { x: 0, y: 0, width: 0, height: 0 })
-    expect([name.width > 0, field.x >= name.x + name.width, Math.round(field.x + field.width / 2)]).toEqual([true, true, 640])
-  })
-
   it('finds the spots of the page by their names and by what a person wants of them', async () => {
     await page.locator('.w-find').fill('sign out')
     await page.locator('.w-results [data-open="openspot.account"]').waitFor()

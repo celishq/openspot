@@ -1,6 +1,0 @@
-/* The page over a wallpaper: the glass of the site's own cards, with what lies behind it blurred. */
-:root { --w-blur: blur(20px) saturate(1.4); --w-card: rgb(24 24 28 / 0.45); }
-@media (prefers-color-scheme: light) { :root { --w-card: rgb(255 255 255 / 0.5); } }
-body { background: var(--wall) center / cover fixed; }
-.w-menu, .w-toast { background: var(--w-card); }
-.w-bar b { color: #fff; text-shadow: 0 1px 4px rgb(0 0 0 / 0.6); }

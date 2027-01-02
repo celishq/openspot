@@ -183,3 +183,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Photos of the wallpapers
+
+From Pexels, under the [Pexels license](https://www.pexels.com/license/), each made smaller.
+
+- Circuit, by [Pachon in Motion](https://www.pexels.com/photo/abstract-digital-circuit-block-graphic-art-30547567/)
+- Mountain, by [Damir Hu](https://www.pexels.com/photo/picturesque-view-of-rocky-mountain-peak-at-sunrise-11892010/)
+- Forest, by [Vaidas Vaiciulis](https://www.pexels.com/photo/brown-trees-in-the-forest-8513289/)
+- Shore, by [Hilal Dolovac](https://www.pexels.com/photo/photo-of-the-beach-8187026/)

@@ -1,0 +1,16 @@
+/* Over a wallpaper, the glass lets it through and blurs it, but holds enough of its own colour for its words to be read over white and over black. */
+.w-walled { --w-blur: blur(24px) saturate(1.4); --w-card: rgb(24 24 28 / 0.64); }
+@media (prefers-color-scheme: light) { .w-walled { --w-card: rgb(255 255 255 / 0.64); } }
+.w-walls { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px 4px; }
+.w-swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.w-swatch { position: relative; aspect-ratio: 16 / 10; border-radius: var(--f-inner); box-shadow: inset 0 0 0 0.5px var(--w-line); transition: transform var(--w-press); }
+.w-swatch:active { transform: scale(1.04); }
+.w-swatch[aria-pressed="true"] { outline: 2px solid var(--f-accent); outline-offset: 2px; }
+.w-plain-ground { background: var(--w-ground); }
+.w-adds { display: grid; place-items: center; overflow: hidden; background: var(--f-tile); color: var(--f-secondary); cursor: pointer; }
+.w-adds:focus-within { outline: 2px solid var(--f-accent); outline-offset: 2px; }
+.w-adds svg { width: 16px; height: 16px; }
+.w-adds input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+/* A wide table holds columns in place over the others, so its sheet lets nothing through. */
+.w-walled .w-sheet:has(.w-scrolls) { --w-card: var(--w-raised); }
+.w-walls > .f-section:first-child { padding-top: 0; }
