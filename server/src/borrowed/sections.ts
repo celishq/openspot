@@ -1,22 +1,20 @@
 import type { Entity } from '../entities/entity.ts'
 import type { Offers } from '../entities/offers.ts'
-import { type Block, id, value, word } from '../frame/blocks.ts'
+import { type Block, id, isHeading, value, word } from '../frame/blocks.ts'
 import type { Field } from '../frame/lines.ts'
-import { refusalOf } from '../refusal.ts'
+import { Refusal, refusalOf } from '../refusal.ts'
 import type { Call } from '../spots/call.ts'
 import type { Spot } from '../spots/spot.ts'
 import { guestRoute } from './guest-route.ts'
 import { type About, block, Loan, pushed, withLines } from './loan.ts'
+import { Section } from './section.ts'
 
 /** How long a sheet waits for its sections before it shows without the slow ones, and before one counts as failed, in milliseconds. */
-const SOON = 400
+const SOON = 100
 const LONG = 10_000
 
 /** The list that holds the sections of a sheet that prints none. */
 const LIST = 'sections'
-
-/** A section that an action of another spot fills, in the place of the box that asks for it: its rows, or why they didn't come; nothing yet when it's slow. */
-type Section = { box: string; spot?: Spot; action: string; title?: string; blocks?: Block[]; error?: string }
 
 /** The entity that a sheet is about. */
 export type Subject = { entity: Entity; key: string }
@@ -51,7 +49,7 @@ export class Sections {
   /** The sheet with what each spot says, which is asked once. When one is slow, `soon` gets the sheet as it stands until then. */
   async filled(fields: Field[], query: string, soon?: (sheet: Block[]) => void): Promise<Block[]> {
     const sections = this.asked
-    const work = Promise.all(sections.map(async (section, at) => { sections[at] = await this.answered(section, fields) }))
+    const work = Promise.all(sections.map((section) => this.fill(section, fields)))
     const early = soon && setTimeout(() => soon(this.with(sections, query)), SOON)
     await work
     clearTimeout(early)
@@ -67,13 +65,19 @@ export class Sections {
       const [name, action] = from.split('.')
       if (action === undefined) {
         const subject = this.subjects.find(({ entity }) => entity.name === name)
-        if (!subject) return [{ box, action: '', title, error: `from = ${name} needs entity.${name} on the frame of the sheet.` }]
-        return this.offers.of(subject.entity, 'facts').filter(({ spot, name: each }) => spot !== this.host && !named.has(`${spot.id}.${each}`)).map(({ spot, name: each }) => ({ box, spot, action: each }))
+        if (!subject) return [new Section({ box, action: '', title }, `from = ${name} needs entity.${name} on the frame of the sheet.`)]
+        return this.offers.of(subject.entity, 'facts').filter(({ spot, name: each }) => spot !== this.host && !named.has(`${spot.id}.${each}`)).map(({ spot, name: each }) => this.section(box, spot, each))
       }
       const spot = Object.hasOwn(spots, name) ? spots[name] : undefined
-      if (!spot?.actions.includes(action)) return [{ box, action, title, error: `This server has no action ${from}.` }]
-      return access.allows(caller, spot.id, { action }) ? [{ box, spot, action, title }] : []
+      if (!spot?.actions.includes(action)) return [new Section({ box, action, title }, `This server has no action ${from}.`)]
+      return access.allows(caller, spot.id, { action }) ? [this.section(box, spot, action, title)] : []
     })
+  }
+
+  /** The section that `action` of `spot` fills, whose heading opens that spot for whom may see it. */
+  private section(box: string, spot: Spot, action: string, title = spot.facts.title): Section {
+    const canOpen = spot.runs('show') && this.call.server.access.allows(this.call.caller, spot.id, { action: 'show' })
+    return new Section({ box, spot, action, title, opens: canOpen && title ? pushed(guestRoute(spot.id, ''), { title, query: this.about(spot, action)?.key }) : undefined })
   }
 
   /** What the sheet is about that `action` of `spot` takes. */
@@ -82,52 +86,39 @@ export class Sections {
     return subject && { field: subject.entity.field, name: subject.entity.name, key: subject.key }
   }
 
-  private async answered(section: Section, fields: Field[]): Promise<Section> {
-    const { spot, action } = section
-    if (!spot) return section
+  /** Gives `section` what its spot answers, or why that failed. */
+  private async fill(section: Section, fields: Field[]): Promise<void> {
+    const { spot, action } = section.asked
+    if (!spot) return
     const loan = new Loan(spot.id, spot.toml)
     const about = this.about(spot, action)
     let timer: ReturnType<typeof setTimeout> | undefined
-    const late = new Promise<Section>((resolve) => { timer = setTimeout(() => resolve({ ...section, error: 'It took too long.' }), LONG) })
-    const work = this.run(spot, action, loan.returned(fields, action, '', about && { [about.name]: about.key })).then((text): Section => ({ ...section, blocks: loan.lent(text, about) }), (error): Section => {
+    const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Refusal('It took too long.', 504)), LONG) })
+    try {
+      const text = await Promise.race([this.run(spot, action, loan.returned(fields, action, '', about && { [about.name]: about.key })), late])
+      section.fill(loan.lent(text, about))
+    } catch (error) {
       if (!refusalOf(error)) console.error(error)
-      return { ...section, error: error instanceof Error ? error.message : String(error) }
-    })
-    return Promise.race([work, late]).finally(() => clearTimeout(timer))
+      section.fail(error instanceof Error ? error.message : String(error))
+    } finally {
+      clearTimeout(timer)
+    }
   }
 
   /** The sheet with what came of `sections`; in a search for `query`, only the rows that it finds. */
   private with(sections: Section[], query: string): Block[] {
     const list = this.sheet.find((each) => word(each) === 'items' && value(each, 'from') === undefined)
     const held = list ? id(list) : LIST
-    const buttons = sections.flatMap((section) => (section.blocks ?? []).filter((each) => word(each) === 'button').map((each) => ({ section, button: value(each, 'scope') === undefined ? withLines(each, { scope: 'item' }) : each })))
-    const own = this.sheet.filter(isOfRows).map(id)
-    const hiding = (row: Block, of?: Section) => withLines(row, { hides: [...(of ? own : []), ...buttons.filter(({ section, button }) => section !== of && isOfRows(button)).map(({ button }) => id(button))] })
-    const rowsOf = (section: Section) => this.rows(section, held, query).map((row) => (value(row, 'variant') === 'heading' ? withLines(row, { hides: [...own, ...buttons.filter(({ button }) => isOfRows(button)).map(({ button }) => id(button))] }) : hiding(row, section)))
+    const offered = new Map<Section | undefined, string[]>([[undefined, this.sheet.filter(isOfRows).map(id)], ...sections.map((section): [Section, string[]] => [section, section.buttons.filter(isOfRows).map(id)])])
+    const hiding = (row: Block, of?: Section) => withLines(row, { hides: [...offered].filter(([each]) => isHeading(row) || each !== of).flatMap(([, names]) => names) })
     const first = this.sheet.findIndex((each) => isRow(each) || value(each, 'from') !== undefined)
     const sheet = this.sheet.flatMap((each, at) => {
       const start = at === first && !list ? [block('box', held, { role: 'list', recents: 'false' })] : []
-      if (value(each, 'from') !== undefined) return [...start, ...sections.filter(({ box }) => box === id(each)).flatMap(rowsOf)]
+      if (value(each, 'from') !== undefined) return [...start, ...sections.filter(({ asked: { box } }) => box === id(each)).flatMap((section) => section.rows(held, query).map((row) => hiding(row, section)))]
       if (each === list) return [withLines(each, { recents: 'false' })]
       if (!isRow(each)) return [each]
       return [...start, hiding(value(each, 'parent') === undefined ? withLines(each, { parent: held }) : each)]
     })
-    return [...sheet, ...buttons.map(({ button }) => button)]
-  }
-
-  /** The heading of one section and its rows; none for a spot that knows nothing. */
-  private rows({ box, spot, action, title = spot?.facts.title, blocks: read, error }: Section, parent: string, query: string): Block[] {
-    const of = spot?.id ?? box
-    const opens = spot?.runs('show') && this.call.server.access.allows(this.call.caller, spot.id, { action: 'show' })
-    const heading = block('item', `${of}-heading`, { parent, variant: 'heading', title: title ?? box, icon: spot?.facts.icon, ...(opens && title ? { action: pushed(guestRoute(of, ''), { title, query: spot && this.about(spot, action)?.key }) } : { selectable: 'false' }) })
-    const said = (words: string, detail?: string, loading?: string) => [heading, block('item', `${of}-said`, { parent, title: words, detail, loading, selectable: 'false' })]
-    if (error !== undefined) return said(`${title ?? box} didn’t answer`, error)
-    if (!read) return said('Loading…', undefined, 'true')
-    const items = read.filter((each) => isRow(each) && (!query || ['title', 'detail'].some((key) => value(each, key)?.toLowerCase().includes(query))))
-    const loan = spot && new Loan(spot.id, spot.toml)
-    return items.length ? [heading, ...items.map((each) => {
-      const [first, ...rest] = each.fields
-      return { ...each, fields: [{ ...first, value: loan?.named(first.value) ?? first.value }, { key: 'parent', value: parent }, ...rest.filter(({ key }) => key !== 'parent')] }
-    })] : []
+    return [...sheet, ...sections.flatMap(({ buttons }) => buttons)]
   }
 }

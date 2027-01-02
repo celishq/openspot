@@ -224,7 +224,7 @@ export class Sheets {
     else if (sheet === this.flow.shown) this.page.toasts.show({ words: fault.text, isBad: true, link: fault.link })
   }
 
-  /** Shows the rows of `sheet` for the text and the order that a person asked for, from the first one and with no motion, or why there are none. */
+  /** Shows the rows of `sheet` for the text and the order that a person asked for, from the first one, or why there are none. */
   private async restart(sheet: Sheet): Promise<void> {
     const isNewest = sheet.asks.next()
     const read = await this.started(sheet, isNewest)
@@ -233,7 +233,7 @@ export class Sheets {
     else this.fail(sheet, read)
     if (sheet !== this.flow.shown) return
     if (read instanceof LongList || sheet.list?.isOutdated) this.page.root.querySelector('.w-sheet .w-body')?.scrollTo({ top: 0 })
-    this.page.motion.cut(() => this.page.draw())
+    this.page.draw()
   }
 
   /** Adds the next rows to the shown sheet, unless they were asked for. */
@@ -241,7 +241,7 @@ export class Sheets {
     const { shown: sheet } = this.flow
     if (!sheet?.list || !this.hasMore) return
     const { list } = sheet
-    const draw = () => sheet === this.flow.shown && this.page.motion.cut(() => this.page.draw())
+    const draw = () => sheet === this.flow.shown && this.page.draw()
     const slow = setTimeout(() => {
       list.isSlow = true
       draw()
@@ -272,12 +272,12 @@ export class Sheets {
     if (Date.now() - this.shownAt > STALE && this.flow.shown?.frame && !this.frame.isForm && !this.page.isBusy) void this.show()
   }
 
-  /** Shows what `query` leaves of the shown sheet at once, with no motion, so it keeps up with a person who types. A spot that finds the rows itself is asked once they stop, and the rows stay until it answers. */
+  /** Shows what `query` leaves of the shown sheet at once, so it keeps up with a person who types. A spot that finds the rows itself is asked once they stop, and the rows stay until it answers. */
   async search(query: string): Promise<void> {
     const { shown: sheet } = this.flow
     if (!sheet) return
     sheet.query = query
-    if (!this.findsRows) return this.page.motion.cut(() => this.page.draw())
+    if (!this.findsRows) return this.page.draw()
     const isLast = sheet.asks.next()
     sheet.list = sheet.list?.outdated()
     await new Promise((resolve) => setTimeout(resolve, TYPING))

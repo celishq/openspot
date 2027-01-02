@@ -82,5 +82,6 @@ export function liveField(block: Block): string {
   const title = value(block, 'title')
   const words = title ? `<span class="${fills(block) ? 'w-label' : 'f-title f-truncate'}">${escaped(title)}</span>` : ''
   if (fills(block)) return `<label class="w-field">${words}${control(block)}</label>`
-  return `<label class="f-line">${icon(value(block, 'icon'), 'f-icon f-secondary f-symbol')}${words}<span class="f-grow"></span>${control(block)}</label>`
+  const before = icon(value(block, 'icon'), 'f-icon f-secondary f-symbol') + words
+  return `<label class="f-line">${before && `${before}<span class="f-grow"></span>`}${control(block)}</label>`
 }

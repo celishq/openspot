@@ -32,7 +32,7 @@ it('a lead sees in the browser why a webhook failed, and runs a schedule now', a
   await page.getByRole('button', { name: "I've been added" }).click()
   await page.getByRole('button', { name: 'Orders' }).click()
   await page.getByRole('button', { name: /Automatic Runs/ }).click()
-  await page.getByText(/Wrong signature/).waitFor()
+  await page.getByRole('button', { name: /^Webhook .*Wrong signature/ }).waitFor()
   await picture(page, '9-runs')
   await page.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Report' }).click()

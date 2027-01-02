@@ -4,6 +4,7 @@ import { counted, countsDown } from './countdown.ts'
 import { linesOf } from './lines.ts'
 import { type SheetWidth, sheetWidthOf, WIDTHS } from './sheet-width.ts'
 import { type Menu, menuOf } from './menu.ts'
+import { inParts } from './page-in-parts.ts'
 import { resolved } from './style.ts'
 import { type Tree, treeOf } from './tree.ts'
 
@@ -98,9 +99,7 @@ export class Frame {
 
   /** The frame with what the newer one `text` says of its blocks and with its new ones, until the rest of that has come: a row still offers what it did. */
   refreshed(text: string): Frame {
-    const known = new Set(this.read.map(id))
-    const next = blocks(text).filter((block) => word(block) !== 'frame' && value(block, 'loading') !== 'true')
-    return new Frame(`${this.text.trimEnd()}\n\n${next.map((block) => linesOf(known.has(id(block)) ? block.fields.filter(({ key }) => key !== 'hides') : block.fields)).join('\n')}`)
+    return new Frame(inParts(this.read, blocks(text)).map(({ fields }) => linesOf(fields)).join('\n'))
   }
 
   /** The frame as it stands at `now`, in milliseconds, with the time left in each part that counts down. */

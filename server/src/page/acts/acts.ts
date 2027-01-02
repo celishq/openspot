@@ -56,6 +56,7 @@ export class Acts implements Keys {
     menu: () => this.menu.show(),
     entry: (at) => this.menu.run(Number(at)),
     'leave-number': () => this.menu.leaveNumber(),
+    pick: () => this.pick(),
     'press-first': () => this.page.isOnSheet && this.pressFirst(),
 
     help: () => this.page.draw({ over: 'keys' }),
@@ -148,6 +149,14 @@ export class Acts implements Keys {
     const row = this.page.spot?.firstRow?.querySelector<HTMLElement>('[data-press]')
     row?.click()
     return Boolean(row)
+  }
+
+  /** Opens the menu of the field that has the focus; whether the browser lets a page do that. */
+  private pick(): boolean {
+    const menu = document.activeElement as HTMLSelectElement
+    if (!menu.showPicker) return false
+    menu.showPicker()
+    return true
   }
 
   private typed(control: HTMLInputElement): void {
