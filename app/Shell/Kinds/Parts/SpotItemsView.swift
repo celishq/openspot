@@ -202,10 +202,19 @@ struct SpotItemsView: View {
         if let move = list.drag(of: item.run)?.stepped(by: step)?.move { host.move(move) }
     }
 
+    @ViewBuilder
     private func rowLabel(_ item: SpotItem, in group: RowGroup) -> some View {
+        if item.isHeading {
+            ListHeading(item: item, isSelected: { [selectedRun, run = item.run] in selectedRun() == run })
+        } else {
+            tile(item, in: group)
+        }
+    }
+
+    private func tile(_ item: SpotItem, in group: RowGroup) -> some View {
         let edges = look.edges(of: item, in: group, full: surface.inner())
         let row = SpotRoundShape(top: edges.top, bottom: edges.bottom)
-        let height = look.row(of: item.run)
+        let height = look.row(of: item)
         let isTall = height > look.step - look.gap
         return HStack(alignment: isTall ? .top : .center, spacing: SpotTokens.wordsGap) {
             if list.takes(item) { RowCheck(isOn: list.picked?.holds(item.run) == true).frame(height: SpotTokens.tableLine) }

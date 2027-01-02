@@ -27,7 +27,6 @@ by_group() {
 # `search`, each names its group.
 port_rows() {
   LC_ALL=C awk -v where="$1" -v home="$HOME" "$row_words"'
-    function quoted(value) { gsub(/\\/, "\\\\", value); gsub(/"/, "\\\"", value); return text("\"" value "\"") }
     function shell(value) { gsub(/\047/, "\047\\\047\047", value); return value ~ /[^A-Za-z0-9_.\/@%+=:,-]/ ? "\047" value "\047" : value }
     function tilde(words,  at, out) {
       while (at = index(words, home "/")) { out = out substr(words, 1, at - 1) "~"; words = substr(words, at + length(home)) }
@@ -41,7 +40,7 @@ port_rows() {
       printf "\ntext=%s-%s-name\nparent=%s-%s\nclass=font-detail text-secondary w-20 shrink-0\nvalue=%s\n", $key, title, $key, title, title
       printf "\ntext=%s-%s-value\nparent=%s-%s\nclass=font-detail grow line-clamp-2\nvalue=%s\n", $key, title, $key, title, text(value)
     }
-    function act(id, title, symbol, action) { printf "\nbutton=%s-%s\nparent=%s\ntitle=%s\nicon=%s\naction=%s\n", id, $key, $key, title, symbol, action }
+    function act(id, title, symbol) { printf "\nbutton=%s\nclass=card:hidden\ntitle=%s\nicon=%s\nscope=item\n", id, title, symbol }
     {
       address = "localhost:" $port; copies = "clipboard copy --text " address
       opens = !$stores && $kind != "macos"; group = heading() ($branch == "" ? "" : " > " $branch)
@@ -55,12 +54,13 @@ port_rows() {
       else printf "title=:%s%s\ndetail=%s\n", $port, ($kind == "other" ? "" : " > " text(heading())), text(detail)
       printf "icon=%s\ndata.key=%s\n", text(icon()), $key
       if ($kind == "macos") print "hides=stop"
+      runs = $command != "" && ($kind == "project" || $kind == "other") ? ($folder == "" ? "" : "cd " shell($folder) " && ") $command : ""
+      if (opens) { addresses = 1; print "data.address=" address } else print "hides=copy-address"
+      if (runs != "") { commands = 1; print "data.command=" text(runs) } else print "hides=copy-command"
+      if ($kind == "project") { folders = 1; print "data.folder=" text($folder) } else print "hides=folder"
       print "action=" (opens ? "open http://" address : copies)
       if (where == "list") printf "\nnumber=%s-use\nparent=%s\nvalue=%d\ndisplay=%s%s\n", $key, $key, $memory, $age, ($memory == "" ? "" : ", " size($memory))
       printf "\nbutton=press\nparent=%s\ntitle=%s\n", $key, (opens ? "Open" : "Copy Address")
-      if (opens) act("address", "Copy Address", "doc.on.doc", copies)
-      if ($command != "" && ($kind == "project" || $kind == "other")) act("command", "Copy Command with Folder", "terminal", "clipboard copy --text " quoted(($folder == "" ? "" : "cd " shell($folder) " && ") $command))
-      if ($kind == "project") act("folder", "Open Folder", "folder", "open " quoted($folder))
       printf "\nbox=%s-peek\nrole=peek\nparent=%s\nclass=gap-inner\n", $key, $key
       fact($kind == "docker" ? "Image" : "Command", tilde($command))
       fact("Folder", tilde($folder))
@@ -69,5 +69,10 @@ port_rows() {
       if ($memory != "") fact("Uses", sprintf("%d%% CPU, %s", $cpu + 0.5, size($memory)))
       fact("Reach", $network ? "Open to your network" : "Only this Mac")
     }
-    END { if (NR) printf "\nbutton=stop\nclass=card:hidden\ntitle=Stop\nicon=xmark.octagon\nscope=item\nshortcut=cmd+backspace\nconfirm=Stopping the server.\nclose=false\n" }'
+    END {
+      if (addresses) act("copy-address", "Copy Address", "doc.on.doc")
+      if (commands) act("copy-command", "Copy Command with Folder", "terminal")
+      if (folders) act("folder", "Open Folder", "folder")
+      if (NR) printf "\nbutton=stop\nclass=card:hidden\ntitle=Stop\nicon=xmark.octagon\nscope=item\nshortcut=cmd+backspace\nconfirm=Stopping the server.\nclose=false\n"
+    }'
 }

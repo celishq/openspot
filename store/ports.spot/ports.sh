@@ -46,6 +46,9 @@ main() {
   case $1 in
     show) show ;;
     search) search ;;
+    copy-address) openspot clipboard copy --text "$(value openspot.item.data.address)" ;;
+    copy-command) openspot clipboard copy --text "$(value openspot.item.data.command)" ;;
+    folder) openspot open "$(value openspot.item.data.folder)" ;;
     stop) stop_port "$(value openspot.item.data.key)"; date | openspot cache set change ;;
     macos) if [ -f "$data/macos" ]; then rm -f "$data/macos"; else openspot_keep "$data/macos" 1; fi ;;
   esac

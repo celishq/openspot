@@ -87,17 +87,16 @@ const placeOf = (kind: string) => (name: string, value: TomlValue): string => {
   return typeof env === 'string' && /^\w+$/.test(env) ? env : fail(`the ${kind} ${name} is not { env = "NAME" }. Its address holds a password, so keep it in a variable.`)
 }
 
-/** What `[entities.<name>]` says, whose name is no spot's, since both have a place of their own on the board. */
+/** What `[entities.<name>]` says, whose name is no spot's, so `from` of a box names one of them. */
 function entityOf(name: string, value: TomlValue, spots: Record<string, SpotFolder>): EntityFacts {
   const at = `[entities.${name}]`
-  const { title = name, detail, icon, key, list } = tableOf(value, at, ['title', 'detail', 'icon', 'key', 'list'])
+  const { key, open } = tableOf(value, at, ['key', 'open'])
   if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) return fail(`${at} takes a name of lowercase letters, such as customer.`)
   if (KINDS.includes(name)) return fail(`${at} has the name of a kind of value that an action takes. Rename it.`)
   if (Object.hasOwn(spots, name)) return fail(`${at} has the name of a spot. Rename one of them.`)
-  if (typeof title !== 'string' || (detail !== undefined && typeof detail !== 'string') || (icon !== undefined && typeof icon !== 'string')) return fail(`title, detail and icon of ${at} are texts.`)
-  if (list !== undefined && (typeof list !== 'string' || !Object.hasOwn(spots, list))) return fail(`list of ${at} names no spot of this server.`)
-  const words = { title, ...(detail === undefined ? {} : { detail }), ...(icon === undefined ? {} : { icon }), ...(list === undefined ? {} : { list }) }
-  if (key === 'email') return { ...words, key: EMAIL, isLoose: true }
+  if (open !== undefined && (typeof open !== 'string' || !Object.hasOwn(spots, open))) return fail(`open of ${at} names no spot of this server.`)
+  const more = open === undefined ? {} : { open }
+  if (key === 'email') return { key: EMAIL, isLoose: true, ...more }
   const { pattern } = isTable(key ?? '') ? tableOf(key, `key of ${at}`, ['pattern']) : {}
   if (typeof pattern !== 'string') return fail(`key of ${at} is not "email" or { pattern = "…" }.`)
   try {
@@ -105,7 +104,7 @@ function entityOf(name: string, value: TomlValue, spots: Record<string, SpotFold
   } catch {
     return fail(`the pattern of ${at} is no regular expression.`)
   }
-  return { ...words, key: pattern }
+  return { key: pattern, ...more }
 }
 
 /** The name of the time zone that `value` is. */

@@ -348,7 +348,8 @@ describe('the build', () => {
     const made = folder(takes)
     expect(new ServerFolder(made).notes).toEqual(['server.toml names no customer, so nothing shows of cities.orders, cities.refund. Add [entities.customer] with its key, such as key = "email".'])
     expect(() => write(made)).not.toThrow()
-    expect(new ServerFolder(folder(takes, `${ANYONE}[entities.customer]\nkey = "email"\n`)).notes).toEqual([])
+    expect(new ServerFolder(folder(takes, `${ANYONE}[entities.customer]\nkey = "email"\nopen = "cities"\n`)).notes).toEqual([])
+    expect(new ServerFolder(folder(takes, `${ANYONE}[entities.customer]\nkey = "email"\n`)).notes).toEqual(['[entities.customer] has no open, so no row leads to the page of a customer. Name the spot that prints it, such as open = "customers".'])
   })
 
   it('refuses a server.toml with a key, a member or a grant that does not fit, and names it', () => {

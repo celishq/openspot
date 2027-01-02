@@ -45,6 +45,9 @@ export const word = (block: Block) => {
 /** The id a block gives its part: the value of its first line. */
 export const id = (block: Block) => block.fields[0]?.value ?? ''
 
+/** Whether an item is a small heading over the rows that follow it. */
+export const isHeading = (block: Block) => value(block, 'variant') === 'heading'
+
 /** The words of the part, the button or the item `block`: its title, or else its id. */
 export const labelOf = (block: Block) => value(block, 'title') ?? id(block).charAt(0).toUpperCase() + id(block).slice(1)
 

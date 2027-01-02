@@ -1,7 +1,7 @@
 import { type Block, id, labelOf, value } from '../../frame/blocks.ts'
 import type { Frame } from '../../frame/frame.ts'
 import type { Action, SpotToml } from '../../spots/spot-toml.ts'
-import type { Asked, MenuLine } from '../acts/menu-lines.ts'
+import type { MenuLine, NumberInput } from '../acts/action-menu.ts'
 import type { Inputs } from '../remote-spots.ts'
 import { titled } from './actions.ts'
 
@@ -41,12 +41,12 @@ export const aboutOf = ({ item, about }: Press): Inputs => about ?? itemInputs(i
 export const inputsOf = ({ block, item, about, inputs = {} }: Press): Inputs => ({ ...aboutOf({ block, item, about, fallback: '' }), ...dataOf(block), ...inputs })
 
 /** The number that `action` takes, when it's the only one that it does; it's all of an action that takes nothing else. */
-function numberOf(action: Action | undefined, run: (inputs: Inputs, next?: () => void) => void): Asked | undefined {
+function numberOf(action: Action | undefined, run: (inputs: Inputs, next?: () => void) => void): NumberInput | undefined {
   const inputs = Object.entries(action?.inputs ?? {})
   const numbers = inputs.filter(([, { type }]) => type === 'number')
   if (numbers.length !== 1) return undefined
-  const [[name, { pattern, default: usual }]] = numbers
-  return { pattern, isAll: inputs.length === 1 && usual === undefined, run: (value, next) => run({ [name]: value }, next) }
+  const [[name, { pattern, required, default: usual }]] = numbers
+  return { pattern, isOnly: inputs.length === 1 && usual === undefined, isRequired: required, run: (value, next) => run({ [name]: value }, next) }
 }
 
 /** The menu of `rows`, or of the spot when there are none, on `frame`: a line for each action that every one of them offers. A press names the only row as its item. There, `run` does the press of a line. At its `root`, a spot also offers its titled actions that the frame doesn't name. */
@@ -57,7 +57,7 @@ export function menuOf(frame: Frame, toml: SpotToml | undefined, run: (press: Pr
   const blocks = (item ? shared : menu.ofSpot).map((block) => {
     const press = { block, item, fallback: id(block) }
     const action = toml?.actions[value(block, 'action') ?? id(block)]
-    return { label: labelOf(block), icon: value(block, 'icon'), code: action?.code, isBad: action?.destructive || value(block, 'destructive') === 'true', asks: numberOf(action, (inputs, next) => run({ ...press, inputs, next })), run: (next?: () => void) => run({ ...press, next }) }
+    return { label: labelOf(block), icon: value(block, 'icon'), code: action?.code, isBad: action?.destructive || value(block, 'destructive') === 'true', number: numberOf(action, (inputs, next) => run({ ...press, inputs, next })), run: (next?: () => void) => run({ ...press, next }) }
   })
   if (item || !toml || !isRoot) return blocks
   const actions = titled(toml).filter(([name]) => !frame.offers(name))

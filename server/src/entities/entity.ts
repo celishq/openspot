@@ -1,13 +1,11 @@
-/** What `[entities.<name>]` of `server.toml` says of a thing that several spots know about, such as a customer: its words, what its key looks like, and the spot that lists them all. */
+/** What `[entities.<name>]` of `server.toml` says of a thing that several spots know about, such as a customer: what its key looks like, and the spot that shows one. */
 export interface EntityFacts {
-  title: string
-  detail?: string
-  icon?: string
   /** The pattern that a whole key fits. */
   key: string
   /** Whether two keys that differ only in case are one. */
   isLoose?: boolean
-  list?: string
+  /** The spot whose sheet with the key as its route is the page of one. */
+  open?: string
 }
 
 /** The kinds of value that an action takes anywhere, so no entity has the name of one. */
@@ -33,7 +31,7 @@ export class Entity {
     return new RegExp(`^(?:${key})$`, 'u').test(read) ? read : undefined
   }
 
-  /** The line of a row that says which one it's about. */
+  /** The line of a row or of a sheet that says which one it's about. */
   get field(): string {
     return `entity.${this.name}`
   }

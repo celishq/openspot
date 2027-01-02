@@ -84,6 +84,9 @@ detail=next dev
 keywords=bakery-site > spring-menu
 icon=globe
 data.key=3000-101
+data.address=localhost:3000
+data.command=cd /Users/anna/Developer/bakery-site && node /Users/anna/Developer/bakery-site/node_modules/.bin/next dev
+data.folder=/Users/anna/Developer/bakery-site
 action=open http://localhost:3000
 
 number=3000-101-use
@@ -94,24 +97,6 @@ display=2 h, 180 MB
 button=press
 parent=3000-101
 title=Open
-
-button=address-3000-101
-parent=3000-101
-title=Copy Address
-icon=doc.on.doc
-action=clipboard copy --text localhost:3000
-
-button=command-3000-101
-parent=3000-101
-title=Copy Command with Folder
-icon=terminal
-action=clipboard copy --text "cd /Users/anna/Developer/bakery-site && node /Users/anna/Developer/bakery-site/node_modules/.bin/next dev"
-
-button=folder-3000-101
-parent=3000-101
-title=Open Folder
-icon=folder
-action=open "/Users/anna/Developer/bakery-site"
 
 box=3000-101-peek
 role=peek
@@ -209,6 +194,9 @@ detail=vite, Network
 keywords=bakery-site > spring-menu
 icon=globe
 data.key=5173-102
+data.address=localhost:5173
+data.command=cd /Users/anna/Developer/bakery-site && node /Users/anna/Developer/bakery-site/node_modules/.bin/vite --host
+data.folder=/Users/anna/Developer/bakery-site
 action=open http://localhost:5173
 
 number=5173-102-use
@@ -219,24 +207,6 @@ display=12 min, 90 MB
 button=press
 parent=5173-102
 title=Open
-
-button=address-5173-102
-parent=5173-102
-title=Copy Address
-icon=doc.on.doc
-action=clipboard copy --text localhost:5173
-
-button=command-5173-102
-parent=5173-102
-title=Copy Command with Folder
-icon=terminal
-action=clipboard copy --text "cd /Users/anna/Developer/bakery-site && node /Users/anna/Developer/bakery-site/node_modules/.bin/vite --host"
-
-button=folder-5173-102
-parent=5173-102
-title=Open Folder
-icon=folder
-action=open "/Users/anna/Developer/bakery-site"
 
 box=5173-102-peek
 role=peek
@@ -342,6 +312,9 @@ detail=astro dev
 keywords=handbook > main
 icon=globe
 data.key=4321-301
+data.address=localhost:4321
+data.command=cd /Users/anna/Developer/handbook && node /Users/anna/Developer/handbook/node_modules/.bin/astro dev
+data.folder=/Users/anna/Developer/handbook
 action=open http://localhost:4321
 
 number=4321-301-use
@@ -352,24 +325,6 @@ display=5 h, 125 MB
 button=press
 parent=4321-301
 title=Open
-
-button=address-4321-301
-parent=4321-301
-title=Copy Address
-icon=doc.on.doc
-action=clipboard copy --text localhost:4321
-
-button=command-4321-301
-parent=4321-301
-title=Copy Command with Folder
-icon=terminal
-action=clipboard copy --text "cd /Users/anna/Developer/handbook && node /Users/anna/Developer/handbook/node_modules/.bin/astro dev"
-
-button=folder-4321-301
-parent=4321-301
-title=Open Folder
-icon=folder
-action=open "/Users/anna/Developer/handbook"
 
 box=4321-301-peek
 role=peek
@@ -475,6 +430,9 @@ detail=orders serve
 keywords=orders-api > main
 icon=globe
 data.key=8080-201
+data.address=localhost:8080
+data.command=cd /Users/anna/Developer/orders-api && /Users/anna/Developer/orders-api/bin/orders serve
+data.folder=/Users/anna/Developer/orders-api
 action=open http://localhost:8080
 
 number=8080-201-use
@@ -485,24 +443,6 @@ display=1 d, 41 MB
 button=press
 parent=8080-201
 title=Open
-
-button=address-8080-201
-parent=8080-201
-title=Copy Address
-icon=doc.on.doc
-action=clipboard copy --text localhost:8080
-
-button=command-8080-201
-parent=8080-201
-title=Copy Command with Folder
-icon=terminal
-action=clipboard copy --text "cd /Users/anna/Developer/orders-api && /Users/anna/Developer/orders-api/bin/orders serve"
-
-button=folder-8080-201
-parent=8080-201
-title=Open Folder
-icon=folder
-action=open "/Users/anna/Developer/orders-api"
 
 box=8080-201-peek
 role=peek
@@ -608,6 +548,9 @@ detail=orders-db, Network
 keywords=postgres:17
 icon=shippingbox
 data.key=5432-4f1c2a
+hides=copy-address
+hides=copy-command
+hides=folder
 action=clipboard copy --text localhost:5432
 
 number=5432-4f1c2a-use
@@ -673,6 +616,9 @@ detail=mailpit
 keywords=axllent/mailpit
 icon=shippingbox
 data.key=8025-9b7e30
+data.address=localhost:8025
+hides=copy-command
+hides=folder
 action=open http://localhost:8025
 
 number=8025-9b7e30-use
@@ -683,12 +629,6 @@ display=3 d
 button=press
 parent=8025-9b7e30
 title=Open
-
-button=address-8025-9b7e30
-parent=8025-9b7e30
-title=Copy Address
-icon=doc.on.doc
-action=clipboard copy --text localhost:8025
 
 box=8025-9b7e30-peek
 role=peek
@@ -752,6 +692,9 @@ detail=redis-server
 keywords=Other
 icon=cylinder
 data.key=6379-401
+hides=copy-address
+data.command=cd /opt/tools/var && /opt/tools/bin/redis-server 127.0.0.1:6379
+hides=folder
 action=clipboard copy --text localhost:6379
 
 number=6379-401-use
@@ -762,12 +705,6 @@ display=6 d, 8 MB
 button=press
 parent=6379-401
 title=Copy Address
-
-button=command-6379-401
-parent=6379-401
-title=Copy Command with Folder
-icon=terminal
-action=clipboard copy --text "cd /opt/tools/var && /opt/tools/bin/redis-server 127.0.0.1:6379"
 
 box=6379-401-peek
 role=peek
@@ -843,6 +780,24 @@ text=6379-401-Reach-value
 parent=6379-401-Reach
 class=font-detail grow line-clamp-2
 value=Only this Mac
+
+button=copy-address
+class=card:hidden
+title=Copy Address
+icon=doc.on.doc
+scope=item
+
+button=copy-command
+class=card:hidden
+title=Copy Command with Folder
+icon=terminal
+scope=item
+
+button=folder
+class=card:hidden
+title=Open Folder
+icon=folder
+scope=item
 
 button=stop
 class=card:hidden

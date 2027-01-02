@@ -4,7 +4,7 @@ import type { Field } from '../frame/lines.ts'
 import type { JobSteps } from '../jobs/job.ts'
 import { checkedInputs } from './inputs.ts'
 import type { SpotEnv } from './spot-env.ts'
-import { ITEMS } from './spot-toml.ts'
+import { ITEMS, SpotToml } from './spot-toml.ts'
 import { isFile, textsOf, type Types, typed } from './values.ts'
 
 /** A spot's function for each word: it takes the inputs and the call's env. */
@@ -39,16 +39,28 @@ export type SpotFacts = {
 /** A spot as the build serves it: its facts, and what its program exports. */
 export type Served = SpotFacts & { handlers: Handlers | (Handlers & { jobs: Jobs }) }
 
+const tomls = new WeakMap<SpotFacts, SpotToml>()
+
 /** A spot that a server runs: what its `spot.toml` says, and its function for each word. */
 export class Spot {
   readonly id: string
   readonly facts: SpotFacts
   private readonly handlers: Handlers
+  private readonly served: Served
 
-  constructor(id: string, { handlers, ...facts }: Served) {
+  constructor(id: string, served: Served) {
+    const { handlers, ...facts } = served
     this.id = id
+    this.served = served
     this.facts = facts
     this.handlers = handlers
+  }
+
+  /** What its `spot.toml` says, read once for every call. */
+  get toml(): SpotToml {
+    const read = tomls.get(this.served) ?? new SpotToml(this.facts.toml)
+    tomls.set(this.served, read)
+    return read
   }
 
   /** The actions it declares. */

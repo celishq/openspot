@@ -1,17 +1,13 @@
-main = "accounts.js"
-title = "Account"
+main = "customers.js"
+title = "Customers"
 icon = "person"
-detail = "Who has an account"
+detail = "Find a customer, and help them"
 
 [on]
 "openspot.sheet.text" = true
 "openspot.sheet.more" = true
+"openspot.parts" = true
 search = true
-
-[actions.account]
-takes = ["customer"]
-offers = ["facts"]
-inputs.customer = { type = "text", required = true }
 
 [actions.delete]
 title = "Delete Account…"

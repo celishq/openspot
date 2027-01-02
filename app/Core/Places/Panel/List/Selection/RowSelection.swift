@@ -5,7 +5,7 @@ public struct RowSelection: Equatable, Sendable {
     public private(set) var items: [SpotItem] = []
 
     static func takes(_ item: SpotItem) -> Bool {
-        item.isSelectable && item.pin == nil && !item.isNewRow
+        item.isSelectable && item.pin == nil && !item.isNewRow && !item.isHeading
     }
 
     static func faults(in list: TextBlock) -> [String] {

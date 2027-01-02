@@ -16,7 +16,7 @@ const TOML = `title = "Ads"
 [actions.bid]
 code = "BC"
 close = false
-inputs.value = { type = "number", pattern = '^[1-9]\\d*$' }
+inputs.value = { type = "number", required = true, pattern = '^[1-9]\\d*$' }
 [actions.share]
 code = "BC"
 close = false
@@ -208,6 +208,16 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list tha
     await page.keyboard.type('75')
     await page.keyboard.press('Enter')
     await expect.poll(() => ran).toEqual([['bid', ['0', '1'], 75]])
+  })
+
+  it('runs an action whose number is optional with none', async () => {
+    await open()
+    await page.keyboard.press('Control+k')
+    await ask().fill('share')
+    await page.keyboard.press('Enter')
+    await page.getByRole('searchbox', { name: 'Share' }).waitFor()
+    await page.keyboard.press('Enter')
+    await expect.poll(() => ran).toEqual([['share', ['0'], undefined]])
   })
 
   it('opens the form of an action that has more than a number', async () => {

@@ -2,6 +2,9 @@ import type { Inputs } from '../remote-spots.ts'
 
 const FIELD = '[data-field]'
 
+/** What a control matches that a person can use. */
+export const USABLE = ':not(:disabled, [readonly])'
+
 /** The controls inside `root` that a person fills in. */
 export class Fields {
   private readonly root: HTMLElement

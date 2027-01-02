@@ -283,10 +283,9 @@ extension SpotsModel {
 
     func remake(_ session: ActionMenuSession, answers: inout HookAnswers) {
         guard var menu = actionMenu(on: session.target, answers: &answers, asks: false) else { return }
-        if let asking = session.menu.asking { menu.ask(asking) }
-        menu.search(session.menu.query)
+        menu.takeField(of: session.menu)
         menu.holdsOption = session.menu.holdsOption
-        if menu.asking == nil, let action = session.menu.selectedRow?.action { menu.select(action) }
+        if !menu.takesNumber, let action = session.menu.selectedRow?.action { menu.select(action) }
         menuSession?.answers = answers
         menuSession?.menu = menu
     }

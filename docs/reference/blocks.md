@@ -276,6 +276,7 @@ An `item` is one entry of a list. A press runs `press`, or its `action`.
 | `placeholder` | text                                                 | none    | The name of the text it takes, such as Query. With it, [text after its name](#an-item-that-takes-text) in the search goes to its press. |
 | `selectable`  | bool                                                 | `true`  | `false` keeps it from being [selected](#selected-blocks). An item of a [guide](#boxes) never is. |
 | `selected`    | bool                                                 | `false` | `true` selects it, in place of the first item, when the list opens with no words typed. |
+| `variant`     | `heading`                                            | none    | A small heading over the items after it: its icon and title. With an `action`, a press opens what they're from. A list with one needs `recents=false`. |
 | `data.<key>`  | text                                                 | none    | Your own key, which a press sends back. |
 
 ```ini

@@ -12,6 +12,12 @@ extension SpotTokens {
     public static let tableKeyStep: CGFloat = 120
     public static let tableZero = 0.5
     public static let tableCorner: CGFloat = 5
+    public static let headingCorner: CGFloat = 8
+    public static let headingInset: CGFloat = 8
+    public static let headingIcon: CGFloat = 13
+    public static let headingGap: CGFloat = 5
+    public static let headingHeight: CGFloat = 22
+    public static var listHeading: CGFloat { headingHeight + padding / 2 }
     public static let tableTitles: CGFloat = 20
     public static let tableFloatWidth: CGFloat = 640
     static let tableFloatCells = [12, 16]

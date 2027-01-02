@@ -1,4 +1,5 @@
 import { type Arrow, lineAfter } from '../acts/arrow.ts'
+import { USABLE } from './fields.ts'
 
 const STOPS = '.w-search, :is(.w-press, .w-button, .w-line, .w-round, .f-chip-button, .f-part)[data-press], .w-form .w-button, [data-field]'
 
@@ -35,9 +36,9 @@ export class Stops {
     return button !== undefined
   }
 
-  /** Selects the stop called `name`, or else its first row, which a menu over a list leaves it to, or a field when the sheet has no rows, as in the app. A button at the foot is only ever selected by the person, since its act may destroy something. */
+  /** Selects the stop called `name`, or else its first row, which a menu over a list leaves it to, or a field when the sheet has no rows, as in the app. A button at the foot, whose act may destroy something, and a heading, which leads away, are only ever selected by the person. */
   rest(name?: string): boolean {
-    const all = this.all.filter((stop) => !stop.matches('.w-search') && (!stop.closest('.w-foot-buttons') || nameOf(stop) === name))
+    const all = this.all.filter((stop) => !stop.matches('.w-search') && (!stop.closest('.w-foot-buttons, .f-heading') || nameOf(stop) === name))
     const hasRows = all.some((stop) => stop.matches('.w-press'))
     const first = all.find((stop) => (hasRows ? !stop.matches('[data-field]') : isText(stop)))
     const to = all.find((stop) => name !== undefined && nameOf(stop) === name) ?? first ?? all[0]
@@ -47,7 +48,7 @@ export class Stops {
 
   private get all(): HTMLElement[] {
     const all = [...this.root.querySelectorAll<HTMLElement>('.w-sheet')].flatMap((sheet) => [...sheet.querySelectorAll<HTMLElement>(STOPS)])
-    return all.filter((stop) => !stop.matches(':disabled, [readonly], [type=radio]:not(:checked)') && stop.getClientRects().length > 0)
+    return all.filter((stop) => stop.matches(`${USABLE}:not([type=radio]:not(:checked))`) && stop.getClientRects().length > 0)
   }
 
   private get lines(): HTMLElement[][] {

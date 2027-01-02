@@ -201,13 +201,10 @@ extension Manifest.Action {
         inputs.contains { $0.isRequired && $0.defaultValue == nil }
     }
 
-    var soleNumber: Manifest.Parameter? {
+    var number: NumberInput? {
         let numbers = inputs.filter { $0.type.kind == .number && !$0.type.isList }
-        return numbers.count == 1 ? numbers[0] : nil
-    }
-
-    var needsOnlyNumber: Bool {
-        inputs.count == 1 && soleNumber?.defaultValue == nil && soleNumber != nil
+        guard numbers.count == 1 else { return nil }
+        return NumberInput(name: numbers[0].name, pattern: numbers[0].pattern, isOnly: inputs.count == 1 && numbers[0].defaultValue == nil, isRequired: numbers[0].isRequired)
     }
 
     public var textInput: Manifest.Parameter? {

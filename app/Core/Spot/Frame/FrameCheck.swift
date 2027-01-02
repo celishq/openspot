@@ -29,7 +29,7 @@ public struct FrameCheck: Equatable, Sendable {
             if listed.contains(block) {
                 faults += BlockKind.unknownKeyFaults(in: block, kinds: kinds, isApp: isApp)
                 if taken.contains(id) { faults.append("an item cannot be called \(id)") }
-                if kind == .hotkey { faults += kind.faults(block) }
+                if [.hotkey, .item].contains(kind) { faults += kind.faults(block) }
                 if let file = block.value(ItemKey.file), !file.hasPrefix("/") {
                     faults.append("the item \(id) names the file \(file), which does not start with /")
                 }

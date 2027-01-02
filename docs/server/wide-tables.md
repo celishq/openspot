@@ -64,14 +64,16 @@ When an action has one number among its inputs, a person can type it in the `⌘
 ```toml
 [actions.bid-cap]
 code = "BC"
-inputs.value = "number"
+inputs.value = { type = "number", required = true }
 ```
 
 To run several actions at once, type their codes with a space between them, such as `BC=75 B=500`. They run in turn, each once the one before is done, and the rest don't run when one fails or its form is closed.
 
-When people pick the action without a number, the menu asks for it in the place of its search. An action with more inputs opens the form that it prints.
+When people pick the action without a number, the menu asks for it in the place of its search. When the number isn't `required`, they can press Return with the field empty, and your action runs with none. An action with more inputs opens the form that it prints.
 
-A code is letters. Print a form when the number is missing, since a press outside the menu brings none. Two actions can share a code when a `pattern` of their numbers tells them apart; else the build fails.
+A number can be negative, and a comma counts as a decimal point, so `0,23` is `0.23`.
+
+A code is letters. When a press outside the menu can run the action too, leave out `required` and print a form for the number, since that press brings none. Two actions can share a code when a `pattern` of their numbers tells them apart; else the build fails.
 
 ## Find a typo
 

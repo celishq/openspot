@@ -1,7 +1,7 @@
 import Foundation
 
 struct TypedNumber {
-    private static let form = try? NSRegularExpression(pattern: #"^(.*?)\s*(=?)\s*(\d+(?:\.\d*)?|\.\d+)$"#)
+    private static let form = try? NSRegularExpression(pattern: #"^(.*?)\s*(=?)\s*(?!-?[1-9]\d{0,2},\d{3}$)(-?(?:\d+(?:[.,]\d*)?|[.,]\d+))$"#)
 
     let words: String
     let isOfCode: Bool
@@ -13,6 +13,6 @@ struct TypedNumber {
         guard parts.count == 3 else { return nil }
         words = parts[0]
         isOfCode = !parts[1].isEmpty
-        value = parts[2]
+        value = parts[2].replacingOccurrences(of: ",", with: ".")
     }
 }

@@ -12,17 +12,17 @@ close = false
 [actions.bid-cap]
 code = "BC"
 close = false
-inputs.value = { type = "number", pattern = '^\d*[1-9]\d*(\.\d+)?$' }
+inputs.value = { type = "number", required = true, pattern = '^\d*[1-9]\d*(\.\d+)?$' }
 
 [actions.cost-cap]
 code = "CC"
 close = false
-inputs.value = "number"
+inputs.value = { type = "number", required = true }
 
 [actions.target-roas]
 code = "BC"
 close = false
-inputs.value = { type = "number", pattern = '^0?\.\d*[1-9]\d*$' }
+inputs.value = { type = "number", required = true, pattern = '^0?\.\d*[1-9]\d*$' }
 
 [actions.lowest-cap]
 code = "LC"
@@ -31,7 +31,7 @@ close = false
 [actions.budget]
 code = "B"
 close = false
-inputs.value = "number"
+inputs.value = { type = "number", required = true }
 
 [actions.stop]
 code = "X"

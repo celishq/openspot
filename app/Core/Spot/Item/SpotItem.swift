@@ -37,6 +37,7 @@ public struct SpotItem: Equatable, Sendable {
     public let pin: Pin?
     public let isSelectable: Bool
     public let startsSelected: Bool
+    public let isHeading: Bool
     private var extras: OneCopy<Extras>?
 
     public enum Pin: String, Sendable {
@@ -90,7 +91,7 @@ public struct SpotItem: Equatable, Sendable {
         }
     }
 
-    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, dot: PartColor? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, wait: String? = nil, after: AfterPress = .close, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = [], isSelectable: Bool = true, startsSelected: Bool = false, switchID: String? = nil, placeholder: String? = nil) {
+    public init(title: String, subtitle: String? = nil, run: String, picture: Icon? = nil, place: String? = nil, hides: [String]? = nil, keywords: [String] = [], shortcut: String? = nil, records: Bool = false, takesShake: Bool = false, isOn: Bool = false, isToggle: Bool = false, dot: PartColor? = nil, badge: String? = nil, file: String? = nil, fields: [TextBlock.Field] = [], card: SpotState? = nil, pin: Pin? = nil, openTitle: String? = nil, wait: String? = nil, after: AfterPress = .close, move: FlowMove? = nil, section: String? = nil, number: NumberReading? = nil, showsWords: Bool = true, peek: [TextBlock] = [], isSelectable: Bool = true, startsSelected: Bool = false, isHeading: Bool = false, switchID: String? = nil, placeholder: String? = nil) {
         self.title = title
         self.subtitle = subtitle
         self.run = run
@@ -107,6 +108,7 @@ public struct SpotItem: Equatable, Sendable {
         self.showsWords = showsWords
         self.isSelectable = isSelectable
         self.startsSelected = startsSelected
+        self.isHeading = isHeading
         let extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, wait: wait, move: move, peek: peek, number: number, badge: badge, dot: dot, switchID: switchID, placeholder: placeholder)
         self.extras = extras == .none ? nil : OneCopy(extras)
     }
@@ -173,6 +175,7 @@ public struct SpotItem: Equatable, Sendable {
             peek: held.first.map(BlockKind.peek.holds) == true ? held : [],
             isSelectable: BlockKind.isSelectable(block),
             startsSelected: block.flag(BlockKind.selectedKey) == true,
+            isHeading: block.value(BlockKind.variantKey) == BlockKind.heading,
             switchID: toggle?.value(BlockKind.toggle.word),
             placeholder: block.value(ItemKey.placeholder)
         )

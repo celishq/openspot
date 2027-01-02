@@ -124,7 +124,11 @@ public struct BlockKind: Sendable, Equatable {
         keys: itemKeys,
         holdsValue: true,
         isReading: true,
-        takesColor: true
+        takesColor: true,
+        faults: { block in
+            guard let look = block.value(variantKey), look != heading else { return [] }
+            return ["the item \(block.value("item") ?? "") has an unknown variant: \(look). Use \(heading)"]
+        }
     )
 
     public static let number = BlockKind(

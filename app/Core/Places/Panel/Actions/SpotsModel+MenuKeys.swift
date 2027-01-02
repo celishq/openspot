@@ -18,7 +18,7 @@ extension SpotsModel {
             return true
         }
         let clearOrClose: @MainActor (ActionKey) -> Bool? = { [self] key in
-            if menu?.asking != nil {
+            if menu?.takesNumber == true {
                 leaveNumber()
                 return true
             }
@@ -39,7 +39,7 @@ extension SpotsModel {
                 pressMenu()
             }),
             KeyRow("backspace") { [self] key in
-                guard let menu, menu.asking != nil, menu.query.isEmpty, !key.isRepeat else { return nil }
+                guard let menu, menu.takesNumber, menu.query.isEmpty, !key.isRepeat else { return nil }
                 leaveNumber()
                 return true
             },
