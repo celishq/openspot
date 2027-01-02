@@ -7,10 +7,14 @@ export const kept = {
       return null
     }
   },
-  write(name: string, text: string | undefined): void {
+  /** Keeps `text` under `name`, or nothing; whether the browser did. */
+  write(name: string, text: string | undefined): boolean {
     try {
       if (text === undefined) localStorage.removeItem(name)
       else localStorage.setItem(name, text)
-    } catch {}
+      return true
+    } catch {
+      return false
+    }
   },
 }

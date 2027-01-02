@@ -9,21 +9,18 @@ import { messageOf } from './message.ts'
 import { RemoteSpots } from './remote-spots.ts'
 import { Search } from './search/search.ts'
 import { Account } from './own/account.ts'
-import { EditBoard } from './own/edit-board.ts'
-import { WallpaperCard } from './own/wallpaper-card.ts'
+import { EDIT_BOARD, SideListCard, WALLPAPER } from './own/side-list-card.ts'
 import { passkeys } from './sign-in/passkeys.ts'
 import { Session } from './sign-in/session.ts'
 import { PHONE, setSizes } from './sizes.ts'
 import { Fields } from './spot/fields.ts'
 import { KeptSheets } from './spot/kept-sheets.ts'
 import { OpenSpot, type Surroundings } from './spot/open-spot.ts'
-import type { Side } from './board/view.ts'
+import type { SideList } from './side-list/side-list.ts'
 import type { Press } from './spot/press.ts'
 import { Toasts } from './toasts.ts'
 import { page, type State } from './view.ts'
-import { photoOf } from './wallpaper/own-photo.ts'
-import type { Wallpaper } from './wallpaper/wallpaper.ts'
-import { Wallpapers } from './wallpaper/wallpapers.ts'
+import { WallpaperPicker } from './wallpaper/wallpaper-picker.ts'
 
 /** Whether a person points here with a mouse, so a field in focus brings up no keyboard over the page. */
 const HAS_MOUSE = matchMedia('(hover: hover)').matches
@@ -39,20 +36,20 @@ export class Page implements Surroundings {
   readonly fields: Fields
   readonly toasts = new Toasts((toast) => this.draw({ toast }))
   readonly remote = new RemoteSpots(location.origin, [
-    new EditBoard(() => this.toggle('edit')),
-    new WallpaperCard(() => this.toggle('wallpapers')),
+    new SideListCard(EDIT_BOARD, () => this.toggle('edit')),
+    new SideListCard(WALLPAPER, () => this.toggle('wallpapers')),
     new Account(() => ({ ...this.state, member: this.remote.member }), { signIn: () => this.close('sign-in'), signOut: () => location.replace(location.pathname), copy: (text) => this.copy(text) }),
   ])
   readonly kept = new KeptSheets()
   readonly board = new Board(this.remote, () => this.draw(), () => this.drawSoon())
   readonly find = new Search(this.remote, this.board, () => this.draw(), () => this.drawSoon())
+  readonly wallpaper = new WallpaperPicker(this)
   private readonly acts: Acts
   /** Whether something waits to be drawn, and whether the sheet that comes has something new to show once it is there. */
   private isDue = false
   private isLate = false
-  private papered?: Wallpaper
   spot?: OpenSpot
-  readonly state: State = { host: location.host, wallpapers: new Wallpapers(), screen: 'loading', query: '', isShutting: false, isPhone: false, isBusy: false, name: kept.read(NAME) ?? '', now: Date.now() }
+  readonly state: State = { host: location.host, screen: 'loading', query: '', isShutting: false, isPhone: false, isBusy: false, name: kept.read(NAME) ?? '', now: Date.now() }
 
   constructor(root: HTMLElement) {
     this.root = root
@@ -94,7 +91,7 @@ export class Page implements Surroundings {
     this.isDue = false
     Object.assign(this.state, change, { board: this.board.state(this.state.now), query: this.find.query, member: this.remote.member, results: this.find.results(this.state.now), spot: spot?.state, isPhone: innerWidth <= PHONE })
     this.root.classList.toggle('w-phone', this.state.isPhone)
-    this.paper()
+    this.wallpaper.paint()
     const next = document.createElement('div')
     next.innerHTML = page(this.state)
     if (!IS_MAC) for (const key of next.querySelectorAll('.w-key')) key.textContent = 'Ctrl ↩'
@@ -143,6 +140,7 @@ export class Page implements Surroundings {
   async load(): Promise<void> {
     try {
       await this.board.load()
+      this.wallpaper.read(this.remote.person)
       const { spots, isEmpty } = this.board
       this.draw({ screen: !isEmpty ? 'spots' : this.remote.session ? 'waiting' : 'sign-in', error: undefined })
       const wanted = decodeURIComponent(location.hash.slice(2))
@@ -258,30 +256,10 @@ export class Page implements Surroundings {
   }
 
   /** Shows the list `side` beside the board, or takes it away. */
-  toggle(side: Side): void {
+  toggle(side: SideList): void {
     const { board } = this
     board.side = board.side === side ? undefined : side
     if (board.side) this.find.type('')
-    this.draw()
-  }
-
-  /** Puts the chosen wallpaper under the page. */
-  private paper(): void {
-    const { chosen } = this.state.wallpapers
-    if (chosen === this.papered) return
-    this.papered = chosen
-    document.documentElement.classList.toggle('w-walled', chosen !== undefined)
-    document.body.style.background = chosen?.background ?? ''
-  }
-
-  /** Puts the person's own photo `file` under the page, and says when it can't be read or kept. */
-  async addPhoto(file: File): Promise<void> {
-    try {
-      const isKept = this.state.wallpapers.addPhoto(await photoOf(file))
-      if (!isKept) this.toasts.show({ words: 'This browser has no room to keep your photo, so it stays only until you close the page.', isBad: true })
-    } catch (error) {
-      this.toasts.show({ words: messageOf(error), isBad: true })
-    }
     this.draw()
   }
 

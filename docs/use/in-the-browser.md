@@ -91,9 +91,10 @@ it by itself.
 Choose Wallpaper, the card with a picture, then a color, a gradient or a photo. It shows at once, and None brings back the plain board.
 
 - To use a color of your own, choose the tile with the dropper.
-- To use a photo of your own, choose the tile with the plus. A new photo takes the place of the last one, and Remove Your Photo deletes it.
+- To use a photo of your own, choose the tile with the plus, or drop the photo on the list. A new photo takes the place of the last one, and Remove Your Photo deletes it.
 
-Your browser keeps the wallpaper and your photo, and never sends the photo to the server.
+Your browser keeps the wallpaper and your photo for your passkey alone, and never sends the photo to the server. The page where you
+sign in stays plain.
 
 ## Answer a request
 

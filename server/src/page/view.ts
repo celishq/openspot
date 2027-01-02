@@ -19,7 +19,8 @@ export type Screen = 'loading' | 'sign-in' | 'join' | 'waiting' | 'spots'
 /** All that the page shows. */
 export interface State {
   host: string
-  wallpapers: Wallpapers
+  /** Those that the person may put under the board. */
+  wallpapers?: Wallpapers
   screen: Screen
   board?: BoardState
   /** What a person typed in the search of the board, and what shows for it in place of the cards. */
@@ -60,7 +61,7 @@ function spots(state: State): string {
   const isCovered = over || spot?.sheets.length
   const open = spot?.sheets.length ? state.origin : undefined
   if (!shown) return ''
-  return `<div class="w-app${shown.side ? ' w-has-side' : ''}${isCovered && !state.isShutting ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered && !state.isShutting ? ' inert' : ''}><header class="w-bar" data-key="bar">${search(query)}</header><div class="w-stage">${found ? results(found, open) : board(shown, open)}</div>${isPhone ? '' : nameOf(host)}</div>${shown.side === 'edit' ? edit(shown) : shown.side ? wallpapers(state.wallpapers) : ''}${opened(state)}${over === 'keys' ? keys() : ''}</div>`
+  return `<div class="w-app${shown.side ? ' w-has-side' : ''}${isCovered && !state.isShutting ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered && !state.isShutting ? ' inert' : ''}><header class="w-bar" data-key="bar">${search(query)}</header><div class="w-stage">${found ? results(found, open) : board(shown, open)}</div>${isPhone ? '' : nameOf(host)}</div>${shown.side === 'edit' ? edit(shown) : shown.side && state.wallpapers ? wallpapers(state.wallpapers) : ''}${opened(state)}${over === 'keys' ? keys() : ''}</div>`
 }
 
 const toast = ({ id: key, words, isBad, link, waits }: Toast) =>

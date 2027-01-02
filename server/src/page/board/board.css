@@ -28,15 +28,6 @@
 .w-free, .w-landing { position: absolute; pointer-events: none; }
 .w-free { background: var(--f-track); }
 .w-landing { background: var(--f-tile); }
-.w-side { position: absolute; z-index: 1; top: calc(var(--w-bar) + var(--w-lead)); right: 16px; bottom: 16px; width: var(--w-panel); display: flex; flex-direction: column; gap: 12px; padding: 13px; border-radius: 26px; }
-.w-side h2 { margin: 0; font-size: 13px; font-weight: 600; }
-.w-edit .f-rows { flex: 1; min-height: 0; overflow-y: auto; gap: 0; }
-.w-edit .f-row { flex: none; padding: 0 4px; background: none; }
-.w-edit .f-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-side .f-section { padding: 12px 4px 4px; }
-.w-side footer { display: flex; gap: 6px; }
-.w-help { font-size: 11px; }
-.w-has-side .w-stage { padding-right: var(--w-edit-room); }
-.w-phone .w-has-side .w-behind { height: 58%; }
-.w-phone .w-has-side .w-stage { padding-right: 16px; }
-.w-phone .w-side { top: 58%; left: 0; right: 0; bottom: 0; width: auto; border-radius: 26px 26px 0 0; }
+.w-side-edit .f-rows { flex: 1; min-height: 0; overflow-y: auto; gap: 0; }
+.w-side-edit .f-row { flex: none; padding: 0 4px; background: none; }
+.w-side-edit .f-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -66,10 +66,10 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
     await page.locator('.w-results [data-open="openspot.account"]').waitFor()
     await page.locator('.w-find').fill('edit')
     await page.locator('.w-results [data-open="openspot.edit-board"]').waitFor()
-    await expect.poll(async () => { await page.keyboard.press('Enter'); return page.locator('.w-edit').count() }).toBe(1)
+    await expect.poll(async () => { await page.keyboard.press('Enter'); return page.locator('.w-side').count() }).toBe(1)
     expect([await page.locator('.w-find').inputValue(), await page.locator('.w-results').count()]).toEqual(['', 0])
     await page.keyboard.press('Escape')
-    await page.locator('.w-edit').waitFor({ state: 'detached' })
+    await page.locator('.w-side').waitFor({ state: 'detached' })
   })
 
   it('has the focus from the start, while the arrows move a ring over the cards and Return opens the one it is on', async () => {

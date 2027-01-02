@@ -4,10 +4,10 @@ import { widthOf } from './board/grid.ts'
 /** The widest window that is a phone's, in points. */
 export const PHONE = 700
 
-/** The widths of an open sheet that asks for none, of the panel on a Mac, and of the list that edits the board with the room that it takes from it, in points. */
+/** The widths of an open sheet that asks for none, of the panel on a Mac, and of a list beside the board with the room that it takes from it, in points. */
 export const SHEET = widthOf(6)
 const PANEL = widthOf(4)
-export const EDIT = PANEL + 24
+export const SIDE_LIST = PANEL + 24
 
 /** The cells of a sheet whose list has columns, when it asks for no width: the first that they fit in, or else the whole window. */
 const TABLES = [12, 16]
@@ -25,5 +25,5 @@ export function tableWidths(room: number, asks?: SheetWidth): number[] {
 
 /** Gives the styles of a page each width that the code knows too. */
 export function setSizes(style: { setProperty: (name: string, value: string) => void }): void {
-  for (const [name, width] of Object.entries({ sheet: SHEET, panel: PANEL, 'edit-room': EDIT })) style.setProperty(`--w-${name}`, `${width}px`)
+  for (const [name, width] of Object.entries({ sheet: SHEET, panel: PANEL, 'side-room': SIDE_LIST })) style.setProperty(`--w-${name}`, `${width}px`)
 }

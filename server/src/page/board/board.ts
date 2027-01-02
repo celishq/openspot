@@ -4,19 +4,20 @@ import { kept } from '../kept.ts'
 import type { RemoteSpot } from '../remote-spot.ts'
 import type { RemoteSpots } from '../remote-spots.ts'
 import { Selection } from '../selection.ts'
-import { EDIT, PHONE, SHEET } from '../sizes.ts'
+import { PHONE, SHEET, SIDE_LIST } from '../sizes.ts'
 import { Arrangement } from './arrangement.ts'
 import { cellsOf, columnsFor, Grid, MARGIN, type Placement, rowsOf, widthOf } from './grid.ts'
 import { type Held, laidBy, pulled } from './held.ts'
 import { LiveCards } from './live-cards.ts'
-import type { BoardState, Side } from './view.ts'
+import type { SideList } from '../side-list/side-list.ts'
+import type { BoardState } from './view.ts'
 
 const KEPT = 'openspot.board'
 
 /** The board of a person in this browser: the spots of the server and of the page as live cards, and how the person arranged them. */
 export class Board {
   /** The list that stands beside the board. */
-  side?: Side
+  side?: SideList
   /** Whether the key that arranges is down. */
   isKeyDown = false
   spots: RemoteSpot[] = []
@@ -45,7 +46,7 @@ export class Board {
     const served = await this.remote.list()
     this.isEmpty = !served.length
     this.spots = [...served, ...this.remote.own.map(({ spot }) => spot)]
-    this.name = `${KEPT}.${this.remote.session?.key.pubkey ?? 'anyone'}`
+    this.name = `${KEPT}.${this.remote.person}`
     this.arrangement = Arrangement.read(kept.read(this.name))
     this.before = []
     this.selection.choose()
@@ -190,7 +191,7 @@ export class Board {
 
   private get zoom(): number {
     if (innerWidth <= PHONE) return 1
-    const room = innerWidth - 2 * MARGIN - (this.side ? EDIT : 0)
+    const room = innerWidth - 2 * MARGIN - (this.side ? SIDE_LIST : 0)
     return Math.min(1, room / widthOf(this.columns))
   }
 

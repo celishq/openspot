@@ -6,7 +6,7 @@ import type { Arrow } from './arrow.ts'
 import { FileDrop } from './file-drop.ts'
 import { Keyboard, type Keys } from './keyboard.ts'
 import { Menu } from './menu.ts'
-import type { Wallpapers } from '../wallpaper/wallpapers.ts'
+import { PHOTO_FIELD } from '../wallpaper/view.ts'
 
 /** How long a person stops typing before the page runs it, in milliseconds. */
 const TYPING = 300
@@ -33,8 +33,8 @@ export class Acts implements Keys {
 
     edit: () => this.page.toggle('edit'),
     wallpapers: () => this.page.toggle('wallpapers'),
-    wall: (id) => this.paper((all) => all.choose(id)),
-    'remove-photo': () => this.paper((all) => all.removePhoto()),
+    wall: (id) => this.page.wallpaper.choose(id),
+    'remove-photo': () => this.page.wallpaper.removePhoto(),
     hide: (id) => this.page.board.hide(id),
     show: (id) => this.page.board.show(id),
     reset: () => this.page.board.reset(),
@@ -92,9 +92,8 @@ export class Acts implements Keys {
       event.preventDefault()
       this.submit(event.target as HTMLFormElement)
     })
-    new FileDrop(root, (field, files) => this.page.spot?.addFiles(field, files)).listen()
+    new FileDrop(root, (field, files) => this.added(field, files)).listen()
     root.addEventListener('input', ({ target }) => this.typed(target as HTMLInputElement))
-    root.addEventListener('change', ({ target }) => this.photo(target as HTMLInputElement))
     root.addEventListener('change', ({ target }) => (target as HTMLInputElement).matches('[type=range]') && !(target as HTMLElement).closest('form') && this.page.spot?.changed(target as HTMLInputElement))
   }
 
@@ -164,23 +163,16 @@ export class Acts implements Keys {
     return true
   }
 
-  private paper(change: (all: Wallpapers) => void): void {
-    change(this.page.state.wallpapers)
-    this.page.draw()
-  }
-
-  /** Takes the photo that a person chose in `control`, which can take the same one again. */
-  private photo(control: HTMLInputElement): void {
-    const file = control.dataset.wallPhoto === undefined ? undefined : control.files?.[0]
-    if (!file) return
-    void this.page.addPhoto(file)
-    control.value = ''
+  /** Gives the files that a person chose or dropped to what asked for them. */
+  private added(field: string, files: File[]): void {
+    if (field !== PHOTO_FIELD) this.page.spot?.addFiles(field, files)
+    else if (files.length) void this.page.wallpaper.addPhoto(files[0])
   }
 
   private typed(control: HTMLInputElement): void {
     const { board, find, spot, state } = this.page
     if (control.dataset.name !== undefined) state.name = control.value
-    if (control.dataset.wallColor !== undefined) this.paper((all) => all.addColor(control.value))
+    if (control.dataset.wallColor !== undefined) this.page.wallpaper.addColor(control.value)
     if (control.dataset.find !== undefined) {
       board.side = undefined
       find.type(control.value)
