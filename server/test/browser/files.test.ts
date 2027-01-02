@@ -76,8 +76,8 @@ describe.skipIf(!hasStorage).each([['Chromium', chromium], ['WebKit', webkit]] a
     await page.getByLabel('Receipt').setInputFiles(text('first.txt', 'gone'))
     await page.getByText('4 bytes').waitFor()
     await page.getByLabel('Receipt').setInputFiles(text('receipt é.txt', 'paid'))
-    await page.getByLabel('Photos').setInputFiles([text('a.txt', 'a'), text('b.txt', 'bb')])
-    await page.getByLabel('Photos').setInputFiles(text('c.txt', 'ccc'))
+    await page.locator('.w-sheet').getByLabel('Photos').setInputFiles([text('a.txt', 'a'), text('b.txt', 'bb')])
+    await page.locator('.w-sheet').getByLabel('Photos').setInputFiles(text('c.txt', 'ccc'))
     await page.getByRole('button', { name: 'Remove b.txt' }).click()
     await page.getByText('3 bytes').waitFor()
     if (process.env.SHOTS) await settledShot(page, `.temp/files-${type.name()}.png`)
@@ -128,7 +128,7 @@ describe.skipIf(!hasStorage).each([['Chromium', chromium], ['WebKit', webkit]] a
 
   it('asks for a file that it needs at once, also while another one is on its way', async () => {
     await page.route((url) => url.origin === bucket.address.origin, () => {})
-    await page.getByLabel('Photos').setInputFiles(text('stuck.txt', 'stuck'))
+    await page.locator('.w-sheet').getByLabel('Photos').setInputFiles(text('stuck.txt', 'stuck'))
     await page.getByText('0% of 5 bytes').waitFor()
     await save()
     await page.getByText('Receipt: Choose a file.').waitFor()

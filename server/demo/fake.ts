@@ -1,6 +1,7 @@
 import { errorOf, fieldsOf, frameOf } from '../src/frame/lines.ts'
 import { MEMBER } from '../src/access/member-header.ts'
 import { FRAME, FRAME_STEPS, STATES, type Step } from './states.ts'
+import { keyOf } from '../src/page/sign-in/session.ts'
 import { TEAM } from './team.ts'
 
 const search = new URLSearchParams(location.search)
@@ -14,6 +15,7 @@ const LEAVES = 4000
 
 const name = search.get('state') ?? 'sign-in'
 const isFrame = name.startsWith(FRAME)
+localStorage.setItem(`openspot.wallpaper.${keyOf(new Uint8Array(32).fill(7)).pubkey}`, search.get('wall') ?? '')
 const real = window.fetch.bind(window)
 const later = window.setTimeout.bind(window)
 const pause = (ms: number) => new Promise<void>((resolve) => later(resolve, ms))

@@ -7,6 +7,8 @@ import { type BoardState, board, edit } from './board/view.ts'
 import { type Results, results } from './search/results.ts'
 import { signIn, waiting } from './sign-in/door.ts'
 import { type OpenState, opened } from './spot/opened.ts'
+import { wallpapers } from './wallpaper/view.ts'
+import type { Wallpapers } from './wallpaper/wallpapers.ts'
 
 /** What the page says at its foot: why something failed, what was done, or what is about to be, which can be undone. */
 export type Toast = { id: number; words: string; isBad?: boolean; link?: string; waits?: number }
@@ -17,6 +19,8 @@ export type Screen = 'loading' | 'sign-in' | 'join' | 'waiting' | 'spots'
 /** All that the page shows. */
 export interface State {
   host: string
+  /** Those that the person may put under the board. */
+  wallpapers?: Wallpapers
   screen: Screen
   board?: BoardState
   /** What a person typed in the search of the board, and what shows for it in place of the cards. */
@@ -48,18 +52,16 @@ export interface State {
 /** The search of every spot. */
 const search = (query: string) => `<label class="f-surface w-seek"><span class="w-seek-icon">${icon('magnifyingglass')}</span><input type="search" class="w-find" data-find aria-label="Search every spot" placeholder="Search spots" value="${escaped(query)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`
 
-const nameOf = (host: string) => `<b class="f-truncate">${escaped(host)}</b>`
+/** The name of the server, small and out of the way of the cards; a phone has no room for it. */
+const nameOf = (host: string) => `<footer class="f-surface w-host f-truncate" data-key="host">${escaped(host)}</footer>`
 
-/** The bar over the board; on a phone it has the search alone. */
-const bar = ({ isPhone, query, host }: State) => `<header class="w-bar" data-key="bar">${isPhone ? '' : nameOf(host)}${search(query)}</header>`
-
-/** The board under its bar, the list that edits it, and the open spot over both. */
+/** The board under its search, the list beside it, and the open spot over both. */
 function spots(state: State): string {
-  const { board: shown, spot, results: found, over } = state
+  const { board: shown, spot, results: found, over, query, host, isPhone } = state
   const isCovered = over || spot?.sheets.length
   const open = spot?.sheets.length ? state.origin : undefined
   if (!shown) return ''
-  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${isCovered && !state.isShutting ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered && !state.isShutting ? ' inert' : ''}>${bar(state)}<div class="w-stage">${found ? results(found, open) : board(shown, open)}</div></div>${shown.isEditing ? edit(shown) : ''}${opened(state)}${over === 'keys' ? keys() : ''}</div>`
+  return `<div class="w-app${shown.side ? ' w-has-side' : ''}${isCovered && !state.isShutting ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered && !state.isShutting ? ' inert' : ''}><header class="w-bar" data-key="bar">${search(query)}</header><div class="w-stage">${found ? results(found, open) : board(shown, open)}</div>${isPhone ? '' : nameOf(host)}</div>${shown.side === 'edit' ? edit(shown) : shown.side && state.wallpapers ? wallpapers(state.wallpapers) : ''}${opened(state)}${over === 'keys' ? keys() : ''}</div>`
 }
 
 const toast = ({ id: key, words, isBad, link, waits }: Toast) =>

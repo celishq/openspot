@@ -3,7 +3,7 @@ import { FRAME, STATES } from './states.ts'
 const SWITCHES = {
   theme: { dark: 'Dark', light: 'Light' },
   width: { wide: 'Wide', phone: 'Phone' },
-  wall: { none: 'No wallpaper', 1: 'Night', 2: 'Lake', 3: 'Dusk', 4: 'Circuit' },
+  wall: { none: 'No wallpaper', navy: 'Navy', dawn: 'Dawn', mountain: 'Mountain', shore: 'Shore' },
   server: { fast: 'Fast server', slow: 'Slow server' },
 }
 type Switch = keyof typeof SWITCHES

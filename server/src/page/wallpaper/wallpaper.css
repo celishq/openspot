@@ -1,0 +1,16 @@
+/* Over a wallpaper, the glass lets it through and blurs it, but holds enough of its own colour, and its small words enough ink, for each word to be read over white and over black. */
+.w-walled { --w-blur: blur(24px) saturate(1.4); --w-card: rgb(24 24 28 / 0.76); }
+.w-walled .f-stage { --f-secondary: rgb(255 255 255 / 0.8); }
+@media (prefers-color-scheme: light) { .w-walled { --w-card: rgb(255 255 255 / 0.68); } .w-walled .f-stage { --f-secondary: rgb(28 28 28 / 0.8); } }
+/* A wide table holds columns in place over the others, so its sheet lets nothing through. */
+.w-walled .w-sheet:has(.w-scrolls) { --w-card: var(--w-raised); }
+.w-groups { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px 4px; }
+.w-groups > .f-section:first-child { padding-top: 0; }
+.w-walls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.w-wall { position: relative; aspect-ratio: 16 / 10; border-radius: var(--f-inner); box-shadow: inset 0 0 0 0.5px var(--w-line); transition: transform var(--w-press); }
+.w-wall:active { transform: scale(1.04); }
+.w-wall[aria-pressed="true"], .w-adds:focus-within, .w-dropping .w-adds:has([type=file]) { outline: 2px solid var(--f-accent); outline-offset: 2px; }
+.w-plain-ground { background: var(--w-ground); }
+.w-adds { display: grid; place-items: center; overflow: hidden; background: var(--f-tile); color: var(--f-secondary); cursor: pointer; }
+.w-adds svg { width: 16px; height: 16px; }
+.w-adds input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }

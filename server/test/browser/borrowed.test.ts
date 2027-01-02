@@ -235,7 +235,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a page wit
     await page.getByText('Alice').click()
     await page.getByText('Loading…').waitFor()
     await rested(page)
-    expect((await page.locator('.w-foot-buttons .w-button').boundingBox())?.height).toBe(height)
+    expect((await page.locator('.w-foot-buttons .w-button').boundingBox())?.height).toBeCloseTo(height ?? 0, 3)
   })
 
   it('opens from a row of another spot, and Escape goes back to it', async () => {

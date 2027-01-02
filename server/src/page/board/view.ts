@@ -6,6 +6,7 @@ import { icon } from '../../frame/html/words.ts'
 import { drawsOn } from '../../frame/tree.ts'
 import type { RemoteSpot } from '../remote-spot.ts'
 import type { Drawn } from '../remote-spots.ts'
+import { type SideList, sideList } from '../side-list/side-list.ts'
 import { type Cell, type Grid, heightOf, type Placement } from './grid.ts'
 import { type Held, pulled } from './held.ts'
 
@@ -23,7 +24,7 @@ export interface BoardState {
   /** The card that the arrows are on, which Return opens. */
   chosen?: string
   isArranging: boolean
-  isEditing: boolean
+  side?: SideList
   canUndo: boolean
   isChanged: boolean
   now: number
@@ -87,5 +88,9 @@ export function edit({ spots, placed, canUndo, isChanged }: BoardState): string 
   const [on, off] = [spots.filter(isShown), spots.filter((spot) => !isShown(spot))]
   const group = (title: string, of: RemoteSpot[], does: 'hide' | 'show') => (of.length ? `${off.length && on.length ? `<h3 class="f-section" data-key="title:${does}">${title} (${of.length})</h3>` : ''}${of.map((spot) => row(spot, does)).join('')}` : '')
   const press = (act: string, label: string, isOn: boolean) => `<button type="button" class="w-button" data-act="${act}"${isOn ? '' : ' disabled'}>${label}</button>`
-  return `<aside class="f-surface w-edit" data-key="edit" aria-label="Edit the board"><header class="w-head"><h2 class="f-title">Edit the board</h2><span class="f-grow"></span><button type="button" class="f-chip-button" data-act="edit">Done</button></header><p class="f-secondary w-help">Drag a card to move it, or its corner to resize it. This browser keeps your board.<span class="w-hold"> Without this list, hold <span class="w-mod">⌘</span>.</span></p><div class="f-rows" role="list">${group('On the board', on, 'hide')}${group('Hidden', off, 'show')}</div><footer>${press('undo-board', 'Undo', canUndo)}${press('reset', 'Reset', isChanged)}</footer></aside>`
+  return sideList('edit', {
+    title: 'Edit the board',
+    inside: `<p class="f-secondary w-help">Drag a card to move it, or its corner to resize it. This browser keeps your board.<span class="w-hold"> Without this list, hold <span class="w-mod">⌘</span>.</span></p><div class="f-rows" role="list">${group('On the board', on, 'hide')}${group('Hidden', off, 'show')}</div>`,
+    foot: `${press('undo-board', 'Undo', canUndo)}${press('reset', 'Reset', isChanged)}`,
+  })
 }

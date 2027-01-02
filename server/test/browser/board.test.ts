@@ -62,7 +62,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
   })
 
   it('shows each spot as a live card at its own size, and why one has none', async () => {
-    expect(await cells()).toEqual({ a: '0 0', b: '0 2', c: '0 6', d: '1 0', 'openspot.edit-board': '0 7', 'openspot.account': '1 2' })
+    expect(await cells()).toEqual({ a: '0 0', b: '0 2', c: '0 6', d: '1 0', 'openspot.edit-board': '0 7', 'openspot.wallpaper': '1 2', 'openspot.account': '1 3' })
     await card('a').getByText('first').waitFor()
     await card('b').getByText(`${stock} left`).waitFor()
     expect(await card('c').getByRole('button').getAttribute('aria-label')).toBe('Gamma, Gamma is asleep.')
@@ -187,10 +187,10 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
     await page.getByRole('button', { name: 'Edit' }).click()
     await card('a').getByRole('button', { name: 'Hide Alpha' }).click()
     await page.getByRole('heading', { name: 'Hidden (1)' }).waitFor()
-    expect(Object.keys(await cells())).toEqual(['b', 'c', 'd', 'openspot.edit-board', 'openspot.account'])
-    for (const title of ['Beta', 'Gamma', 'Delta', 'Edit Board', 'Sign In']) await page.locator('.w-edit').getByRole('button', { name: `Hide ${title}` }).click()
+    expect(Object.keys(await cells())).toEqual(['b', 'c', 'd', 'openspot.edit-board', 'openspot.wallpaper', 'openspot.account'])
+    for (const title of ['Beta', 'Gamma', 'Delta', 'Edit Board', 'Wallpaper', 'Sign In']) await page.locator('.w-side').getByRole('button', { name: `Hide ${title}` }).click()
     await page.getByText('Every spot is hidden.').waitFor()
-    await page.locator('.w-edit').getByRole('button', { name: 'Show Alpha' }).click()
+    await page.locator('.w-side').getByRole('button', { name: 'Show Alpha' }).click()
     await card('a').getByText('first').waitFor()
     await page.getByRole('button', { name: 'Done' }).click()
     expect(await cells()).toEqual({ a: '0 0' })
@@ -224,7 +224,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the board 
     await page.locator('[data-card="d"].w-chosen').waitFor()
     await page.keyboard.press('Shift+ArrowDown')
     expect((await cells()).d).toBe('2 0')
-    expect(await page.locator('.w-edit').count()).toBe(1)
+    expect(await page.locator('.w-side').count()).toBe(1)
   })
 
   it.runIf(name === 'Chromium')('moves a card under a finger that rests on it, and scrolls under one that does not', async () => {

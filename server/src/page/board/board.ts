@@ -4,18 +4,20 @@ import { kept } from '../kept.ts'
 import type { RemoteSpot } from '../remote-spot.ts'
 import type { RemoteSpots } from '../remote-spots.ts'
 import { Selection } from '../selection.ts'
-import { EDIT, PHONE, SHEET } from '../sizes.ts'
+import { PHONE, SHEET, SIDE_LIST } from '../sizes.ts'
 import { Arrangement } from './arrangement.ts'
 import { cellsOf, columnsFor, Grid, MARGIN, type Placement, rowsOf, widthOf } from './grid.ts'
 import { type Held, laidBy, pulled } from './held.ts'
 import { LiveCards } from './live-cards.ts'
+import type { SideList } from '../side-list/side-list.ts'
 import type { BoardState } from './view.ts'
 
 const KEPT = 'openspot.board'
 
 /** The board of a person in this browser: the spots of the server and of the page as live cards, and how the person arranged them. */
 export class Board {
-  isEditing = false
+  /** The list that stands beside the board. */
+  side?: SideList
   /** Whether the key that arranges is down. */
   isKeyDown = false
   spots: RemoteSpot[] = []
@@ -44,11 +46,15 @@ export class Board {
     const served = await this.remote.list()
     this.isEmpty = !served.length
     this.spots = [...served, ...this.remote.own.map(({ spot }) => spot)]
-    this.name = `${KEPT}.${this.remote.session?.key.pubkey ?? 'anyone'}`
+    this.name = `${KEPT}.${this.remote.person}`
     this.arrangement = Arrangement.read(kept.read(this.name))
     this.before = []
     this.selection.choose()
     this.cards.start(this.shown)
+  }
+
+  get isEditing(): boolean {
+    return this.side === 'edit'
   }
 
   get isArranging(): boolean {
@@ -73,8 +79,8 @@ export class Board {
   }
 
   state(now: number): BoardState {
-    const { spots, cards: { faces }, grid, zoom, placed, held, isArranging, isEditing, chosen } = this
-    return { spots, faces, grid, zoom, rows: this.rows, placed, held, chosen, isArranging, isEditing, canUndo: this.before.length > 0, isChanged: !this.arrangement.isEmpty, now }
+    const { spots, cards: { faces }, grid, zoom, placed, held, isArranging, side, chosen } = this
+    return { spots, faces, grid, zoom, rows: this.rows, placed, held, chosen, isArranging, side, canUndo: this.before.length > 0, isChanged: !this.arrangement.isEmpty, now }
   }
 
   /** The spots that are not hidden. */
@@ -185,7 +191,7 @@ export class Board {
 
   private get zoom(): number {
     if (innerWidth <= PHONE) return 1
-    const room = innerWidth - 2 * MARGIN - (this.isEditing ? EDIT : 0)
+    const room = innerWidth - 2 * MARGIN - (this.side ? SIDE_LIST : 0)
     return Math.min(1, room / widthOf(this.columns))
   }
 

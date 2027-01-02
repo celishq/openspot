@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { ALL } from '../../src/page/wallpaper/wallpaper.ts'
 import { server } from '../../src/server.ts'
 
 const worker = server({ config: { members: {}, roles: {}, settings: {} }, served: {} })
@@ -23,6 +24,16 @@ it('sends a file again only when it changed since the browser kept it', async ()
     expect([answer.status, await answer.text(), answer.headers.get('etag')]).toEqual([304, '', tag])
   }
   expect((await seen('"older"')).status).toBe(200)
+})
+
+it('serves the photo of each wallpaper that it offers, and no other file', async () => {
+  const names = ALL.flatMap(({ background }) => /"(\/wallpapers\/[^"]+)"/.exec(background)?.[1] ?? [])
+  expect(names).toHaveLength(4)
+  for (const name of names) {
+    const photo = await get(name)
+    expect([photo.status, photo.headers.get('content-type'), new TextDecoder().decode((await photo.arrayBuffer()).slice(8, 12))]).toEqual([200, 'image/webp', 'WEBP'])
+  }
+  expect((await get('/wallpapers/toString')).status).toBe(404)
 })
 
 it('lets the page send files to the storage of each bucket, and changes its tag with it', async () => {

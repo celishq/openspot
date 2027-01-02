@@ -1,4 +1,4 @@
-.w-stage { flex: 1; min-height: 0; overflow: hidden auto; padding: var(--w-lead) 16px 32px; }
+.w-stage { flex: 1; min-height: 0; overflow: hidden auto; padding: var(--w-lead) 16px 54px; }
 .w-board { margin: 0 auto; }
 .w-cards { position: relative; transform-origin: 0 0; }
 .w-card { position: absolute; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -28,15 +28,6 @@
 .w-free, .w-landing { position: absolute; pointer-events: none; }
 .w-free { background: var(--f-track); }
 .w-landing { background: var(--f-tile); }
-.w-edit { position: absolute; z-index: 1; top: calc(var(--w-bar) + var(--w-lead)); right: 16px; bottom: 16px; width: var(--w-panel); display: flex; flex-direction: column; gap: 12px; padding: 13px; border-radius: 26px; }
-.w-edit h2 { margin: 0; font-size: 13px; font-weight: 600; }
-.w-edit .f-rows { flex: 1; min-height: 0; overflow-y: auto; gap: 0; }
-.w-edit .f-row { flex: none; padding: 0 4px; background: none; }
-.w-edit .f-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-edit .f-section { padding: 12px 4px 4px; }
-.w-edit footer { display: flex; gap: 6px; }
-.w-help { font-size: 11px; }
-.w-editing .w-stage { padding-right: var(--w-edit-room); }
-.w-phone .w-editing .w-behind { height: 58%; }
-.w-phone .w-editing .w-stage { padding-right: 16px; }
-.w-phone .w-edit { top: 58%; left: 0; right: 0; bottom: 0; width: auto; border-radius: 26px 26px 0 0; }
+.w-side-edit .f-rows { flex: 1; min-height: 0; overflow-y: auto; gap: 0; }
+.w-side-edit .f-row { flex: none; padding: 0 4px; background: none; }
+.w-side-edit .f-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -53,6 +53,11 @@ export class RemoteSpots {
     this.own = own
   }
 
+  /** The name under which the browser keeps what the person made of the page. */
+  get person(): string {
+    return this.session?.key.pubkey ?? 'anyone'
+  }
+
   private ownOf(id: string): OwnSpot | undefined {
     return this.own.find(({ spot }) => spot.id === id)
   }
