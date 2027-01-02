@@ -1,0 +1,25 @@
+id = "ports"
+main = "ports.sh"
+title = "Ports"
+icon = "network"
+detail = "Find and stop local servers"
+keywords = ["port", "localhost", "port in use", "address already in use", "EADDRINUSE", "kill port", "free a port", "dev server", "local server", "listening", "lsof", "docker", "container", "database", "3000", "8080"]
+
+[on]
+"openspot.panel.open" = true
+"openspot.sheet.open" = true
+search = true
+
+[settings]
+projects = { type = "file", writes = false, title = "Projects in", icon = "folder", description = "The folder of your projects. With it, Ports shows the git branch of each one." }
+
+[actions.stop]
+destructive = true
+close = false
+wait = "Stopping"
+
+[actions.macos]
+close = false
+
+[authors]
+anastasiianahaiska = "e5a38e79913312af40f17334d4fec0fcdbfeee76e853d89e699f98ea9e34d7ef"

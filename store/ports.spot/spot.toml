@@ -12,6 +12,7 @@ search = true
 
 [settings]
 projects = { type = "file", writes = false, title = "Projects in", icon = "folder", description = "The folder of your projects. With it, Ports shows the git branch of each one." }
+macos = { type = "bool", title = "Show macOS ports", icon = "gearshape", description = "Lists them in the sheet and the search. Off still finds one by its whole number, such as :5000.", default = false }
 
 [actions.copy-address]
 
