@@ -5,6 +5,7 @@ const KEYS: [keys: string, does: string][] = [
   ['↩', 'Open'],
   ['mod K or right-click', 'Actions of the card or the row'],
   ['mod ↩', 'Press the main button'],
+  ['mod Z', 'Undo, while it can be'],
   ['1 to 9', 'Select that button of a spot'],
   ['mod [ or mod ]', 'Go back or forward a page'],
   ['Esc', 'Go back one step'],

@@ -74,7 +74,7 @@ function spots(state: State): string {
 }
 
 const toast = ({ id: key, words, isBad, link, waits }: Toast) =>
-  `<div class="w-toast${isBad ? ' w-bad' : ''}" data-key="toast:${key}" role="${isBad ? 'alert' : 'status'}"><span>${escaped(words)}</span>${link && /^https?:/.test(link) ? `<a href="${escaped(link)}" target="_blank" rel="noreferrer">Open</a>` : ''}${waits ? `<button type="button" class="w-link" data-act="undo">Undo</button><i class="w-wait" style="animation-duration:${waits}ms"></i>` : ''}</div>`
+  `<div class="w-toast${isBad ? ' w-bad' : ''}" data-key="toast:${key}" role="${isBad ? 'alert' : 'status'}"><span>${escaped(words)}</span>${link && /^https?:/.test(link) ? `<a href="${escaped(link)}" target="_blank" rel="noreferrer">Open</a>` : ''}${waits ? `<button type="button" class="w-undo" data-act="undo"><i class="w-wait" style="animation-duration:${waits}ms"></i><span>Undo</span><kbd><span class="w-mod">⌘</span>Z</kbd></button>` : ''}</div>`
 
 function menu({ actions, width, place: { x, top, bottom, side } }: NonNullable<State['menu']>): string {
   const { isSearched: isFound, takesNumber, at } = actions

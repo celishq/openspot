@@ -103,9 +103,11 @@ export class Board {
     for (const { id } of this.spots) if (arrangement.hides(id)) void this.cards.ask(id)
   }
 
-  undo(): void {
+  /** Takes back the last change; whether there was one. */
+  undo(): boolean {
     const last = this.before.pop()
     if (last) this.keep(last)
+    return last !== undefined
   }
 
   /** Takes hold of the card `id`, to move it or to resize it. */

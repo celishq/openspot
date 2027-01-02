@@ -81,7 +81,7 @@ describe('a sheet with sections of other spots', () => {
     const frame = await shop().frame('customers', 'show', ALICE)
     expect(rowsOf(frame)).toEqual(['Since May', '# Orders', '#1', '# Stripe', 'Pro'])
     expect(value(row(frame, 'Orders'), 'icon')).toBe('bag')
-    expect(value(row(frame, 'Orders'), 'action')).toBe('route push "~orders/" --title "Orders"')
+    expect(value(row(frame, 'Orders'), 'action')).toBe('route push "~orders/" --title "Orders" --query "alice@example.com"')
     expect(value(row(frame, 'Stripe'), 'selectable')).toBe('false')
     expect(value(row(frame, '#1'), 'action')).toBe('route push "~orders/1"')
   })
@@ -156,6 +156,11 @@ describe('a press on what another spot lent', () => {
     expect(form.tree.nodes.get(name)?.kind).toBe('button')
     await call('customers', name, { amount: '5' })
     expect(asked.at(-1)).toEqual(['refund-last', { customer: key, amount: 5 }])
+  })
+
+  it('searches a spot that has no search of its own by what its rows say, and by the key of what they are about', async () => {
+    const found = async (text: string) => rowsOf(await shop().frame('customers', 'openspot.sheet.text', { 'openspot.route': '~orders/', 'openspot.value': text }))
+    expect([await found('alice@example.com'), await found('#2'), await found('nobody')]).toEqual([['#1'], ['#2'], []])
   })
 
   it('opens a sheet of that spot in place, whose actions still run there', async () => {

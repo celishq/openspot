@@ -195,6 +195,16 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
     expect(ran).toEqual([])
   })
 
+  it('undoes what waits with Control and Z, also while the search has the focus', async () => {
+    await page.getByRole('button', { name: 'Task 3', exact: true }).click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Trash' }).click()
+    await page.getByText('Trashing the task.').waitFor()
+    await page.locator('.w-search').focus()
+    await page.keyboard.press('Control+z')
+    await page.getByText('Trashing the task.').waitFor({ state: 'detached' })
+    expect(ran).toEqual([])
+  })
+
   it('shows the actions of a row when a finger rests on it, and does not press the row', async () => {
     const row = page.getByRole('button', { name: 'Task 3', exact: true })
     const { x, y } = (await row.boundingBox()) as { x: number; y: number }

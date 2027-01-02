@@ -33,7 +33,10 @@ export class Toasts {
     return !isUndone
   }
 
-  undo(): void {
-    this.answered?.(true)
+  /** Takes back the press that waits; whether one did. */
+  undo(): boolean {
+    const { answered } = this
+    answered?.(true)
+    return answered !== undefined
   }
 }

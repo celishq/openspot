@@ -1,3 +1,4 @@
+import { guestOf } from '../../borrowed/guest-route.ts'
 import type { Answer } from '../../frame/answer.ts'
 import { Frame } from '../../frame/frame.ts'
 import { MORE_EVENT, PARTS, type SpotToml, TEXT_EVENT } from '../../spots/spot-toml.ts'
@@ -54,6 +55,19 @@ export class Sheets {
     this.toml = await this.page.remote.toml(this.id)
   }
 
+  /** What the spot that the sheet `route` belongs to says of itself, once it's read: this one, or another that it opens in its place. */
+  private tomlOf(route = this.flow.shown?.route ?? ''): SpotToml | undefined {
+    const guest = guestOf(route)
+    return guest ? this.page.remote.tomls.get(guest.name) : this.toml
+  }
+
+  /** Waits until `tomlOf` the sheet `route` is there, or can't be read. */
+  private async knows(route: string): Promise<void> {
+    if (this.tomlOf(route)) return
+    const guest = guestOf(route)
+    await (guest ? this.page.remote.toml(guest.name) : this.reading).catch(() => undefined)
+  }
+
   /** Drops them all, so nothing that still runs shows. */
   clear(): void {
     this.moves.next()
@@ -73,12 +87,12 @@ export class Sheets {
   /** Whether the spot can have more rows for the shown sheet, and wasn't asked for them yet. */
   get hasMore(): boolean {
     const { shown } = this.flow
-    return this.toml?.loadsMore === true && shown?.list?.goesOn === true && !shown.sorting.isWaiting && (!shown.query || this.findsRows)
+    return this.tomlOf()?.loadsMore === true && shown?.list?.goesOn === true && !shown.sorting.isWaiting && (!shown.query || this.findsRows)
   }
 
   /** Whether the spot itself finds the rows for what a person types. */
   get findsRows(): boolean {
-    return this.toml?.findsRows === true
+    return this.tomlOf()?.findsRows === true
   }
 
   /** Shows `sheet` as it last was, or once its answer is there; one that takes longer shows with nothing on it first. */
@@ -132,8 +146,8 @@ export class Sheets {
 
   /** What the spot answers for the rows that `sheet` starts with: what it finds for the text of its search, or what `show` prints. */
   private async first({ route, query, inputs }: Sheet, soon: (answer: Answer) => void): Promise<Answer> {
-    if (query && !this.toml) await this.reading.catch(() => undefined)
-    if (query && this.findsRows) return this.page.remote.call(this.id, TEXT_EVENT, { ...inputs, 'openspot.value': query })
+    if (query) await this.knows(route)
+    if (query && this.tomlOf(route)?.findsRows) return this.page.remote.call(this.id, TEXT_EVENT, { ...inputs, 'openspot.value': query })
     const isInParts = route.startsWith('~') || this.toml?.hears.includes(PARTS)
     return this.page.remote.call(this.id, 'show', { ...inputs, 'openspot.event': 'openspot.sheet.open', ...(isInParts ? { [PARTS]: 'true' } : {}), ...(query ? { 'openspot.query': query } : {}) }, isInParts ? soon : undefined)
   }
@@ -150,6 +164,7 @@ export class Sheets {
     const [answer, fault] = await Promise.all([
       this.first(sheet, soon),
       this.toml ? undefined : this.reading.then(() => undefined, messageOf),
+      this.knows(sheet.route),
     ])
     isDone = true
     if (!isNewest()) return undefined
@@ -169,7 +184,7 @@ export class Sheets {
     const isNewest = sheet.asks.next()
     const read = await this.started(sheet, isNewest)
     if (read instanceof LongList) {
-      const list = this.toml?.loadsMore ? await read.filled(sheet.list, this.next(sheet)) : read
+      const list = this.tomlOf(sheet.route)?.loadsMore ? await read.filled(sheet.list, this.next(sheet)) : read
       if (isNewest()) this.take(list, sheet)
     } else if (isNewest()) this.fail(sheet, read)
     if (isNewest() && sheet === this.flow.shown) this.page.draw()
@@ -187,7 +202,8 @@ export class Sheets {
     this.tell(list.frame)
     sheet.list = list
     sheet.sorting.land()
-    const isAll = !(sheet.query && this.findsRows) && !(this.toml?.loadsMore && list.goesOn)
+    const toml = this.tomlOf(sheet.route)
+    const isAll = !(sheet.query && toml?.findsRows) && !(toml?.loadsMore && list.goesOn)
     sheet.selection.meet(list.frame.selectable, isAll)
   }
 

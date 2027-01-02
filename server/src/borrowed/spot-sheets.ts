@@ -1,5 +1,5 @@
 import { Entities } from '../entities/entities.ts'
-import { type Block, blocks, value } from '../frame/blocks.ts'
+import { type Block, blocks, id, value, values, word } from '../frame/blocks.ts'
 import { type Field, frameOf } from '../frame/lines.ts'
 import { Refusal } from '../refusal.ts'
 import { ServerSheets } from '../sheets/server-sheets.ts'
@@ -18,6 +18,16 @@ const read = (fields: Field[], key: string) => fields.find((field) => field.key 
 
 /** Whether the answer `text` is a sheet, and no form, output or failure. */
 const isSheet = (text: string) => text.includes('=') && !/^(out|error|form)[.=]/.test(text)
+
+/** The sheet `text` with only the rows that hold every word of `query`, for a spot that doesn't search its own. */
+function found(text: string, query: string): string {
+  const words = query.toLowerCase().split(/\s+/)
+  return textOf(blocks(text).filter((each) => {
+    if (word(each) !== 'item' || value(each, 'pin') !== undefined) return true
+    const says = ['title', 'detail', 'keywords'].flatMap((key) => values(each, key)).concat(id(each)).join(' ').toLowerCase()
+    return words.every((one) => says.includes(one))
+  }))
+}
 
 /** The table of an action `name` in a `spot.toml`, with each input on a line of its own, as the app reads it. */
 const actionToml = (name: string, { confirm, code, destructive, inputs }: Action) =>
@@ -92,7 +102,10 @@ export class SpotSheets {
     const headed = (block: Block) => (block.fields[0].key === 'frame' ? withLines(block, { ...(value(block, 'title') === undefined && !route ? { title } : {}), ...(icon && value(block, 'icon') === undefined ? { icon } : {}) }) : block)
     const lent = (text: string) => (isSheet(text) ? textOf(loan.lent(text).map(headed)) : text)
     const word = read(fields, 'arg')
-    return lent(await this.own(spot, loan.returned(fields, word, route), `${this.id}/${name}.${word}`, soon && ((text) => soon(lent(text)))))
+    const isFiltered = word === TEXT_EVENT && !spot.runs(TEXT_EVENT)
+    const asked = isFiltered ? 'show' : word
+    const text = await this.own(spot, loan.returned(fields, asked, route), `${this.id}/${name}.${asked}`, soon && ((early) => soon(lent(early))))
+    return lent(isFiltered && isSheet(text) ? found(text, read(fields, 'input.openspot.value')) : text)
   }
 
   private async own(spot: Spot, given: Field[], id: string, soon?: Soon): Promise<string> {

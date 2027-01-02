@@ -47,7 +47,8 @@ export class Keyboard {
     this.release()
     const isCommand = metaKey || ctrlKey
     const shortcut = isCommand && (!shiftKey || key === 'Enter') && !(isTyping && (key === 'z' || (key === 'a' && (active as HTMLInputElement).value))) ? SHORTCUTS[key.length === 1 ? key.toLowerCase() : key] : undefined
-    if (shortcut) {
+    if (isCommand && !shiftKey && key.toLowerCase() === 'z' && this.keys.run('undo')) event.preventDefault()
+    else if (shortcut) {
       if (this.keys.run(...shortcut) || key !== 'a') event.preventDefault()
     } else if (key === 'Enter' && (isFinding || active === document.body)) this.keys.run('open-chosen') && event.preventDefault()
     else if (key === 'Enter' && active?.matches('.w-search')) this.keys.run('press-first') && event.preventDefault()

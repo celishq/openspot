@@ -21,6 +21,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a page wit
   let page: Page
   let refunds: unknown[]
   let deleted: unknown[]
+  let searched: unknown[]
   let answer: () => void
 
   const handlers: Record<keyof typeof TOMLS, Handlers> = {
@@ -29,7 +30,10 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a page wit
       delete: ({ customer }) => void deleted.push(customer),
     },
     orders: {
-      'openspot.sheet.text': ({ 'openspot.value': text }) => [{ frame: '' }, ...(text === 'nothing' ? [] : [{ item: '1', title: 'Lamp' }])],
+      'openspot.sheet.text': ({ 'openspot.value': text }) => {
+        searched.push(text)
+        return [{ frame: '' }, ...(text === 'nothing' ? [] : [{ item: '1', title: 'Lamp' }])]
+      },
       show: (input) => input['openspot.route'] ? [{ frame: '' }, { item: 'd', title: 'Detail of the lamp', selectable: 'false' }, { button: 'refund', title: 'Refund…', scope: 'spot', pin: 'bottom' }] : [{ frame: '' }, { item: '1', title: 'Lamp', icon: 'cube', 'entity.customer': 'alice@example.com' }, { button: 'refund', title: 'Refund…', scope: 'item' }],
       mine: async () => {
         await new Promise<void>((resolve) => { answer = resolve })
@@ -59,6 +63,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a page wit
   beforeEach(async () => {
     refunds = []
     deleted = []
+    searched = []
     answer = () => undefined
     await page?.close()
     page = await browser.newPage()
@@ -166,8 +171,22 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a page wit
     await page.keyboard.press('Enter')
     await page.getByRole('heading', { level: 1, name: 'Orders' }).waitFor()
     await rested(page)
+    expect(await page.locator('.w-search').inputValue()).toBe('alice@example.com')
+    expect(searched).toEqual(['alice@example.com'])
     await page.keyboard.press('Escape')
     await page.getByText('Since May').waitFor()
+  })
+
+  it('has buttons at its foot as high as the search', async () => {
+    await page.goto(`${site.origin}/#/orders`)
+    await page.locator('.w-row').first().waitFor()
+    const { height } = await page.locator('.w-search').boundingBox() ?? {}
+    await page.goto('about:blank')
+    await page.goto(`${site.origin}/#/customers`)
+    await page.getByText('Alice').click()
+    await page.getByText('Loading…').waitFor()
+    await rested(page)
+    expect((await page.locator('.w-foot-buttons .w-button').boundingBox())?.height).toBe(height)
   })
 
   it('opens from a row of another spot, and Escape goes back to it', async () => {

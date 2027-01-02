@@ -49,7 +49,7 @@ export class Entities {
       if (word(each) !== 'item') return each
       const key = entity.keyIn(value(each, entity.field) ?? '')
       if (key === undefined) return withLines(each, { hides: buttons.map(id) })
-      return withLines(each, { [`data.${entity.field}`]: key, ...(isHere && value(each, 'action') === undefined ? { action: pushed(key, { title: value(each, 'title') }) } : {}) })
+      return withLines(each, { keywords: key, [`data.${entity.field}`]: key, ...(isHere && value(each, 'action') === undefined ? { action: pushed(key, { title: value(each, 'title') }) } : {}) })
     })
     return [...rows, ...buttons]
   }
