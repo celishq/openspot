@@ -7,6 +7,7 @@ import { authorization } from '../nostr/http.ts'
 import { SpotToml } from '../spots/spot-toml.ts'
 import { messageOf } from './message.ts'
 import { type RemoteSpot, spotOf } from './remote-spot.ts'
+import type { OwnSpot } from './own/own-spot.ts'
 import type { Session } from './sign-in/session.ts'
 
 /** The inputs of a call, by name; a list gives each of its values. */
@@ -36,20 +37,37 @@ async function frames(answer: Response, soon: (text: string) => void): Promise<s
   return text
 }
 
-/** The spots of the server that a page came from, called as the person of `session`, or as anyone when there is none. */
+/** The spots of the server that a page came from, called as the person of `session`, or as anyone when there is none, and those that the page runs itself. */
 export class RemoteSpots {
   session?: Session
   /** The name that the server last knew the person by, if they are a member. */
   member?: string
   /** What each spot last said of itself. */
   readonly tomls = new Map<string, SpotToml>()
+  /** The spots that the page runs itself. */
+  readonly own: OwnSpot[]
   private readonly origin: string
 
-  constructor(origin: string) {
+  constructor(origin: string, own: OwnSpot[] = []) {
     this.origin = origin
+    this.own = own
   }
 
-  /** The spots that the person may run. */
+  private ownOf(id: string): OwnSpot | undefined {
+    return this.own.find(({ spot }) => spot.id === id)
+  }
+
+  /** Opens the spot `id` of the page, when it has no sheet to show now; whether it did. */
+  press(id: string): boolean {
+    return this.ownOf(id)?.press() === true
+  }
+
+  /** Asks for the passkey again before an action of the spot `id`, when it was last used long ago; the page runs its own with no key. */
+  async confirm(id: string): Promise<void> {
+    if (!this.ownOf(id)) await this.session?.confirm()
+  }
+
+  /** The spots of the server that the person may run. */
   async list(): Promise<RemoteSpot[]> {
     const answer = await this.send('GET', '/spots')
     const name = answer.headers.get(MEMBER)
@@ -65,7 +83,7 @@ export class RemoteSpots {
 
   /** What the spot `id` says of itself now. */
   async toml(id: string): Promise<SpotToml> {
-    const toml = new SpotToml(await this.ask('GET', `/spots/${encodeURIComponent(id)}/spot.toml`))
+    const toml = new SpotToml(this.ownOf(id)?.toml ?? await this.ask('GET', `/spots/${encodeURIComponent(id)}/spot.toml`))
     this.tomls.set(id, toml)
     return toml
   }
@@ -79,6 +97,8 @@ export class RemoteSpots {
   /** What `word` of the spot `id` answers to `inputs`. `soon` gets each answer that a later one replaces. */
   async call(id: string, word: string, inputs: Inputs, soon?: (answer: Answer) => void): Promise<Answer> {
     try {
+      const own = this.ownOf(id)
+      if (own) return answerOf(await own.answer(word))
       const answer = await this.send('POST', `/spots/${encodeURIComponent(id)}`, bodyOf(word, inputs))
       return answerOf(await (soon ? frames(answer, (text) => soon(answerOf(text))) : answer.text()))
     } catch (error) {

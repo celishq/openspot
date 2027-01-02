@@ -44,7 +44,7 @@ export class Search {
   results(now: number): Results | undefined {
     const query = this.query.trim()
     if (!query) return undefined
-    const named = this.board.spots.filter(({ title }) => title.toLowerCase().includes(query.toLowerCase())).map((spot) => ({ spot, size: sizeOf(this.board.sizeOf(spot.id)), face: this.board.cards.of(spot.id) }))
+    const named = this.board.spots.filter(({ title, keywords = [] }) => title.toLowerCase().includes(query.toLowerCase()) || (query.length >= LEAST && keywords.some((each) => each.startsWith(query.toLowerCase())))).map((spot) => ({ spot, size: sizeOf(this.board.sizeOf(spot.id)), face: this.board.cards.of(spot.id) }))
     if (!this.answers && !named.length) return undefined
     const { answers } = this
     const shown: Results = { query, named, now, asked: answers ? this.asked.map((spot) => ({ spot, found: answers[spot.id], isWhole: this.whole.has(spot.id) })) : [] }

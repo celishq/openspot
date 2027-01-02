@@ -8,6 +8,8 @@ import { kept } from './kept.ts'
 import { messageOf } from './message.ts'
 import { RemoteSpots } from './remote-spots.ts'
 import { Search } from './search/search.ts'
+import { Account } from './own/account.ts'
+import { EditBoard } from './own/edit-board.ts'
 import { passkeys } from './sign-in/passkeys.ts'
 import { Session } from './sign-in/session.ts'
 import { PHONE, setSizes } from './sizes.ts'
@@ -31,7 +33,10 @@ export class Page implements Surroundings {
   readonly motion: Motion
   readonly fields: Fields
   readonly toasts = new Toasts((toast) => this.draw({ toast }))
-  readonly remote = new RemoteSpots(location.origin)
+  readonly remote = new RemoteSpots(location.origin, [
+    new EditBoard(() => this.edit()),
+    new Account(() => ({ ...this.state, member: this.remote.member }), { signIn: () => this.close('sign-in'), signOut: () => location.replace(location.pathname), copy: (text) => this.copy(text) }),
+  ])
   readonly kept = new KeptSheets()
   readonly board = new Board(this.remote, () => this.draw(), () => this.drawSoon())
   readonly find = new Search(this.remote, this.board, () => this.draw(), () => this.drawSoon())
@@ -130,8 +135,8 @@ export class Page implements Surroundings {
   async load(): Promise<void> {
     try {
       await this.board.load()
-      const { spots } = this.board
-      this.draw({ screen: spots.length ? 'spots' : this.remote.session ? 'waiting' : 'sign-in', error: undefined })
+      const { spots, isEmpty } = this.board
+      this.draw({ screen: !isEmpty ? 'spots' : this.remote.session ? 'waiting' : 'sign-in', error: undefined })
       const wanted = decodeURIComponent(location.hash.slice(2))
       if (wanted && spots.some(({ id }) => id === wanted)) await this.open(wanted)
     } catch (error) {
@@ -183,6 +188,7 @@ export class Page implements Surroundings {
       this.draw({ isShutting: false })
       return
     }
+    if (this.remote.press(id)) return
     history.replaceState(null, '', `#/${encodeURIComponent(id)}`)
     this.leave()
     const spot = this.board.spots.find((each) => each.id === id)
@@ -244,7 +250,13 @@ export class Page implements Surroundings {
 
   edit(): void {
     this.board.isEditing = !this.board.isEditing
+    if (this.board.isEditing) this.find.type('')
     this.draw()
+  }
+
+  /** Puts `text` in the clipboard, and says so. */
+  copy(text: string): void {
+    void navigator.clipboard.writeText(text).then(() => this.toasts.show({ words: 'Copied.' }), () => this.toasts.show({ words: 'Select the line and copy it.', isBad: true }))
   }
 }
 

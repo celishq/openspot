@@ -171,12 +171,12 @@ b.w-hint { padding-left: 7px; font-weight: 600; }
 .f-ring .f-arc { transition: stroke-dasharray var(--w-move), stroke-dashoffset var(--w-move); }
 /* What a page does stands under what scrolls, as wide as the sheet. */
 .w-foot-buttons { flex: none; display: flex; flex-wrap: wrap; gap: 6px; }
-.w-foot-buttons .w-button { flex: 1 1 auto; width: auto; min-height: 32px; font-weight: 400; }
+.w-foot-buttons .w-button { flex: 1 1 auto; width: auto; font-weight: 400; }
 .w-foot-buttons .w-bad { color: var(--w-destroys); }
 @media (hover: hover) { .w-foot-buttons .w-button:focus { outline: 2px solid var(--f-accent); outline-offset: -2px; } }
 /* All that a sheet says starts on one line, that of the text in its search. */
 .w-sheet { --w-edge: var(--f-padding); }
-.w-sheet :is(.w-empty, p.w-error, .f-swatches, .w-form > .f-secondary, .w-field:not(.w-beside) > .w-label, .w-field.w-beside) { padding-inline: var(--w-edge); }
+.w-sheet :is(.w-empty, [data-key="openspot-about"], p.w-error, .f-swatches, .w-form > .f-secondary, .w-field:not(.w-beside) > .w-label, .w-field.w-beside) { padding-inline: var(--w-edge); }
 .w-sheet .w-empty { width: 100%; text-align: left; }
 /* The icon that starts a row has the place of the one in the header, so their icons and their words share a line. */
 .w-sheet :is(.f-row, .w-press) > .f-row-icon:first-child:has(svg) { width: 36px; margin-left: calc(-1 * var(--w-edge)); }

@@ -6,6 +6,4 @@
 .w-door .w-field { text-align: left; }
 .w-mark { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; background: var(--f-tile); }
 .w-mark svg { width: 26px; height: 26px; }
-.w-person { z-index: 1; animation: w-grow var(--w-fade-in); }
-.w-initial { font-size: 17px; font-weight: 600; text-transform: uppercase; }
 .w-code { margin: 0; padding: 11px 12px; border-radius: var(--f-inner); background: var(--f-tile); white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.5 ui-monospace, monospace; user-select: all; }

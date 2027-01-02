@@ -6,7 +6,6 @@ import type { MenuPlace } from './acts/menu-place.ts'
 import { type BoardState, board, edit } from './board/view.ts'
 import { type Results, results } from './search/results.ts'
 import { signIn, waiting } from './sign-in/door.ts'
-import { person } from './sign-in/person.ts'
 import { type OpenState, opened } from './spot/opened.ts'
 
 /** What the page says at its foot: why something failed, what was done, or what is about to be, which can be undone. */
@@ -23,8 +22,8 @@ export interface State {
   /** What a person typed in the search of the board, and what shows for it in place of the cards. */
   query: string
   results?: Results
-  /** What lies over the board: the list of the keys, or who the person is. */
-  over?: 'keys' | 'person'
+  /** What lies over the board: the list of the keys. */
+  over?: 'keys'
   spot?: OpenState
   /** The key of the card or the result that the open spot came out of, and whether it goes back there now. */
   origin?: string
@@ -51,18 +50,8 @@ const search = (query: string) => `<label class="f-surface w-seek"><span class="
 
 const nameOf = (host: string) => `<b class="f-truncate">${escaped(host)}</b>`
 
-/** The presses for the board and for the person. */
-function tools({ npub, member, board: shown }: State): string {
-  const press = (act: string, label: string, inside: string) => `<button type="button" class="f-surface w-square" data-act="${act}" aria-label="${label}" title="${label}">${inside}</button>`
-  const who = member === undefined ? press('person', 'Not a member yet', icon('person')) : press('person', `Signed in as ${escaped(member)}`, `<span class="w-initial">${escaped([...member][0])}</span>`)
-  return `<span class="w-tools">${shown?.isEditing ? '' : press('edit', 'Edit', icon('pencil'))}${npub ? who : press('door', 'Sign in', icon('person'))}</span>`
-}
-
 /** The bar over the board; on a phone it has the search alone. */
-const bar = (state: State) => `<header class="w-bar" data-key="bar">${state.isPhone ? search(state.query) : nameOf(state.host) + search(state.query) + tools(state)}</header>`
-
-/** The rest of the bar on a phone, at the foot, where the thumb is; the list that edits the board takes its place. */
-const foot = (state: State) => (state.isPhone && !state.board?.isEditing ? `<footer class="w-foot" data-key="foot">${nameOf(state.host)}${tools(state)}</footer>` : '')
+const bar = ({ isPhone, query, host }: State) => `<header class="w-bar" data-key="bar">${isPhone ? '' : nameOf(host)}${search(query)}</header>`
 
 /** The board under its bar, the list that edits it, and the open spot over both. */
 function spots(state: State): string {
@@ -70,11 +59,11 @@ function spots(state: State): string {
   const isCovered = over || spot?.sheets.length
   const open = spot?.sheets.length ? state.origin : undefined
   if (!shown) return ''
-  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${isCovered && !state.isShutting ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered && !state.isShutting ? ' inert' : ''}>${bar(state)}<div class="w-stage">${found ? results(found, open) : board(shown, open)}</div>${foot(state)}</div>${shown.isEditing ? edit(shown) : ''}${opened(state)}${over === 'keys' ? keys() : ''}${over === 'person' ? person(state) : ''}</div>`
+  return `<div class="w-app${shown.isEditing ? ' w-editing' : ''}${isCovered && !state.isShutting ? ' w-has-spot' : ''}" data-key="app"><div class="w-behind"${isCovered && !state.isShutting ? ' inert' : ''}>${bar(state)}<div class="w-stage">${found ? results(found, open) : board(shown, open)}</div></div>${shown.isEditing ? edit(shown) : ''}${opened(state)}${over === 'keys' ? keys() : ''}</div>`
 }
 
 const toast = ({ id: key, words, isBad, link, waits }: Toast) =>
-  `<div class="w-toast${isBad ? ' w-bad' : ''}" data-key="toast:${key}" role="${isBad ? 'alert' : 'status'}"><span>${escaped(words)}</span>${link && /^https?:/.test(link) ? `<a href="${escaped(link)}" target="_blank" rel="noreferrer">Open</a>` : ''}${waits ? `<button type="button" class="w-link" data-act="undo">Undo</button><i class="w-wait" style="animation-duration:${waits}ms"></i>` : ''}</div>`
+  `<div class="w-toast${isBad ? ' w-bad' : ''}" data-key="toast:${key}" role="${isBad ? 'alert' : 'status'}"><span>${escaped(words)}</span>${link && /^https?:/.test(link) ? `<a href="${escaped(link)}" target="_blank" rel="noreferrer">Open</a>` : ''}${waits ? `<button type="button" class="w-undo" data-act="undo"><i class="w-wait" style="animation-duration:${waits}ms"></i><span>Undo</span><kbd><span class="w-mod">⌘</span>Z</kbd></button>` : ''}</div>`
 
 function menu({ actions, width, place: { x, top, bottom, side } }: NonNullable<State['menu']>): string {
   const { isSearched: isFound, takesNumber, at } = actions

@@ -116,10 +116,10 @@ export class Sections {
   }
 
   /** The heading of one section and its rows; none for a spot that knows nothing. */
-  private rows({ box, spot, title = spot?.facts.title, blocks: read, error }: Section, parent: string, query: string): Block[] {
+  private rows({ box, spot, action, title = spot?.facts.title, blocks: read, error }: Section, parent: string, query: string): Block[] {
     const of = spot?.id ?? box
     const opens = spot?.runs('show') && this.call.server.access.allows(this.call.caller, spot.id, { action: 'show' })
-    const heading = block('item', `${of}-heading`, { parent, variant: 'heading', title: title ?? box, icon: spot?.facts.icon, ...(opens && title ? { action: pushed(guestRoute(of, ''), { title }) } : { selectable: 'false' }) })
+    const heading = block('item', `${of}-heading`, { parent, variant: 'heading', title: title ?? box, icon: spot?.facts.icon, ...(opens && title ? { action: pushed(guestRoute(of, ''), { title, query: spot && this.about(spot, action)?.key }) } : { selectable: 'false' }) })
     const said = (words: string, detail?: string, loading?: string) => [heading, block('item', `${of}-said`, { parent, title: words, detail, loading, selectable: 'false' })]
     if (error !== undefined) return said(`${title ?? box} didn’t answer`, error)
     if (!read) return said('Loading…', undefined, 'true')

@@ -59,7 +59,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
   it('leaves the open spots for the door when a visitor signs in, and offers a new passkey there', async () => {
     await page.getByRole('button', { name: 'Close' }).click()
     const seek = await page.locator('.w-seek').boundingBox()
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.locator('[data-open="openspot.account"]').click()
     const door = await page.locator('.w-door .w-about').boundingBox()
     expect([door?.x, door?.y, door?.width]).toEqual([seek?.x, seek?.y, seek?.width])
     await page.getByRole('button', { name: 'Sign in with a passkey' }).waitFor()
@@ -191,6 +191,16 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a sheet in
     await page.getByRole('menuitem', { name: 'Trash' }).click()
     await page.getByText('Trashing the task.').waitFor()
     await page.getByRole('button', { name: 'Undo' }).click()
+    await page.getByText('Trashing the task.').waitFor({ state: 'detached' })
+    expect(ran).toEqual([])
+  })
+
+  it('undoes what waits with Control and Z, also while the search has the focus', async () => {
+    await page.getByRole('button', { name: 'Task 3', exact: true }).click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Trash' }).click()
+    await page.getByText('Trashing the task.').waitFor()
+    await page.locator('.w-search').focus()
+    await page.keyboard.press('Control+z')
     await page.getByText('Trashing the task.').waitFor({ state: 'detached' })
     expect(ran).toEqual([])
   })

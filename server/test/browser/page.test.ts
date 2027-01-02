@@ -1,7 +1,8 @@
 import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { type Browser, chromium, type Page } from 'playwright'
+import { type Browser, chromium, type Locator, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { rested } from './rested.ts'
 import { Shop } from './shop.ts'
 
 const pictures = fileURLToPath(new URL('../../.temp/', import.meta.url))
@@ -93,11 +94,24 @@ describe('a teammate with no Mac', () => {
     await page.goto(shop.origin)
     await page.getByRole('button', { name: 'Sign in with a passkey' }).click()
     await page.getByRole('button', { name: 'Signed in as maria-silva' }).click()
-    const sheet = page.getByRole('dialog', { name: 'Who you are' })
-    expect(await sheet.getByRole('heading').textContent()).toBe('maria-silva')
-    expect(`maria-silva = "${await sheet.locator('pre').textContent()}"`).toBe(line)
+    const sheet = page.getByRole('main', { name: 'Account' })
+    await sheet.getByText('Signed in as maria-silva').waitFor()
+    expect(`maria-silva = "${await sheet.getByLabel('Your key').inputValue()}"`).toBe(line)
+    await rested(page)
+    const startOf = (at: Locator) => at.evaluate((part) => {
+      const { getComputedStyle } = globalThis as unknown as { getComputedStyle: (of: unknown) => { paddingLeft: string } }
+      return (part as unknown as { getBoundingClientRect: () => { x: number } }).getBoundingClientRect().x + Number.parseFloat(getComputedStyle(part).paddingLeft)
+    })
+    expect(await startOf(sheet.getByText('The key is public'))).toBe(await startOf(sheet.getByLabel('Your key')))
+    await picture('6-account')
     await page.keyboard.press('Escape')
     await sheet.waitFor({ state: 'detached' })
+  })
+
+  it('leaves by Sign Out of the account', async () => {
+    await page.getByRole('button', { name: 'Signed in as maria-silva' }).click()
+    await page.getByRole('button', { name: 'Sign Out' }).click()
+    await page.getByRole('button', { name: 'Sign in with a passkey' }).waitFor()
   })
 
   it('opens in a browser that keeps nothing', async () => {

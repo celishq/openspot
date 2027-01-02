@@ -3,6 +3,9 @@ title = "Stripe"
 icon = "creditcard"
 detail = "Subscriptions"
 
+[on]
+"openspot.sheet.text" = true
+
 [actions.subscriptions]
 title = "Subscriptions"
 takes = ["customer"]

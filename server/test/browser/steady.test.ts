@@ -49,14 +49,14 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a page tha
 
   it('opens a spot whose answer is quick with that answer on it, and no word of loading', async () => {
     await watch(page, '.w-sheet .w-body')
-    await page.locator('.w-face').click()
+    await page.locator('[data-card="a"] .w-face').click()
     await page.getByText('Count 1').waitFor()
     expect(await seen(page)).toEqual(['', 'Count 1Add'])
   })
 
   it('opens a spot that takes long at once with a word of loading, and leaves it when the person closes it first', async () => {
     takes = 600
-    await page.locator('.w-face').click()
+    await page.locator('[data-card="a"] .w-face').click()
     await page.getByText('Loading…').waitFor()
     await page.keyboard.press('Escape')
     await page.locator('.w-sheet').waitFor({ state: 'detached' })
@@ -65,19 +65,19 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a page tha
   })
 
   it('opens it again on what it last showed, then on what is new', async () => {
-    await page.locator('.w-face').click()
+    await page.locator('[data-card="a"] .w-face').click()
     await page.getByText('Count 1').waitFor()
     await page.keyboard.press('Escape')
     await page.locator('.w-sheet').waitFor({ state: 'detached' })
     ;[count, takes] = [5, 400]
     await watch(page, '.w-sheet .w-body')
-    await page.locator('.w-face').click()
+    await page.locator('[data-card="a"] .w-face').click()
     await page.getByText('Count 5').waitFor()
     expect(await seen(page)).toEqual(['', 'Count 1Add', 'Count 5Add'])
   })
 
   it('forgets what it kept once an action is done, and the card says what is new before the sheet leaves it', async () => {
-    await page.locator('.w-face').click()
+    await page.locator('[data-card="a"] .w-face').click()
     await page.getByText('Count 1').click()
     await page.getByText('Inside 1').waitFor()
     await page.getByRole('button', { name: 'Back' }).click()
@@ -92,7 +92,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a page tha
 
   it('opens a sheet that an answer carried at once, then on what is new', async () => {
     carries = true
-    await page.locator('.w-face').click()
+    await page.locator('[data-card="a"] .w-face').click()
     await page.getByText('Count 1').waitFor()
     takes = 400
     await watch(page, '.w-sheet .w-body')
@@ -104,7 +104,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a page tha
   it('says that it works only when that takes long', async () => {
     takes = 900
     const opacity = () => page.locator('.w-busy').evaluate((busy) => Number((globalThis as unknown as { getComputedStyle: (of: unknown) => { opacity: string } }).getComputedStyle(busy).opacity))
-    await page.locator('.w-face').click()
+    await page.locator('[data-card="a"] .w-face').click()
     await page.getByText('Count 1').waitFor()
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     expect(await opacity()).toBe(0)
@@ -115,8 +115,8 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a page tha
   it('holds a quiet card until its first answer', async () => {
     takes = 500
     await page.reload()
-    await page.locator('.w-quiet').waitFor()
+    await page.locator('[data-card="a"].w-quiet').waitFor()
     await page.locator('[data-card="a"]').getByText('1 kept').waitFor()
-    expect(await page.locator('.w-quiet').count()).toBe(0)
+    expect(await page.locator('[data-card="a"].w-quiet').count()).toBe(0)
   })
 })
