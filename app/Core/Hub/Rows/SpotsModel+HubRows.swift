@@ -45,6 +45,13 @@ extension SpotsModel {
         }
     }
 
+    public func listSelected(_ ids: Set<String>, isKey: Bool = false) {
+        asOnePress {
+            hub.session.hasListFocus = true
+            if ids != hub.selection.chosen { choose(ids, isKey: isKey) }
+        }
+    }
+
     public func choose(_ ids: Set<String>, isKey: Bool = false) {
         asOnePress {
             revealingPane {

@@ -7,7 +7,7 @@ struct HubList: View {
 
     var body: some View {
         let hub = model.hub
-        List(selection: Binding(get: { hub.selection.chosen }, set: { model.choose($0, isKey: NSApp.currentEvent?.type == .keyDown) })) {
+        List(selection: Binding(get: { hub.selection.chosen }, set: { model.listSelected($0, isKey: NSApp.currentEvent?.type == .keyDown) })) {
             ForEach(hub.groups) { group in
                 if group.title.isEmpty {
                     Section {
