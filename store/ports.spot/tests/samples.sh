@@ -85,9 +85,7 @@ draw() {
       sh "$spot/ports.sh" "$2" | sed "s|$home|/Users/anna|g" > "$out/$1.frame"
 }
 draw 1-your-servers show ""
-touch "$work/data/macos"
-draw 2-with-macos show ""
-rm "$work/data/macos"
+draw 2-with-macos show "setting.macos=true"
 : > "$work/listens"
 : > "$work/containers"
 draw 3-no-open-ports show ""

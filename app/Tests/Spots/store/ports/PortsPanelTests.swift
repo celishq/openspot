@@ -120,6 +120,61 @@ final class PortsPanelTests: PanelCase {
         try await wait("the free port") { self.model.visible.first?.id == "ports\nnone" }
     }
 
+    private func listenWithMacOS() throws {
+        try listen([
+            (41, "127.0.0.1:5173", "/opt/tools/bin/node", "node server.js", "/"),
+            (43, "*:5000", "/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter", "ControlCenter", "/")
+        ])
+    }
+
+    private var found: [String] {
+        model.visible.map(\.id).filter { $0.hasPrefix("ports\n") }
+    }
+
+    func testTheSearchShowsAPortOfMacOSOnlyByItsWholeNumber() async throws {
+        try listenWithMacOS()
+        try await install()
+
+        model.search(":")
+        try await wait("your port alone") { self.found == ["ports\n5173-41"] }
+
+        model.search(":5000")
+        try await wait("the port of macOS") { self.found == ["ports\n5000-43"] }
+
+        model.search(":50")
+        try await wait("no port") { self.found == ["ports\nnone"] }
+    }
+
+    func testTheSettingShowsThePortsOfMacOSInTheSearch() async throws {
+        try listenWithMacOS()
+        try await install()
+        let set = try await callApp(["setting", "set", "--spot", "ports", "macos", "true"])
+        XCTAssertEqual(set, CommandAnswer())
+
+        model.search(":")
+
+        try await wait("both ports") { self.found == ["ports\n5000-43", "ports\n5173-41"] }
+    }
+
+    func testTheActionTurnsTheSettingOnAndOff() async throws {
+        try BuiltClient.copy(to: tools.appendingPathComponent("openspot"))
+        try listenWithMacOS()
+        try await open()
+        XCTAssertEqual(titles, [":5173"])
+        let turn = {
+            let entry = try XCTUnwrap(self.model.openEntry)
+            self.model.run(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "macos" }), on: SpotsModel.Target(entry: entry, item: nil))
+        }
+
+        try turn()
+        try await wait("the port of macOS") { self.titles == [":5173", ":5000"] && self.model.runsByID["ports"]?.calls.isEmpty == true }
+        let on = try await callApp(["setting", "get", "--spot", "ports", "macos"])
+        XCTAssertEqual(on.output.trimmingCharacters(in: .whitespacesAndNewlines), "true")
+
+        try turn()
+        try await wait("your port alone") { self.titles == [":5173"] }
+    }
+
     func testReturnOpensThePageOfAServerAlsoWithAProjectsFolder() async throws {
         try listen([(41, "127.0.0.1:3000", "/opt/tools/bin/node", "node server.js", "/")])
         try await open()
