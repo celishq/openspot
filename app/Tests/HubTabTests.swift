@@ -100,6 +100,32 @@ final class HubTabTests: PanelCase {
         _ = await opening.result
     }
 
+    func testAListThatReportsTheSelectionItShowsKeepsTheReleaseThatOpens() async throws {
+        try await openHub()
+        model.show(tab: .store)
+        model.closeHub(givesPanel: true)
+        let (gate, hold) = AsyncStream.makeStream(of: Void.self)
+        let opening = Task {
+            try await model.showStore(proposal: "next", title: "Next") {
+                for await _ in gate {}
+                throw SpotError.fault("no release")
+            }
+        }
+        try await wait("the release that opens") { self.hub.opening != nil }
+        try await wait("the store under it") { self.hub.pickedItem != nil }
+        let shown = hub.selection.chosen
+
+        model.listSelected(shown)
+
+        XCTAssertEqual(hub.opening?.event, "next")
+        let other = try XCTUnwrap(hub.items.first { !shown.contains($0.id) }?.id)
+        model.listSelected([other])
+        XCTAssertNil(hub.opening)
+        XCTAssertEqual(hub.selection.picked, other)
+        hold.finish()
+        _ = await opening.result
+    }
+
     func testAnOpenThatNamesNoTabReopensTheTabYouLeft() async throws {
         try await openHub()
         model.show(tab: .store)
