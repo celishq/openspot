@@ -36,6 +36,42 @@
         "Paid",
         "Pro"
       ]
+    },
+    {
+      "name": "a section that has come replaces its old rows, and one that loads keeps its own",
+      "shown": "frame=\ntitle=Alice\n\nitem=since\nparent=all\ntitle=Since May\n\nbox=all\nrole=list\n\nitem=o-heading\nparent=all\nvariant=heading\ntitle=Orders\n\nitem=o-said\nparent=all\ntitle=Nothing here\nselectable=false\n\nitem=s-heading\nparent=all\nvariant=heading\ntitle=Stripe\n\nitem=pro\nparent=all\ntitle=Pro\n",
+      "comes": "frame=\ntitle=Alice\n\nitem=since\nparent=all\ntitle=Since May\n\nbox=all\nrole=list\n\nitem=o-heading\nparent=all\nvariant=heading\ntitle=Orders\n\nitem=1\nparent=all\ntitle=#1\n\nitem=s-heading\nparent=all\nvariant=heading\ntitle=Stripe\n\nitem=s-said\nparent=all\ntitle=Loading…\nselectable=false\nloading=true\n\n",
+      "rows": [
+        "Since May",
+        "Orders",
+        "#1",
+        "Stripe",
+        "Pro"
+      ]
+    },
+    {
+      "name": "a section that has nothing any more loses its old rows",
+      "shown": "frame=\ntitle=Alice\n\nitem=since\nparent=all\ntitle=Since May\n\nbox=all\nrole=list\n\nitem=o-heading\nparent=all\nvariant=heading\ntitle=Orders\n\nitem=1\nparent=all\ntitle=#1\n\nitem=s-heading\nparent=all\nvariant=heading\ntitle=Stripe\n\nitem=pro\nparent=all\ntitle=Pro\n",
+      "comes": "frame=\ntitle=Alice\n\nitem=since\nparent=all\ntitle=Since May\n\nbox=all\nrole=list\n\nitem=o-heading\nparent=all\nvariant=heading\ntitle=Orders\n\nitem=o-said\nparent=all\ntitle=Nothing here\nselectable=false\n\nitem=s-heading\nparent=all\nvariant=heading\ntitle=Stripe\n\nitem=s-said\nparent=all\ntitle=Loading…\nselectable=false\nloading=true\n\n",
+      "rows": [
+        "Since May",
+        "Orders",
+        "Nothing here",
+        "Stripe",
+        "Pro"
+      ]
+    },
+    {
+      "name": "a section that is new says that it loads",
+      "shown": "frame=\ntitle=Alice\n\nitem=since\nparent=all\ntitle=Since May\n\nbox=all\nrole=list\n\nitem=o-heading\nparent=all\nvariant=heading\ntitle=Orders\n\nitem=1\nparent=all\ntitle=#1\n",
+      "comes": "frame=\ntitle=Alice\n\nitem=since\nparent=all\ntitle=Since May\n\nbox=all\nrole=list\n\nitem=o-heading\nparent=all\nvariant=heading\ntitle=Orders\n\nitem=1\nparent=all\ntitle=#1\n\nitem=s-heading\nparent=all\nvariant=heading\ntitle=Stripe\n\nitem=s-said\nparent=all\ntitle=Loading…\nselectable=false\nloading=true\n\n",
+      "rows": [
+        "Since May",
+        "Orders",
+        "#1",
+        "Stripe",
+        "Loading…"
+      ]
     }
   ]
 }

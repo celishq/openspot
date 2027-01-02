@@ -3,7 +3,7 @@ import { type Block, isHeading, id, labelOf, value, values, word } from '../../f
 import { commandOf } from '../../frame/command.ts'
 import { Frame } from '../../frame/frame.ts'
 import { filesTaken } from '../../frame/html/file-field.ts'
-import { finds } from '../../frame/html/list.ts'
+import { finds } from '../../frame/finds.ts'
 import type { Table } from '../../frame/html/table.ts'
 import type { MenuLine } from '../acts/action-menu.ts'
 import type { Motion } from '../motion/motion.ts'
@@ -94,7 +94,7 @@ export class OpenSpot {
     const row = frame.tree.rows.find(({ block }) => word(block) === 'item' && value(block, 'selectable') !== 'false' && !isHeading(block))?.block
     const command = row && commandOf(values(row, 'action')[0] ?? id(row))
     const opens = command?.does === 'push' ? 'Open' : command?.does === 'run' ? toml?.actions[command.action]?.title : undefined
-    return { opens, hasMenu: (row !== undefined && this.menu(row).length > 0) || this.menu().length > 0, selected: frame.selects ? flow.shown.selection.size : undefined }
+    return { opens, picks: 'showPicker' in HTMLSelectElement.prototype ? '↩' : 'Space', hasMenu: (row !== undefined && this.menu(row).length > 0) || this.menu().length > 0, selected: frame.selects ? flow.shown.selection.size : undefined }
   }
 
   /** Whether the shown sheet came out of another. */
@@ -303,7 +303,7 @@ export class OpenSpot {
   selectAll(): boolean {
     const { shown } = this.sheets.flow
     if (!shown || !this.frame.selects) return false
-    shown.selection.add(this.frame.selectable.filter((block) => this.sheets.findsRows || finds({ block }, shown.query)))
+    shown.selection.add(this.frame.selectable.filter((block) => this.sheets.findsRows || finds(block, shown.query)))
     this.page.draw()
     return true
   }

@@ -134,6 +134,22 @@ describe('a sheet with sections of other spots', () => {
     expect(rowsOf(await frame('customers', 'openspot.sheet.text', { ...ALICE, 'openspot.value': '#1' }))).toEqual(['Since May', '# Orders', '#1'])
   })
 
+  it('finds the rows of a section by each word and by their keywords, as any search does', async () => {
+    const { frame } = shop({ stripe: () => [{ item: 'pro', title: 'Pro plan', detail: 'Renews in May', keywords: 'subscription' }, { item: 'max', title: 'Max' }] })
+    const found = async (text: string) => rowsOf(await frame('customers', 'openspot.sheet.text', { ...ALICE, 'openspot.value': text }))
+    expect(await found('may pro')).toEqual(['Since May', '# Stripe', 'Pro plan'])
+    expect(await found('Subscription')).toEqual(['Since May', '# Stripe', 'Pro plan'])
+  })
+
+  it('says why in the place of a section that prints no rows but something else', async () => {
+    const page = (stripe: () => unknown) => shop({ stripe }).frame('customers', 'show', ALICE)
+    const text = await page(() => [{ text: 'plan', value: 'Pro' }])
+    expect(rowsOf(text).slice(-2)).toEqual(['# Stripe', 'Stripe can’t show here'])
+    expect(value(row(text, 'Stripe can’t show here'), 'detail')).toBe('A section shows only items, and stripe.plans prints text.')
+    const failed = await page(() => [{ error: 'No key.' }])
+    expect(value(row(failed, 'Stripe didn’t answer'), 'detail')).toBe('No key.')
+  })
+
   it('comes first without its slow sections when the caller asks for it in parts, and asks each spot once', async () => {
     let plans = 0
     const { frame, call, asked } = shop({ stripe: () => ++plans && new Promise((resolve) => setTimeout(() => resolve([{ item: 'pro', title: 'Pro' }]), 1500)) })

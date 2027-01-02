@@ -1,5 +1,6 @@
 import { Entities } from '../entities/entities.ts'
-import { type Block, blocks, id, value, values, word } from '../frame/blocks.ts'
+import { type Block, blocks, value, word } from '../frame/blocks.ts'
+import { finds } from '../frame/finds.ts'
 import { type Field, frameOf } from '../frame/lines.ts'
 import { Refusal } from '../refusal.ts'
 import { ServerSheets } from '../sheets/server-sheets.ts'
@@ -20,14 +21,7 @@ const read = (fields: Field[], key: string) => fields.find((field) => field.key 
 const isSheet = (text: string) => text.includes('=') && !/^(out|error|form)[.=]/.test(text)
 
 /** The sheet `text` with only the rows that hold every word of `query`, for a spot that doesn't search its own. */
-function found(text: string, query: string): string {
-  const words = query.toLowerCase().split(/\s+/)
-  return textOf(blocks(text).filter((each) => {
-    if (word(each) !== 'item' || value(each, 'pin') !== undefined) return true
-    const says = ['title', 'detail', 'keywords'].flatMap((key) => values(each, key)).concat(id(each)).join(' ').toLowerCase()
-    return words.every((one) => says.includes(one))
-  }))
-}
+const found = (text: string, query: string) => textOf(blocks(text).filter((each) => word(each) !== 'item' || value(each, 'pin') !== undefined || finds(each, query)))
 
 /** The table of an action `name` in a `spot.toml`, with each input on a line of its own, as the app reads it. */
 const actionToml = (name: string, { confirm, code, destructive, inputs }: Action) =>
@@ -118,7 +112,7 @@ export class SpotSheets {
     const sheet = blocks(text)
     const done = (from: typeof sheet) => { const all = this.entities.joined(spot, from); return all === sheet ? text : textOf(all) }
     if (!hasSections(sheet)) return done(sheet)
-    const query = word === TEXT_EVENT ? read(fields, 'input.openspot.value').trim().toLowerCase() : ''
+    const query = word === TEXT_EVENT ? read(fields, 'input.openspot.value').trim() : ''
     const sections = new Sections(this.call, spot, sheet, this.entities.subjects(sheet), this.entities.offers, (...asked) => this.ran(...asked, `${this.id}/${asked[0].id}.${asked[1]}`))
     return done(await sections.filled(fields, query, soon && ((early) => soon(done(early)))))
   }

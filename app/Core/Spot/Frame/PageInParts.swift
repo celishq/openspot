@@ -22,11 +22,24 @@ struct PageInParts: Sendable {
     }
 
     private static func laid(_ blocks: [TextBlock], over page: String) -> String {
-        let known = Set(TextBlock.blocks(in: page).compactMap(Self.id))
-        let come = blocks.filter { !RootKey.starts($0) && !isLoading($0) }.map { block in
-            id(of: block).map(known.contains) == true ? block.dropping([offered], children: []) : block
+        let shown = TextBlock.blocks(in: page)
+        let known = Dictionary(shown.compactMap { block in id(of: block).map { ($0, block) } }) { first, _ in first }
+        let (old, next) = (PageSections(shown), PageSections(blocks))
+        let sections = next.all.flatMap { section in
+            (section.contains(where: isLoading) ? old.named(section.first.flatMap(id)) : nil) ?? section.map { offering($0, as: id(of: $0).flatMap { known[$0] }) }
         }
-        return come.isEmpty ? page : FrameStream(come.map(\.text).joined(separator: "\n"), after: page).text
+        let base = next.all.isEmpty ? shown : old.replaced(by: sections)
+        let rest = next.others.filter { !RootKey.starts($0) && !isLoading($0) }.map { block in
+            id(of: block).map { known[$0] != nil } == true ? block.dropping([offered], children: []) : block
+        }
+        let text = base.map(\.text).joined(separator: "\n")
+        return rest.isEmpty ? text : FrameStream(rest.map(\.text).joined(separator: "\n"), after: text).text
+    }
+
+    private static func offering(_ block: TextBlock, as before: TextBlock?) -> TextBlock {
+        guard let before else { return block }
+        let fields = block.fields.filter { $0.key != offered } + before.fields.filter { $0.key == offered }
+        return TextBlock(fields: fields, firstLine: block.firstLine)
     }
 
     private static func isLoading(_ block: TextBlock) -> Bool {

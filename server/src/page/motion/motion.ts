@@ -10,7 +10,7 @@ const SHAKE = 250
 const TURNS = [0, 6, -4.8, 3, -1.5, 0]
 
 const SHEET = '.w-sheet'
-const PARTS = '.w-card, .w-landing, .w-result'
+const ON_BOARD = '.w-card, .w-landing, .w-result'
 
 /** The size that the page gives a card, which it may still be on its way to. */
 const sizeOf = (card: HTMLElement | null) => (card ? `${card.style.width} ${card.style.height}` : '')
@@ -27,15 +27,14 @@ function reface(card: HTMLElement, old: HTMLElement): void {
 export class Motion {
   private readonly root: Element
   private readonly runs = new Runs()
-  private isCut = false
 
   constructor(root: Element) {
     this.root = root
   }
 
-  /** Makes `change` to the page, and moves what it put elsewhere on the board; an open sheet takes its new size and what it holds at once. */
-  around(change: () => void): void {
-    if (this.isCut || isStill()) {
+  /** Makes `change` to the page, and moves the cards and the results that it put elsewhere; an open sheet takes its new size at once. */
+  moveCards(change: () => void): void {
+    if (isStill()) {
       change()
       this.runs.clear()
       return
@@ -52,16 +51,6 @@ export class Motion {
       if (part.matches('.w-held:not(.w-pulled)') || this.runs.has(part)) continue
       if (old) this.move(part, old, to)
       else if (groups.has(part.className.split(' ')[0])) once(fade(part, between(0, 1), TIMES['fade-in']))
-    }
-  }
-
-  /** Makes `change` at once, and moves nothing that it put elsewhere. */
-  cut(change: () => void): void {
-    this.isCut = true
-    try {
-      change()
-    } finally {
-      this.isCut = false
     }
   }
 
@@ -97,7 +86,7 @@ export class Motion {
     }
     this.runs.halt()
     const [from, to] = [boxOf(card), boxOf(sheet)]
-    this.start(sheet, [from, to], TIMES.grow, to, { card, copy: copyOf(card as HTMLElement, from), from, way: [{ x: 0, y: 0 }, { x: to.x - from.x, y: to.y - from.y }], end: 'shown' })
+    this.morph(sheet, [from, to], TIMES.grow, to, { card, copy: copyOf(card as HTMLElement, from), from, way: [{ x: 0, y: 0 }, { x: to.x - from.x, y: to.y - from.y }], end: 'shown' })
   }
 
   /** Brings a sheet that goes back into its card out again, from where it is; whether one was on its way. */
@@ -118,7 +107,7 @@ export class Motion {
     const natural = boxOf(sheet)
     if (card) {
       const to = boxOf(card)
-      this.start(sheet, [from, to], time, natural, { card, copy: copyOf(card as HTMLElement, to), from: to, way: [{ x: from.x - to.x, y: from.y - to.y }, { x: 0, y: 0 }], end: 'gone' })
+      this.morph(sheet, [from, to], time, natural, { card, copy: copyOf(card as HTMLElement, to), from: to, way: [{ x: from.x - to.x, y: from.y - to.y }, { x: 0, y: 0 }], end: 'gone' })
     } else this.runs.keep(sheet, [fade(sheet, between(1, 0), time)], 'gone')
     return this.runs.left(sheet)
   }
@@ -129,15 +118,14 @@ export class Motion {
     this.runs.keep(part, [play(part, [{ transform: `translate(${(from.x - to.x) / scale}px, ${(from.y - to.y) / scale}px)` }, { transform: 'none' }], TIMES.move)])
   }
 
-  /** Moves a sheet between `boxes`, out of a card or back into it when it `crosses` one. */
-  private start(sheet: HTMLElement, boxes: [Box, Box], time: Timing, own: Box, crosses?: SheetMorph): void {
-    const crossed = crosses ? cross(sheet, time, own, crosses) : []
-    const radius = crosses && radiusOf(sheet, crosses)
-    this.runs.keep(sheet, [...new Glass(sheet).move({ boxes, own, radius }, time), ...crossed], crosses?.end, crosses?.copy)
+  /** Takes a sheet between `boxes`, out of a card or back into it, as `morph` says; its own place is `own`. */
+  private morph(sheet: HTMLElement, boxes: [Box, Box], time: Timing, own: Box, morph: SheetMorph): void {
+    const [crossed, radius] = [cross(sheet, time, own, morph), radiusOf(sheet, morph)]
+    this.runs.keep(sheet, [...new Glass(sheet).move({ boxes, own, radius }, time), ...crossed], morph.end, morph.copy)
   }
 
   private parts(): Element[] {
-    return [...this.root.querySelectorAll(PARTS)]
+    return [...this.root.querySelectorAll(ON_BOARD)]
   }
 
   private nameOf(part: Element): string {

@@ -94,7 +94,7 @@ export class Page implements Surroundings {
     const { menu } = this.state
     if (menu?.row !== undefined) next.querySelector(`.w-body [data-press="${CSS.escape(menu.row)}"]`)?.closest('.w-row')?.classList.add('w-marked')
     this.holdSheet(next)
-    this.motion.around(() => patch(this.root, next))
+    this.motion.moveCards(() => patch(this.root, next))
     this.focus()
     this.reach()
     document.title = spot ? `${spot.title} · ${this.state.host}` : this.state.host

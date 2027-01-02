@@ -1,5 +1,6 @@
 import { type Block, id, isHeading, value } from '../blocks.ts'
 import { cell, type Column } from '../columns.ts'
+import { finds } from '../finds.ts'
 import type { Row } from '../tree.ts'
 import { attrs } from './css.ts'
 import { escaped } from './escaped.ts'
@@ -51,16 +52,10 @@ function heading(block: Block, isLive: boolean): string {
   return `<div class="f-heading" data-key="row:${escaped(id(block))}" role="listitem">${opens ? `<button type="button" class="w-press" data-press="${escaped(id(block))}">${inside}</button>` : `<span>${inside}</span>`}</div>`
 }
 
-/** Whether every word of `query` starts a word of the item, or is in its title. */
-export function finds({ block }: Row, query: string): boolean {
-  const text = block.fields.filter(({ key }) => ['item', 'title', 'detail', 'keywords'].includes(key)).map((one) => one.value).join(' ').toLowerCase()
-  return query.toLowerCase().split(/\s+/).every((word) => text.includes(word))
-}
-
 /** The rows of a list under the titles of their groups, those pinned to the bottom under a rule. A live list shows only those that its query finds, but always the pinned ones, and all of them when its spot found them. */
 export function list(rows: Row[], live?: LiveList): string {
   const pinned = (pin: string) => rows.filter(({ block }) => value(block, 'pin') === pin)
-  const found = rows.filter((one) => !value(one.block, 'pin') && (isHeading(one.block) || !live || live.findsRows || finds(one, live.query)))
+  const found = rows.filter((one) => !value(one.block, 'pin') && (isHeading(one.block) || !live || live.findsRows || finds(one.block, live.query)))
   const middle = live?.query ? found.filter((one, at) => !isHeading(one.block) || (found[at + 1] && !isHeading(found[at + 1].block))) : found
   const [top, bottom] = [pinned('top'), pinned('bottom')]
   let section: string | undefined

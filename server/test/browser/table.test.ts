@@ -7,7 +7,7 @@ import { rested } from './rested.ts'
 import { Site } from './site.ts'
 
 const PAGE = 50
-const TOML = 'title = "Orders"\n[on]\n"openspot.sheet.text" = true\n"openspot.sheet.more" = true\n[actions.press]\nclose = false\n[actions.status]\nclose = false\n'
+const TOML = 'title = "Orders"\n[on]\n"openspot.sheet.text" = true\n"openspot.sheet.more" = true\n[actions.press]\ntitle = "Look"\nclose = false\n[actions.status]\nclose = false\n'
 const BUYERS = ['Alice Moore', 'Omar Haddad', 'Maria Santos', 'Lea Fischer', 'Bartholomew Featherstonehaugh', 'Noah Okafor']
 const STATES = ['Paid', 'Paid', 'Refunded', 'Waiting', 'Failed']
 const ORDERS = Array.from({ length: 200 }, (_, at) => ({ id: 1200 - at, customer: BUYERS[at % 6], status: STATES[at % 5], total: ((at * 7919) % 24000) / 100 + 4, country: ['Germany', 'Japan', 'Brazil'][at % 3] }))
@@ -93,6 +93,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
   it('marks a menu that an arrow reaches, and opens it on Return', async () => {
     status = 'all'
     await open(1000)
+    expect(await page.locator('.w-hints').innerText()).not.toMatch(/Choose/)
     await page.evaluate(() => {
       const { HTMLSelectElement } = globalThis as unknown as { HTMLSelectElement: { prototype: { showPicker: () => void } } }
       HTMLSelectElement.prototype.showPicker = () => Object.assign(globalThis, { opened: true })
@@ -102,6 +103,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
     const menu = page.locator('select')
     if (!(await menu.evaluate((part) => part.matches(':focus')))) await page.keyboard.press('ArrowDown')
     expect(await menu.evaluate((part) => [part.matches(':focus'), (globalThis as unknown as { getComputedStyle: (of: unknown) => { outlineStyle: string } }).getComputedStyle(part).outlineStyle])).toEqual([true, 'solid'])
+    expect(await page.locator('.w-hints').innerText()).toMatch(/Choose/)
     await page.keyboard.press('Enter')
     expect(await page.evaluate(() => (globalThis as unknown as { opened?: boolean }).opened)).toBe(true)
   })
