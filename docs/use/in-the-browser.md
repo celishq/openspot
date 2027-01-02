@@ -9,7 +9,7 @@ passkeys, such as the latest Chrome, Edge or Safari.
 
 ## Join
 
-1. Open the address of the server, such as `https://spots.example.com`, and choose I'm new here. If you see spots at once, choose Sign in first.
+1. Open the address of the server, such as `https://spots.example.com`, and choose I'm new here. If you see spots at once, choose the Sign In card first.
 2. Type your name, choose Make a passkey, and confirm as you do to unlock your computer or your phone.
 3. Choose Copy the line, and send the line to the person who runs the server.
 4. When they have added you, choose I've been added.
@@ -22,14 +22,14 @@ it, join again and send the new line.
 Open the address, choose Sign in with a passkey, and confirm. The page asks again when you change something
 more than 5 minutes later.
 
-To leave, choose the button with your initial, then Sign out, or close the tab.
+To leave, open Account, then choose Sign Out, or close the tab.
 
 If the page shows a line to send, the server doesn't know this passkey. Choose Use another passkey if you have one, or send the
 line to the person who runs the server.
 
 ## Check which key you use
 
-Each passkey makes one key, and the server knows you by it. To see yours, choose the button with your initial at the top right, or at the bottom right on a phone.
+Each passkey makes one key, and the server knows you by it. To see yours, open the Account card on your board.
 It shows the name that the server knows you by, and the whole key.
 
 The key is public, so you can compare it with the one beside your name in `server.toml`, or with the one that your other
@@ -40,7 +40,7 @@ device shows. If the two differ, you have two passkeys. Send the new key, so bot
 
 Each spot is a card on your board. Choose one to open it, and press Esc to go back. Press an item to open it, and `…` to see what else it can do.
 
-When a message offers Undo, nothing has happened yet. Choose Undo before it goes away, and nothing will.
+When a message offers Undo, nothing has happened yet. Choose Undo before its fill runs out, or press `⌘Z`, and nothing will.
 
 In a form, press Ctrl and Return to save, or `⌘` Return on a Mac.
 
@@ -61,6 +61,7 @@ A search asks only the spots that you can use. The server's log says that you se
 | Any letter, or `/`        | Searches                                        |
 | The arrows, and Return    | Move the ring to a card, a row or a button, and press it |
 | `⌘K`, or Ctrl K           | Shows the actions of the card or the row. A right click opens them too, and on a phone a finger that rests on it |
+| `⌘Z`, or Ctrl Z           | Takes back what a message offers to undo, or the last change of your board |
 | `1` to `9`                | Selects that button of the open spot            |
 | `⌘[` and `⌘]`, or Ctrl    | Go back or forward a page                       |
 | `⌘` Return, or Ctrl Return | Presses the main button, or saves a form       |
@@ -69,15 +70,18 @@ A search asks only the spots that you can use. The server's log says that you se
 
 ## Arrange your board
 
-The board shows every spot that you can use. Choose Edit, the pencil at the top, to change how you see it:
+The board shows every spot that you can use. Choose Edit Board, the card with a pencil, to change how you see it:
 
 - Drag a card to move it. On a phone, rest a finger on it first.
 - Drag the corner of a card to change its size.
 - Choose Hide to take a spot off the board, and Show to put it back.
 - Choose Undo to take back a change, or Reset for the board that everyone starts with.
 
-With a keyboard, you can hold `⌘`, or Ctrl on Windows, to move, resize and hide cards without Edit. In Edit, Shift and an arrow
+With a keyboard, you can hold `⌘`, or Ctrl on Windows, to move, resize and hide cards without Edit Board. In Edit Board, Shift and an arrow
 moves the chosen card.
+
+Edit Board and Account are cards too, so you can move them, or hide them. Search for either one by its name, or by what you want, such as
+`hidden` or `sign out`.
 
 Your browser keeps the board, so your phone and your computer each have their own. A new spot of the server shows on
 it by itself.

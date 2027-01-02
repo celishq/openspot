@@ -13,12 +13,14 @@ import type { BoardState } from './view.ts'
 
 const KEPT = 'openspot.board'
 
-/** The board of a person in this browser: the spots of the server as live cards, and how the person arranged them. */
+/** The board of a person in this browser: the spots of the server and of the page as live cards, and how the person arranged them. */
 export class Board {
   isEditing = false
   /** Whether the key that arranges is down. */
   isKeyDown = false
   spots: RemoteSpot[] = []
+  /** Whether the server lets the person run none. */
+  isEmpty = true
   private readonly selection = new Selection()
   private arrangement = new Arrangement()
   private before: Arrangement[] = []
@@ -39,7 +41,9 @@ export class Board {
 
   /** Reads which spots the person may run, and the board they made of them here. */
   async load(): Promise<void> {
-    this.spots = await this.remote.list()
+    const served = await this.remote.list()
+    this.isEmpty = !served.length
+    this.spots = [...served, ...this.remote.own.map(({ spot }) => spot)]
     this.name = `${KEPT}.${this.remote.session?.key.pubkey ?? 'anyone'}`
     this.arrangement = Arrangement.read(kept.read(this.name))
     this.before = []

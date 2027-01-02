@@ -27,9 +27,8 @@ export class Acts implements Keys {
     'sign-in': () => void this.page.signIn(),
     new: () => this.page.draw({ screen: 'join', error: undefined }),
     door: () => this.page.close('sign-in'),
-    'sign-out': () => location.replace(location.pathname),
     again: () => void this.page.again(),
-    copy: (line) => void navigator.clipboard.writeText(line).then(() => this.page.toasts.show({ words: 'Copied.' }), () => this.page.toasts.show({ words: 'Select the line and copy it.', isBad: true })),
+    copy: (line) => this.page.copy(line),
 
     edit: () => this.page.edit(),
     hide: (id) => this.page.board.hide(id),
@@ -60,7 +59,6 @@ export class Acts implements Keys {
     'press-first': () => this.page.isOnSheet && this.pressFirst(),
 
     help: () => this.page.draw({ over: 'keys' }),
-    person: () => this.page.draw({ over: 'person' }),
     'close-over': () => this.page.draw({ over: undefined }),
     'close-spot': () => void this.page.shut(),
     leave: () => this.leave(),

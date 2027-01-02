@@ -11,6 +11,8 @@ export interface RemoteSpot {
   sizes: Size[]
   /** Whether a search asks it. */
   isSearched: boolean
+  /** The words beside its title that find it. */
+  keywords?: string[]
 }
 
 export const isSize = (text: unknown): text is Size => typeof text === 'string' && Object.hasOwn(SIZES, text)

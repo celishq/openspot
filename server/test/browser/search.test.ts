@@ -61,10 +61,21 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
     expect(await left('.w-result .f-title')).toBe(await left('.w-find'))
   })
 
-  it('keeps its field beside the name of the server and the buttons', async () => {
-    const boxes = await Promise.all(['.w-bar b', '.w-seek', '.w-bar [data-act="edit"]'].map((at) => page.locator(at).boundingBox()))
-    const [name, field, button] = boxes.map((box) => box ?? { x: 0, y: 0, width: 0, height: 0 })
-    expect([name.width > 0, field.x >= name.x + name.width, button.x >= field.x + field.width, button.x + button.width <= 1280]).toEqual([true, true, true, true])
+  it('keeps its field beside the name of the server, over the middle of the board', async () => {
+    const boxes = await Promise.all(['.w-bar b', '.w-seek'].map((at) => page.locator(at).boundingBox()))
+    const [name, field] = boxes.map((box) => box ?? { x: 0, y: 0, width: 0, height: 0 })
+    expect([name.width > 0, field.x >= name.x + name.width, Math.round(field.x + field.width / 2)]).toEqual([true, true, 640])
+  })
+
+  it('finds the spots of the page by their names and by what a person wants of them', async () => {
+    await page.locator('.w-find').fill('sign out')
+    await page.locator('.w-results [data-open="openspot.account"]').waitFor()
+    await page.locator('.w-find').fill('edit')
+    await page.locator('.w-results [data-open="openspot.edit-board"]').waitFor()
+    await expect.poll(async () => { await page.keyboard.press('Enter'); return page.locator('.w-edit').count() }).toBe(1)
+    expect([await page.locator('.w-find').inputValue(), await page.locator('.w-results').count()]).toEqual(['', 0])
+    await page.keyboard.press('Escape')
+    await page.locator('.w-edit').waitFor({ state: 'detached' })
   })
 
   it('has the focus from the start, while the arrows move a ring over the cards and Return opens the one it is on', async () => {
@@ -130,8 +141,8 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('a search i
   it('finds a spot by its name, shows five rows until all are asked for, and says when there is nothing', async () => {
     await page.keyboard.type('n')
     await row('Notes').waitFor()
-    expect([asked, await titles()]).toEqual([[], ['Refunds', 'Notes']])
-    expect(await page.locator('.w-result').evaluateAll((all) => (all as unknown as { offsetHeight: number }[]).map(({ offsetHeight }) => offsetHeight))).toEqual([64, 140])
+    expect([asked, await titles()]).toEqual([[], ['Refunds', 'Notes', 'Sign In']])
+    expect(await page.locator('.w-result').evaluateAll((all) => (all as unknown as { offsetHeight: number }[]).map(({ offsetHeight }) => offsetHeight))).toEqual([64, 140, 64])
     await page.getByLabel('Search every spot').fill('many')
     await row('many 5').waitFor()
     expect(await row(/^many/).count()).toBe(5)

@@ -18,24 +18,21 @@ h1 { font-size: 15px; font-weight: 600; }
 .w-behind { height: 100%; display: flex; flex-direction: column; }
 .w-has-spot { --w-dim: var(--w-fade-in); }
 /* Each part dims by itself, since a parent that is see-through would hide the wallpaper from the glass inside it. */
-.w-behind :is(.w-bar b, .w-foot b, .f-surface) { transition: opacity var(--w-dim); }
-.w-has-spot .w-behind :is(.w-bar b, .w-foot b, .f-surface) { opacity: 0.25; }
+.w-behind :is(.w-bar b, .f-surface) { transition: opacity var(--w-dim); }
+.w-has-spot .w-behind :is(.w-bar b, .f-surface) { opacity: 0.25; }
 #page:not(.w-phone) .w-has-spot .w-behind .w-bar .w-seek { opacity: 0; }
 .w-bar { flex: none; display: flex; align-items: center; gap: 11px; padding: 12px 16px 0; height: var(--w-bar); }
-.w-foot { flex: none; display: flex; justify-content: flex-end; align-items: center; gap: 11px; padding: 12px 16px; }
-.w-foot .w-tools { flex: none; }
 .w-bar b { flex: 1 1 0; }
-.w-bar b, .w-foot b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-tools { flex: 1 1 0; display: flex; justify-content: flex-end; gap: 11px; }
-.w-square { width: 64px; height: 64px; flex: none; display: grid; place-items: center; border-radius: 50%; }
-.w-square svg { width: 18px; height: 18px; stroke-width: 2.2; }
+.w-bar b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* As much room after the search as the name takes before it, so the search lies over the middle of the board. */
+#page:not(.w-phone) .w-bar::after { content: ''; flex: 1 1 0; }
 :is(.w-app .f-surface, .w-door .f-surface, .w-sheet-copy .w-sheet) { background: var(--w-card); box-shadow: inset 0 1px 0 var(--w-rim), inset 0 0 0 0.5px var(--w-rim), var(--w-shade); }
 /* A site that lies over a wallpaper sets --w-blur, for the glass to blur it, and --w-card, for the glass to let it through. The glass of a sheet has a part of its own for it. */
 :is(.w-app .f-surface:not(.f-solid, .w-sheet), .w-door .f-surface, .w-blur, .w-menu, .w-toast) { backdrop-filter: var(--w-blur); -webkit-backdrop-filter: var(--w-blur); }
 .w-app .f-surface.f-solid { background: var(--f-solid); }
 @keyframes w-show { from { opacity: 0; } }
-.w-square, .w-button, .w-round, .f-chip-button, .w-tool { transition: transform var(--w-press); }
-.w-square:active, .w-button:active, button.f-chip-button:active, .w-round:active, .w-tool:active { transform: scale(1.04); }
+.w-button, .w-round, .f-chip-button, .w-tool { transition: transform var(--w-press); }
+.w-button:active, button.f-chip-button:active, .w-round:active, .w-tool:active { transform: scale(1.04); }
 .w-keys { width: min(360px, 100%); padding: 16px; border-radius: 26px; z-index: 1; animation: w-grow var(--w-fade-in); }
 .w-keys h2 { margin: 0 0 12px; font-size: 13px; font-weight: 600; }
 .w-keys dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 0; }
@@ -74,7 +71,6 @@ h1 { font-size: 15px; font-weight: 600; }
 .w-wait { position: absolute; inset: 0; background: var(--f-selected); transform-origin: left; animation: w-empty linear forwards; }
 @keyframes w-empty { to { transform: scaleX(0); } }
 .w-phone .w-hold { display: none; }
-.w-phone .w-toast { bottom: 100px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } .w-menu, .w-toast { animation: none; } }
 /* A finger that rests on one of these asks for its actions, so it selects no text. */
 .w-row, .w-result, .w-head { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

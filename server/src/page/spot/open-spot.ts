@@ -151,7 +151,7 @@ export class OpenSpot {
     try {
       if (confirm && !(await this.page.toasts.waits(confirm))) return false
       if (confirm) this.page.draw({ waits })
-      await this.page.remote.session?.confirm()
+      await this.page.remote.confirm(this.id)
       const answer = await this.page.remote.call(this.id, action, { ...inputs, ...(from.route ? { 'openspot.route': from.route } : {}) })
       isDone = answer.kind !== 'error'
       if (isDone) {

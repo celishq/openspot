@@ -67,7 +67,7 @@ describe.each([['Chromium', chromium], ['WebKit', webkit]] as const)('the work o
 
   it('draws the answers of many spots that come together in fewer drawings than spots', async () => {
     open()
-    await page.waitForFunction((count) => (globalThis as unknown as { document: { querySelectorAll: (at: string) => { textContent: string }[] } }).document.querySelectorAll('.w-card:not(.w-quiet)').length === count, IDS.length)
+    await page.waitForFunction((count) => (globalThis as unknown as { document: { querySelectorAll: (at: string) => { textContent: string }[] } }).document.querySelectorAll('.w-card:not(.w-quiet, [data-card^="openspot."])').length === count, IDS.length)
     expect(await built()).toBeLessThanOrEqual(IDS.length / 2)
   })
 
