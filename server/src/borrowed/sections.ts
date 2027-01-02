@@ -9,7 +9,7 @@ import { guestRoute } from './guest-route.ts'
 import { type About, block, Loan, pushed, withLines } from './loan.ts'
 
 /** How long a sheet waits for its sections before it shows without the slow ones, and before one counts as failed, in milliseconds. */
-const SOON = 400
+const SOON = 100
 const LONG = 10_000
 
 /** The list that holds the sections of a sheet that prints none. */
@@ -115,7 +115,7 @@ export class Sections {
     return [...sheet, ...buttons.map(({ button }) => button)]
   }
 
-  /** The heading of one section and its rows; none for a spot that knows nothing. */
+  /** The heading of one section and its rows, or that it has none, so each section keeps its place from the first answer on; in a search, only a section with rows that it finds. */
   private rows({ box, spot, action, title = spot?.facts.title, blocks: read, error }: Section, parent: string, query: string): Block[] {
     const of = spot?.id ?? box
     const opens = spot?.runs('show') && this.call.server.access.allows(this.call.caller, spot.id, { action: 'show' })
@@ -124,10 +124,11 @@ export class Sections {
     if (error !== undefined) return said(`${title ?? box} didn’t answer`, error)
     if (!read) return said('Loading…', undefined, 'true')
     const items = read.filter((each) => isRow(each) && (!query || ['title', 'detail'].some((key) => value(each, key)?.toLowerCase().includes(query))))
+    if (!items.length) return query ? [] : said('Nothing here')
     const loan = spot && new Loan(spot.id, spot.toml)
-    return items.length ? [heading, ...items.map((each) => {
+    return [heading, ...items.map((each) => {
       const [first, ...rest] = each.fields
       return { ...each, fields: [{ ...first, value: loan?.named(first.value) ?? first.value }, { key: 'parent', value: parent }, ...rest.filter(({ key }) => key !== 'parent')] }
-    })] : []
+    })]
   }
 }

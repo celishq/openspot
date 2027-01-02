@@ -16,8 +16,6 @@ export function laidSize(part: HTMLElement): { width: number; height: number } {
   return { width: Number.parseFloat(width) || part.offsetWidth, height: Number.parseFloat(height) || part.offsetHeight }
 }
 
-export const isSame = (one: Box, other: Box) => (['x', 'y', 'width', 'height'] as const).every((side) => Math.abs(one[side] - other[side]) < 0.5)
-
 const STEPS = 24
 
 /** Plays `frames` on `part`, held at both ends until its owner stops it: WebKit shows the first frame once more when the end is not held. */

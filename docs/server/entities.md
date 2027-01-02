@@ -49,7 +49,7 @@ export default {
 
 Each part has a small heading with the icon and name of its spot, and a press opens that spot. A part can't hold parts of its own.
 
-To show the page before a slow spot answers, add `"openspot.parts" = true` to `[on]` in its `spot.toml`. When a spot fails, its part says why, and the others stay.
+To show the page before a slow spot answers, add `"openspot.parts" = true` to `[on]` in its `spot.toml`. When a spot fails, its part says why, and the others stay. A part with no items says Nothing here.
 
 The demo of this repo has such a spot to copy, in `server/demo/operator/spots/customers.spot`.
 

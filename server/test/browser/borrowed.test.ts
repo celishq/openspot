@@ -23,6 +23,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a page wit
   let deleted: unknown[]
   let searched: unknown[]
   let answer: () => void
+  let orders: number
 
   const handlers: Record<keyof typeof TOMLS, Handlers> = {
     customers: {
@@ -37,7 +38,8 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a page wit
       show: (input) => input['openspot.route'] ? [{ frame: '' }, { item: 'd', title: 'Detail of the lamp', selectable: 'false' }, { button: 'refund', title: 'Refund…', scope: 'spot', pin: 'bottom' }] : [{ frame: '' }, { item: '1', title: 'Lamp', icon: 'cube', 'entity.customer': 'alice@example.com' }, { button: 'refund', title: 'Refund…', scope: 'item' }],
       mine: async () => {
         await new Promise<void>((resolve) => { answer = resolve })
-        return [{ frame: '' }, { item: '1', action: 'route push lamp', title: refunds.length ? 'Lamp, refunded' : 'Lamp' }, { button: 'refund', title: 'Refund…', scope: 'item' }]
+        if (!orders) return []
+        return [{ frame: '' }, { item: '1', action: 'route push lamp', title: refunds.length ? 'Lamp, refunded' : 'Lamp' }, ...(orders > 1 ? [{ item: '2', title: 'Desk' }] : []), { button: 'refund', title: 'Refund…', scope: 'item' }]
       },
       refund: ({ amount, 'openspot.item': item }) => (amount === undefined ? [{ form: 'refund', title: 'Refund' }, { field: 'amount', title: 'Amount', type: 'number' }, { button: 'refund', title: 'Pay Back' }] : void refunds.push([item, amount])),
     },
@@ -65,6 +67,7 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a page wit
     deleted = []
     searched = []
     answer = () => undefined
+    orders = 1
     await page?.close()
     page = await browser.newPage()
     page.setDefaultTimeout(5000)
@@ -105,6 +108,52 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a page wit
     answer()
     await pause(300)
     expect(await seen(page)).toEqual(['Since MayOrders Lamp'])
+  })
+
+  it('has two states for a part with nothing, of one height, and one when it opens again', async () => {
+    orders = 0
+    await page.goto(`${site.origin}/#/customers`)
+    await page.getByText('Alice').click()
+    await page.getByText('Loading…').waitFor()
+    await rested(page)
+    const height = async () => (await page.locator('.w-sheet').boundingBox())?.height
+    const first = await height()
+    await watch(page, '.w-sheet .w-body')
+    await expect.poll(async () => { answer(); return page.getByText('Nothing here').isVisible() }).toBe(true)
+    expect([await seen(page), await height()]).toEqual([['Since MayOrders Loading…', 'Since MayOrders Nothing here'], first])
+    await page.keyboard.press('Escape')
+    await page.getByText('Since May').waitFor({ state: 'detached' })
+    await rested(page)
+    await page.getByText('Alice').click()
+    await page.getByText('Since May').waitFor()
+    await rested(page)
+    await watch(page, '.w-sheet .w-body')
+    await pause(400)
+    answer()
+    await pause(300)
+    expect(await seen(page)).toEqual(['Since MayOrders Nothing here'])
+  })
+
+  it('takes its new height at once when more comes', async () => {
+    orders = 2
+    await page.goto(`${site.origin}/#/customers`)
+    await page.getByText('Alice').click()
+    await page.getByText('Loading…').waitFor()
+    await rested(page)
+    const height = async () => (await page.locator('.w-sheet').boundingBox())?.height ?? 0
+    const low = await height()
+    const moves = page.evaluate(async () => {
+      const { document, requestAnimationFrame } = globalThis as unknown as { document: { getAnimations: () => { effect: { target: { closest: (at: string) => object | null } } }[] }; requestAnimationFrame: (run: () => void) => void }
+      let count = 0
+      for (let frames = 0; frames < 90; frames++) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+        count += document.getAnimations().filter(({ effect }) => effect.target.closest('.w-glass')).length
+      }
+      return count
+    })
+    answer()
+    await page.getByText('Desk').waitFor()
+    expect([await moves, await height() > low]).toEqual([0, true])
   })
 
   it('has its actions as buttons at its foot, starts its lines on one edge, and leaves Return to its rows', async () => {

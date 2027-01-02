@@ -35,6 +35,7 @@ function shop({ can = ['customers', 'orders', 'stripe', 'morning'], stripe = () 
       show: hears('customers.show', ({ 'openspot.route': route }) => (route
         ? [{ frame: '', title: route === 'alice@example.com' ? 'Alice' : route, 'entity.customer': route }, ...sheet]
         : [{ frame: '' }, { item: '7', title: 'Alice', 'entity.customer': 'Alice@Example.com' }, { item: 'none', title: 'Nobody' }])),
+      'openspot.sheet.text': ({ 'openspot.route': route }) => [{ frame: '', 'entity.customer': route }, ...sheet],
       search: () => [],
       delete: hears('delete', () => undefined),
     },
@@ -123,6 +124,14 @@ describe('a sheet with sections of other spots', () => {
   it('says which spot failed, and shows the others', async () => {
     const frame = await shop({ stripe: () => { throw Object.assign(new Error('Stripe is away.'), { status: 502 }) } }).frame('customers', 'show', ALICE)
     expect(rowsOf(frame)).toEqual(['Since May', '# Orders', '#1', '# Stripe', 'Stripe didn’t answer'])
+  })
+
+  it('keeps the place of a section that has nothing, but not in a search', async () => {
+    const { frame } = shop({ stripe: () => [] })
+    const page = await frame('customers', 'show', ALICE)
+    expect(rowsOf(page)).toEqual(['Since May', '# Orders', '#1', '# Stripe', 'Nothing here'])
+    expect(value(row(page, 'Nothing here'), 'selectable')).toBe('false')
+    expect(rowsOf(await frame('customers', 'openspot.sheet.text', { ...ALICE, 'openspot.value': '#1' }))).toEqual(['Since May', '# Orders', '#1'])
   })
 
   it('comes first without its slow sections when the caller asks for it in parts, and asks each spot once', async () => {

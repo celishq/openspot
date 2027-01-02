@@ -90,6 +90,22 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
     expect(await page.locator('select').inputValue()).toBe('Failed')
   })
 
+  it('marks a menu that an arrow reaches, and opens it on Return', async () => {
+    status = 'all'
+    await open(1000)
+    await page.evaluate(() => {
+      const { HTMLSelectElement } = globalThis as unknown as { HTMLSelectElement: { prototype: { showPicker: () => void } } }
+      HTMLSelectElement.prototype.showPicker = () => Object.assign(globalThis, { opened: true })
+    })
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('ArrowUp')
+    const menu = page.locator('select')
+    if (!(await menu.evaluate((part) => part.matches(':focus')))) await page.keyboard.press('ArrowDown')
+    expect(await menu.evaluate((part) => [part.matches(':focus'), (globalThis as unknown as { getComputedStyle: (of: unknown) => { outlineStyle: string } }).getComputedStyle(part).outlineStyle])).toEqual([true, 'solid'])
+    await page.keyboard.press('Enter')
+    expect(await page.evaluate(() => (globalThis as unknown as { opened?: boolean }).opened)).toBe(true)
+  })
+
   it('is a table in a wide window, and a plain list in a narrow one', async () => {
     await open(1000)
     const sheet = () => page.locator('.w-sheet').evaluate((part) => (part as unknown as { offsetWidth: number }).offsetWidth)
@@ -138,7 +154,9 @@ describe.each([['chromium', chromium], ['webkit', webkit]] as const)('a list wit
     const boxes = async (of: string) => page.locator(of).evaluateAll((parts) => parts.map((part) => { const { x, width } = (part as unknown as { getBoundingClientRect: () => { x: number; width: number } }).getBoundingClientRect(); return [Math.round(x), Math.round(width)] }))
     expect(await boxes('.w-titles > *')).toEqual(await boxes('.w-row:nth-child(12) .w-cell'))
     const [body, titles] = [await page.locator('.w-body').boundingBox(), await page.locator('.w-titles').boundingBox()]
-    expect([titles!.y - body!.y, titles!.width]).toEqual([0, body!.width - 8])
+    expect([titles!.y - body!.y, titles!.width]).toEqual([0, body!.width - 17])
+    const ends = await Promise.all(['.w-sheet', '.w-body', '.w-titles'].map((part) => page.locator(part).evaluate((each) => (each as unknown as { getBoundingClientRect: () => { right: number } }).getBoundingClientRect().right)))
+    expect(ends.map((end) => ends[0] - end)).toEqual([0, 0, 13])
   })
 
   it('sorts by a title, the other way the next time, and loads more and searches in that order', async () => {

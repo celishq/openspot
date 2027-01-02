@@ -1,6 +1,6 @@
 import { type SheetMorph, copyOf, cross, radiusOf } from './sheet-morph.ts'
 import { Glass } from './glass.ts'
-import { type Box, between, boxOf, fade, isSame, isStill, once, play } from './play.ts'
+import { type Box, between, boxOf, fade, isStill, once, play } from './play.ts'
 import { Runs } from './runs.ts'
 import { barsOf, type SheetStep, stepSheet } from './sheet-step.ts'
 import { TIMES, type Timing } from './spring.ts'
@@ -10,10 +10,7 @@ const SHAKE = 250
 const TURNS = [0, 6, -4.8, 3, -1.5, 0]
 
 const SHEET = '.w-sheet'
-const PARTS = `${SHEET}, ${SHEET} [data-key]:not(.w-busy), .w-hints, .w-card, .w-landing, .w-result`
-
-/** Where `part` is seen: a sheet as far as its glass goes. */
-const seen = (part: Element) => (part.matches(SHEET) ? new Glass(part as HTMLElement).box : boxOf(part))
+const PARTS = '.w-card, .w-landing, .w-result'
 
 /** The size that the page gives a card, which it may still be on its way to. */
 const sizeOf = (card: HTMLElement | null) => (card ? `${card.style.width} ${card.style.height}` : '')
@@ -36,32 +33,25 @@ export class Motion {
     this.root = root
   }
 
-  /** Makes `change` to the page, and moves what it put elsewhere, but not the sheet that comes nor what it holds. */
+  /** Makes `change` to the page, and moves what it put elsewhere on the board; an open sheet takes its new size and what it holds at once. */
   around(change: () => void): void {
     if (this.isCut || isStill()) {
       change()
       this.runs.clear()
       return
     }
-    const before = new Map(this.parts().map((part) => [this.nameOf(part), { box: seen(part), group: part.className.split(' ')[0] }]))
-    const sheet = this.root.querySelector(SHEET)?.getAttribute('data-key')
+    const before = new Map(this.parts().map((part) => [this.nameOf(part), { box: boxOf(part), group: part.className.split(' ')[0] }]))
     const pulled = this.root.querySelector<HTMLElement>('.w-pulled')
     const [size, face] = [sizeOf(pulled), pulled?.querySelector('.f-card')?.cloneNode(true) as HTMLElement | undefined]
     const groups = new Set([...before.values()].map(({ group }) => group))
     change()
     if (pulled && face && pulled.matches('.w-pulled') && sizeOf(pulled) !== size) reface(pulled, face)
     this.runs.clear()
-    const { coming } = this
-    const parts = this.parts().filter((part) => !coming?.contains(part))
-    const now = new Map(parts.map((part) => [part, seen(part)]))
-    for (const part of parts) {
-      const box = now.get(part) as Box
-      const holder = part.parentElement?.closest(PARTS)
-      const [old, oldHolder, nowHolder] = [before.get(this.nameOf(part))?.box, holder && before.get(this.nameOf(holder))?.box, holder && now.get(holder)]
+    for (const [part, to] of this.parts().map((each) => [each, boxOf(each)] as const)) {
+      const old = before.get(this.nameOf(part))?.box
       if (part.matches('.w-held:not(.w-pulled)') || this.runs.has(part)) continue
-      const to = { ...box, x: box.x - (nowHolder?.x ?? 0), y: box.y - (nowHolder?.y ?? 0) }
-      if (old && (!holder || oldHolder)) this.move(part, { ...old, x: old.x - (oldHolder?.x ?? 0), y: old.y - (oldHolder?.y ?? 0) }, to)
-      else if (!old && (holder ? oldHolder && holder.closest(SHEET)?.getAttribute('data-key') === sheet : groups.has(part.className.split(' ')[0]))) once(fade(part, between(0, 1), TIMES['fade-in']))
+      if (old) this.move(part, old, to)
+      else if (groups.has(part.className.split(' ')[0])) once(fade(part, between(0, 1), TIMES['fade-in']))
     }
   }
 
@@ -134,13 +124,7 @@ export class Motion {
   }
 
   private move(part: Element, from: Box, to: Box): void {
-    const isSheet = part.matches(SHEET)
-    const isPut = Math.abs(from.x - to.x) + Math.abs(from.y - to.y) < 1
-    if (isPut && (!isSheet || isSame(from, to))) return
-    if (isSheet) {
-      this.start(part as HTMLElement, [from, to], TIMES.move, to)
-      return
-    }
+    if (Math.abs(from.x - to.x) + Math.abs(from.y - to.y) < 1) return
     const scale = to.width / ((part as HTMLElement).offsetWidth || to.width) || 1
     this.runs.keep(part, [play(part, [{ transform: `translate(${(from.x - to.x) / scale}px, ${(from.y - to.y) / scale}px)` }, { transform: 'none' }], TIMES.move)])
   }
@@ -156,9 +140,7 @@ export class Motion {
     return [...this.root.querySelectorAll(PARTS)]
   }
 
-  /** A sheet keeps its name when another takes its place, since it is the same glass; what it holds does not. */
   private nameOf(part: Element): string {
-    const sheet = part.closest(SHEET)
-    return part === sheet ? SHEET : `${sheet?.getAttribute('data-key') ?? ''}/${part.getAttribute('data-key')}`
+    return part.getAttribute('data-key') ?? ''
   }
 }
